@@ -17,3 +17,7 @@ Status: draft. Store approved manuscript independently of UI; preserve all parag
 
 ## 2026-11-28 — Editorial second edition (#90)
 Status: implemented on feature branch, verification pending. Preserve both original manuscript files independently; new canonical `/essays/001/second`, reciprocal edition links and latest-first index. Eight chapter headings and reference groups parsed server-side; distinct OG image and canonical share URL. Do not merge or deploy before approval and tests. No exhibition data changes.
+
+
+## 2026-11-29 — Editorial discovery (#92)
+Status: proposed on feature branch. Treat the two editions as one essay in the index; prioritize second edition in shared promotional cards, preserve first as a distinct pre-election text and keep both canonical URLs. Generic article-list navigation continues to point to the index. No manuscript edits.
