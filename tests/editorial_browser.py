@@ -61,5 +61,17 @@ with sync_playwright() as p:
         page.locator('nav[aria-label="文章版本"] a[href="/essays/001"]').click()
         assert page.url.endswith("/essays/001")
         assert page.locator("#essay-body p").count() == 31
+        page.goto("http://127.0.0.1:5050/essays?_exclude_ga=1")
+        assert page.locator(".essay-card").count() == 1
+        links = page.locator(".essay-card .edition-link")
+        assert links.count() == 2
+        assert links.first.get_attribute("href") == "/essays/001/second"
+        assert links.last.get_attribute("href") == "/essays/001"
+        assert links.first.bounding_box()["height"] >= 44
+        assert links.last.bounding_box()["height"] >= 44
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.screenshot(path=f"editorial-test-output/{name}-index.png", full_page=True)
+        links.first.click()
+        assert page.url.endswith("/essays/001/second")
         assert not errors, errors
         browser.close()
