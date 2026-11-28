@@ -33,7 +33,8 @@ class EditorialTests(unittest.TestCase):
             from flask import render_template
             for lang in ("zh", "ja", "en"):
                 soup = BeautifulSoup(render_template("editorial_card.html", current_lang=lang), "html.parser")
-                self.assertEqual(soup.a["href"], "/essays/001")
+                self.assertEqual(soup.a["href"], "/essays/001/second")
+                self.assertIn("第二稿｜投票之後", soup.a.get_text())
                 self.assertIn("既是一，又不只是一", soup.a.get_text())
         for path in ("discover", "search", "artists", "archive"):
             template = (Path(app.root_path) / "templates" / (path + ".html")).read_text(encoding="utf-8")
@@ -92,7 +93,9 @@ class EditorialTests(unittest.TestCase):
         first = BeautifulSoup(self.client.get("/essays/001").data, "html.parser")
         self.assertTrue(first.select_one('nav[aria-label="文章版本"] a[href="/essays/001/second"]'))
         index = BeautifulSoup(self.client.get("/essays").data, "html.parser")
-        self.assertEqual([a["href"] for a in index.select(".essay-card")], ["/essays/001/second", "/essays/001"])
+        self.assertEqual(len(index.select(".essay-card")), 1)
+        self.assertEqual([a["href"] for a in index.select(".essay-card .edition-link")], ["/essays/001/second", "/essays/001"])
+        self.assertEqual(index.select_one(".edition-primary")["href"], "/essays/001/second")
 
     def test_second_edition_og(self):
         first = self.client.get("/og-image/essays/001")
