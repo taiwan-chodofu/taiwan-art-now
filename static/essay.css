@@ -39,3 +39,6 @@ nav[aria-label="目錄"] a{display:inline-flex;align-items:center;min-height:44p
 nav[aria-label="目錄"] li{margin:0}
 .prose section h2{font-size:clamp(23px,4vw,30px);line-height:1.5;font-weight:600;scroll-margin-top:24px;margin:2.2em 0 1em;padding-top:1em;border-top:1px solid #bcbab3;overflow-wrap:anywhere}
 .essay-card+.essay-card{border-top:1px solid #bcbab3}
+
+/* One essay, two editions; the current edition is the primary reading path. */
+.essay-card h2{font-size:clamp(24px,5vw,36px);line-height:1.4;margin:12px 0;line-break:strict}.essay-card .edition-link{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;padding:14px 0;border-top:1px solid #bcbab3;text-decoration:none;line-height:1.6}.essay-card .edition-link small{display:block;font-size:.85rem;color:#595750}.essay-card .edition-primary{font-size:1.125rem;font-weight:600}.essay-card .edition-link:hover{text-decoration:underline}
