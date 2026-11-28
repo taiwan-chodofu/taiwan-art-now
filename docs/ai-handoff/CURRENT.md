@@ -49,3 +49,7 @@ Editorial navigation added to index, artist and exhibition detail, Discover, sea
 
 ## 2026-11-28 — Editorial second edition (#90)
 Owner: ChatGPT; branch `feat/editorial-second-edition-90`. Full approved Traditional Chinese manuscript saved in editorial/001-second.txt (blob 7e67a1fcf541dcb7f5c7adbe71777ca6736e0688); read-back matched submitted text, eight chapters, 30 references and 28 URLs. First manuscript blob matches main. Implemented second route, edition navigation, index, chapter TOC, references, canonical, sitemap and distinct OG image; added Flask regression tests and mobile chapter styling. Tests not yet executed in this session. Next: inspect draft PR CI, extend browser checks for second edition, check actual display and references before explicit publication approval. No production data edits, merge or deploy.
+
+
+## 2026-11-29 — Primary editorial edition (#92)
+Owner ChatGPT; branch feat/editorial-primary-second-92. Shared editorial card now targets second edition; index groups both editions in one article, with second primary. Existing routes and manuscripts unchanged. Added Flask and five-viewport browser regression assertions. CI pending; no local runtime or visual inspection performed. Next: inspect CI and screenshots, verify navigation and obtain explicit merge approval. No production data changes.
