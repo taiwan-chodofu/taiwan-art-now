@@ -1,0 +1,54 @@
+import unittest
+from pathlib import Path
+from html.parser import HTMLParser
+from jinja2 import Environment
+
+class MetaParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.descriptions = []
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "meta" and attrs.get("name") == "description":
+            self.descriptions.append(attrs.get("content"))
+
+class ExhibitionSEOTest(unittest.TestCase):
+    def render(self, lang, **overrides):
+        source = (Path(__file__).resolve().parents[1] / "templates/exhibition_detail_page.html").read_text(encoding="utf-8")
+        # Compile the full template; render only the SEO section to isolate its contract.
+        env = Environment(autoescape=True)
+        env.parse(source)
+        start = source.index("{%- set summary")
+        end = source.index('<meta property="og:title"', start)
+        data = dict(title='展覽 "A" & B', dates="2026.10.31 – 2027.03.01", description="<b>Artwork</b>", artists=["Artist A"])
+        data.update(overrides)
+        html = env.from_string(source[start:end]).render(exhibition=data, museum={"name":"Museum"}, current_lang=lang)
+        parser = MetaParser()
+        parser.feed(html)
+        self.assertEqual(len(parser.descriptions), 1)
+        return parser.descriptions[0]
+
+    def test_languages(self):
+        for lang, venue, dates in [("zh","展覽地點：","展期："),("ja","会場：","会期："),("en"," at ","Dates: ")]:
+            with self.subTest(lang=lang):
+                value = self.render(lang)
+                for expected in [venue, dates, '展覽 "A" & B', "Museum", "Artwork"]:
+                    self.assertIn(expected, value)
+                self.assertNotIn("<b>", value)
+
+    def test_missing_description_and_dates(self):
+        for lang, label in [("zh","藝術家："),("ja","作家："),("en","Artists: ")]:
+            value = self.render(lang, description=None, dates=None, artists=["A","B","C","D"])
+            self.assertIn(label, value)
+            self.assertNotIn("None", value)
+            self.assertNotIn(", D", value)
+            self.assertNotIn("、D", value)
+
+    def test_empty_and_long(self):
+        self.assertNotIn("None", self.render("zh", description=None, dates=None, artists=[]))
+        value = self.render("zh", description="藝"*500)
+        self.assertLessEqual(value.count("藝"), 120)
+        self.assertTrue(value.endswith("…"))
+
+if __name__ == "__main__":
+    unittest.main()
