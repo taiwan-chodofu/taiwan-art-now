@@ -506,6 +506,7 @@
     // has a ref code (i.e. the user came from/connected to Messenger).
     var _syncSubscriberTimer = null;
     function _syncSubscriberData() {
+      {% if identity_seo %}return;{% endif %}
       var ref = localStorage.getItem('taiwan_art_ref');
       if (!ref) return;
       clearTimeout(_syncSubscriberTimer);
@@ -578,7 +579,7 @@
         fBtn.classList.remove('saved');
       }
     }
-    updateBtns();
+    {% if not identity_seo %}updateBtns();{% endif %}
 
     function shareExhibition() {
       var shareData = { title: '{{ exhibition.title }}', text: '{{ exhibition.title }} @ {{ museum.name }}\n{{ exhibition.dates }}', url: window.location.href };
