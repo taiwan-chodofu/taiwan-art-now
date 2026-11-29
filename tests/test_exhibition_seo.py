@@ -28,6 +28,21 @@ class ExhibitionSEOTest(unittest.TestCase):
         self.assertEqual(len(parser.descriptions), 1)
         return parser.descriptions[0]
 
+    def test_full_template(self):
+        from jinja2 import FileSystemLoader
+        env = Environment(loader=FileSystemLoader(str(Path(__file__).resolve().parents[1] / "templates")), autoescape=True)
+        template = env.get_template("exhibition_detail_page.html")
+        for lang in ("zh", "ja", "en"):
+            exhibition = dict(title="Example", title_zh="展覽", dates="2026.10.31 – 2027.03.01", description="Artwork", artists=["Artist"], days_left=None, days_until_start=None, notices=[], activities=[], status="current", link="")
+            html = template.render(exhibition=exhibition, museum={"name":"Museum"}, current_lang=lang, museum_id="fixture", idx=0, structured_data={}, other_exhibitions=[], has_coordinates=False, stable_key="fixture__Example")
+            parser = MetaParser()
+            parser.feed(html)
+            self.assertEqual(len(parser.descriptions), 1)
+            self.assertIn("Artwork", parser.descriptions[0])
+            self.assertIn("<h1>Example</h1>", html)
+            self.assertIn('id="visitedText"', html)
+            self.assertIn('id="favText"', html)
+
     def test_languages(self):
         for lang, venue, dates in [("zh","展覽地點：","展期："),("ja","会場：","会期："),("en"," at ","Dates: ")]:
             with self.subTest(lang=lang):
