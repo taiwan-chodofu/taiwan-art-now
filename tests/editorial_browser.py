@@ -74,4 +74,20 @@ with sync_playwright() as p:
         links.first.click()
         assert page.url.endswith("/essays/001/second")
         assert not errors, errors
+        assert not page.evaluate("window.dataLayer || []"), "excluded traffic must not send analytics"
+        page.evaluate("localStorage.removeItem('taiwan_art_ga_exclude')")
+        page.goto("http://127.0.0.1:5050/essays/001/second")
+        page.wait_for_function("window.dataLayer && Array.from(window.dataLayer).some(e=>e[1]==='essay_view')")
+        page.locator('nav[aria-label="目錄"] a').last.click()
+        page.wait_for_function("Array.from(window.dataLayer).some(e=>e[1]==='essay_chapter_view' && e[2].chapter_id==='chapter-8')")
+        events = page.evaluate("Array.from(window.dataLayer).filter(e=>e[0]==='event').map(e=>[e[1],e[2]])")
+        assert all(params["essay_edition"] == "second" for _, params in events)
+        assert any(n == "essay_toc_click" and v["chapter_id"] == "chapter-8" for n,v in events)
+        assert not any(n == "essay_chapter_view" and v["chapter_id"] == "chapter-4" for n,v in events)
+        page.wait_for_timeout(2200)
+        page.evaluate("dispatchEvent(new Event('pagehide'))")
+        assert page.evaluate("Array.from(window.dataLayer).some(e=>e[1]==='essay_chapter_time' && e[2].chapter_id==='chapter-8' && e[2].visible_seconds>0)")
+        page.goto("http://127.0.0.1:5050/essays/001")
+        page.wait_for_function("window.dataLayer && Array.from(window.dataLayer).some(e=>e[1]==='essay_view' && e[2].essay_edition==='first')")
+        assert not errors, errors
         browser.close()

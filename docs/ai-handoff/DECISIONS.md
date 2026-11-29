@@ -21,3 +21,6 @@ Status: implemented on feature branch, verification pending. Preserve both origi
 
 ## 2026-11-29 — Editorial discovery (#92)
 Status: proposed on feature branch. Treat the two editions as one essay in the index; prioritize second edition in shared promotional cards, preserve first as a distinct pre-election text and keep both canonical URLs. Generic article-list navigation continues to point to the index. No manuscript edits.
+
+## 2026-11-29 — Reading analytics (#94)
+Status: proposed. No visual changes. Use canonical path for edition, observed milestones rather than inferred funnel, per-page deduplication, foreground sampled chapter time and TOC jumps. Preserve existing events and exclusion. No new personal identifiers. GA4 custom definitions and production validation required; historical chapter data unavailable.
