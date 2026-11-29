@@ -27,6 +27,18 @@ class VenueIndexTest(unittest.TestCase):
                 self.assertIn(f'href="/venue/a?lang={lang}"', response.get_data(as_text=True))
                 self.assertEqual(client.get(f"/venue/a?lang={lang}").status_code, 200)
 
+    def test_detail_navigation(self):
+        with webapp.app.test_request_context():
+            template = webapp.app.jinja_env.get_template("exhibition_detail_page.html")
+            for lang in ("zh", "ja", "en"):
+                html = template.render(current_lang=lang, museum_id="a", idx=0,
+                    museum={"name":"Test Space","url":"https://example.org","address":"Address"},
+                    exhibition={"title":"Example","title_zh":"展覽","dates":"","description":"Artwork","artists":[],"days_left":None,"days_until_start":None,"notices":[],"activities":[],"status":"current","link":""},
+                    structured_data={}, other_exhibitions=[], has_coordinates=False, stable_key="a-example")
+                self.assertIn(f'href="/venue/a?lang={lang}"', html)
+                self.assertIn('href="https://example.org"', html)
+                self.assertIn('https://www.google.com/maps/search/', html)
+
     def test_listing_and_unknown(self):
         master = {"museums":[{"id":"a","name":{"zh":"測試","ja":"試験","en":"Test"},"url":"javascript:alert(1)"}]}
         data = [{"museum":"b","title_zh":"Other"}, {"museum":"a","title_zh":"Same","dates":"2026.11.01"}, {"museum":"a","title_zh":"Same","dates":"2026.12.01"}]
