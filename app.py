@@ -890,8 +890,8 @@ def discover():
         idx = idx_by_museum.get(mid, 0)
         idx_by_museum[mid] = idx + 1
 
-        if ex.get("type") == "performance" or "events" in ex:
-            continue  # 会期のない催しものはスワイプ発見に不向き
+        if ex.get("type") == "performance":
+            continue  # 関連イベントの有無ではなく、展示種別で判定する
 
         desc = _get_description(ex, lang)
         excerpt = (desc or "").strip()
