@@ -17,6 +17,16 @@ class VenueIndexTest(unittest.TestCase):
                         self.assertIn(f'<html lang="{lang}">'.encode(), response.data)
             self.assertEqual(client.get("/venue/not-a-real-venue").status_code, 404)
 
+    def test_search_navigation(self):
+        master = {"museums":[{"id":"a","name":{"zh":"測試空間","ja":"Test Space","en":"Test Space"}}]}
+        client = webapp.app.test_client()
+        with patch.object(webapp, "_load_master", return_value=master), patch("scraper.fetch_all_exhibitions", return_value=[]), patch("scraper.get_artist_index", return_value={}):
+            for lang in ("zh", "ja", "en"):
+                response = client.get(f"/search?q=Test&lang={lang}")
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(f'href="/venue/a?lang={lang}"', response.get_data(as_text=True))
+                self.assertEqual(client.get(f"/venue/a?lang={lang}").status_code, 200)
+
     def test_listing_and_unknown(self):
         master = {"museums":[{"id":"a","name":{"zh":"測試","ja":"試験","en":"Test"},"url":"javascript:alert(1)"}]}
         data = [{"museum":"b","title_zh":"Other"}, {"museum":"a","title_zh":"Same","dates":"2026.11.01"}, {"museum":"a","title_zh":"Same","dates":"2026.12.01"}]
