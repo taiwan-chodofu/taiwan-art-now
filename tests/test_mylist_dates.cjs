@@ -47,3 +47,16 @@ test('empty and large lists retain all entries', () => {
   assert.equal(result.active.length,500);
   assert.equal(result.ended.length,500);
 });
+
+test('Taiwan midnight, independent of device timezone', () => {
+  const {taiwanDay} = require('../static/mylist-dates.js');
+  assert.equal(taiwanDay(new Date('2026-11-29T15:59:59Z')), day(2026,11,29));
+  assert.equal(taiwanDay(new Date('2026-11-29T16:00:00Z')), day(2026,11,30));
+});
+test('existing My Page nested record shape', () => {
+  const {partition} = require('../static/mylist-dates.js');
+  const record = Object.freeze({key:'museum__title',data:Object.freeze({dates:'2026.11.01 – 2026.11.28'}),type:'fav'});
+  const result = partition([record], day(2026,11,29));
+  assert.deepEqual(result.active,[]);
+  assert.equal(result.ended[0],record);
+});
