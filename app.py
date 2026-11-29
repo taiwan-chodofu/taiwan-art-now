@@ -1482,7 +1482,7 @@ def exhibition_detail(museum_id, idx):
     return _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang)
 
 
-def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang):
+def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, identity_seo=None):
     normalized, start_dt, end_dt = _normalize_dates(ex.get("dates", ""))
 
     # 施設情報
@@ -1550,6 +1550,9 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang):
             "detail_url": f"/exhibition/{museum_id}/{i}?lang={lang}",
         })
 
+    if identity_seo:
+        # Do not emit positional related links in the research renderer.
+        other_exs = []
     display_title = _get_display_title(ex, lang)
     description_text = _get_description(ex, lang)
     museum_name = _get_localized(museum_info["name"], lang) if museum_info else museum_id
@@ -1557,6 +1560,10 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang):
     museum_url = museum_info.get("url", "") if museum_info else ""
     event_url = f"https://taiwan-art-now.onrender.com/exhibition/{museum_id}/{idx}?lang={lang}"
     og_image_url = f"https://taiwan-art-now.onrender.com/og-image/exhibition/{museum_id}/{idx}"
+
+    if identity_seo:
+        event_url = identity_seo["event_url"]
+        og_image_url = ""
 
     performers = [{"@type": "Person", "name": a} for a in ex.get("artists", [])[:5]]
     if not performers:
@@ -1582,7 +1589,7 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang):
             "name": museum_name,
             "url": museum_url or event_url,
         },
-        "image": [og_image_url],
+        "image": [og_image_url] if og_image_url else [],
         "url": event_url,
     }
 
@@ -1619,6 +1626,7 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang):
         other_exhibitions=other_exs,
         has_coordinates=bool(museum_info and museum_info.get("lat")),
         structured_data=structured_data,
+        identity_seo=identity_seo,
     )
 
 
