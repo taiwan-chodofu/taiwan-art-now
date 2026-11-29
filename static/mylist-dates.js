@@ -30,7 +30,7 @@
   function partition(items, today) {
     const active = [], ended = [];
     for (const item of items) {
-      const state = classify(item.dates, today);
+      const state = classify(item.data ? item.data.dates : item.dates, today);
       (state.status === 'ended' ? ended : active).push({item, state});
     }
     const rank = {ongoing: 0, upcoming: 1, permanent: 2, unknown: 3};
@@ -40,5 +40,12 @@
     ended.sort((a,b) => b.state.end - a.state.end);
     return {active: active.map(x => x.item), ended: ended.map(x => x.item)};
   }
-  return {day, parse, classify, partition};
+  function taiwanDay(now = new Date()) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Taipei', year: 'numeric', month: 'numeric', day: 'numeric'
+    }).formatToParts(now);
+    const values = Object.fromEntries(parts.map(p => [p.type, p.value]));
+    return day(+values.year, +values.month, +values.day);
+  }
+  return {day, parse, classify, partition, taiwanDay};
 });
