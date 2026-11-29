@@ -36,3 +36,16 @@ class FullPreviewTest(unittest.TestCase):
                 self.assertIn('id="visitedBtn"',html)
                 self.assertIn('id="favBtn"',html)
                 self.assertEqual(r.headers["X-Robots-Tag"],"noindex")
+                from bs4 import BeautifulSoup
+                soup=BeautifulSoup(r.data,"html.parser")
+                artist_links=soup.select(".artists-list a")
+                self.assertTrue(artist_links)
+                self.assertEqual(len(artist_links),len(record["artists"]))
+                for link in artist_links:
+                    credit=app.test_client().get(link["href"])
+                    self.assertEqual(credit.status_code,200)
+                    credit_soup=BeautifulSoup(credit.data,"html.parser")
+                    self.assertIn(public_path(record,lang),[a["href"] for a in credit_soup.select("article a")])
+                venue=app.test_client().get("/venue/"+record["museum"]+"?lang="+lang)
+                self.assertEqual(venue.status_code,200)
+                self.assertIn(public_path(record,lang),[a["href"] for a in BeautifulSoup(venue.data,"html.parser").select("article a")])
