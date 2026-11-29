@@ -11,7 +11,16 @@
   } else { function gtag(){} }
   </script>
   <title>{{ exhibition.title }} — {{ museum.name }} — Taiwan Art Now</title>
-  <meta name="description" content="{{ exhibition.title }}{% if exhibition.artists %} by {{ exhibition.artists[:3]|join(', ') }}{% endif %} at {{ museum.name }}. {{ exhibition.dates }}">
+  {%- set summary = exhibition.description|default('', true)|striptags|trim|truncate(120, true, '…') %}
+  {%- set venue = museum.name %}
+  {%- if current_lang == 'zh' %}
+  {%- set seo_description = exhibition.title ~ '｜展覽地點：' ~ venue ~ ('｜展期：' ~ exhibition.dates if exhibition.dates else '') ~ ('。' ~ summary if summary else ('。藝術家：' ~ exhibition.artists[:3]|join('、') if exhibition.artists else '')) %}
+  {%- elif current_lang == 'ja' %}
+  {%- set seo_description = exhibition.title ~ '｜会場：' ~ venue ~ ('｜会期：' ~ exhibition.dates if exhibition.dates else '') ~ ('。' ~ summary if summary else ('。作家：' ~ exhibition.artists[:3]|join('、') if exhibition.artists else '')) %}
+  {%- else %}
+  {%- set seo_description = exhibition.title ~ ' at ' ~ venue ~ ('. Dates: ' ~ exhibition.dates if exhibition.dates else '') ~ ('. ' ~ summary if summary else ('. Artists: ' ~ exhibition.artists[:3]|join(', ') if exhibition.artists else '')) %}
+  {%- endif %}
+  <meta name="description" content="{{ seo_description }}">
   <meta property="og:title" content="{{ exhibition.title }} — {{ museum.name }}">
   <meta property="og:description" content="{% if exhibition.artists %}{{ exhibition.artists[:3]|join(', ') }} · {% endif %}{{ exhibition.dates }}">
   <meta property="og:image" content="https://taiwan-art-now.onrender.com/og-image/exhibition/{{ museum_id }}/{{ idx }}">
