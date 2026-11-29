@@ -386,7 +386,7 @@
     <div class="section-label">
       {% if current_lang == 'zh' %}藝術家{% elif current_lang == 'ja' %}アーティスト{% else %}Artists{% endif %}
     </div>
-    <div class="artists-list">{{ exhibition.artists|join(' · ') }}</div>
+    <div class="artists-list">{% if identity_seo %}{% for artist in exhibition.artists %}{% if not loop.first %} · {% endif %}<a href="{{ url_for('artist_credit',name=artist,lang=current_lang) }}">{{ artist }}</a>{% endfor %}{% else %}{{ exhibition.artists|join(' · ') }}{% endif %}</div>
     {% endif %}
 
     {% if exhibition.curator %}
