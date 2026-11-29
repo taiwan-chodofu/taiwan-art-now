@@ -1,0 +1,26 @@
+import unittest
+from pathlib import Path
+import json
+from unittest.mock import patch
+import app as main
+from scripts.exhibition_identity import IdentityRegistry
+from scripts.exhibition_identity_preview import preview_app
+from scripts.exhibition_public_url import public_path
+
+class FullPreviewTest(unittest.TestCase):
+    def test_full_page(self):
+        rows=json.loads(Path("manual_exhibitions.json").read_text())
+        record=dict(rows[0],exhibition_id="c13b2097-03c7-4d8d-9e47-73df7cf8a129",slugs={"zh":"展覽","ja":"展示","en":"exhibition"})
+        app=preview_app(lambda:IdentityRegistry([record]),main._load_master,main._render_exhibition_detail)
+        app.testing=True
+        with patch.object(main,"_is_closed_today",return_value=False):
+            for lang in ("zh","ja","en"):
+                r=app.test_client().get(public_path(record,lang))
+                self.assertEqual(r.status_code,200)
+                html=r.get_data(as_text=True)
+                self.assertIn('rel="canonical"',html)
+                self.assertIn('hreflang="zh-Hant"',html)
+                self.assertNotIn('/og-image/exhibition/'+record["museum"]+'/None',html)
+                self.assertIn('id="visitedBtn"',html)
+                self.assertIn('id="favBtn"',html)
+                self.assertEqual(r.headers["X-Robots-Tag"],"noindex")
