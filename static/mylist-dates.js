@@ -27,5 +27,18 @@
     return {status: today < p.start ? 'upcoming' : today > p.end ? 'ended' : 'ongoing',
       start: p.start, end: p.end, daysLeft: p.end - today};
   }
-  return {day, parse, classify};
+  function partition(items, today) {
+    const active = [], ended = [];
+    for (const item of items) {
+      const state = classify(item.dates, today);
+      (state.status === 'ended' ? ended : active).push({item, state});
+    }
+    const rank = {ongoing: 0, upcoming: 1, permanent: 2, unknown: 3};
+    active.sort((a,b) => rank[a.state.status] - rank[b.state.status] ||
+      (a.state.status === 'ongoing' ? a.state.end - b.state.end :
+       a.state.status === 'upcoming' ? a.state.start - b.state.start : 0));
+    ended.sort((a,b) => b.state.end - a.state.end);
+    return {active: active.map(x => x.item), ended: ended.map(x => x.item)};
+  }
+  return {day, parse, classify, partition};
 });
