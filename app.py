@@ -1570,7 +1570,7 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
 
     if identity_seo:
         event_url = identity_seo["event_url"]
-        og_image_url = ""
+        og_image_url = identity_seo.get("og_image_url", "")
 
     performers = [{"@type": "Person", "name": a} for a in ex.get("artists", [])[:5]]
     if not performers:
