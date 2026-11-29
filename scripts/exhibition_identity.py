@@ -31,3 +31,6 @@ class IdentityRegistry:
 
     def for_museum(self, museum):
         return [deepcopy(r) for r in self._records.values() if r.get("museum") == museum]
+
+    def all_records(self):
+        return deepcopy(list(self._records.values()))
