@@ -1641,8 +1641,6 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
 @app.route("/og-image/exhibition/<museum_id>/<int:idx>")
 def og_image_exhibition(museum_id, idx):
     """動的OGP画像生成（展示詳細ページ用）。"""
-    from PIL import Image, ImageDraw, ImageFont
-    from io import BytesIO
     from scraper import fetch_all_exhibitions
 
     exhibitions = fetch_all_exhibitions()
@@ -1651,7 +1649,12 @@ def og_image_exhibition(museum_id, idx):
         return "", 404
 
     ex = museum_exs[idx]
-    master = _load_master()
+    return _render_exhibition_og(ex, museum_id, _load_master())
+
+
+def _render_exhibition_og(ex, museum_id, master):
+    from PIL import Image, ImageDraw, ImageFont
+    from io import BytesIO
     museum_info = next((m for m in master["museums"] if m["id"] == museum_id), None)
     museum_name = museum_info["name"].get("zh", museum_id) if museum_info else museum_id
 
@@ -1707,7 +1710,7 @@ def og_image_exhibition(museum_id, idx):
 
     # タイトルからシードを作り、毎回同じ展示なら同じ模様になるようにする
     seed = int(hashlib.md5(title_zh.encode()).hexdigest()[:8], 16)
-    rnd.seed(seed)
+    rnd = rnd.Random(seed)
     for i in range(10):
         x, y = rnd.randint(0, width), rnd.randint(0, height)
         r = rnd.randint(40, 160)
