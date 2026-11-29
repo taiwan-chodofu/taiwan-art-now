@@ -227,6 +227,7 @@
   </div>
   <script>
   (function() {
+    {% if identity_seo %}return;{% endif %}
     var ua = navigator.userAgent || '';
     var isInApp = /Instagram|FB[\w_]+\//i.test(ua) || /Line\//.test(ua);
     if (!isInApp) return;
@@ -473,6 +474,7 @@
     </div>
     <script>
     (function(){
+      {% if identity_seo %}return;{% endif %}
       if (!window.matchMedia('(display-mode: standalone)').matches && !localStorage.getItem('taiwan_art_pwa_dismissed')) {
         var el = document.getElementById('pwaDetailCTA');
         if (el) el.style.display = 'block';
@@ -480,10 +482,11 @@
     })();
     </script>
 
-    <a class="report-link" href="#" onclick="openReport(event)" style="display:block;font-size:0.75rem;color:var(--text-light);margin-top:16px;padding-top:12px;border-top:1px solid var(--border);text-decoration:none;">
+    {% if not identity_seo %}<a class="report-link" href="#" onclick="openReport(event)" style="display:block;font-size:0.75rem;color:var(--text-light);margin-top:16px;padding-top:12px;border-top:1px solid var(--border);text-decoration:none;">
       ⚠️ {% if current_lang == 'zh' %}資訊有誤？點此回報{% elif current_lang == 'ja' %}情報に間違いがありますか？{% else %}Report incorrect information{% endif %}
     </a>
 
+    {% endif %}
     <div id="reportOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:200;" onclick="closeReport()"></div>
     <div id="reportSheet" style="display:none;position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-radius:16px 16px 0 0;padding:24px 20px;z-index:201;max-width:480px;margin:0 auto;">
       <h3 style="font-size:1rem;margin-bottom:12px;">{% if current_lang == 'zh' %}回報問題{% elif current_lang == 'ja' %}問題を報告{% else %}Report a problem{% endif %}</h3>
@@ -595,9 +598,10 @@
       }
     }
 
-    function openReport(e) { e.preventDefault(); document.getElementById('reportOverlay').style.display='block'; document.getElementById('reportSheet').style.display='block'; }
+    function openReport(e) { e.preventDefault(); {% if identity_seo %}return;{% endif %} document.getElementById('reportOverlay').style.display='block'; document.getElementById('reportSheet').style.display='block'; }
     function closeReport() { document.getElementById('reportOverlay').style.display='none'; document.getElementById('reportSheet').style.display='none'; }
     function submitReport() {
+      {% if identity_seo %}return;{% endif %}
       var checks = []; document.querySelectorAll('#reportSheet input:checked').forEach(function(c){checks.push(c.value);});
       if(typeof gtag==='function') gtag('event','report_error',{exhibition_key:exId,error_types:checks.join(',')});
       closeReport();
