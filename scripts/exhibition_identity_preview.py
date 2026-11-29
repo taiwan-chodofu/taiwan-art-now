@@ -37,14 +37,16 @@ def preview_app(registry_provider, master_provider, renderer, image_renderer=Non
             abort(503)
         def localized(values):
             return values.get(lang) or values.get("zh") or values.get("en") or ""
+        from app import _normalize_dates
+        from scripts.exhibition_identity_eligibility import viewing_state
         exhibitions = []
         for record in records:
             try:
                 url = public_path(record, lang)
             except (ValueError, TypeError, AttributeError):
                 url = None
-            exhibitions.append(dict(title=record.get("title_"+lang) or record.get("title_zh") or record.get("title_en") or "", dates=record.get("dates",""), detail_url=url))
-        response = make_response(render_template("venue_index.html", current_lang=lang, venue_name=localized(venue["name"]), address=localized(venue.get("address",{})), official_url=venue.get("url") or "", exhibitions=exhibitions, museum_id=museum_id, has_coordinates=False))
+            exhibitions.append(dict(state=viewing_state(record, _normalize_dates), title=record.get("title_"+lang) or record.get("title_zh") or record.get("title_en") or "", dates=record.get("dates",""), detail_url=url))
+        response = make_response(render_template("venue_index.html", current_lang=lang, venue_name=localized(venue["name"]), address=localized(venue.get("address",{})), official_url=venue.get("url") or "", exhibitions=exhibitions, grouped=True, museum_id=museum_id, has_coordinates=False))
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Robots-Tag"] = "noindex"
         return response
