@@ -22,6 +22,21 @@ const {pathToFileURL}=require('node:url');
  if(!(await page.locator('#content').innerText()).includes('還沒想好'))throw Error('Discover navigation failed');
  await page.locator('#'+(mode===0?'old':mode===1?'top':'bottom')+' button').nth(0).click();
  }
+ // Task flow for fixed bottom candidates; synthetic list state only.
+ for(const mode of [2,3]){
+ await page.locator('#choices button').nth(mode).click();
+ await page.locator('#regionBar button').nth(3).click();
+ await page.evaluate(()=>window.scrollTo(0,300));
+ const before=await page.evaluate(()=>window.scrollY);
+ await page.locator('#bottom button').nth(1).click();
+ if(await page.locator('#regionBar').isVisible())throw Error('List filters visible in Discover');
+ await page.locator('#bottom button').nth(2).click();
+ if(!(await page.locator('#content').innerText()).includes('我的看展'))throw Error('My Page navigation failed');
+ await page.locator('#bottom button').nth(0).click();
+ if((await page.locator('#region').innerText())!=='台南')throw Error('Region not preserved');
+ const after=await page.evaluate(()=>window.scrollY);
+ if(Math.abs(after-before)>2)throw Error('Scroll position not restored: '+before+' -> '+after);
+ }
  await page.close();
  }
  }finally{fs.writeFileSync('navigation-measurements.json',JSON.stringify(rows,null,2));await browser.close()}
