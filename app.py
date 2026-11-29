@@ -1,5 +1,6 @@
 """台湾現代アート展覧会情報アプリ"""
 
+from scripts.exhibition_link_policy import exhibition_link
 from flask import Flask, render_template, request, Response, abort
 from scraper import fetch_all_exhibitions, MUSEUMS
 import json
@@ -459,7 +460,7 @@ def index():
             "type": ex.get("type", ""),
             "location": ex.get("location", ""),
             "link": ex.get("link", ""),
-            "detail_url": f"/exhibition/{key}/{museum_ex_idx}?lang={lang}",
+            "detail_url": exhibition_link(ex, lang, legacy_index=museum_ex_idx),
             "artists": ex.get("artists", []),
             "curator": ex.get("curator", ""),
             "description": ex.get("description", ""),
@@ -959,7 +960,7 @@ def discover():
             "artists": artists_label,
             "excerpt": excerpt,
             "stable_key": mid + "__" + title_zh,
-            "detail_url": f"/exhibition/{mid}/{idx}?lang={lang}",
+            "detail_url": exhibition_link(ex, lang, legacy_index=idx),
         })
 
     import random
@@ -1315,7 +1316,7 @@ def search():
                     "museum_name": museum_names.get(museum_id, museum_id),
                     "dates": ex.get("dates", ""),
                     "link": ex.get("link", ""),
-                    "detail_url": f"/exhibition/{museum_id}/{museum_ex_idx}?lang={lang}",
+                    "detail_url": exhibition_link(ex, lang, legacy_index=museum_ex_idx),
                     "artists": ex.get("artists", []),
                 })
         # アーティスト検索
@@ -1830,7 +1831,7 @@ def nearby(museum_id):
                         "days_left": _calc_days_left(end_dt),
                         "days_until_start": _calc_days_until_start(start_dt),
                         "fav_key": m["id"] + "__" + (ex.get("title_zh", "") or ex.get("title_en", "") or ""),
-                        "detail_url": f"/exhibition/{m['id']}/{ex_idx}?lang={lang}",
+                        "detail_url": exhibition_link(ex, lang, legacy_index=ex_idx),
                     })
                 nearby_list.append({
                     "museum_id": m["id"],
