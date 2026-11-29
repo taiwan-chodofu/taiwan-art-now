@@ -2,6 +2,8 @@ name: Navigation research
 on:
   push:
     branches: [research/navigation-prototype]
+  pull_request:
+    paths: ['docs/prototypes/**', '.github/workflows/navigation-research.yml']
   workflow_dispatch:
 jobs:
   geometry:
