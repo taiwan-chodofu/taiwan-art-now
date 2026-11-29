@@ -1540,19 +1540,26 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
     # Other exhibitions at same museum
     other_exs = []
     for i, other in enumerate(museum_exs):
-        if i == idx:
-            continue
+        if identity_seo:
+            if other.get("exhibition_id") == ex.get("exhibition_id") or other.get("museum") != museum_id:
+                continue
+            from scripts.exhibition_public_url import public_path
+            try:
+                detail_url = public_path(other, lang)
+            except (ValueError, TypeError, AttributeError):
+                continue
+        else:
+            if i == idx:
+                continue
+            detail_url = f"/exhibition/{museum_id}/{i}?lang={lang}"
         other_norm, other_start, other_end = _normalize_dates(other.get("dates", ""))
         other_exs.append({
             "title": _get_display_title(other, lang),
             "dates": other_norm,
             "days_left": _calc_days_left(other_end),
-            "detail_url": f"/exhibition/{museum_id}/{i}?lang={lang}",
+            "detail_url": detail_url,
         })
 
-    if identity_seo:
-        # Do not emit positional related links in the research renderer.
-        other_exs = []
     display_title = _get_display_title(ex, lang)
     description_text = _get_description(ex, lang)
     museum_name = _get_localized(museum_info["name"], lang) if museum_info else museum_id
