@@ -1479,6 +1479,10 @@ def exhibition_detail(museum_id, idx):
         return "Exhibition not found", 404
 
     ex = museum_exs[idx]
+    return _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang)
+
+
+def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang):
     normalized, start_dt, end_dt = _normalize_dates(ex.get("dates", ""))
 
     # 施設情報
