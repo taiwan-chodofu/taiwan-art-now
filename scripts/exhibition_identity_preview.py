@@ -1,5 +1,5 @@
 """Explicit test-only integration; never register on production app."""
-from flask import Flask, abort, make_response
+from flask import Flask, abort, make_response, request, render_template
 from scripts.exhibition_public_routes import public_blueprint
 
 def preview_app(registry_provider, master_provider, renderer, image_renderer=None):
@@ -22,4 +22,30 @@ def preview_app(registry_provider, master_provider, renderer, image_renderer=Non
             response.headers["Cache-Control"] = "no-store"
             response.headers["X-Robots-Tag"] = "noindex"
             return response
+    @app.get("/venue/<museum_id>")
+    def venue(museum_id):
+        from scripts.exhibition_public_url import public_path
+        lang = request.args.get("lang", "zh")
+        if lang not in ("zh", "ja", "en"):
+            lang = "zh"
+        venue = next((m for m in master_provider()["museums"] if m["id"] == museum_id), None)
+        if venue is None:
+            abort(404)
+        try:
+            records = registry_provider().for_museum(museum_id)
+        except (OSError, ValueError):
+            abort(503)
+        def localized(values):
+            return values.get(lang) or values.get("zh") or values.get("en") or ""
+        exhibitions = []
+        for record in records:
+            try:
+                url = public_path(record, lang)
+            except (ValueError, TypeError, AttributeError):
+                url = None
+            exhibitions.append(dict(title=record.get("title_"+lang) or record.get("title_zh") or record.get("title_en") or "", dates=record.get("dates",""), detail_url=url))
+        response = make_response(render_template("venue_index.html", current_lang=lang, venue_name=localized(venue["name"]), address=localized(venue.get("address",{})), official_url=venue.get("url") or "", exhibitions=exhibitions, museum_id=museum_id, has_coordinates=False))
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex"
+        return response
     return app
