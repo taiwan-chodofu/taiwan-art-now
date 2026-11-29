@@ -1,0 +1,180 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TAN navigation research</title><style>:root {
+      --bg: #fff; --text: #111; --text-sub: #666; --text-light: #999;
+      --accent: #000; --border: #e8e8e8; --border-dark: #ccc;
+      --tag-bg: #f5f5f3; --hover-bg: #fafafa;
+      --red: #d63031; --red-light: #fff5f5;
+      --cat-public: #2d3436; --cat-alt: #6c5ce7;
+      --cat-commercial: #00b894; --cat-private: #e17055;
+      --chip-active-bg: #000; --chip-active-text: #fff;
+      --bn-h: 80px; /* floating bottom-nav dock height + margin, used to keep FABs/toasts clear of it */
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a1a; --text: #e8e8e8; --text-sub: #aaa; --text-light: #777;
+        --accent: #fff; --border: #333; --border-dark: #444;
+        --chip-active-bg: #fff; --chip-active-text: #111;
+        --tag-bg: #2a2a2a; --hover-bg: #252525;
+        --red: #ff6b6b; --red-light: #2d1f1f;
+        --cat-public: #74b9ff; --cat-alt: #a29bfe;
+        --cat-commercial: #55efc4; --cat-private: #fab1a0;
+      }
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Noto Sans TC", "Noto Sans JP", -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+      line-height: 1.6; -webkit-font-smoothing: antialiased;
+      font-size: 15px;
+      padding-bottom: calc(var(--bn-h) + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* ===== HEADER ===== */
+    .site-header {
+      border-bottom: 1px solid var(--border);
+      padding: 0.8rem 1rem;
+      display: flex; align-items: center; justify-content: space-between;
+      max-width: 720px; margin: 0 auto;
+    }
+    .site-title {
+      font-size: 1rem; font-weight: 700; letter-spacing: 0.5px;
+    }
+    .site-title small {
+      display: block; font-size: 0.6rem; font-weight: 300;
+      color: var(--text-sub); letter-spacing: 0; margin-top: 1px;
+    }
+    .lang-dropdown { position: relative; display: inline-block; }
+    .lang-menu {
+      display: none; position: absolute; top: 100%; right: 0;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      padding: 4px 0; z-index: 200; min-width: 90px;
+    }
+    .lang-menu.show { display: block; }
+    .lang-menu a {
+      display: block; padding: 8px 14px; font-size: 0.75rem;
+      color: var(--text-sub); text-decoration: none;
+    }
+    .lang-menu a:active { background: var(--tag-bg); }
+    .lang-menu a.active { color: var(--accent); font-weight: 600; }
+
+
+    .filter-bar {
+      max-width: 720px; margin: 0 auto;
+      padding: 8px 1rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; background: rgba(255,255,255,0.97);
+      z-index: 100; backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    @media (prefers-color-scheme: dark) {
+      .filter-bar { background: rgba(26,26,26,0.97); }
+      .filter-chip-open.active { background: #27ae60; border-color: #27ae60; }
+    }
+    .filter-row {
+      display: flex; gap: 6px; overflow-x: auto;
+      scrollbar-width: none; -ms-overflow-style: none;
+      padding-bottom: 2px;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      display: inline-flex; align-items: center;
+      padding: 8px 14px; border-radius: 20px;
+      font-size: 0.72rem; font-weight: 500;
+      border: 1px solid var(--border-dark);
+      background: var(--bg); color: var(--text-sub);
+      cursor: pointer; white-space: nowrap;
+      transition: all 0.15s; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .filter-chip:active { border-color: var(--accent); color: var(--accent); }
+    .filter-chip.active { background: var(--chip-active-bg); color: var(--chip-active-text); border-color: var(--chip-active-bg); }
+    .filter-chip-open .open-dot {
+      display: inline-block; width: 8px; height: 8px;
+      border-radius: 50%; background: #2ecc71;
+      margin-right: 5px; vertical-align: middle;
+      box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); }
+      70% { box-shadow: 0 0 0 6px rgba(46, 204, 113, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
+    }
+    .filter-chip-open.active { background: #2ecc71; color: #fff; border-color: #2ecc71; }
+    .filter-chip-open.active .open-dot { background: #fff; box-shadow: none; animation: none; }
+    .filter-chip .chip-count {
+      display: inline-block; margin-left: 4px;
+      font-size: 0.6rem; opacity: 0.7;
+    }
+    .filter-label {
+      font-size: 0.6rem; color: var(--text-light);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      margin-bottom: 4px; font-weight: 500;
+    }
+    .filter-section { margin-bottom: 6px; }
+    .filter-section:last-child { margin-bottom: 0; }
+  
+
+    .bottom-nav {
+      position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%); z-index: 800;
+      width: min(400px, calc(100% - 32px));
+      display: flex; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 26px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.16), 0 2px 8px rgba(0,0,0,0.06);
+      overflow: hidden;
+    }
+    @media (prefers-color-scheme: dark) {
+      .bottom-nav { box-shadow: 0 10px 28px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.3); }
+    }
+    .bottom-nav-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; padding: 9px 0 8px;
+      color: var(--text-light); text-decoration: none; background: none; border: none;
+      font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .bottom-nav-item.active { color: var(--text); }
+    .bottom-nav-item.active .bn-icon {
+      background: var(--tag-bg); border-radius: 999px;
+      width: 30px; height: 22px; display: flex; align-items: center; justify-content: center;
+      margin-bottom: 1px;
+    }
+    .bottom-nav-item:active { opacity: 0.6; }
+    .bn-icon { font-size: 1.05rem; line-height: 1; position: relative; }
+    .bn-label { font-size: 0.58rem; line-height: 1; }
+    .bn-badge {
+      position: absolute; top: -6px; right: -11px;
+      background: var(--red); color: #fff; font-size: 0.55rem; font-weight: 700;
+      border-radius: 999px; padding: 1px 4px; min-width: 14px; text-align: center;
+    }
+    .more-sheet-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 950;
+    }
+    .more-sheet-overlay.show { display: block; }
+    .more-sheet {
+      display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 951;
+      max-width: 720px; margin: 0 auto;
+      background: var(--bg); border-radius: 16px 16px 0 0;
+      padding: 8px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+    }
+    .more-sheet.show { display: block; }
+    .more-sheet-handle {
+      width: 36px; height: 4px; border-radius: 999px; background: var(--border);
+      margin: 4px auto 8px;
+    }
+    .more-sheet-item {
+      display: block; padding: 12px 20px; font-size: 0.85rem;
+      color: var(--text); text-decoration: none;
+    }
+    .more-sheet-item:active { background: var(--hover-bg); }
+    .more-sheet-lang-row {
+      display: flex; gap: 8px; padding: 10px 20px 4px; border-top: 1px solid var(--border); margin-top: 6px;
+    }
+    .more-sheet-lang-row a {
+      flex: 1; text-align: center; padding: 8px 0; border-radius: 8px;
+      font-size: 0.75rem; color: var(--text-sub); text-decoration: none; background: var(--tag-bg);
+    }
+    .more-sheet-lang-row a.active { font-weight: 700; background: var(--chip-active-bg); color: var(--chip-active-text); }
+  
+.research{max-width:720px;margin:auto;padding:12px 16px;border-bottom:1px solid var(--border)} .research button,.tools button,.primary button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);min-height:44px;padding:0 10px;cursor:pointer}.research button[aria-pressed=true]{border-color:var(--text);font-weight:700}.tools{display:flex;gap:4px}.primary{display:flex;justify-content:center;gap:8px;background:var(--bg)}.primary button{border:0;font-size:14px;white-space:nowrap;min-width:44px}.primary button[aria-current=page]{text-decoration:underline;text-underline-offset:5px;font-weight:700}.primary.a{border-bottom:1px solid var(--border);max-width:720px;margin:auto}.primary.b,.primary.c{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:800;max-width:calc(100% - 16px)}.primary.b{border:1px solid var(--border);border-radius:24px;padding:0 8px}.primary.c{bottom:0;width:100%;max-width:720px;border-top:1px solid var(--text);padding:0 8px env(safe-area-inset-bottom,0px);justify-content:space-evenly}.sample{max-width:720px;margin:auto;padding:16px}.sample article{border-bottom:1px solid var(--border);padding:14px 0}.sample small{color:var(--text-sub)} [hidden]{display:none!important} button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}</style><body><section class="research"><small>Research prototype · synthetic data · no storage or analytics</small><div id="choices"></div></section><header class="site-header"><div class="site-title">Taiwan Art Now<small>臺灣當代藝術展覽資訊</small></div><div class="tools" id="tools" hidden><button onclick="show('搜尋')">搜尋</button><button onclick="show('更多')">更多</button></div></header><nav id="top" class="primary a" hidden></nav><section class="filter-bar"><div class="filter-row"><button class="filter-chip" onclick="document.getElementById('region').textContent=this.textContent">全部</button><button class="filter-chip" onclick="document.getElementById('region').textContent=this.textContent">台北</button><button class="filter-chip" onclick="document.getElementById('region').textContent=this.textContent">台中</button><button class="filter-chip" onclick="document.getElementById('region').textContent=this.textContent">台南</button><button class="filter-chip" onclick="document.getElementById('region').textContent=this.textContent">高雄</button></div></section><main class="sample"><h2 id="region">台南</h2><div id="content"></div></main><nav id="old" class="bottom-nav"></nav><nav id="bottom" class="primary b" hidden></nav><script>let mode='current',page=0;const names=['展覽','探索','我的看展'];const el=id=>document.getElementById(id);function show(t){el('content').textContent=t+' — prototype only'}function render(){el('tools').hidden=mode==='current';el('old').hidden=mode!=='current';el('top').hidden=mode!=='a';el('bottom').hidden=!['b','c'].includes(mode);el('bottom').className='primary '+mode;document.documentElement.style.setProperty('--bn-h',mode==='a'?'0px':mode==='current'?'80px':'60px');for(const id of ['top','bottom'])el(id).innerHTML=names.map((n,i)=>'<button '+(i===page?'aria-current="page"':'')+' onclick="go('+i+')">'+n+'</button>').join('');el('old').innerHTML=['首頁','發現','收藏','更多'].map((n,i)=>'<button class="bottom-nav-item '+(i===page?'active':'')+'" onclick="go('+i+')"><span class="bn-icon">'+['🏠','✨','📋','⋯'][i]+'</span><span class="bn-label">'+n+'</span></button>').join('');el('choices').innerHTML=['current','a','b','c'].map((m,i)=>'<button aria-pressed="'+(mode===m)+'" onclick="mode=\''+m+'\';render()">'+['現行','A 上部','B 浮遊','C 下部'][i]+'</button>').join('');el('content').innerHTML=page===0?Array.from({length:12},(_,i)=>'<article><small>示例場館 '+(i+1)+'</small><h3>當代藝術展覽 '+(i+1)+'</h3><small>示例會期 · 非實際展覽</small></article>').join(''):page===1?'<h2>還沒想好要看什麼？</h2><article>探索展示 — 示例</article>':page===2?'<h2>我的看展</h2><article>想去 · 已看 — 示例</article>':'<h2>更多</h2><article>藝術家 · 文章 · 檔案</article>'}function go(i){page=i;render()}render();</script></body></html>
