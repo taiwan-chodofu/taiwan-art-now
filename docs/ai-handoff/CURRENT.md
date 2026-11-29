@@ -53,3 +53,6 @@ Owner: ChatGPT; branch `feat/editorial-second-edition-90`. Full approved Traditi
 
 ## 2026-11-29 — Primary editorial edition (#92)
 Owner ChatGPT; branch feat/editorial-primary-second-92. Shared editorial card now targets second edition; index groups both editions in one article, with second primary. Existing routes and manuscripts unchanged. Added Flask and five-viewport browser regression assertions. CI pending; no local runtime or visual inspection performed. Next: inspect CI and screenshots, verify navigation and obtain explicit merge approval. No production data changes.
+
+## 2026-11-29 — Reading analytics (#94)
+Owner ChatGPT; branch feat/editorial-reading-analytics-94. JS-only instrumentation plus browser regression tests. Existing HTML/CSS/manuscripts unchanged. Sample visible milestones and dominant chapter once per second, foreground dwell in incremental seconds, TOC click and canonical edition. Existing GA exclusion preserved. Tests pending CI; GA4 custom dimensions essay_id, essay_edition, chapter_id, percent_scrolled and custom metric visible_seconds need registration/verification. No merge/deploy. Sampling can miss fast scrolling; exposure is not comprehension.
