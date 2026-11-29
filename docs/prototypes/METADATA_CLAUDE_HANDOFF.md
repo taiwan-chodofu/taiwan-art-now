@@ -1,0 +1,11 @@
+# Claude Code handoff — metadata enrichment (#99)
+
+Owner authorized delegation of registered exhibition data enrichment on 2026-11-29. This is not authorization to merge, deploy, or overwrite production data.
+
+Read AGENTS.md, CLAUDE.md, docs/ai-handoff/CURRENT.md and DECISIONS.md; reconcile current main and #84/#87 before work. Research PR #100 branch research/navigation-prototype contains docs/prototypes/curator-review-fixtures.json (12 candidate cases, local descriptions only, not verified). #99 defines research scope. Use a separate branch from current main; avoid modifying sync or UI work.
+
+## Scope
+Audit current manual_exhibitions.json, live-source pipeline and archive separately. Establish denominator and field completeness. Prior snapshot: 174 manual records, 140 nonempty artist fields, 7 curator fields, no dedicated medium field; not live coverage. Extract candidates, verify against official exhibition/venue sources, preserve evidence URL, date, role, scope and uncertainty. Include individuals and collectives, co-curators, distinguish organizer/advisor/artist/event curator. Never equate 策劃 automatically with curator. Multi-valued media: installation, moving image/video, photography, performance and other supported forms; distinguish actual works from metaphor, display apparatus, artist biography, and related events. Unknown is valid; no invented data. Preserve original text and existing records.
+
+## Deliverables
+Coverage report, positive and negative fixtures, reviewed candidate dataset, reproducible validation and proposed schema/migration with backwards compatibility, rollback and tests. Report precision/recall on independently reviewed sample, unresolved cases, review effort and source failures. Do not automatically publish uncertain classifications. Do not alter stable IDs, favorites, visited, auth or sync semantics (#87), or expose private histories. Coordinate stable identity/archive with #83/#84. No production writes, merge or deploy without owner approval. ChatGPT retains product taxonomy, curator index UX, My Page/Discover UX and analytics; coordinate schema contract before integration. Report progress on #99, link PR and exact commit/test results. Existing sync work remains separately scoped; avoid conflicts.
