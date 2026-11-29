@@ -50,4 +50,33 @@ def preview_app(registry_provider, master_provider, renderer, image_renderer=Non
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Robots-Tag"] = "noindex"
         return response
+    @app.get("/artist-credit")
+    def artist_credit():
+        from scripts.exhibition_artist_occurrences import artist_occurrences
+        from scripts.exhibition_public_url import public_path
+        from scripts.exhibition_identity_eligibility import viewing_state
+        from app import _normalize_dates
+        lang = request.args.get("lang", "zh")
+        if lang not in ("zh","ja","en"):
+            lang = "zh"
+        name = request.args.get("name","").strip()
+        try:
+            registry = registry_provider()
+            ids = artist_occurrences(registry.all_records()).get(name,[])
+        except (OSError,ValueError):
+            abort(503)
+        if not ids:
+            abort(404)
+        exhibitions = []
+        for identity in ids:
+            record = registry.lookup(identity)
+            try:
+                url = public_path(record,lang)
+            except (ValueError,TypeError,AttributeError):
+                url = None
+            exhibitions.append(dict(title=record.get("title_"+lang) or record.get("title_zh") or record.get("title_en") or "", dates=record.get("dates",""), detail_url=url, state=viewing_state(record,_normalize_dates)))
+        response = make_response(render_template("artist_credit_preview.html",current_lang=lang,name=name,exhibitions=exhibitions))
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex"
+        return response
     return app
