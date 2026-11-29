@@ -13,14 +13,24 @@ class FullPreviewTest(unittest.TestCase):
         self.assertTrue(rows)
         self.assertIsInstance(rows[0],dict)
         record=dict(rows[0],exhibition_id="c13b2097-03c7-4d8d-9e47-73df7cf8a129",slugs={"zh":"展覽","ja":"展示","en":"exhibition"})
-        app=preview_app(lambda:IdentityRegistry([record]),main._load_master,main._render_exhibition_detail)
+        app=preview_app(lambda:IdentityRegistry([record]),main._load_master,main._render_exhibition_detail, main._render_exhibition_og)
         app.testing=True
+        from PIL import Image
+        from io import BytesIO
+        image_path="/og-image/exhibition/id/"+record["exhibition_id"]
+        image=app.test_client().get(image_path)
+        self.assertEqual(image.status_code,200)
+        self.assertEqual(image.mimetype,"image/png")
+        self.assertEqual(Image.open(BytesIO(image.data)).size,(1200,630))
+        self.assertEqual(app.test_client().get(image_path).data,image.data)
+        self.assertEqual(app.test_client().get("/og-image/exhibition/id/unknown").status_code,404)
         with patch.object(main,"_is_closed_today",return_value=False):
             for lang in ("zh","ja","en"):
                 r=app.test_client().get(public_path(record,lang))
                 self.assertEqual(r.status_code,200)
                 html=r.get_data(as_text=True)
                 self.assertIn('rel="canonical"',html)
+                self.assertIn('property="og:image" content="https://taiwan-art-now.onrender.com'+image_path+'"',html)
                 self.assertIn('hreflang="zh-Hant"',html)
                 self.assertNotIn('/og-image/exhibition/'+record["museum"]+'/None',html)
                 self.assertIn('id="visitedBtn"',html)
