@@ -631,22 +631,23 @@ def index():
 
 TAIWAN_HOLIDAYS_2026 = {
     "2026-01-01": "元旦",
-    "2026-02-16": "春節", "2026-02-17": "春節", "2026-02-18": "春節",
-    "2026-02-19": "春節", "2026-02-20": "春節",
+    "2026-02-15": "小年夜", "2026-02-16": "除夕", "2026-02-17": "春節", "2026-02-18": "春節",
+    "2026-02-19": "春節", "2026-02-20": "春節(補假)",
     "2026-02-27": "和平紀念日(補假)", "2026-02-28": "和平紀念日",
     "2026-04-03": "兒童節(補假)", "2026-04-04": "兒童節",
     "2026-04-05": "清明節", "2026-04-06": "清明節(補假)",
     "2026-05-01": "勞動節",
     "2026-06-19": "端午節",
-    "2026-09-25": "中秋節",
+    "2026-09-25": "中秋節", "2026-09-28": "教師節",
     "2026-10-09": "國慶日(補假)", "2026-10-10": "國慶日",
+    "2026-10-25": "臺灣光復紀念日", "2026-10-26": "臺灣光復紀念日(補假)",
     "2026-12-25": "行憲紀念日",
     "2026-12-31": "跨年",
 }
 
 
-# Government calendar, DGPA announcement 2026-05-21:
-# https://www.dgpa.gov.tw/information?pid=12982&uid=55
+# Government calendar: DGPA annual CSV, dataset 14718.
+# Date coverage verified in Actions run 46227060318.
 # Ordinary weekends are not included. Government holidays do not prove venue opening.
 TAIWAN_HOLIDAYS_2027 = {
     "2027-01-01": "元旦",
@@ -690,7 +691,6 @@ def _get_holiday_today():
     """本日が台湾の祝祭日かどうか判定し、祝日名を返す。Noneなら平日。"""
     from datetime import datetime, timezone, timedelta
     tw_tz = timezone(timedelta(hours=8))
-    today_str = datetime.now(tw_tz).strftime("%Y-%m-%d")
     return _holiday_for_date(datetime.now(tw_tz).date())
 
 
