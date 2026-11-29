@@ -645,12 +645,53 @@ TAIWAN_HOLIDAYS_2026 = {
 }
 
 
+# Government calendar, DGPA announcement 2026-05-21:
+# https://www.dgpa.gov.tw/information?pid=12982&uid=55
+# Ordinary weekends are not included. Government holidays do not prove venue opening.
+TAIWAN_HOLIDAYS_2027 = {
+    "2027-01-01": "元旦",
+    "2027-02-04": "除夕前一日",
+    "2027-02-05": "除夕",
+    "2027-02-06": "春節",
+    "2027-02-07": "春節",
+    "2027-02-08": "春節",
+    "2027-02-09": "春節(補假)",
+    "2027-02-10": "春節(補假)",
+    "2027-02-28": "和平紀念日",
+    "2027-03-01": "和平紀念日(補假)",
+    "2027-04-04": "兒童節",
+    "2027-04-05": "清明節",
+    "2027-04-06": "兒童節(補假)",
+    "2027-04-30": "勞動節(補假)",
+    "2027-05-01": "勞動節",
+    "2027-06-09": "端午節",
+    "2027-09-15": "中秋節",
+    "2027-09-28": "教師節",
+    "2027-10-10": "國慶日",
+    "2027-10-11": "國慶日(補假)",
+    "2027-10-25": "臺灣光復紀念日",
+    "2027-12-24": "行憲紀念日(補假)",
+    "2027-12-25": "行憲紀念日",
+    "2027-12-31": "元旦(補假)",
+}
+
+TAIWAN_HOLIDAYS_BY_YEAR = {
+    2026: TAIWAN_HOLIDAYS_2026,
+    2027: TAIWAN_HOLIDAYS_2027,
+}
+
+
+def _holiday_for_date(day):
+    """Return a holiday label; None does not establish venue opening."""
+    return TAIWAN_HOLIDAYS_BY_YEAR.get(day.year, {}).get(day.isoformat())
+
+
 def _get_holiday_today():
     """本日が台湾の祝祭日かどうか判定し、祝日名を返す。Noneなら平日。"""
     from datetime import datetime, timezone, timedelta
     tw_tz = timezone(timedelta(hours=8))
     today_str = datetime.now(tw_tz).strftime("%Y-%m-%d")
-    return TAIWAN_HOLIDAYS_2026.get(today_str)
+    return _holiday_for_date(datetime.now(tw_tz).date())
 
 
 def _get_last_updated():
@@ -702,7 +743,7 @@ def _is_closed_today(closed_day, closed_days=None, temp_closure_start=None, temp
     if temp_closure_start and temp_closure_end and temp_closure_start <= today_str <= temp_closure_end:
         return True
     # 祝祭日は曜日休館判定をスキップ（施設により対応が異なるため）
-    if today_str in TAIWAN_HOLIDAYS_2026:
+    if _holiday_for_date(datetime.now(tw_tz).date()) is not None:
         return False
     today = datetime.now(tw_tz)
     today_weekday = today.weekday()
