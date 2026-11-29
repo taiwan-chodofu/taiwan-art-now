@@ -12,7 +12,7 @@ class FullPreviewTest(unittest.TestCase):
         rows=json.loads(Path("manual_exhibitions.json").read_text(encoding="utf-8"))["exhibitions"]
         self.assertTrue(rows)
         self.assertIsInstance(rows[0],dict)
-        record=dict(rows[0],exhibition_id="c13b2097-03c7-4d8d-9e47-73df7cf8a129",slugs={"zh":"展覽","ja":"展示","en":"exhibition"})
+        record=dict(next(r for r in rows if r.get('artists')),exhibition_id="c13b2097-03c7-4d8d-9e47-73df7cf8a129",slugs={"zh":"展覽","ja":"展示","en":"exhibition"})
         app=preview_app(lambda:IdentityRegistry([record]),main._load_master,main._render_exhibition_detail, main._render_exhibition_og)
         app.testing=True
         from PIL import Image
@@ -39,7 +39,7 @@ class FullPreviewTest(unittest.TestCase):
                 from bs4 import BeautifulSoup
                 soup=BeautifulSoup(r.data,"html.parser")
                 artist_links=soup.select(".artists-list a")
-                self.assertTrue(artist_links)
+                self.assertTrue(artist_links, record["museum"])
                 self.assertEqual(len(artist_links),len(record["artists"]))
                 for link in artist_links:
                     credit=app.test_client().get(link["href"])
