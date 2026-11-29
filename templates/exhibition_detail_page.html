@@ -23,7 +23,7 @@
   <meta name="description" content="{{ seo_description }}">
   <meta property="og:title" content="{{ exhibition.title }} — {{ museum.name }}">
   <meta property="og:description" content="{% if exhibition.artists %}{{ exhibition.artists[:3]|join(', ') }} · {% endif %}{{ exhibition.dates }}">
-  <meta property="og:image" content="https://taiwan-art-now.onrender.com/og-image/exhibition/{{ museum_id }}/{{ idx }}">
+  {% if not identity_seo %}<meta property="og:image" content="https://taiwan-art-now.onrender.com/og-image/exhibition/{{ museum_id }}/{{ idx }}">{% endif %}
   <meta property="og:type" content="article">
   {% if identity_seo is defined and identity_seo %}
   <link rel="canonical" href="{{ identity_seo.canonical }}">
