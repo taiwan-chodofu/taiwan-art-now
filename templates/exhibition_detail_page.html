@@ -4,11 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>
+  {% if identity_seo %}function gtag(){}{% else %}
   if (new URLSearchParams(window.location.search).has('_exclude_ga')) localStorage.setItem('taiwan_art_ga_exclude','1');
   if (!localStorage.getItem('taiwan_art_ga_exclude')) {
     var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-ZHBVKMZCWG';document.head.appendChild(s);
     window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-ZHBVKMZCWG');
   } else { function gtag(){} }
+  {% endif %}
   </script>
   <title>{{ exhibition.title }} — {{ museum.name }} — Taiwan Art Now</title>
   {%- set summary = exhibition.description|default('', true)|striptags|trim|truncate(120, true, '…') %}
@@ -405,7 +407,7 @@
       {% if current_lang == 'zh' %}展覽地點{% elif current_lang == 'ja' %}会場{% else %}Venue{% endif %}
     </div>
     <div class="venue-card">
-      <div class="venue-name">{{ museum.name }}{% if museum.closed_today %} <span style="color:var(--red);font-size:0.75rem;font-weight:600;">CLOSED TODAY</span>{% endif %}</div>
+      <div class="venue-name">{% if identity_seo %}<a href="/venue/{{ museum_id }}?lang={{ current_lang }}" style="color:inherit">{{ museum.name }}</a>{% else %}{{ museum.name }}{% endif %}{% if museum.closed_today %} <span style="color:var(--red);font-size:0.75rem;font-weight:600;">CLOSED TODAY</span>{% endif %}</div>
       <div class="venue-info">
         {% if museum.hours %}{{ museum.hours }}<br>{% endif %}
         {% if museum.address %}{{ museum.address }}{% endif %}
@@ -428,11 +430,11 @@
     </div>
 
     <div class="actions">
-      <button class="action-btn" id="visitedBtn" onclick="toggleVisited()">
+      <button class="action-btn" id="visitedBtn"{% if identity_seo %} disabled{% endif %} onclick="toggleVisited()">
         <span id="visitedIcon">○</span>
         <span id="visitedText">{% if current_lang == 'zh' %}已看{% elif current_lang == 'ja' %}観た{% else %}Seen{% endif %}</span>
       </button>
-      <button class="action-btn" id="favBtn" onclick="toggleFav()">
+      <button class="action-btn" id="favBtn"{% if identity_seo %} disabled{% endif %} onclick="toggleFav()">
         <span id="favIcon">♡</span>
         <span id="favText">{% if current_lang == 'zh' %}想去{% elif current_lang == 'ja' %}行きたい{% else %}Save{% endif %}</span>
       </button>
@@ -517,6 +519,7 @@
     }
 
     function toggleVisited() {
+      {% if identity_seo %}return;{% endif %}
       var visited = _getVisited();
       if (visited[exId]) {
         delete visited[exId];
@@ -532,6 +535,7 @@
     }
 
     function toggleFav() {
+      {% if identity_seo %}return;{% endif %}
       var favs = _getFavs();
       if (favs[exId]) {
         delete favs[exId];
