@@ -19,6 +19,8 @@ def update_record(original, changes):
         raise ValueError("Existing record has no valid identity")
     if "exhibition_id" in changes and changes["exhibition_id"] != identity:
         raise ValueError("Identity is immutable")
+    if 'slugs' in changes and changes['slugs'] != original.get('slugs'):
+        raise ValueError('Stored slugs require a separate migration')
     record = deepcopy(original)
     record.update(deepcopy(changes))
     return record
