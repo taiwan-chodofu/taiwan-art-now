@@ -28,3 +28,6 @@ class IdentityRegistry:
         if not valid_id(identity):
             return None
         return deepcopy(self._records.get(identity))
+
+    def for_museum(self, museum):
+        return [deepcopy(r) for r in self._records.values() if r.get("museum") == museum]
