@@ -631,26 +631,67 @@ def index():
 
 TAIWAN_HOLIDAYS_2026 = {
     "2026-01-01": "元旦",
-    "2026-02-16": "春節", "2026-02-17": "春節", "2026-02-18": "春節",
-    "2026-02-19": "春節", "2026-02-20": "春節",
+    "2026-02-15": "小年夜", "2026-02-16": "除夕", "2026-02-17": "春節", "2026-02-18": "春節",
+    "2026-02-19": "春節", "2026-02-20": "春節(補假)",
     "2026-02-27": "和平紀念日(補假)", "2026-02-28": "和平紀念日",
     "2026-04-03": "兒童節(補假)", "2026-04-04": "兒童節",
     "2026-04-05": "清明節", "2026-04-06": "清明節(補假)",
     "2026-05-01": "勞動節",
     "2026-06-19": "端午節",
-    "2026-09-25": "中秋節",
+    "2026-09-25": "中秋節", "2026-09-28": "教師節",
     "2026-10-09": "國慶日(補假)", "2026-10-10": "國慶日",
+    "2026-10-25": "臺灣光復紀念日", "2026-10-26": "臺灣光復紀念日(補假)",
     "2026-12-25": "行憲紀念日",
     "2026-12-31": "跨年",
 }
+
+
+# Government calendar: DGPA annual CSV, dataset 14718.
+# Date coverage verified in Actions run 46227060318.
+# Ordinary weekends are not included. Government holidays do not prove venue opening.
+TAIWAN_HOLIDAYS_2027 = {
+    "2027-01-01": "元旦",
+    "2027-02-04": "除夕前一日",
+    "2027-02-05": "除夕",
+    "2027-02-06": "春節",
+    "2027-02-07": "春節",
+    "2027-02-08": "春節",
+    "2027-02-09": "春節(補假)",
+    "2027-02-10": "春節(補假)",
+    "2027-02-28": "和平紀念日",
+    "2027-03-01": "和平紀念日(補假)",
+    "2027-04-04": "兒童節",
+    "2027-04-05": "清明節",
+    "2027-04-06": "兒童節(補假)",
+    "2027-04-30": "勞動節(補假)",
+    "2027-05-01": "勞動節",
+    "2027-06-09": "端午節",
+    "2027-09-15": "中秋節",
+    "2027-09-28": "教師節",
+    "2027-10-10": "國慶日",
+    "2027-10-11": "國慶日(補假)",
+    "2027-10-25": "臺灣光復紀念日",
+    "2027-12-24": "行憲紀念日(補假)",
+    "2027-12-25": "行憲紀念日",
+    "2027-12-31": "元旦(補假)",
+}
+
+TAIWAN_HOLIDAYS_BY_YEAR = {
+    2026: TAIWAN_HOLIDAYS_2026,
+    2027: TAIWAN_HOLIDAYS_2027,
+}
+
+
+def _holiday_for_date(day):
+    """Return a holiday label; None does not establish venue opening."""
+    return TAIWAN_HOLIDAYS_BY_YEAR.get(day.year, {}).get(day.isoformat())
 
 
 def _get_holiday_today():
     """本日が台湾の祝祭日かどうか判定し、祝日名を返す。Noneなら平日。"""
     from datetime import datetime, timezone, timedelta
     tw_tz = timezone(timedelta(hours=8))
-    today_str = datetime.now(tw_tz).strftime("%Y-%m-%d")
-    return TAIWAN_HOLIDAYS_2026.get(today_str)
+    return _holiday_for_date(datetime.now(tw_tz).date())
 
 
 def _get_last_updated():
@@ -698,13 +739,13 @@ def _is_closed_today(closed_day, closed_days=None, temp_closure_start=None, temp
     この場合、通常の曜日ベースclosed_day/closed_daysより優先される。"""
     from datetime import datetime, timezone, timedelta
     tw_tz = timezone(timedelta(hours=8))
-    today_str = datetime.now(tw_tz).strftime("%Y-%m-%d")
+    today = datetime.now(tw_tz).date()
+    today_str = today.isoformat()
     if temp_closure_start and temp_closure_end and temp_closure_start <= today_str <= temp_closure_end:
         return True
     # 祝祭日は曜日休館判定をスキップ（施設により対応が異なるため）
-    if today_str in TAIWAN_HOLIDAYS_2026:
+    if _holiday_for_date(today) is not None:
         return False
-    today = datetime.now(tw_tz)
     today_weekday = today.weekday()
     if closed_monthly_weekday is not None:
         if today_weekday != closed_monthly_weekday:
