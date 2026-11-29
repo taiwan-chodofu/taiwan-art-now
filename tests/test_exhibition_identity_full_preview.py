@@ -9,7 +9,9 @@ from scripts.exhibition_public_url import public_path
 
 class FullPreviewTest(unittest.TestCase):
     def test_full_page(self):
-        rows=json.loads(Path("manual_exhibitions.json").read_text())
+        rows=json.loads(Path("manual_exhibitions.json").read_text(encoding="utf-8"))["exhibitions"]
+        self.assertTrue(rows)
+        self.assertIsInstance(rows[0],dict)
         record=dict(rows[0],exhibition_id="c13b2097-03c7-4d8d-9e47-73df7cf8a129",slugs={"zh":"展覽","ja":"展示","en":"exhibition"})
         app=preview_app(lambda:IdentityRegistry([record]),main._load_master,main._render_exhibition_detail)
         app.testing=True
