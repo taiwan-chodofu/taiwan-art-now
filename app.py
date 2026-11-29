@@ -1542,6 +1542,9 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
     other_exs = []
     for i, other in enumerate(museum_exs):
         if identity_seo:
+            from scripts.exhibition_identity_eligibility import viewing_state
+            if viewing_state(other, _normalize_dates) not in ("current", "upcoming"):
+                continue
             if other.get("exhibition_id") == ex.get("exhibition_id") or other.get("museum") != museum_id:
                 continue
             from scripts.exhibition_public_url import public_path
