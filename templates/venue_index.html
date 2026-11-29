@@ -10,7 +10,19 @@ a{color:inherit;text-underline-offset:3px}a:focus-visible{outline:2px solid curr
 <h1>{{ venue_name }}</h1>
 {% if address %}<p>{{ address }}</p>{% endif %}
 {% if official_url.startswith('https://') or official_url.startswith('http://') %}<p><a href="{{ official_url }}" rel="noopener">{% if current_lang == 'zh' %}官方網站{% elif current_lang == 'ja' %}公式サイト{% else %}Official site{% endif %}</a></p>{% endif %}
+{% if grouped and exhibitions %}
+{% for states,labels in [
+(['current'],{'zh':'展出中','ja':'開催中','en':'On view'}),
+(['upcoming'],{'zh':'即將展出','ja':'開催予定','en':'Upcoming'}),
+(['ended','archived'],{'zh':'過往展覽','ja':'過去の展示','en':'Past exhibitions'}),
+(['unknown'],{'zh':'展期未確認','ja':'会期未確認','en':'Dates unconfirmed'})] %}
+{% set group = exhibitions|selectattr('state','in',states)|list %}
+{% if group %}<section data-state="{{ states[0] }}"><h2>{{ labels[current_lang] }}</h2>
+{% for ex in group %}<article>{% if ex.detail_url %}<a href="{{ ex.detail_url }}">{{ ex.title }}<small>{{ ex.dates }}</small></a>{% else %}<p>{{ ex.title }}<small>{{ ex.dates }}</small></p>{% endif %}</article>{% endfor %}
+</section>{% endif %}{% endfor %}
+{% else %}
 <h2>{% if current_lang == 'zh' %}已收錄展覽{% elif current_lang == 'ja' %}掲載中の展示情報{% else %}Listed exhibitions{% endif %}</h2>
 {% for ex in exhibitions %}<article>{% if ex.detail_url %}<a href="{{ ex.detail_url }}">{{ ex.title }}<small>{{ ex.dates }}</small></a>{% else %}<p>{{ ex.title }}<small>{{ ex.dates }}</small></p>{% endif %}</article>{% else %}<p>{% if current_lang == 'zh' %}目前沒有已收錄的展覽資訊，不代表沒有展覽。{% elif current_lang == 'ja' %}現在登録されている展示情報はありません。展示がないとは限りません。{% else %}No exhibition information is listed. This does not mean there are no exhibitions.{% endif %}</p>{% endfor %}
+{% endif %}
 {% if has_coordinates %}<p><a href="/nearby/{{ museum_id }}?lang={{ current_lang }}">{% if current_lang == 'zh' %}附近其他展覽{% elif current_lang == 'ja' %}近くの他の展示{% else %}Nearby exhibitions{% endif %}</a></p>{% endif %}
 </main></body></html>
