@@ -13,5 +13,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m unittest discover -s tests -p test_exhibition_identity_audit.py -v
+      - run: python -m unittest discover -s tests -p test_exhibition_identity_*.py -v
       - run: python scripts/audit_exhibition_identity.py manual_exhibitions.json
+
+      - run: python scripts/simulate_exhibition_identity.py manual_exhibitions.json > /tmp/identity-dry-run.json
+      - run: python -c 'import json; d=json.load(open("/tmp/identity-dry-run.json")); print({"total":d["total"],"candidates":len(d["candidates"]),"unresolved":len(d["unresolved"])})'
