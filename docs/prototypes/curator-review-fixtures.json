@@ -1,0 +1,157 @@
+{
+  "purpose": "Candidate extraction evaluation only; not verified metadata or production import",
+  "cases": [
+    {
+      "title": "大湧崁岸（Tuā-íng Khàm Huān）",
+      "source_url": "https://www.cultural.pthg.gov.tw/pt1936/News_Content.aspx?n=8E5540CA059309A8&s=8B3509AF0F6FEFB3",
+      "source_status": "local_description_only",
+      "evidence": [
+        "匯流〉、〈南國先鋒〉、〈新時代的靈光〉、〈未來的藝種〉五個子題單元，由策展人黃志偉與許遠達策劃。展件包含屏東縣政府文化處典藏的100餘件作品，並向福岡亞洲美術館、國立臺灣美術館、臺北市立美術館、高雄市立美術"
+      ],
+      "expected_candidates": [
+        "黃志偉",
+        "許遠達"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "「Signal Verse 嘉義宇宙」",
+      "source_url": "https://chiayiartmuseum.chiayi.gov.tw/ExhibitionsDetailC003100.aspx?Cond=4eab33a9-fcf3-4e2d-b8a5-5478f8ee2592&appname=Exhibition3110",
+      "source_status": "local_description_only",
+      "evidence": [
+        "本展由藝術團隊2ENTER貳進策劃，是一檔以嘉義市為起點的沉浸式數位藝術展覽，延續該團隊長期發展的「Data-Verse」計畫，透過遊戲引擎、資料運算與即時互動技術"
+      ],
+      "expected_candidates": [
+        "2ENTER貳進"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "完美的日常：王大閎自宅家具復刻展",
+      "source_url": "https://www.kmfa.gov.tw/ExhibitionDetailC001100.aspx?Cond=177ccd4c-1c3a-4646-a903-a7f05b93efe4",
+      "source_status": "local_description_only",
+      "evidence": [
+        "從包浩斯創辦人葛羅培斯，其建築理念融合西方現代主義與中國傳統文化元素。策展人徐明松自2006年起研究王大閎，其後王大閎建築研究與保存學會於2013年啟動建國南路自宅異地重建計畫，過程中發現王大閎為建國南路自"
+      ],
+      "expected_candidates": [
+        "徐明松"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "高雄獎30年：藝術的未竟與再啟",
+      "source_url": "https://www.kmfa.gov.tw/ExhibitionDetailC001100.aspx?Cond=87910c7f-4ab4-412c-a417-5111fcd2d9a2",
+      "source_status": "local_description_only",
+      "evidence": [
+        "本展慶祝高雄獎由高雄市立美術館承接30週年，策展人吳慧芳與崔綵珊自30年間128位得主中精選47位藝術家，以10年為維度劃分三個篇章呈現。展題中「未竟」意指藝術與制度所固有的開放性"
+      ],
+      "expected_candidates": [
+        "吳慧芳",
+        "崔綵珊"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "2026亞洲藝術雙年展：Mrahul Tminun・共織・Co-Weaving",
+      "source_url": "https://www.moc.gov.tw/en/News_Content2.aspx?n=467&s=254563",
+      "source_status": "local_description_only",
+      "evidence": [
+        "Weaving》由國立臺灣美術館主辦，將於2026年11月7日開展，由策展人呂佩怡策劃，以「共織」為核心概念探討亞洲各地創作者之間的協作關係。展覽匯聚Citra Sasmita、Gegerboyo、Guds"
+      ],
+      "expected_candidates": [
+        "呂佩怡"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "迴圈．超展開：第一屆臺南藝術雙年展",
+      "source_url": "https://www.tnam.museum/exhibition/detail/726",
+      "source_status": "local_description_only",
+      "evidence": [
+        "由林磐聳、謝宗哲、高俊宏、楊佳璇、柯春如、莊東橋、柯宜芸七位策展人共同策劃，從消逝、環境、歷史、集結、再生、風景與移動七大「迴圈」子題切入，邀集臺灣、日本、澳大利亞、印度、越南、英國、美國等12個國家共1"
+      ],
+      "expected_candidates": [
+        "林磐聳",
+        "謝宗哲",
+        "高俊宏",
+        "楊佳璇",
+        "柯春如",
+        "莊東橋",
+        "柯宜芸"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "藤本壯介建築展：原初．未來．森",
+      "source_url": "https://jam.jutfoundation.org.tw/exhibition/5639",
+      "source_status": "local_description_only",
+      "evidence": [
+        "跡，也是其生涯至今規模最大的個展。共同主催：忠泰美術館、東京森美術館。策展人近藤健一。早鳥預售7/27-8/14（180元）、展期售票250元。"
+      ],
+      "expected_candidates": [
+        "近藤健一"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "想像的質地",
+      "source_url": "https://www.yu-hsiu.org/exhibition/2/data/45",
+      "source_status": "local_description_only",
+      "evidence": [
+        "本展由宋曉明策劃，邀集艾蜜莉．沃爾夫、卡麥隆．馬丁、尼古拉斯．米德爾頓、格蕾特．范．奧特加登與宋曉明本人五位藝術家，於毓繡美術館展出，探討當代繪畫"
+      ],
+      "expected_candidates": [
+        "宋曉明"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "格致相因x 魔幻寫實-台灣當代藝術家創作展",
+      "source_url": "https://yuanru.gallery/zh/exhibitions/2026/the-interconnection-of-all-things",
+      "source_status": "local_description_only",
+      "evidence": [
+        "至11月30日舉辦「格致相因 x 魔幻寫實～台灣當代藝術家創作展」，由策展人陶文岳策劃，集結連建興、林宛姿、廖文彬、王凱虹、劉芳汝、黃思綺、劉品鑫七位台灣當代藝術家聯展。「格致相因」取自「格物致知」的理性精"
+      ],
+      "expected_candidates": [
+        "陶文岳"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "我們 台灣",
+      "source_url": "https://www.cna.com.tw/news/acul/202608150207.aspx",
+      "source_status": "local_description_only",
+      "evidence": [
+        "我們 台灣》由台灣好基金會首度攜手國立台灣美術館、國家攝影文化中心，由策展人黃建亮精選張才、柯錫杰、鄭桑溪等29位攝影師共54件典藏作品，引領觀者透過鏡頭重新看見20世紀台灣的模樣。"
+      ],
+      "expected_candidates": [
+        "黃建亮"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "大廳計畫｜在變動之中生成：演算法的藝術",
+      "source_url": "https://ntcart.museum/exhibition_content.aspx?id=H2603002",
+      "source_status": "local_description_only",
+      "evidence": [
+        "由藝術團體眾聲道（Volume DAO）策劃的大廳計畫「在變動之中生成：演算法的藝術」，將美術館入口空間與LED螢幕轉化成讓作品與觀眾互動的所在。觀眾受邀成為作品生成的觸發者"
+      ],
+      "expected_candidates": [
+        "眾聲道（Volume DAO）"
+      ],
+      "review_status": "pending_official_verification"
+    },
+    {
+      "title": "「親．建築」計畫：高德亮《晚風》",
+      "source_url": "https://tpac.org.taipei",
+      "source_status": "local_description_only",
+      "evidence": [
+        "建築大燈關閉，僅留下微弱浪漫的紅色雷射光，化身為陪伴夜歸人的城市夜燈。策展人黃偉倫表示，本作品以幽微的紅色為基調，成為城市夜燈，提供人們放鬆、靠近建築的入口。"
+      ],
+      "expected_candidates": [
+        "黃偉倫"
+      ],
+      "review_status": "pending_official_verification"
+    }
+  ]
+}
