@@ -739,13 +739,13 @@ def _is_closed_today(closed_day, closed_days=None, temp_closure_start=None, temp
     この場合、通常の曜日ベースclosed_day/closed_daysより優先される。"""
     from datetime import datetime, timezone, timedelta
     tw_tz = timezone(timedelta(hours=8))
-    today_str = datetime.now(tw_tz).strftime("%Y-%m-%d")
+    today = datetime.now(tw_tz).date()
+    today_str = today.isoformat()
     if temp_closure_start and temp_closure_end and temp_closure_start <= today_str <= temp_closure_end:
         return True
     # 祝祭日は曜日休館判定をスキップ（施設により対応が異なるため）
-    if _holiday_for_date(datetime.now(tw_tz).date()) is not None:
+    if _holiday_for_date(today) is not None:
         return False
-    today = datetime.now(tw_tz)
     today_weekday = today.weekday()
     if closed_monthly_weekday is not None:
         if today_weekday != closed_monthly_weekday:
