@@ -17,5 +17,5 @@ class PreviewTest(unittest.TestCase):
             r=app.test_client().get(public_path(a,"ja"))
             self.assertEqual(r.status_code,200)
             args,kwargs=calls[-1]
-            self.assertEqual(args,(a,"m",None,[],master,"ja"))
+            self.assertEqual(args,(a,"m",None,rows,master,"ja"))
             self.assertEqual(kwargs["identity_seo"]["canonical"],"https://taiwan-art-now.onrender.com"+public_path(a,"ja"))
