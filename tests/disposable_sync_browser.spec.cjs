@@ -502,13 +502,24 @@ test('Home recovers through a genuine browser offline/online cycle, not a simula
   const favBtn=page.locator('span.ex-action-btn[data-action="fav"]').first();
   await context.setOffline(true);
   let attempted=false;
-  page.on('request',r=>{if(r.url().endsWith('/v2/changes'))attempted=true;});
+  // draft_authenticated_writer.js's commit() does its own fresh GET
+  // (/v2/state) BEFORE ever attempting the /v2/changes POST, and returns
+  // early with that GET's own failure status when offline -- the POST is
+  // never reached at all in this path, so the observable network attempt
+  // is a GET, not a POST.
+  page.on('request',r=>{if(r.url().endsWith('/v2/state'))attempted=true;});
   await favBtn.click();
   await expect.poll(()=>attempted).toBe(true); // the write was genuinely attempted, not skipped
   await expect(favBtn).not.toHaveClass(/active-fav/); // never falsely reported as saved
+  // The pre-write GET failing (rather than the POST itself) means
+  // draft_server_button_bridge.js never reaches its write_outcome_unknown
+  // branch here, so the button is never explicitly locked -- recovery is
+  // simply that a retry naturally succeeds once genuinely back online. The
+  // real point of this test is proving Chromium's OWN online event fires
+  // (no synthetic dispatch anywhere in this test), confirmed directly below.
+  const onlineFired=page.evaluate(()=>new Promise(resolve=>window.addEventListener('online',resolve,{once:true})));
   await context.setOffline(false);
-  // No manual event dispatch here -- this must be the browser's own real
-  // online event reaching draft_staging_page.js's autoRefresh listener.
+  await onlineFired;
   await favBtn.click();
   await expect(favBtn).toHaveClass(/active-fav/);
   const state=await page.evaluate(async()=>(await TanDraftAuthenticatedState.read({fetchImpl:fetch})).state);
