@@ -219,7 +219,7 @@ jobs:
       - name: Compile security modules
         run: python -m py_compile private_subscriber_store.py private_inbox.py private_inbox_admin.py subscriber_mutations.py webhook_security.py scripts/import_private_subscribers.py
       - name: Run synthetic-only unit tests
-        run: python -m unittest discover -s tests -p 'test_private_*.py' -v && python -m unittest discover -s tests -p 'test_subscriber_mutations.py' -v && python -m unittest discover -s tests -p 'test_webhook_security.py' -v && python -m unittest discover -s tests -p 'test_webhook_wiring.py' -v && python -m unittest discover -s tests -p 'test_flask_webhook_http.py' -v && python -m unittest discover -s tests -p 'test_private_destination_preflight.py' -v && python -m unittest discover -s tests -p 'test_private_backup_verification.py' -v && python -m unittest discover -s tests -p 'test_exhibition_state_backup.py' -v && python -m unittest discover -s tests -p 'test_versioned_subscriber_schema_draft.py' -v && python -m unittest discover -s tests -p 'test_source_freeze.py' -v && python -m unittest discover -s tests -p 'test_subscriber_ownership_audit.py' -v && python -m unittest discover -s tests -p 'test_messenger_link_challenge.py' -v && python -m unittest discover -s tests -p 'test_messenger_link_store.py' -v && python -m unittest discover -s tests -p 'test_staging_drill_guard.py' -v && python -m unittest discover -s tests -p 'test_browser_session.py' -v && python -m unittest discover -s tests -p 'test_browser_session_store.py' -v && python -m unittest discover -s tests -p 'test_browser_cookie_security.py' -v && python -m unittest discover -s tests -p 'test_messenger_session_exchange.py' -v && python -m unittest discover -s tests -p 'test_messenger_browser_claim.py' -v && python -m unittest discover -s tests -p 'test_private_browser_claim_http.py' -v && python -m unittest discover -s tests -p 'test_subscriber_ownership.py' -v && python -m unittest discover -s tests -p 'test_private_claim_rate_limit.py' -v && python -m unittest discover -s tests -p 'test_private_claim_limiter_adapter.py' -v && python -m unittest discover -s tests -p 'test_claim_rate_limit_staging_guard.py' -v && python -m unittest discover -s tests -p 'test_private_subscriber_route_guard_http.py' -v && python -m unittest discover -s tests -p 'test_private_messenger_operations.py' -v && python -m unittest discover -s tests -p 'test_private_messenger_api_http.py' -v && python -m unittest discover -s tests -p 'test_frontend_subscriber_audit.py' -v && python -m unittest discover -s tests -p 'test_subscriber_reconciliation.py' -v && python -m unittest discover -s tests -p 'test_versioned_subscriber_sync.py' -v && python -m unittest discover -s tests -p 'test_versioned_subscriber_store.py' -v && python -m unittest discover -s tests -p 'test_versioned_subscriber_api_http.py' -v && python -m unittest discover -s tests -p 'test_isolated_versioned_staging_app.py' -v && python -m unittest discover -s tests -p 'test_reviewed_subscriber_intent.py' -v && python -m unittest discover -s tests -p 'test_subscriber_review_confirmation.py' -v && python -m unittest discover -s tests -p 'test_subscriber_review_api_http.py' -v && python scripts/audit_frontend_subscriber_calls.py --report-only && python scripts/audit_subscriber_ownership.py --report-only
+        run: python -m unittest discover -s tests -p 'test_private_*.py' -v && python -m unittest discover -s tests -p 'test_subscriber_mutations.py' -v && python -m unittest discover -s tests -p 'test_webhook_security.py' -v && python -m unittest discover -s tests -p 'test_webhook_wiring.py' -v && python -m unittest discover -s tests -p 'test_flask_webhook_http.py' -v && python -m unittest discover -s tests -p 'test_private_destination_preflight.py' -v && python -m unittest discover -s tests -p 'test_private_backup_verification.py' -v && python -m unittest discover -s tests -p 'test_exhibition_state_backup.py' -v && python -m unittest discover -s tests -p 'test_versioned_subscriber_schema_draft.py' -v && python -m unittest discover -s tests -p 'test_source_freeze.py' -v && python -m unittest discover -s tests -p 'test_subscriber_ownership_audit.py' -v && python -m unittest discover -s tests -p 'test_messenger_link_challenge.py' -v && python -m unittest discover -s tests -p 'test_messenger_link_store.py' -v && python -m unittest discover -s tests -p 'test_staging_drill_guard.py' -v && python -m unittest discover -s tests -p 'test_browser_session.py' -v && python -m unittest discover -s tests -p 'test_browser_session_store.py' -v && python -m unittest discover -s tests -p 'test_browser_cookie_security.py' -v && python -m unittest discover -s tests -p 'test_messenger_session_exchange.py' -v && python -m unittest discover -s tests -p 'test_messenger_browser_claim.py' -v && python -m unittest discover -s tests -p 'test_private_browser_claim_http.py' -v && python -m unittest discover -s tests -p 'test_subscriber_ownership.py' -v && python -m unittest discover -s tests -p 'test_private_claim_rate_limit.py' -v && python -m unittest discover -s tests -p 'test_private_claim_limiter_adapter.py' -v && python -m unittest discover -s tests -p 'test_claim_rate_limit_staging_guard.py' -v && python -m unittest discover -s tests -p 'test_private_subscriber_route_guard_http.py' -v && python -m unittest discover -s tests -p 'test_private_messenger_operations.py' -v && python -m unittest discover -s tests -p 'test_private_messenger_api_http.py' -v && python -m unittest discover -s tests -p 'test_frontend_subscriber_audit.py' -v && python -m unittest discover -s tests -p 'test_subscriber_reconciliation.py' -v && python -m unittest discover -s tests -p 'test_versioned_subscriber_sync.py' -v && python -m unittest discover -s tests -p 'test_versioned_subscriber_store.py' -v && python -m unittest discover -s tests -p 'test_versioned_subscriber_api_http.py' -v && python -m unittest discover -s tests -p 'test_isolated_versioned_staging_app.py' -v && python -m unittest discover -s tests -p 'test_reviewed_subscriber_intent.py' -v && python -m unittest discover -s tests -p 'test_subscriber_review_confirmation.py' -v && python -m unittest discover -s tests -p 'test_subscriber_review_api_http.py' -v && python -m unittest discover -s tests -p 'test_connect_devices_page_http.py' -v && python -m unittest discover -s tests -p 'test_corrupt_backup_byte.py' -v && python -m unittest discover -s tests -p 'test_private_auth_initiate_http.py' -v && python -m unittest discover -s tests -p 'test_private_auth_trusted_client_identity.py' -v && python -m unittest discover -s tests -p 'test_private_inbox.py' -v && python -m unittest discover -s tests -p 'test_private_inbox_admin.py' -v && python -m unittest discover -s tests -p 'test_private_subscriber_import.py' -v && python -m unittest discover -s tests -p 'test_stable_key.py' -v && python -m unittest discover -s tests -p 'test_try_mark_meta_verified.py' -v && python scripts/audit_frontend_subscriber_calls.py --report-only && python scripts/audit_subscriber_ownership.py --report-only
 
   disposable-postgres-cas:
     runs-on: ubuntu-24.04
@@ -274,9 +274,16 @@ jobs:
           set -euo pipefail
           umask 077
           drill_dir=$(mktemp -d)
-          trap 'rm -rf "$drill_dir"' EXIT
+          manifest_dir=$(mktemp -d)
+          trap 'rm -rf "$drill_dir" "$manifest_dir"' EXIT
           pg() { docker exec -i "$PG_CONTAINER" "$@"; }
           pg pg_dump -U tan_ci -d tan_ci_disposable -n tan_private -Fc > "$drill_dir/private.dump"
+          # Independent manifest (separate directory from the dump itself,
+          # mirroring scripts/verify_exhibition_state_backup.py's own
+          # "manifest must be independent of snapshot" rule) -- the restore
+          # below only proceeds once this checksum actually verifies.
+          sha256sum "$drill_dir/private.dump" | awk '{print $1}' > "$manifest_dir/private.dump.sha256"
+          ( cd "$drill_dir" && echo "$(cat "$manifest_dir/private.dump.sha256")  private.dump" | sha256sum -c - )
           pg createdb -U tan_ci tan_ci_restore
           start=$SECONDS
           pg pg_restore --exit-on-error --single-transaction -U tan_ci -d tan_ci_restore < "$drill_dir/private.dump"
@@ -291,6 +298,36 @@ jobs:
             cmp -s "$drill_dir/tan_ci_disposable.rows" "$drill_dir/tan_ci_restore.rows"
           done
           echo "Separate-database restore and per-table comparison completed in $((SECONDS-start)) seconds."
+      - name: A corrupted or truncated backup must be rejected, never silently restored
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          umask 077
+          drill_dir=$(mktemp -d)
+          manifest_dir=$(mktemp -d)
+          trap 'rm -rf "$drill_dir" "$manifest_dir"' EXIT
+          pg() { docker exec -i "$PG_CONTAINER" "$@"; }
+          pg pg_dump -U tan_ci -d tan_ci_disposable -n tan_private -Fc > "$drill_dir/private.dump"
+          sha256sum "$drill_dir/private.dump" | awk '{print $1}' > "$manifest_dir/private.dump.sha256"
+          cp "$drill_dir/private.dump" "$drill_dir/bitrot.dump"
+          python3 scripts/corrupt_backup_byte.py "$drill_dir/bitrot.dump"
+          # A single flipped bit simulates transfer/storage bit-rot: the
+          # independent manifest must catch it before any restore is even
+          # attempted.
+          if ( cd "$drill_dir" && echo "$(cat "$manifest_dir/private.dump.sha256")  bitrot.dump" | sha256sum -c - 2>/dev/null ); then
+            echo "FAIL: a bit-flipped dump passed checksum verification" >&2; exit 1
+          fi
+          echo "Checksum correctly rejected the bit-flipped dump before any restore was attempted."
+          # A truncated dump (e.g. an upload cut short by a disk-full or
+          # killed-process failure) must also be rejected by pg_restore
+          # itself, as a second, independent line of defense.
+          head -c 200 "$drill_dir/private.dump" > "$drill_dir/truncated.dump"
+          pg createdb -U tan_ci tan_ci_restore_corrupt
+          if pg pg_restore --exit-on-error --single-transaction -U tan_ci -d tan_ci_restore_corrupt < "$drill_dir/truncated.dump" 2>/tmp/truncated_restore.log; then
+            echo "FAIL: a truncated dump restored without error" >&2; cat /tmp/truncated_restore.log >&2; exit 1
+          fi
+          echo "pg_restore correctly rejected the truncated dump."
 
   browser-sync-tests:
     runs-on: ubuntu-latest

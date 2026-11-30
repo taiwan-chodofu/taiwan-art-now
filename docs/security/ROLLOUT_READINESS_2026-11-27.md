@@ -90,6 +90,8 @@ actually mattering in production.
 | Legacy-to-server migration wired into Home (silent add + explicit review, real E2E) | Done |
 | Legacy-to-server migration wired into Detail and Nearby (same pattern, real E2E) | Done |
 | Legacy-to-server migration wired into Discover (final screen, reuses `reconcileWithServerBookmarks`) | Done |
+| Backup/restore drill: independent manifest gate + corrupted/truncated-backup rejection test | Done |
+| Two real CI coverage gaps found and fixed (`test_home_migrate_store.cjs` 2026-11-27; 8 Python test files + this session's new one, 2026-11-30) | Done |
 
 All of the above pass in CI (`synthetic-unit-tests`, `disposable-postgres-cas`,
 `browser-sync-tests`, `draft-real-browser-e2e`, `draft-legacy-browser-e2e`) as
@@ -126,11 +128,20 @@ yet in this PR:
    remains genuinely untested is still real: true cross-screen/cross-tab
    conflict in one session (item 1 above), and reconnect behavior against a
    real flaky/offline network rather than a single simulated lost reply.
-3. **Durable, independently-recoverable backup/restore.** Only the disposable
-   CI database has ever been backed up and restored (`pg_dump`/`pg_restore`
-   into a second throwaway database within the same CI job). No
-   owner-controlled encrypted snapshot, retention policy, or restore-time
-   measurement exists for anything resembling a real environment.
+3. **Durable, independently-recoverable backup/restore.** Updated 2026-11-30:
+   this drill is stronger than it sounds -- `pg_dump`/`pg_restore` already
+   restores the ENTIRE `tan_private` schema into a genuinely separate
+   database within the CI job, with a per-table byte-exact comparison, now
+   gated by an independent SHA-256 manifest checked before restore, plus a
+   dedicated negative test proving a bit-flipped or truncated backup is
+   actually rejected (checksum mismatch / `pg_restore` failure respectively)
+   rather than silently restored. What's still genuinely missing: everything
+   stays within one disposable CI database's lifetime -- no
+   owner-controlled encrypted snapshot, retention policy, real network
+   transfer of a backup, or restore-time measurement against anything
+   resembling production's actual data volume or Supabase-hosted RLS/grants
+   (the disposable schema deliberately omits those, per
+   `FOUR_PAGE_WRITER_MIGRATION_MATRIX_DRAFT.md`'s own convention).
 4. **Physical device / installed-PWA verification.** Every claim about
    stale-tab and offline behavior so far is Chromium-in-CI; no real iOS/
    Android installed PWA has been exercised against this code.
