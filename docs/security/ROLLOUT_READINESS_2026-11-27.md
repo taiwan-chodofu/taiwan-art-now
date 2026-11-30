@@ -92,6 +92,8 @@ actually mattering in production.
 | Legacy-to-server migration wired into Discover (final screen, reuses `reconcileWithServerBookmarks`) | Done |
 | Backup/restore drill: independent manifest gate + corrupted/truncated-backup rejection test | Done |
 | Two real CI coverage gaps found and fixed (`test_home_migrate_store.cjs` 2026-11-27; 8 Python test files + this session's new one, 2026-11-30) | Done |
+| Three-screen (Home+Detail+Nearby) cross-conflict test | Done |
+| Genuine `context.setOffline` offline/online cycle test (real browser network cutoff, real CDP online event) | Done |
 
 All of the above pass in CI (`synthetic-unit-tests`, `disposable-postgres-cas`,
 `browser-sync-tests`, `draft-real-browser-e2e`, `draft-legacy-browser-e2e`) as
@@ -105,29 +107,26 @@ Carried forward unchanged from `STAGING_INTEGRATION_EXIT_CRITERIA.md` /
 `STALE_TAB_CUTOVER_RUNBOOK_DRAFT.md`, because none of this has been attempted
 yet in this PR:
 
-1. **Cross-screen / multi-tab / multi-device conflict testing.** Two real
-   tabs or devices acting on the same owner's data concurrently, including an
-   old cached/legacy tab writing after a modern tab, was only ever tested
-   per-screen (same template in both tabs) until today: a new test opens
-   Home and Detail simultaneously against the same item (`/actual-detail`
-   now accepts `?key=` for exactly this) and confirms each picks up the
-   other's write only after its own reconnect, not before. What's still
-   genuinely untested: three or more screens/tabs in one session, real
-   multi-device (separate physical hardware, not just separate browser
-   contexts in one CI job), and a genuinely stale service-worker-cached
-   legacy tab (`isolated_sync=false`) coexisting with a modern tab — that
-   last one is fundamentally a rollout-timing scenario (the two versions can
-   only coexist during a deploy transition window) and needs either a second
-   fixture route or a real staging rehearsal, not another synthetic test.
-2. **Offline recovery.** ~~Discover/Home's own offline round-trip has not
-   been separately exercised~~ — corrected same day: Home already shares
-   detail/nearby's `draft_staging_page.js` reconnect bridge (`autoRefresh:true`),
-   and Discover's own `online`/`pageshow` -> `recover()` wiring was added and
-   CI-verified today (closing a real stuck-forever bug — see DECISIONS.md
-   2026-11-27). All four screens now have *some* reconnect coverage. What
-   remains genuinely untested is still real: true cross-screen/cross-tab
-   conflict in one session (item 1 above), and reconnect behavior against a
-   real flaky/offline network rather than a single simulated lost reply.
+1. **Cross-screen / multi-tab / multi-device conflict testing.** Updated
+   2026-11-30: now covers two AND three screens in one session (Home+Detail,
+   then Home+Detail+Nearby, both via `?key=` overrides letting different
+   screens address the identical server-side item), with writes
+   deliberately alternating which screen originates them. What's still
+   genuinely untested: real multi-device (separate physical hardware, not
+   just separate browser contexts in one CI job), and a genuinely stale
+   service-worker-cached legacy tab (`isolated_sync=false`) coexisting with
+   a modern tab — that last one is fundamentally a rollout-timing scenario
+   (the two versions can only coexist during a deploy transition window)
+   and needs either a second fixture route or a real staging rehearsal, not
+   another synthetic test.
+2. **Offline recovery.** Updated 2026-11-30: a new test uses
+   `context.setOffline(true)`/`setOffline(false)` — a genuine CDP-level
+   network cutoff, not a route-intercepted "lost reply" like every prior
+   test — and relies on Chromium's own real `online` event reaching
+   `draft_staging_page.js`'s `autoRefresh` listener, with no manual event
+   dispatch. What remains genuinely untested: a real (not emulated) flaky
+   mobile network, and offline behavior on an actual installed PWA rather
+   than a Chromium tab.
 3. **Durable, independently-recoverable backup/restore.** Updated 2026-11-30:
    this drill is stronger than it sounds -- `pg_dump`/`pg_restore` already
    restores the ENTIRE `tan_private` schema into a genuinely separate

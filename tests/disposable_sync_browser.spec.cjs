@@ -434,6 +434,88 @@ test('Home and Detail stay consistent across screens for the same exhibition in 
  }finally{await context.close();}
 });
 
+test('Home, Detail, and Nearby all converge on the same exhibition across three screens',async({browser})=>{
+ // Closes the remaining half of the "never tested across screens" gap: the
+ // prior test proved two screens; this proves the pattern actually scales
+ // to three different screen types, with writes originating from two
+ // DIFFERENT screens (Home, then Nearby) rather than always the same one.
+ // /actual-nearby?key= (added for this test) mirrors /actual-detail's own
+ // override convention.
+ const context=await browser.newContext({ignoreHTTPSErrors:true});
+ try{
+  await context.addCookies([{name:'__Host-tan_session',value:'browser-triscreen-session',
+   url:'https://127.0.0.1',secure:true,httpOnly:true,sameSite:'Lax'}]);
+  await context.addInitScript(()=>localStorage.setItem('taiwan_art_ga_exclude','1'));
+  const home=await context.newPage(),detail=await context.newPage(),nearby=await context.newPage();
+  await home.goto('https://127.0.0.1/actual-home');
+  await detail.goto('https://127.0.0.1/actual-detail?key=home-a');
+  await nearby.goto('https://127.0.0.1/actual-nearby?key=home-a');
+  const favBtnHome=home.locator('span.ex-action-btn[data-action="fav"]').first();
+  const nearbyFav=nearby.locator('[data-action="fav"][data-key="home-a"]');
+  const nearbyVisited=nearby.locator('[data-action="visited"][data-key="home-a"]');
+  const cardHome=home.locator('.ex-item').first();
+  await expect(detail.locator('#favBtn')).toBeEnabled();
+  await expect(nearbyFav).toBeEnabled();
+  // Favorite from Home; both Detail and Nearby (opened before this write)
+  // must pick it up only on their own reconnect.
+  await favBtnHome.click();
+  await expect(favBtnHome).toHaveClass(/active-fav/);
+  await expect(detail.locator('#favBtn')).not.toHaveClass(/saved/);
+  await expect(nearbyFav).toHaveAttribute('aria-pressed','false');
+  await detail.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await nearby.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await expect(detail.locator('#favBtn')).toHaveClass(/saved/);
+  await expect(nearbyFav).toHaveAttribute('aria-pressed','true');
+  // Mark visited from Nearby (the third screen, not the one that wrote
+  // first); Home and Detail must each pick it up on their own reconnect.
+  await nearbyVisited.click();
+  await expect(nearbyVisited).toHaveAttribute('aria-pressed','true');
+  await expect(cardHome).not.toHaveClass(/visited-item/);
+  await expect(detail.locator('#visitedBtn')).not.toHaveClass(/saved/);
+  await home.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await detail.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await expect(cardHome).toHaveClass(/visited-item/);
+  await expect(detail.locator('#visitedBtn')).toHaveClass(/saved/);
+  await expect(detail.locator('#favBtn')).toHaveClass(/saved/); // fav survives alongside visited on every screen
+  const state=await home.evaluate(async()=>(await TanDraftAuthenticatedState.read({fetchImpl:fetch})).state);
+  expect(state.favs['home-a']).toMatchObject({deleted:false});
+  expect(state.visited['home-a']).toMatchObject({deleted:false});
+ }finally{await context.close();}
+});
+
+test('Home recovers through a genuine browser offline/online cycle, not a simulated event',async({browser})=>{
+ // Every prior reconnect test fired a synthetic window.dispatchEvent(new
+ // Event('online')) after a route-intercepted "lost reply" (the write
+ // actually reached the server; only the client's view of the response was
+ // discarded). This is qualitatively different: context.setOffline(true)
+ // genuinely blocks the network at the CDP level, so the write never
+ // leaves the browser at all, and Chromium itself fires the real
+ // online/offline events when connectivity changes -- nothing here is
+ // simulated by the test.
+ const context=await browser.newContext({ignoreHTTPSErrors:true});
+ try{
+  await context.addCookies([{name:'__Host-tan_session',value:'browser-real-offline-session',
+   url:'https://127.0.0.1',secure:true,httpOnly:true,sameSite:'Lax'}]);
+  await context.addInitScript(()=>localStorage.setItem('taiwan_art_ga_exclude','1'));
+  const page=await context.newPage();
+  await page.goto('https://127.0.0.1/actual-home');
+  const favBtn=page.locator('span.ex-action-btn[data-action="fav"]').first();
+  await context.setOffline(true);
+  let attempted=false;
+  page.on('request',r=>{if(r.url().endsWith('/v2/changes'))attempted=true;});
+  await favBtn.click();
+  await expect.poll(()=>attempted).toBe(true); // the write was genuinely attempted, not skipped
+  await expect(favBtn).not.toHaveClass(/active-fav/); // never falsely reported as saved
+  await context.setOffline(false);
+  // No manual event dispatch here -- this must be the browser's own real
+  // online event reaching draft_staging_page.js's autoRefresh listener.
+  await favBtn.click();
+  await expect(favBtn).toHaveClass(/active-fav/);
+  const state=await page.evaluate(async()=>(await TanDraftAuthenticatedState.read({fetchImpl:fetch})).state);
+  expect(state.favs['home-a']).toMatchObject({deleted:false});
+ }finally{await context.close();}
+});
+
 test('Home silently migrates a pre-existing legacy favorite into the server on first load',async({browser})=>{
  // Closes the gap recorded in DECISIONS.md 2026-11-27: without this wiring,
  // an existing user's local favorite would never appear once this screen's

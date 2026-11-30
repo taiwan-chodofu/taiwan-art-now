@@ -38,6 +38,8 @@ def serve(cert, key):
                 "browser-detail-migration-owner": ("browser-detail-migration-session",),
                 "browser-nearby-migration-owner": ("browser-nearby-migration-session",),
                 "browser-discover-migration-owner": ("browser-discover-migration-session",),
+                "browser-triscreen-owner": ("browser-triscreen-session",),
+                "browser-real-offline-owner": ("browser-real-offline-session",),
             }
             for owner, sessions in owners.items():
                 cur.execute("INSERT INTO tan_private.messenger_subscribers(sender_id) VALUES (%s)",
@@ -136,10 +138,15 @@ def serve(cert, key):
 
     @app.get("/actual-nearby")
     def actual_nearby():
+        # ?key= overrides the FIRST exhibition's key only (default preserves
+        # every existing single-screen nearby test). Lets a test address the
+        # exact same server-side item as another screen's fixture route, the
+        # same convention /actual-detail already uses.
+        keys = (request.args.get("key", "nearby-a"), "nearby-b")
         exhibitions = [{"title": "Synthetic " + key, "fav_key": key,
                         "dates": "2026", "detail_url": "/exhibition?key=" + key,
                         "days_left": None, "days_until_start": None}
-                       for key in ("nearby-a", "nearby-b")]
+                       for key in keys]
         return render_template("nearby.html", current_lang="zh", museum_name="Synthetic Origin",
                                nearby=[{"name": "Synthetic Museum", "distance_km": 1,
                                         "exhibitions": exhibitions}])
