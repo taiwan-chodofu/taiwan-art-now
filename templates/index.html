@@ -1218,7 +1218,7 @@
   // Museum coordinates data with exhibitions
   var museumCoords = {
     {% for region in regions %}{% for museum in region.museums %}{% if museum.exhibitions %}
-    "{{ museum.id }}": { name: "{{ museum.name }}", lat: {{ museum.lat|default(0) }}, lng: {{ museum.lng|default(0) }}, closed: {{ 'true' if museum.closed_today else 'false' }}, hours: "{{ museum.hours|default('')|replace('"','\\"') }}", exhibitions: [{% for ex in museum.exhibitions %}{ title: "{{ ex.title|replace('"','\\"') }}", daysLeft: {{ ex.days_left if ex.days_left is not none else 'null' }}, detailUrl: "{{ ex.detail_url }}", stableKey: "{{ ex.stable_key|replace('"','\\"') }}" }{% if not loop.last %},{% endif %}{% endfor %}] },
+    {{ museum.id|tojson }}: { name: {{ museum.name|tojson }}, lat: {{ museum.lat|default(0) }}, lng: {{ museum.lng|default(0) }}, closed: {{ 'true' if museum.closed_today else 'false' }}, hours: {{ museum.hours|default('')|tojson }}, exhibitions: [{% for ex in museum.exhibitions %}{ title: {{ ex.title|tojson }}, daysLeft: {{ ex.days_left if ex.days_left is not none else 'null' }}, detailUrl: {{ ex.detail_url|tojson }}, stableKey: {{ ex.stable_key|tojson }} }{% if not loop.last %},{% endif %}{% endfor %}] },
     {% endif %}{% endfor %}{% endfor %}
   };
 
