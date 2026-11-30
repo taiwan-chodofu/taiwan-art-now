@@ -1,0 +1,25 @@
+name: Exhibition identity full suite tests
+on:
+  pull_request:
+    paths:
+      - 'scripts/exhibition_identity*.py'
+      - 'scripts/exhibition_public_url.py'
+      - 'scripts/exhibition_link_policy.py'
+      - 'scripts/exhibition_public_routes.py'
+      - 'scripts/exhibition_artist_occurrences.py'
+      - 'tests/test_exhibition_identity*.py'
+      - '.github/workflows/exhibition-identity-full-suite-tests.yml'
+permissions:
+  contents: read
+jobs:
+  identity-full-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: git config --global user.email "test@example.com"
+      - run: git config --global user.name "test"
+      - run: python -m unittest discover -s tests -p "test_exhibition_identity*.py" -v
