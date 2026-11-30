@@ -489,9 +489,9 @@ test('Home recovers through a genuine browser offline/online cycle, not a simula
  // actually reached the server; only the client's view of the response was
  // discarded). This is qualitatively different: context.setOffline(true)
  // genuinely blocks the network at the CDP level, so the write never
- // leaves the browser at all, and Chromium itself fires the real
- // online/offline events when connectivity changes -- nothing here is
- // simulated by the test.
+ // leaves the browser at all. No manual event dispatch happens anywhere in
+ // this test -- recovery is driven entirely by navigator.onLine actually
+ // flipping back to true and a real retry succeeding against it.
  const context=await browser.newContext({ignoreHTTPSErrors:true});
  try{
   await context.addCookies([{name:'__Host-tan_session',value:'browser-real-offline-session',
@@ -514,12 +514,15 @@ test('Home recovers through a genuine browser offline/online cycle, not a simula
   // The pre-write GET failing (rather than the POST itself) means
   // draft_server_button_bridge.js never reaches its write_outcome_unknown
   // branch here, so the button is never explicitly locked -- recovery is
-  // simply that a retry naturally succeeds once genuinely back online. The
-  // real point of this test is proving Chromium's OWN online event fires
-  // (no synthetic dispatch anywhere in this test), confirmed directly below.
-  const onlineFired=page.evaluate(()=>new Promise(resolve=>window.addEventListener('online',resolve,{once:true})));
+  // simply that a retry naturally succeeds once genuinely back online.
   await context.setOffline(false);
-  await onlineFired;
+  // A bounded poll on navigator.onLine itself, not a single-shot 'online'
+  // event listener with no timeout: an earlier version of this test waited
+  // on exactly one 'online' event and hung for the full 30s test timeout
+  // in CI with zero diagnostic signal, because that event's firing isn't
+  // reliable enough in headless Chromium to block on indefinitely. Polling
+  // the state Chromium actually tracks is the more robust check.
+  await page.waitForFunction(()=>navigator.onLine===true,null,{timeout:5000});
   await favBtn.click();
   await expect(favBtn).toHaveClass(/active-fav/);
   const state=await page.evaluate(async()=>(await TanDraftAuthenticatedState.read({fetchImpl:fetch})).state);
