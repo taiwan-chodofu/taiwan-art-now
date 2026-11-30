@@ -286,7 +286,7 @@
     toast.style.cssText = 'position:fixed;bottom:24px;left:16px;right:16px;max-width:360px;margin:0 auto;background:#822727;color:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 4px 16px rgba(0,0,0,0.25);z-index:9999;font-size:0.75rem;display:flex;align-items:center;gap:10px;';
     var msg = document.createElement('span');
     msg.style.flex = '1';
-    msg.textContent = '{% if current_lang == "zh" %}⚠️ 這個記錄只留在目前的App瀏覽器裡{% elif current_lang == "ja" %}⚠️ この記録は今のアプリ内だけに残ります{% else %}⚠️ This save only stays in this app's browser{% endif %}';
+    msg.textContent = {{ ("⚠️ 這個記錄只留在目前的App瀏覽器裡" if current_lang == "zh" else ("⚠️ この記録は今のアプリ内だけに残ります" if current_lang == "ja" else "⚠️ This save only stays in this app's browser"))|tojson }};
     var btn = document.createElement('button');
     btn.style.cssText = 'flex-shrink:0;border:1px solid #fff;background:none;color:#fff;border-radius:10px;font-size:0.7rem;font-weight:600;padding:4px 10px;cursor:pointer;white-space:nowrap;';
     btn.textContent = '{% if current_lang == "zh" %}複製網址{% elif current_lang == "ja" %}URLをコピー{% else %}Copy Link{% endif %}';
@@ -418,12 +418,12 @@
       </div>
       <div class="venue-links">
         {% if museum.address %}
-        <a class="venue-link" href="https://www.google.com/maps/search/?api=1&query={{ museum.name|urlencode }}+{{ museum.address|urlencode }}" target="_blank" rel="noopener" onclick="gtag('event','click_google_maps',{event_category:'outbound',museum:'{{ museum.name }}'})">
+        <a class="venue-link" href="https://www.google.com/maps/search/?api=1&query={{ museum.name|urlencode }}+{{ museum.address|urlencode }}" target="_blank" rel="noopener" onclick="gtag('event','click_google_maps',{event_category:'outbound',museum:{{ museum.name|tojson }}})">
           📍 Google Maps
         </a>
         {% endif %}
         {% if museum.url %}
-        <a class="venue-link" href="{{ museum.url }}" target="_blank" rel="noopener" onclick="gtag('event','click_official_site',{event_category:'outbound',museum:'{{ museum.name }}'})">
+        <a class="venue-link" href="{{ museum.url }}" target="_blank" rel="noopener" onclick="gtag('event','click_official_site',{event_category:'outbound',museum:{{ museum.name|tojson }}})">
           🌐 {% if current_lang == 'zh' %}官方網站{% elif current_lang == 'ja' %}公式サイト{% else %}Official site{% endif %}
         </a>
         {% endif %}
@@ -545,7 +545,7 @@
         delete favs[exId];
         if (typeof gtag === 'function') gtag('event', 'remove_from_favorites', { exhibition_key: exId });
       } else {
-        favs[exId] = { title: '{{ exhibition.title }}', museum: '{{ museum.name }}', dates: '{{ exhibition.dates }}', url: window.location.href };
+        favs[exId] = { title: {{ exhibition.title|tojson }}, museum: {{ museum.name|tojson }}, dates: {{ exhibition.dates|tojson }}, url: window.location.href };
         if (typeof gtag === 'function') gtag('event', 'add_to_favorites', { exhibition_key: exId });
       }
       localStorage.setItem('taiwan_art_favs', JSON.stringify(favs));
@@ -585,7 +585,7 @@
     {% if not identity_seo %}updateBtns();{% endif %}
 
     function shareExhibition() {
-      var shareData = { title: '{{ exhibition.title }}', text: '{{ exhibition.title }} @ {{ museum.name }}\n{{ exhibition.dates }}', url: window.location.href };
+      var shareData = { title: {{ exhibition.title|tojson }}, text: {{ exhibition.title|tojson }} + ' @ ' + {{ museum.name|tojson }} + '\n' + {{ exhibition.dates|tojson }}, url: window.location.href };
       if (navigator.share) {
         navigator.share(shareData).then(function() { if(typeof gtag==='function') gtag('event','share',{exhibition_key:exId}); }).catch(function(){});
       } else {
