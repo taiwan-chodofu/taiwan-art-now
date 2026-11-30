@@ -147,6 +147,9 @@ def run():
         (ex.get("museum"), ex.get("title_zh") or ex.get("title_en"), ex.get("dates"))
         for ex in archive_data["exhibitions"]
     }
+    archive_ids = {
+        ex["exhibition_id"] for ex in archive_data["exhibitions"] if ex.get("exhibition_id")
+    }
 
     kept = []
     archived = []
@@ -160,11 +163,22 @@ def run():
                 kept.append(ex)
                 continue
 
+            identity = ex.get("exhibition_id")
             key = (ex.get("museum"), ex.get("title_zh") or ex.get("title_en"), ex.get("dates"))
-            if key not in archive_keys:
+            # An assigned identity is authoritative once present: only an
+            # exact identity match means "already archived." A colliding
+            # legacy (museum, title, dates) key with a DIFFERENT identity is
+            # a different exhibition and must never be silently dropped just
+            # because an older archive entry happens to share that key.
+            # Without an identity (current records), the legacy key is the
+            # only signal available, same as before.
+            already_archived = identity in archive_ids if identity else key in archive_keys
+            if not already_archived:
                 ex["status"] = "ended"
                 archive_data["exhibitions"].append(ex)
                 archive_keys.add(key)
+                if identity:
+                    archive_ids.add(identity)
             archived.append(ex.get("title_zh", ex.get("title_en", "?")))
         else:
             kept.append(ex)

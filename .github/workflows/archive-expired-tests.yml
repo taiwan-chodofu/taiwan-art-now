@@ -1,0 +1,19 @@
+name: Archive expired tests
+on:
+  pull_request:
+    paths:
+      - 'archive_expired.py'
+      - 'tests/test_archive_expired_identity_preservation.py'
+      - '.github/workflows/archive-expired-tests.yml'
+permissions:
+  contents: read
+jobs:
+  archive-expired:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -p test_archive_expired_identity_preservation.py -v
