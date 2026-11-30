@@ -499,7 +499,7 @@
     </div>
 
     <script>
-    var exId = '{{ exhibition.stable_key }}'.replace(/[^a-zA-Z0-9一-鿿㐀-䶿]/g, '_');
+    var exId = {{ exhibition.stable_key|tojson }}.replace(/[^a-zA-Z0-9一-鿿㐀-䶿]/g, '_');
 
     function _getVisited() { try { return JSON.parse(localStorage.getItem('taiwan_art_visited') || '{}'); } catch(e) { return {}; } }
     function _getFavs() { try { return JSON.parse(localStorage.getItem('taiwan_art_favs') || '{}'); } catch(e) { return {}; } }

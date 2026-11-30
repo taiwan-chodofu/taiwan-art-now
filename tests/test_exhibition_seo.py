@@ -1,3 +1,5 @@
+import json
+import re
 import unittest
 from pathlib import Path
 from html.parser import HTMLParser
@@ -33,8 +35,8 @@ class ExhibitionSEOTest(unittest.TestCase):
         env = Environment(loader=FileSystemLoader(str(Path(__file__).resolve().parents[1] / "templates")), autoescape=True)
         template = env.get_template("exhibition_detail_page.html")
         for lang in ("zh", "ja", "en"):
-            exhibition = dict(title="Example", title_zh="展覽", dates="2026.10.31 – 2027.03.01", description="Artwork", artists=["Artist"], days_left=None, days_until_start=None, notices=[], activities=[], status="current", link="")
-            html = template.render(exhibition=exhibition, museum={"name":"Museum"}, current_lang=lang, museum_id="fixture", idx=0, structured_data={}, other_exhibitions=[], has_coordinates=False, stable_key="fixture__Example")
+            exhibition = dict(title="Example", title_zh="展覽", stable_key="fixture__Example", dates="2026.10.31 – 2027.03.01", description="Artwork", artists=["Artist"], days_left=None, days_until_start=None, notices=[], activities=[], status="current", link="")
+            html = template.render(exhibition=exhibition, museum={"name":"Museum"}, current_lang=lang, museum_id="fixture", idx=0, structured_data={}, other_exhibitions=[], has_coordinates=False)
             parser = MetaParser()
             parser.feed(html)
             self.assertEqual(len(parser.descriptions), 1)
@@ -58,6 +60,27 @@ class ExhibitionSEOTest(unittest.TestCase):
             self.assertNotIn("None", value)
             self.assertNotIn(", D", value)
             self.assertNotIn("、D", value)
+
+    def test_fav_key_survives_titles_with_js_breaking_characters(self):
+        # exId (the key used by this page's own favorite/visited toggles) is
+        # built from exhibition.stable_key, which embeds the raw title. A
+        # title containing a quote must not break the <script> block, and
+        # the decoded value must match what index.html/nearby.html compute
+        # for the same stable_key via their own _normalizeKey() -- otherwise
+        # a favorite set on this page silently fails to match on others.
+        from jinja2 import FileSystemLoader
+        env = Environment(loader=FileSystemLoader(str(Path(__file__).resolve().parents[1] / "templates")), autoescape=True)
+        template = env.get_template("exhibition_detail_page.html")
+        raw_key = 'fixture__Baby C\'mon! "Lin" & <Co>'
+        exhibition = dict(title="Example", title_zh="展覽", stable_key=raw_key, dates="2026.10.31 – 2027.03.01", description="Artwork", artists=["Artist"], days_left=None, days_until_start=None, notices=[], activities=[], status="current", link="")
+        html = template.render(exhibition=exhibition, museum={"name":"Museum"}, current_lang="en", museum_id="fixture", idx=0, structured_data={}, other_exhibitions=[], has_coordinates=False)
+        match = re.search(r"var exId = (.+?)\.replace\(", html)
+        self.assertIsNotNone(match)
+        decoded = json.loads(match.group(1))
+        self.assertEqual(decoded, raw_key)
+        expected_key = re.sub(r"[^a-zA-Z0-9一-鿿㐀-䶿]", "_", raw_key)
+        actual_key = re.sub(r"[^a-zA-Z0-9一-鿿㐀-䶿]", "_", decoded)
+        self.assertEqual(actual_key, expected_key)
 
     def test_empty_and_long(self):
         self.assertNotIn("None", self.render("zh", description=None, dates=None, artists=[]))
