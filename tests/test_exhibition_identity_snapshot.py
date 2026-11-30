@@ -41,3 +41,19 @@ class SnapshotTest(unittest.TestCase):
         save_snapshot(self.path,[A],initialize=True)
         with self.assertRaises(FileExistsError):
             save_snapshot(self.path,[A],initialize=True)
+    def test_restoring_a_stale_backup_over_newer_writes_is_rejected(self):
+        # Contract (exhibition-identity-cutover-gates.md, "Rollback"): "Do not
+        # discard the registry or restore stale user maps over newer writes."
+        # A stale backup/export taken before B was added must never be
+        # writable back over current state once B exists -- that would
+        # silently erase B's identity, not "roll back" anything.
+        B = dict(A, exhibition_id="2f6a6e1d-8b8a-4a7b-9e0e-6a6c1a9a9b11", title_zh="B")
+        save_snapshot(self.path,[A],initialize=True)
+        stale_backup=[A]
+        save_snapshot(self.path,[A,B])
+        current=self.path.read_bytes()
+        with self.assertRaises(ValueError):
+            save_snapshot(self.path,stale_backup)
+        self.assertEqual(self.path.read_bytes(),current)
+        self.assertEqual({r["exhibition_id"] for r in load_snapshot(self.path)},
+                          {A["exhibition_id"], B["exhibition_id"]})
