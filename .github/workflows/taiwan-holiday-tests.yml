@@ -1,0 +1,16 @@
+name: Taiwan holiday tests
+on:
+  pull_request:
+  push:
+    branches: [fix/taiwan-holiday-year-rollover]
+permissions:
+  contents: read
+jobs:
+  holiday-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_taiwan_holidays.py -v

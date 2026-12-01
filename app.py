@@ -662,26 +662,67 @@ def index():
 
 TAIWAN_HOLIDAYS_2026 = {
     "2026-01-01": "元旦",
-    "2026-02-16": "春節", "2026-02-17": "春節", "2026-02-18": "春節",
-    "2026-02-19": "春節", "2026-02-20": "春節",
+    "2026-02-15": "小年夜", "2026-02-16": "除夕", "2026-02-17": "春節", "2026-02-18": "春節",
+    "2026-02-19": "春節", "2026-02-20": "春節(補假)",
     "2026-02-27": "和平紀念日(補假)", "2026-02-28": "和平紀念日",
     "2026-04-03": "兒童節(補假)", "2026-04-04": "兒童節",
     "2026-04-05": "清明節", "2026-04-06": "清明節(補假)",
     "2026-05-01": "勞動節",
     "2026-06-19": "端午節",
-    "2026-09-25": "中秋節",
+    "2026-09-25": "中秋節", "2026-09-28": "教師節",
     "2026-10-09": "國慶日(補假)", "2026-10-10": "國慶日",
+    "2026-10-25": "臺灣光復紀念日", "2026-10-26": "臺灣光復紀念日(補假)",
     "2026-12-25": "行憲紀念日",
     "2026-12-31": "跨年",
 }
+
+
+# Government calendar: DGPA annual CSV, dataset 14718.
+# Date coverage verified in Actions run 46227060318.
+# Ordinary weekends are not included. Government holidays do not prove venue opening.
+TAIWAN_HOLIDAYS_2027 = {
+    "2027-01-01": "元旦",
+    "2027-02-04": "除夕前一日",
+    "2027-02-05": "除夕",
+    "2027-02-06": "春節",
+    "2027-02-07": "春節",
+    "2027-02-08": "春節",
+    "2027-02-09": "春節(補假)",
+    "2027-02-10": "春節(補假)",
+    "2027-02-28": "和平紀念日",
+    "2027-03-01": "和平紀念日(補假)",
+    "2027-04-04": "兒童節",
+    "2027-04-05": "清明節",
+    "2027-04-06": "兒童節(補假)",
+    "2027-04-30": "勞動節(補假)",
+    "2027-05-01": "勞動節",
+    "2027-06-09": "端午節",
+    "2027-09-15": "中秋節",
+    "2027-09-28": "教師節",
+    "2027-10-10": "國慶日",
+    "2027-10-11": "國慶日(補假)",
+    "2027-10-25": "臺灣光復紀念日",
+    "2027-12-24": "行憲紀念日(補假)",
+    "2027-12-25": "行憲紀念日",
+    "2027-12-31": "元旦(補假)",
+}
+
+TAIWAN_HOLIDAYS_BY_YEAR = {
+    2026: TAIWAN_HOLIDAYS_2026,
+    2027: TAIWAN_HOLIDAYS_2027,
+}
+
+
+def _holiday_for_date(day):
+    """Return a holiday label; None does not establish venue opening."""
+    return TAIWAN_HOLIDAYS_BY_YEAR.get(day.year, {}).get(day.isoformat())
 
 
 def _get_holiday_today():
     """本日が台湾の祝祭日かどうか判定し、祝日名を返す。Noneなら平日。"""
     from datetime import datetime, timezone, timedelta
     tw_tz = timezone(timedelta(hours=8))
-    today_str = datetime.now(tw_tz).strftime("%Y-%m-%d")
-    return TAIWAN_HOLIDAYS_2026.get(today_str)
+    return _holiday_for_date(datetime.now(tw_tz).date())
 
 
 def _get_last_updated():
@@ -729,13 +770,13 @@ def _is_closed_today(closed_day, closed_days=None, temp_closure_start=None, temp
     この場合、通常の曜日ベースclosed_day/closed_daysより優先される。"""
     from datetime import datetime, timezone, timedelta
     tw_tz = timezone(timedelta(hours=8))
-    today_str = datetime.now(tw_tz).strftime("%Y-%m-%d")
+    today = datetime.now(tw_tz).date()
+    today_str = today.isoformat()
     if temp_closure_start and temp_closure_end and temp_closure_start <= today_str <= temp_closure_end:
         return True
     # 祝祭日は曜日休館判定をスキップ（施設により対応が異なるため）
-    if today_str in TAIWAN_HOLIDAYS_2026:
+    if _holiday_for_date(today) is not None:
         return False
-    today = datetime.now(tw_tz)
     today_weekday = today.weekday()
     if closed_monthly_weekday is not None:
         if today_weekday != closed_monthly_weekday:
@@ -921,8 +962,8 @@ def discover():
         idx = idx_by_museum.get(mid, 0)
         idx_by_museum[mid] = idx + 1
 
-        if ex.get("type") == "performance" or "events" in ex:
-            continue  # 会期のない催しものはスワイプ発見に不向き
+        if ex.get("type") == "performance":
+            continue  # 関連イベントの有無ではなく、展示種別で判定する
 
         desc = _get_description(ex, lang)
         excerpt = (desc or "").strip()
@@ -2583,6 +2624,9 @@ def sitemap_xml():
         {"loc": f"{SITE_URL}/taishin", "changefreq": "monthly", "priority": "0.5"},
         {"loc": f"{SITE_URL}/featured", "changefreq": "weekly", "priority": "0.6"},
         {"loc": f"{SITE_URL}/archive", "changefreq": "weekly", "priority": "0.4"},
+        {"loc": f"{SITE_URL}/essays", "changefreq": "weekly", "priority": "0.6"},
+        {"loc": f"{SITE_URL}/essays/001", "changefreq": "monthly", "priority": "0.6"},
+        {"loc": f"{SITE_URL}/essays/001/second", "changefreq": "monthly", "priority": "0.6"},
     ]
 
     exhibitions = fetch_all_exhibitions()
@@ -2737,6 +2781,132 @@ def submit_request():
             pass
 
     return json.dumps({"ok": True}), 200
+
+
+@app.route("/essays")
+def editorial_index():
+    return render_template("essay.html", title="文章", description="Taiwan Art Now 藝術評論", canonical="https://taiwan-art-now.onrender.com/essays", paragraphs=[], second_available=True)
+
+
+@app.route("/essays/001")
+def editorial_001():
+    from pathlib import Path
+    from urllib.parse import urlencode
+    manuscript = (Path(__file__).resolve().parent / "editorial" / "001.txt").read_text(encoding="utf-8").strip()
+    body, appendix, sources, footer = manuscript.split("\n\n⸻\n\n")
+    title, *paragraphs = body.split("\n\n")
+    appendix_heading, *appendix_paragraphs = appendix.split("\n\n")
+    source_heading, intro, *blocks = sources.split("\n\n")
+    groups = []
+    for block in blocks:
+        if re.match(r"^0[1-5]｜", block):
+            groups.append({"title": block, "items": []})
+        else:
+            label, url = block.rsplit("\n", 1)
+            groups[-1]["items"].append({"label": label, "url": url})
+    canonical = "https://taiwan-art-now.onrender.com/essays/001"
+    return render_template(
+        "essay.html", title=title, description="關於投票與身體的複數性",
+        canonical=canonical, paragraphs=paragraphs, appendix=appendix_paragraphs,
+        reference_intro=intro, references=groups, second_available=True,
+        line_url="https://social-plugins.line.me/lineit/share?" + urlencode({"url": canonical}),
+        facebook_url="https://www.facebook.com/sharer/sharer.php?" + urlencode({"u": canonical}),
+    )
+
+
+@app.route("/essays/001/second")
+def editorial_001_second():
+    from pathlib import Path
+    from urllib.parse import urlencode
+    from flask import abort
+    path = Path(__file__).resolve().parent / "editorial" / "001-second.txt"
+    if not path.is_file():
+        abort(404)
+    manuscript = path.read_text(encoding="utf-8").strip()
+    body, separator, backmatter = manuscript.partition("\n---\n")
+    if not separator:
+        abort(404)
+    blocks = re.split(r"\n\s*\n", body.strip())
+    title = blocks.pop(0).removeprefix("# ").strip()
+    paragraphs, chapters = [], []
+    for block in blocks:
+        if block.startswith("## ") and re.match(r"^## [ⅠⅡⅢⅣⅤⅥⅦⅧ]", block):
+            chapters.append({"id": f"chapter-{len(chapters)+1}", "title": block[3:].strip(), "paragraphs": []})
+        elif block.startswith("## ") or block in ("Taiwan Art Now", "第二稿｜投票之後"):
+            continue
+        else:
+            (chapters[-1]["paragraphs"] if chapters else paragraphs).append(block)
+    if len(chapters) != 8:
+        abort(404)
+    appendix_text, separator, sources = backmatter.partition("### 參考資料｜References")
+    if not separator:
+        abort(404)
+    appendix = [b.replace("**", "") for b in re.split(r"\n\s*\n", appendix_text.strip()) if not b.startswith(("### ", "---"))]
+    references = []
+    for line in sources.splitlines():
+        line = line.strip()
+        if line.startswith("**") and line.endswith("**"):
+            references.append({"title": line.strip("*"), "items": []})
+        elif line.startswith("- ") and references:
+            references[-1]["items"].append({"label": line[2:], "url": None})
+        elif line.startswith("https://") and references and references[-1]["items"]:
+            items = references[-1]["items"]
+            if items[-1]["url"]:
+                items.append({"label": line, "url": line})
+            else:
+                items[-1]["url"] = line
+    canonical = "https://taiwan-art-now.onrender.com/essays/001/second"
+    return render_template(
+        "essay.html", title=title, description="論投票與身體的複數性",
+        canonical=canonical, paragraphs=paragraphs, chapters=chapters,
+        appendix=appendix, references=references, reference_intro="",
+        second_available=True, second_edition=True,
+        line_url="https://social-plugins.line.me/lineit/share?" + urlencode({"url": canonical}),
+        facebook_url="https://www.facebook.com/sharer/sharer.php?" + urlencode({"u": canonical}),
+    )
+
+
+@app.route("/og-image/essays/001")
+@app.route("/og-image/essays/001/second")
+def editorial_og_001():
+    from PIL import Image, ImageDraw, ImageFont
+    from io import BytesIO
+    from pathlib import Path
+    from flask import send_file
+    fonts = Path(app.root_path) / "static" / "fonts"
+    bold = fonts / "NotoSansTC-Bold.otf"
+    regular = fonts / "NotoSansTC-Regular.otf"
+    img = Image.new("RGB", (1200, 630), "#f5f3ed")
+    draw = ImageDraw.Draw(img)
+    draw.text((64, 52), "TAIWAN ART NOW / ESSAY 001", font=ImageFont.truetype(str(bold), 25), fill="#171717")
+    draw.line((64, 108, 1136, 108), fill="#aaa69e", width=1)
+    draw.rectangle((860, 145, 1135, 420), fill="#171717")
+    draw.text((64, 220), "既是一，", font=ImageFont.truetype(str(bold), 78), fill="#171717")
+    draw.text((64, 320), "又不只是一", font=ImageFont.truetype(str(bold), 78), fill="#171717")
+    draw.text((64, 455), "論投票與身體的複數性" if request.path.endswith("/second") else "關於投票與身體的複數性", font=ImageFont.truetype(str(regular), 32), fill="#171717")
+    draw.line((64, 535, 1136, 535), fill="#aaa69e", width=1)
+    draw.text((64, 560), "第二稿｜投票之後" if request.path.endswith("/second") else "TAIWAN ART NOW", font=ImageFont.truetype(str(regular), 23), fill="#171717")
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return send_file(buf, mimetype="image/png", max_age=86400)
+
+
+@app.route("/essays/001/exhibition")
+def editorial_exhibition_001():
+    from flask import redirect
+    from scraper import fetch_all_exhibitions
+    matches = []
+    index = 0
+    for ex in fetch_all_exhibitions():
+        if ex.get("museum") != "fotoaura":
+            continue
+        if ex.get("link") == "https://www.facebook.com/events/1464742292528914/":
+            matches.append(index)
+        index += 1
+    if len(matches) == 1:
+        return redirect(f"/exhibition/fotoaura/{matches[0]}?lang=zh", code=302)
+    return redirect("/search?q=100%E6%AD%B2&lang=zh", code=302)
 
 
 if __name__ == "__main__":
