@@ -97,6 +97,7 @@
     .lang-menu a:active { background: var(--tag-bg); }
     .lang-menu a.active { color: var(--accent); font-weight: 600; }
 </style>
+  <script src="{{ url_for('static', filename='mylist-dates.js') }}"></script>
 <script defer src="/static/feature-entry-analytics.js"></script>
 </head>
 <body>
@@ -1415,15 +1416,12 @@
       Object.keys(favs).forEach(function(key) {
         if (!visited[key]) items.push({ key: key, data: favs[key], type: 'fav' });
       });
-      // Sort by end date (soonest first)
-      items.sort(function(a, b) {
-        var dA = (a.data.dates || '').match(/(\d{4})[./\-](\d{1,2})[./\-](\d{1,2})/g);
-        var dB = (b.data.dates || '').match(/(\d{4})[./\-](\d{1,2})[./\-](\d{1,2})/g);
-        var endA = dA && dA.length >= 2 ? dA[1] : '9999-99-99';
-        var endB = dB && dB.length >= 2 ? dB[1] : '9999-99-99';
-        return endA.localeCompare(endB);
-      });
-      content.innerHTML = tabs + _renderMylistItems(items, 'wantgo') + _renderPwaCTA() + _renderNotificationSection();
+      var groups = MylistDates.partition(items, MylistDates.taiwanDay());
+      var listHtml = groups.active.length || !groups.ended.length ? _renderMylistItems(groups.active, 'wantgo') : '';
+      if (groups.ended.length) {
+        listHtml += '<details style="margin-top:12px;"><summary style="cursor:pointer;color:var(--text-sub);font-size:0.75rem;">{% if current_lang == "zh" %}已結束的展覽{% elif current_lang == "ja" %}会期終了した展示{% else %}Ended exhibitions{% endif %} (' + groups.ended.length + ')</summary>' + _renderMylistItems(groups.ended, 'wantgo') + '</details>';
+      }
+      content.innerHTML = tabs + listHtml + _renderPwaCTA() + _renderNotificationSection();
     } else {
       // Visited tab: include archive exhibitions too
       content.innerHTML = tabs + '<p style="text-align:center;color:var(--text-light);padding:1rem 0;font-size:0.75rem;">{% if current_lang == "zh" %}載入中...{% elif current_lang == "ja" %}読み込み中...{% else %}Loading...{% endif %}</p>';
@@ -1490,19 +1488,12 @@
         if (f.museum) html += f.museum;
         if (f.museum && f.dates) html += ' · ';
         if (f.dates) html += f.dates;
-        // Calculate days left
+        // Calculate days left using the Taiwan calendar.
         if (f.dates && tab === 'wantgo') {
-          var dateMatches = f.dates.match(/(\d{4})[./\-](\d{1,2})[./\-](\d{1,2})/g);
-          if (dateMatches && dateMatches.length >= 2) {
-            var endParts = dateMatches[1].match(/(\d{4})[./\-](\d{1,2})[./\-](\d{1,2})/);
-            if (endParts) {
-              var endDate = new Date(parseInt(endParts[1]), parseInt(endParts[2])-1, parseInt(endParts[3]));
-              var today = new Date(); today.setHours(0,0,0,0);
-              var daysLeft = Math.ceil((endDate - today) / 86400000);
-              if (daysLeft >= 0 && daysLeft <= 14) {
-                html += ' <span style="color:var(--red);font-weight:600;">{% if current_lang == "zh" %}剩' + daysLeft + '天{% elif current_lang == "ja" %}残り' + daysLeft + '日{% else %}' + daysLeft + 'd left{% endif %}</span>';
-              }
-            }
+          var status = MylistDates.classify(f.dates, MylistDates.taiwanDay());
+          if (status.status === 'ongoing' && status.daysLeft <= 14) {
+            var daysLeft = status.daysLeft;
+            html += ' <span style="color:var(--red);font-weight:600;">{% if current_lang == "zh" %}剩' + daysLeft + '天{% elif current_lang == "ja" %}残り' + daysLeft + '日{% else %}' + daysLeft + 'd left{% endif %}</span>';
           }
         }
         html += '</div>';
