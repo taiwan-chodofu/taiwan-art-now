@@ -1,0 +1,33 @@
+name: Taiwan calendar source review
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/validate_holiday_csv.py
+      - .github/workflows/taiwan-calendar-source-review.yml
+permissions:
+  contents: read
+jobs:
+  source-review:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch official CSVs
+        run: |
+          mkdir -p calendar-review
+          curl --fail --show-error --silent --max-time 60 --retry 2 'https://www.dgpa.gov.tw/FileConversion?filename=dgpa%2Ffiles%2F202506%2Fa52331bd-a189-466b-b0f0-cae3062bbf74.csv&name=115%E5%B9%B4%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E6%94%BF%E5%BA%9C%E8%A1%8C%E6%94%BF%E6%A9%9F%E9%97%9C%E8%BE%A6%E5%85%AC%E6%97%A5%E6%9B%86%E8%A1%A8.csv&nfix=' -o calendar-review/2026.csv
+          curl --fail --show-error --silent --max-time 60 --retry 2 'https://www.dgpa.gov.tw/FileConversion?filename=dgpa%2Ffiles%2F202607%2Ff538b1ff-ba60-4c63-9477-10db8e6612d1.csv&name=116%E5%B9%B4%E4%B8%AD%E8%8F%AF%E6%B0%91%E5%9C%8B%E6%94%BF%E5%BA%9C%E8%A1%8C%E6%94%BF%E6%A9%9F%E9%97%9C%E8%BE%A6%E5%85%AC%E6%97%A5%E6%9B%86%E8%A1%A8_utf8bom.csv&nfix=' -o calendar-review/2027.csv
+      - name: Validate and show candidates
+        run: |
+          for year in 2026 2027; do
+            python scripts/validate_holiday_csv.py calendar-review/$year.csv $year | tee calendar-review/$year.json
+          done
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calendar-source-review
+          path: calendar-review/

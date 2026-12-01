@@ -97,6 +97,7 @@
     .lang-menu a.active { color: var(--accent); font-weight: 600; }
 </style>
   <script src="{{ url_for('static', filename='mylist-dates.js') }}"></script>
+<script defer src="/static/feature-entry-analytics.js"></script>
 </head>
 <body>
 
@@ -370,7 +371,7 @@
 
   <!-- DISCOVER FEATURE BANNER -->
   <div id="discoverBanner" style="display:none;max-width:720px;margin:0 auto;padding:8px 1rem;background:linear-gradient(135deg,#fff0f0,#ffe4e6);border-bottom:1px solid #fecdd3;font-size:0.75rem;color:#374151;align-items:center;justify-content:space-between;gap:8px;">
-    <a href="/discover?lang={{ current_lang }}" onclick="if(typeof gtag==='function')gtag('event','discover_banner_click',{})" style="flex:1;color:inherit;text-decoration:none;">
+    <a data-feature-entry="discover" data-feature-placement="home_banner" href="/discover?lang={{ current_lang }}" onclick="if(typeof gtag==='function')gtag('event','discover_banner_click',{})" style="flex:1;color:inherit;text-decoration:none;">
       ✨ {% if current_lang == 'zh' %}用滑動探索展覽，快速找到喜歡的展覽{% elif current_lang == 'ja' %}スワイプで気になる展示をサクッと探せます{% else %}Swipe to discover exhibitions you'll love{% endif %}
     </a>
     <button onclick="dismissDiscoverBanner()" style="border:none;background:none;font-size:1rem;cursor:pointer;padding:0 4px;color:#6b7280;">✕</button>
@@ -2533,11 +2534,11 @@
       <span class="bn-icon">🏠</span>
       <span class="bn-label">{% if current_lang == 'zh' %}首頁{% elif current_lang == 'ja' %}ホーム{% else %}Home{% endif %}</span>
     </a>
-    <a href="/discover?lang={{ current_lang }}" class="bottom-nav-item">
+    <a data-feature-entry="discover" data-feature-placement="bottom_nav" href="/discover?lang={{ current_lang }}" class="bottom-nav-item">
       <span class="bn-icon">✨</span>
       <span class="bn-label">{% if current_lang == 'zh' %}發現{% elif current_lang == 'ja' %}発見{% else %}Discover{% endif %}</span>
     </a>
-    <button type="button" class="bottom-nav-item" id="mylistNavBtn" onclick="toggleMylistHeader(event)">
+    <button type="button" class="bottom-nav-item" id="mylistNavBtn" data-feature-entry="mylist" data-feature-placement="bottom_nav" onclick="toggleMylistHeader(event)">
       <span class="bn-icon" id="mylistNavIcon">📋</span>
       <span class="bn-label">{% if current_lang == 'zh' %}收藏{% elif current_lang == 'ja' %}お気に入り{% else %}Saved{% endif %}</span>
     </button>
