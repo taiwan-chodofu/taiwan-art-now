@@ -1,8 +1,10 @@
-const {chromium}=require('playwright');
+const engineName=process.env.NAV_TEST_ENGINE||'chromium';
+const {[engineName]:engine}=require('playwright');
+const outFile=engineName==='chromium'?'navigation-measurements.json':`navigation-measurements-${engineName}.json`;
 const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await engine.launch({headless:true});
  const rows=[];
  try{
  for(const width of [320,375,390,430]) for(const colorScheme of ['light','dark']){
@@ -39,7 +41,7 @@ const {pathToFileURL}=require('node:url');
  }
  await page.close();
  }
- }finally{fs.writeFileSync('navigation-measurements.json',JSON.stringify(rows,null,2));await browser.close()}
+ }finally{fs.writeFileSync(outFile,JSON.stringify(rows,null,2));await browser.close()}
  console.log(JSON.stringify({cases:rows.length,byMode:[0,1,2,3].map(mode=>{const a=rows.filter(r=>r.mode===mode);return {mode,cases:a.length,minWidth:Math.min(...a.map(r=>r.minWidth)),minHeight:Math.min(...a.map(r=>r.minHeight)),maxHeight:Math.max(...a.map(r=>r.navHeight)),overflow:a.filter(r=>r.overflow||r.clipped).length,below44:a.filter(r=>r.minWidth<44||r.minHeight<44).length}})},null,2));
  if(rows.length!==96)throw Error('Incomplete matrix');
  if(rows.some(r=>r.mode!==0&&(r.overflow||r.clipped||r.minWidth<44||r.minHeight<44)))throw Error('Candidate geometry target failed');
