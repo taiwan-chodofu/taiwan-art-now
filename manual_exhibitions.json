@@ -279,43 +279,6 @@
       ]
     },
     {
-      "museum": "tmofa_kids",
-      "title_zh": "一樣不一樣",
-      "title_en": "Same but Different",
-      "dates": "2026.07.04 – 2026.11.30",
-      "artists": [
-        "芬尼根．香儂 Finnegan Shannon",
-        "宮保睿",
-        "孫培懋",
-        "涂維政",
-        "陳以軒",
-        "黃韶瑩",
-        "西里爾．蘭斯林 Cyril Lancelin",
-        "justfont"
-      ],
-      "link": "https://tmofa.tycg.gov.tw/ch/exhibitions/upcoming-exhibitions/156",
-      "status": "upcoming",
-      "description": "「一樣不一樣」呼應2026年臺灣設計展在桃園，以「共融」為核心概念，邀集法國、美國及臺灣共9組藝術家與設計團隊參展。展覽透過「空間遊戲」、「差異與共融」、「日常中的想像」三大主軸，引導兒童與大人認識彼此身體、感官與看世界方式的差異，進而理解世界的多元樣貌。參展作品包括西里爾．蘭斯林的充氣裝置〈千種傾斜的形狀〉、陳以軒的互動裝置〈超級領域展開〉、芬尼根．香儂改造公共座椅的〈你希望我們在這裡嗎？〉、justfont的閱讀教育計畫〈我看到的字長這樣！〉、涂維政可觸摸版〈卜湳文明〉、孫培懋的陶塑工作坊〈戰鬥機〉，以及宮保睿結合推測設計的〈身體作為想像的世界〉與黃韶瑩的生活雕塑作品，邀請觀眾一起想像更具包容性的共融城市。",
-      "description_en": "Timed to coincide with the 2026 Taiwan Design Expo in Taoyuan, \"Same but Different\" takes \"inclusion\" as its core concept, bringing together nine artists and design teams from France, the United States, and Taiwan. Organized around three themes — Spatial Play, Difference and Inclusion, and Imagination in Everyday Life — the exhibition guides children and adults to recognize differences in bodies, senses, and ways of seeing the world, and to appreciate the diversity that results. Works on view include Cyril Lancelin's inflatable installation \"A Thousand Leaning Shapes,\" Chen Yi-hsuan's interactive installation \"Super Territory Unfolded,\" Finnegan Shannon's altered public benches \"Do You Want Us Here?,\" justfont's reading-education project \"This Is What I See!,\" Tu Wei-cheng's touchable version of \"Bu-Nam Civilization,\" Sun Pei-mao's ceramics workshop series \"Fighter Jet,\" as well as Charles Kung's speculative-design piece \"Body as an Imagined World\" and Huang Shao-ying's living sculpture installation — together inviting visitors to imagine a more inclusive city.",
-      "description_ja": "「一樣不一樣(セイム・バット・ディファレント)」は2026年台湾デザイン展(桃園)に合わせて開催される、「インクルージョン(共融)」をテーマとする展覧会で、フランス・アメリカ・台湾から9組のアーティスト・デザインチームが参加する。「空間の遊び」「差異と共生」「日常の中の想像」という3つの軸を通じ、子どもも大人も、それぞれの身体・感覚・世界の見方の違いに気づき、世界の多様なあり方を理解することを促す。展示作品には、シリル・ランスラン(西里爾．蘭斯林)によるインフレータブル・インスタレーション《千の傾いた形》、陳以軒の体験型インスタレーション《スーパーテリトリー展開》、フィネガン・シャノン(芬尼根．香儂)が公共のベンチを改造した《ここにいてほしい?》、justfontによる読字教育プロジェクト《僕が見る文字はこんな形!》、涂維政の触れる版《卜湳文明》、孫培懋の陶芸ワークショップ《戦闘機》、そして推測デザインを取り入れた宮保睿の《身体という想像の世界》や黄韶瑩の生活彫刻作品などがあり、より包容力のある共生都市を想像するよう観客を誘う。",
-      "added_at": "2026-06-29T16:40:18+09:00",
-      "events": [
-        {
-          "type": "activity",
-          "date": "2026/07/04",
-          "date_end": "2026/11/30",
-          "time": "11:00-12:00、15:00-16:00",
-          "title_zh": "定時導覽（每週六、日）",
-          "title_en": "Regular Guided Tour (Every Saturday & Sunday)",
-          "title_ja": "定時ガイドツアー（毎週土日）",
-          "note_zh": "每週六、日提供兩場定時導覽，帶領觀眾深入認識《一樣不一樣》展覽內容。",
-          "note_en": "Two guided tours are offered every Saturday and Sunday, introducing visitors to the exhibition Same but Different.",
-          "note_ja": "毎週土曜・日曜に2回の定時ガイドツアーを実施し、「一樣不一樣（Same but Different）」展の内容を紹介する。",
-          "source_url": "https://www.instagram.com/tmofa_kids/p/DaRkr8gTttv/"
-        }
-      ]
-    },
-    {
       "museum": "tav",
       "title_zh": "開箱‧連線：文化中的移動與駐地",
       "title_en": "",
@@ -594,27 +557,6 @@
       "description": "本展由宋曉明策劃，邀集艾蜜莉．沃爾夫、卡麥隆．馬丁、尼古拉斯．米德爾頓、格蕾特．范．奧特加登與宋曉明本人五位藝術家，於毓繡美術館展出，探討當代繪畫中的「不確定性」。沃爾夫以拼貼手法將記憶的流動性與情緒寄寓於畫面；馬丁運用照相寫實的繪畫方式闡述繪畫的不穩定性；米德爾頓以慣用的單色調將影像的三維現實轉換為畫布的二維平面；范．奧特加登則以多彩而片段的畫面處理，將視覺現實抽離至圖像斷裂的畫布平面；宋曉明則以逼真的紙膠帶作為視覺符號，反覆探索寫實繪畫風格的定義。展覽邀請觀者走向更廣袤的想像境地，而非尋求固定答案。",
       "description_en": "Curated by Song Sheau-Ming, this exhibition at Yu-Hsiu Museum of Art brings together five artists — Emily Wolfe, Cameron Martin, Nicholas Middleton, Greet Van Autgaerden, and Song Sheau-Ming himself — to explore the \"uncertainty\" of contemporary painting. Wolfe uses collage to lodge the fluidity of memory and emotion within the picture plane; Martin employs photorealistic painting techniques to articulate painting's instability; Middleton converts the three-dimensional reality of images into the two-dimensional canvas plane through habitual monochrome tones; Van Autgaerden uses colorful, fragmented compositions to abstract visual reality into a fractured picture plane; and Song uses lifelike paper tape as a visual sign to repeatedly probe the definition of realist painting style. The exhibition invites viewers toward a broader realm of imagination rather than offering fixed answers.",
       "description_ja": "宋曉明がキュレーションを手がけ、毓繡美術館で開催される本展は、艾蜜莉・沃爾夫（エミリー・ウォルフ）、卡麥隆・馬丁（キャメロン・マーティン）、尼古拉斯・米德爾頓（ニコラス・ミドルトン）、格蕾特・范・奧特加登（グリート・ヴァン・アウトガールデン）、そして宋曉明自身の5名の作家により、現代絵画における「不確実性」を探る。ウォルフはコラージュの手法で記憶の流動性と感情を画面に託し、マーティンはフォトリアリズム的な描法で絵画の不安定性を語る。ミドルトンは慣用のモノトーンでイメージの三次元的現実をキャンバスの二次元平面へと変換し、ヴァン・アウトガールデンは多彩で断片的な画面処理により視覚的現実を断裂した画面へと抽象化する。宋曉明はリアルな紙テープを視覚的記号として用い、写実絵画様式の定義を繰り返し探求する。本展は観者を固定的な答えではなく、より広大な想像の境地へと誘う。",
-      "added_at": "2026-08-26"
-    },
-    {
-      "museum": "yuanru",
-      "title_zh": "格致相因x 魔幻寫實-台灣當代藝術家創作展",
-      "title_en": "Inquiry and Continuity x Magical Realism ~ An Exhibition of Contemporary Taiwanese Artists",
-      "title_ja": "",
-      "dates": "2026.09.12 – 2026.11.30",
-      "link": "https://yuanru.gallery/zh/exhibitions/2026/the-interconnection-of-all-things",
-      "artists": [
-        "連建興",
-        "林宛姿",
-        "廖文彬",
-        "王凱虹",
-        "劉芳汝",
-        "黃思綺",
-        "劉品鑫"
-      ],
-      "description": "宛儒畫廊自2026年9月12日至11月30日舉辦「格致相因 x 魔幻寫實～台灣當代藝術家創作展」，由策展人陶文岳策劃，集結連建興、林宛姿、廖文彬、王凱虹、劉芳汝、黃思綺、劉品鑫七位台灣當代藝術家聯展。「格致相因」取自「格物致知」的理性精神，並暗喻傳統與當代之間因果傳承的綿延過程；七位藝術家透過理性觀察轉化為感性再現，將生活中的觀察與感受解構重組，融入超現實幻想、神話符號與台灣風景等元素，形成各具異質性的魔幻寫實個人風格。展覽涵蓋油畫、水彩複合媒材、陶藝與立體塑形等多元創作形式，呈現藝術家們對台灣集體記憶與當代社會變化的思辨與詩意對話。",
-      "description_en": "From September 12 to November 30, 2026, Yuan Ru Gallery presents \"Inquiry and Continuity x Magical Realism ~ An Exhibition of Contemporary Taiwanese Artists,\" curated by Wen-Yueh Tao and bringing together seven Taiwanese contemporary artists: Chien-Hsing Lien, Wan-Tzu Lin, Wen-Pin Liao, Kai-Hung Wang, Fang-Ju Liu, Ssu-Chi Huang, and Pin-Hsin Liu. The title's \"inquiry\" (格致) draws on the classical idea of investigating things to extend knowledge, while \"continuity\" (相因) evokes the unbroken relationship between tradition and the contemporary. Each artist transforms rational observation into sensuous, imaginative representation, folding surreal fantasy, mythic symbols, and Taiwanese landscapes into distinctly personal magical-realist styles across oil painting, watercolor and mixed media, ceramics, and sculptural work. Together, the exhibition constructs a spiritual landscape of speculation and poetry rooted in Taiwan's collective memory and contemporary social change.",
-      "description_ja": "宛儒畫廊（ユアンルー・ギャラリー）にて2026年9月12日から11月30日まで、キュレーター陶文岳（タオ・ウェンユエ）による「格致相因 x 魔幻寫實～台湾現代アーティスト創作展」が開催される。連建興、林宛姿、廖文彬、王凱虹、劉芳汝、黃思綺、劉品鑫という台湾の現代美術家7名によるグループ展。「格致（格物致知）」は物事の理を究める理性の精神を、「相因」は伝統と現代、因果と継承がつながり続けるさまを暗示する。各作家は理性的な観察を感性的な表現へと転換し、超現実的な幻想、神話的シンボル、台湾の風景などを織り込みながら、油彩、水彩・複合メディア、陶芸、立体造形といった多様な手法で、それぞれ異なるマジックリアリズムの個人的様式を築いている。本展は台湾の集団的記憶と現代社会の変化をめぐる思索と詩情の精神的風景を展示空間内に構築する。",
       "added_at": "2026-08-26"
     },
     {
@@ -1237,23 +1179,6 @@
       "added_at": "2026-10-06T02:29:23.793653+09:00"
     },
     {
-      "museum": "vinegallery",
-      "title_zh": "殘留敘事｜Residual Narratives 李文謙個展",
-      "title_en": "Residual Narratives: Li Wen Tsien Solo Exhibition",
-      "title_ja": "残留する叙事｜Residual Narratives 李文謙個展",
-      "dates": "2026.10.24 – 2026.11.30",
-      "location": "",
-      "link": "https://www.instagram.com/vine_the_art_gallery/p/DeFKwZjT1ZM/",
-      "artists": [
-        "李文謙 Li Wen Tsien"
-      ],
-      "description": "在記憶的碎片之間，尋找未完的故事。Vine The Art Gallery 藤藝廊隆重推出旅法藝術家李文謙個展《殘留敘事》。數十年的旅法創作歷程，讓李文謙的藝術始終穿梭於東西方文化、人物、記憶與生命經驗之間。透過獨特的色彩、線條與形體，他將記憶中的片段重新組構，留下屬於時間的痕跡，也讓每一位觀者在作品之中，看見不同的故事。《殘留敘事》，從「記憶」出發，卻不止於記憶。那些被時間留下的色彩、人物與線條，如同一段段尚未完成的故事，等待我們靠近、觀看，也等待每個人用自己的生命經驗去閱讀。有些故事沒有結束，只是換了一種方式留下。李文謙1938年生於中國廣州，1949年移居台灣，1960年畢業於國立台灣師範大學藝術系，1962年入巴黎藝術學院，自此定居法國。",
-      "description_en": "Searching for unfinished stories among fragments of memory. Vine The Art Gallery presents Residual Narratives, a solo exhibition by Paris-based artist Li Wen Tsien. Decades of creative life in France have led Li's art to constantly move between Eastern and Western cultures, figures, memory, and lived experience. Through distinctive color, line, and form, he reassembles fragments of memory, leaving behind traces that belong to time, and letting every viewer find a different story within the work. Residual Narratives begins with \"memory,\" but does not stop there. The colors, figures, and lines left behind by time are like unfinished stories, waiting for us to draw near and look, and waiting for each person to read them through their own life experience. Some stories don't end — they are simply carried forward in another form. Born in Guangzhou in 1938, Li Wen Tsien moved to Taiwan in 1949, graduated from the Department of Fine Arts at National Taiwan Normal University in 1960, entered the École des Beaux-Arts de Paris in 1962, and has lived in France ever since.",
-      "description_ja": "記憶の断片のあいだで、まだ終わっていない物語を探す。Vine The Art Gallery 藤藝廊は、フランスを拠点とする作家・李文謙（リー・ウェンチエン）の個展《残留する叙事（Residual Narratives）》を開催する。数十年にわたるフランスでの創作活動を通じて、李文謙の芸術は常に東西の文化・人物・記憶・生命経験のあいだを往来してきた。独特な色彩・線・形を用いて記憶の断片を再構成し、時間に属する痕跡を残すことで、観る者それぞれが作品のなかに異なる物語を見出すことができる。《残留する叙事》は「記憶」から出発するが、記憶だけにとどまらない。時間が残した色彩・人物・線は、まだ語り終えていない物語のようなものであり、私たちが近づき、見つめ、そして自身の生命経験をもって読み解くことを待っている。終わらない物語もある——それはただ別の形で残っているだけなのだ。李文謙は1938年中国広州生まれ、1949年に台湾へ移住、1960年に国立台湾師範大学芸術学部を卒業、1962年にパリ国立高等美術学校に入学し、以来フランスに定住している。",
-      "status": "upcoming",
-      "added_at": "2026-10-06T02:41:21.301972+09:00"
-    },
-    {
       "museum": "banqiao435",
       "title_zh": "435藝術聚落年度聯展「在這裡，我們ING｜2026 初始設定」",
       "title_en": "435 Art Village Annual Exhibition: \"Here We Are — 2026 Initial Setup\"",
@@ -1751,36 +1676,6 @@
         "宮崎瑞土"
       ],
       "added_at": "2026-10-20T14:24:29.859693+09:00"
-    },
-    {
-      "museum": "vinegallery",
-      "title_zh": "殘留敘事 李文謙個展",
-      "title_en": "Residual Narratives: Li Wen-Tsien Solo Exhibition",
-      "title_ja": "残留する物語－李文謙個展",
-      "dates": "2026.10.24 – 2026.11.30",
-      "location": "",
-      "link": "https://www.instagram.com/vine_the_art_gallery/p/Deq2qnETt9Z/",
-      "description": "長期旅居法國的藝術家李文謙，持續探索東西方藝術語彙，以獨特的色彩、幾何構成與富有表現力的線條，發展出兼具象徵性與超現實氛圍的個人風格。本展以具象與抽象交融的語言，透過鮮明色彩、人物造型與幾何形體的組合，呈現藝術家對生命、記憶與存在的獨特觀察。",
-      "description_en": "Artist Li Wen-Tsien, long based in France, explores a visual language bridging East and West, developing a personal style marked by distinctive color, geometric composition and expressive line that is both symbolic and surreal. This exhibition blends the figurative and the abstract, combining vivid color, figures and geometric forms to present the artist's observations on life, memory and existence.",
-      "description_ja": "長くフランスに在住する李文謙は、東西の芸術的語彙を探求し続け、独特な色彩と幾何学的構成、表現力豊かな線によって、象徴性とシュルレアルな雰囲気を併せ持つ個人的な様式を築いてきた。本展は具象と抽象が融け合う語法を特徴とし、鮮やかな色彩、人物造形、幾何形体の組み合わせを通じて、生命・記憶・存在に対する作家独自の観察を提示する。",
-      "artists": [
-        "李文謙 Li Wen Tsien"
-      ],
-      "added_at": "2026-10-20T14:50:26.825057+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/10/24",
-          "time": "15:00",
-          "title_zh": "開幕茶會",
-          "title_en": "Opening Reception",
-          "title_ja": "オープニング茶会",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.instagram.com/vine_the_art_gallery/p/Deq2qnETt9Z/"
-        }
-      ]
     },
     {
       "museum": "apollogallery",
@@ -3405,22 +3300,6 @@
           "source_url": "https://artemperor.tw/tidbits"
         }
       ]
-    },
-    {
-      "museum": "art182",
-      "title_zh": "寶貝，拜託！ 劉耀中個展",
-      "title_en": "Baby C'mon! Liu Yao-Chung Solo Exhibition",
-      "title_ja": "ベイビー、頼むよ！ 劉耀中個展",
-      "dates": "2026.10.26 – 2026.11.30",
-      "location": "182artspace（台南市中西區新美街182號）",
-      "link": "https://www.facebook.com/182artspace",
-      "description": "藝術家劉耀中個展「寶貝，拜託！」，於182artspace展出。",
-      "description_en": "A solo exhibition by artist Liu Yao-Chung, \"Baby C'mon!\", presented at 182artspace.",
-      "description_ja": "藝術家劉耀中による個展「ベイビー、頼むよ！」。182artspaceにて開催。",
-      "artists": [
-        "劉耀中"
-      ],
-      "added_at": "2026-11-18T15:17:56.347406+09:00"
     },
     {
       "museum": "linlin",
