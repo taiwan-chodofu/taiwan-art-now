@@ -2185,86 +2185,29 @@ def webhook_verify():
     return "Forbidden", 403
 
 
-SUBSCRIBERS_FILE = os.path.join(os.path.dirname(__file__), "subscribers.json")
-
-
 def _load_subscribers():
-    if os.path.exists(SUBSCRIBERS_FILE):
-        try:
-            with open(SUBSCRIBERS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {"users": {}}
+    import private_subscriber_store
+    return private_subscriber_store.load_messenger()
 
 
 def _save_subscribers(data):
-    content = json.dumps(data, ensure_ascii=False, indent=2)
-    with open(SUBSCRIBERS_FILE, "w", encoding="utf-8") as f:
-        f.write(content)
-    # Persist to GitHub repo (survives Render redeploys)
-    _save_to_github("subscribers.json", content)
+    import private_subscriber_store
+    private_subscriber_store.save_messenger(data)
 
 
-def _save_to_github(filename, content):
-    """Save file to GitHub repository via API."""
-    import urllib.request as urllib_req
-    import base64
-    gh_token = os.environ.get("GH_TOKEN", "")
-    if not gh_token:
-        return
-    repo = "taiwan-chodofu/taiwan-art-now"
-    api_url = f"https://api.github.com/repos/{repo}/contents/{filename}"
-    encoded = base64.b64encode(content.encode("utf-8")).decode("ascii")
-    # Get current file SHA (needed for update)
-    sha = ""
-    try:
-        req = urllib_req.Request(api_url, headers={
-            "Authorization": f"token {gh_token}",
-            "Accept": "application/vnd.github.v3+json",
-        })
-        resp = urllib_req.urlopen(req, timeout=10)
-        sha = json.loads(resp.read()).get("sha", "")
-    except Exception:
-        pass
-    # Create or update
-    payload = json.dumps({
-        "message": f"Auto-update {filename}",
-        "content": encoded,
-        "sha": sha,
-    }).encode()
-    try:
-        req = urllib_req.Request(api_url, data=payload, headers={
-            "Authorization": f"token {gh_token}",
-            "Content-Type": "application/json",
-            "Accept": "application/vnd.github.v3+json",
-        }, method="PUT")
-        urllib_req.urlopen(req, timeout=15)
-    except Exception:
-        pass
-
-
-PUSH_SUBSCRIBERS_FILE = os.path.join(os.path.dirname(__file__), "push_subscribers.json")
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_CLAIMS_EMAIL = os.environ.get("VAPID_CLAIMS_EMAIL", "mailto:contact@taiwan-art-now.onrender.com")
 
 
 def _load_push_subscribers():
-    if os.path.exists(PUSH_SUBSCRIBERS_FILE):
-        try:
-            with open(PUSH_SUBSCRIBERS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {"subscriptions": {}}
+    import private_subscriber_store
+    return private_subscriber_store.load_push()
 
 
 def _save_push_subscribers(data):
-    content = json.dumps(data, ensure_ascii=False, indent=2)
-    with open(PUSH_SUBSCRIBERS_FILE, "w", encoding="utf-8") as f:
-        f.write(content)
-    _save_to_github("push_subscribers.json", content)
+    import private_subscriber_store
+    private_subscriber_store.save_push(data)
 
 
 def send_web_push(subscription_info, title, body, url="/"):

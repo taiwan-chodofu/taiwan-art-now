@@ -22,8 +22,12 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install dependencies
+        run: pip install "psycopg[binary]"
+
       - name: Send weekly digest
         env:
           MESSENGER_PAGE_TOKEN: ${{ secrets.MESSENGER_PAGE_TOKEN }}
           EXCLUDE_TODAY_CLOSING: ${{ github.event.inputs.exclude_today_closing }}
+          TAN_DATABASE_URL: ${{ secrets.TAN_DATABASE_URL }}
         run: python send_weekly_digest.py

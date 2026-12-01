@@ -19,13 +19,8 @@ TW_TZ = timezone(timedelta(hours=8))
 
 
 def load_subscribers():
-    if SUBSCRIBERS_FILE.exists():
-        try:
-            with open(SUBSCRIBERS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {"users": {}}
+    import private_subscriber_store
+    return private_subscriber_store.load_messenger()
 
 
 def load_exhibitions():
