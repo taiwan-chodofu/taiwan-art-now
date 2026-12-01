@@ -1,8 +1,9 @@
-const {chromium}=require('playwright');
+const engineName=process.env.TEST_BROWSER_ENGINE||'chromium';
+const {[engineName]:engine}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await engine.launch({headless:true});
  try {
  for(const width of [320,390,768,1440]) for(const colorScheme of ['light','dark']) for(const lang of ['zh','ja','en']){
  const page=await browser.newPage({viewport:{width,height:800},colorScheme});
