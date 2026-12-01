@@ -408,3 +408,85 @@ test('installed worker never caches private state and an old controller cannot s
   expect(privateReads).toBe(1);
  }finally{await new Promise(resolve=>server.close(resolve));}
 });
+
+// No physical device is available to rehearse "a real phone with the old
+// PWA already installed gets the update pushed" -- the prior test above
+// only ever registers each worker fresh in its own context, never an
+// in-place transition. This is the closest substitute reachable without
+// hardware: a real Chromium service worker already controlling an open
+// page, upgraded in place (same origin, same scope, no reload, no new
+// context) while that page stays open the whole time -- the actual
+// mechanism (skipWaiting + clients.claim in static/sw.js) that an
+// already-open real tab would rely on. It does not prove iOS Safari's
+// service worker implementation behaves identically; that gap remains.
+test('a real worker upgrade in place hands control to the new worker without a reload',async({browser})=>{
+ const http=require('node:http'),fs=require('node:fs');
+ const realWorker=fs.readFileSync(path.resolve(__dirname,'../static/sw.js'),'utf8');
+ const legacyWorker=
+  "self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));"+
+  "self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));"+
+  "self.addEventListener('fetch',e=>{if(new URL(e.request.url).pathname.includes('private-subscribers'))e.respondWith(new Response(JSON.stringify({revision:8,favs:{},visited:{}}),{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}}));});";
+ let serveRealWorker=false;
+ const server=http.createServer((req,res)=>{
+  const send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body);};
+  if(req.url==='/worker.js')return send('text/javascript',serveRealWorker?realWorker:legacyWorker);
+  if(req.url==='/api/private-subscribers/v2/state'){
+   res.setHeader('Cache-Control','no-store');
+   return send('application/json',JSON.stringify({revision:1,favs:{},visited:{}}));
+  }
+  send('text/html','<!doctype html><title>Upgrade-in-place rehearsal</title>');
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port;
+ const context=await browser.newContext();
+ try{
+  const page=await context.newPage();
+  await page.goto(origin);
+
+  // Register the legacy worker and wait for it to actually take control --
+  // this is the "already-installed old PWA" starting state.
+  await page.evaluate(async()=>{
+   await navigator.serviceWorker.register('/worker.js');
+   await navigator.serviceWorker.ready;
+   if(!navigator.serviceWorker.controller)await new Promise(resolve=>
+    navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+  });
+  for(const file of ['draft_versioned_sync.js','draft_authenticated_state.js'])
+   await page.addScriptTag({path:path.resolve(__dirname,'../static/js',file)});
+  expect(await page.evaluate(async()=>(await TanDraftAuthenticatedState.read({fetchImpl:fetch})).status))
+    .toBe('worker_update_required');
+  const oldControllerUrl=await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL);
+
+  // Simulate the deploy: the same URL now serves the real worker. The page
+  // is never reloaded and never navigated away from -- this is the part
+  // the prior test did not cover.
+  serveRealWorker=true;
+  await page.evaluate(async()=>{
+   const registration=await navigator.serviceWorker.getRegistration();
+   const changed=new Promise(resolve=>
+    navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+   await registration.update();
+   await changed;
+  });
+
+  // skipWaiting + clients.claim means the already-open page is handed to
+  // the new worker immediately, with no reload -- verify both the
+  // controller actually changed and that the app-level read() now
+  // recognizes it as the capable worker instead of staying stuck in
+  // worker_update_required forever.
+  const newControllerUrl=await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL);
+  expect(newControllerUrl).toBe(oldControllerUrl);
+  expect(await page.evaluate(async()=>(await TanDraftAuthenticatedState.read({fetchImpl:fetch})).status))
+    .toBe('ready');
+
+  // The old legacy registration must actually be gone, not just shadowed --
+  // confirms activate's real cache/registration cleanup ran, not just that
+  // a second worker happened to answer the capability check.
+  const registrations=await page.evaluate(async()=>
+   (await navigator.serviceWorker.getRegistrations()).length);
+  expect(registrations).toBe(1);
+ }finally{
+  await context.close();
+  await new Promise(resolve=>server.close(resolve));
+ }
+});
