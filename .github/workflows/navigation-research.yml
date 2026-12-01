@@ -21,6 +21,9 @@ jobs:
       - run: node docs/prototypes/navigation-test.cjs
         env:
           NAV_TEST_ENGINE: ${{ matrix.browser }}
+      - run: node docs/prototypes/navigation-fixtures-test.cjs
+        env:
+          NAV_TEST_ENGINE: ${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
