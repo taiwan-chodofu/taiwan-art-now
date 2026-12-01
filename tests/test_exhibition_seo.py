@@ -31,6 +31,7 @@ class ExhibitionSEOTest(unittest.TestCase):
     def test_full_template(self):
         from jinja2 import FileSystemLoader
         env = Environment(loader=FileSystemLoader(str(Path(__file__).resolve().parents[1] / "templates")), autoescape=True)
+        env.globals["config"] = {}  # Flask injects this automatically; this standalone env does not.
         template = env.get_template("exhibition_detail_page.html")
         for lang in ("zh", "ja", "en"):
             exhibition = dict(title="Example", title_zh="展覽", dates="2026.10.31 – 2027.03.01", description="Artwork", artists=["Artist"], days_left=None, days_until_start=None, notices=[], activities=[], status="current", link="")
