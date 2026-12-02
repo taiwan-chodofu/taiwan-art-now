@@ -98,6 +98,7 @@
     .lang-menu a.active { color: var(--accent); font-weight: 600; }
 </style>
   <script src="{{ url_for('static', filename='mylist-dates.js') }}"></script>
+  <script src="/static/js/subscriber-bridge.js"></script>
 <script defer src="/static/feature-entry-analytics.js"></script>
 </head>
 <body>
@@ -1643,13 +1644,7 @@
 
   function _disconnectMessenger() {
     var ref = localStorage.getItem('taiwan_art_ref');
-    if (ref) {
-      fetch('/api/subscribers/unsubscribe', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ref: ref})
-      }).catch(function(){});
-    }
+    TanSubscriberBridge.unsubscribe(ref);
     localStorage.removeItem('taiwan_art_messenger_connected');
     renderMylist();
   }
@@ -1703,13 +1698,7 @@
     var ref = localStorage.getItem('taiwan_art_ref');
     clearTimeout(_syncSubscriberTimer);
     _syncSubscriberTimer = setTimeout(function() {
-      if (ref) {
-        fetch('/api/subscribers/sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ref: ref, favs: _getFavs(), visited: _getVisited() })
-        }).catch(function() {});
-      }
+      TanSubscriberBridge.syncMessenger(ref, _getFavs(), _getVisited());
       if ('serviceWorker' in navigator && 'PushManager' in window) {
         navigator.serviceWorker.ready.then(function(reg) {
           return reg.pushManager.getSubscription();
@@ -2001,17 +1990,13 @@
     _renderActions();
     // Sync Messenger connection status from server
     var ref = localStorage.getItem('taiwan_art_ref');
-    if (ref) {
-      fetch('/api/subscribers/status?ref=' + encodeURIComponent(ref))
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          if (data.subscribed) {
-            localStorage.setItem('taiwan_art_messenger_connected', '1');
-          } else {
-            localStorage.removeItem('taiwan_art_messenger_connected');
-          }
-        }).catch(function() {});
-    }
+    TanSubscriberBridge.checkStatus(ref, function(data) {
+      if (data.subscribed) {
+        localStorage.setItem('taiwan_art_messenger_connected', '1');
+      } else {
+        localStorage.removeItem('taiwan_art_messenger_connected');
+      }
+    });
   })();
   </script>
 
