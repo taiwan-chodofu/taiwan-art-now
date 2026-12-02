@@ -2281,24 +2281,22 @@ def _add_subscriber(sender_id, ref_code=None):
 
 
 def _try_mark_meta_verified(ref_code, sender_id):
-    """Best-effort bridge from the referral `ref` Meta attaches to this event
-    into the private browser-claim handshake
-    (messenger_browser_claim.issue_pair/mark_meta_verified). Most of the time
-    ref_code belongs to the existing simple subscriber ref system and will
-    not match any pending claim challenge; mark_meta_verified already treats
-    that as a safe no-op (its UPDATE affects 0 rows). The claim schema
-    (tan_private.messenger_link_challenges) is not yet migrated in
-    production, so this currently always no-ops via the except below — that
-    is intentional until the migration is separately applied and approved.
-    Never let a failure here affect the existing subscriber/reply flow.
+    """Best-effort bridge from a candidate code into the private browser-claim
+    handshake (messenger_browser_claim.issue_pair/mark_meta_verified). Called
+    both with Meta's referral `ref` and with raw incoming message text (see
+    the plain-text check below): most of the time the candidate matches
+    nothing and mark_meta_verified safely no-ops (its UPDATE affects 0 rows).
+    Returns True only on an actual match, so callers can short-circuit normal
+    message handling for a successful connect. Never let a failure here
+    affect the existing subscriber/reply flow.
     """
     try:
         from messenger_browser_claim import mark_meta_verified
         from private_subscriber_store import _connect
         with _connect() as conn:
-            mark_meta_verified(conn, messenger_code=ref_code, verified_sender_id=sender_id)
+            return mark_meta_verified(conn, messenger_code=ref_code, verified_sender_id=sender_id)
     except Exception:
-        pass
+        return False
 
 
 def _notify_admin_new_subscriber(new_sender_id):
@@ -2428,6 +2426,23 @@ def webhook_receive():
             if not text and not image_urls:
                 continue
 
+            # Handle a pending /connect-devices code sent as a plain message.
+            # Standalone referral delivery for an m.me?ref= link is not
+            # reliable from every client (confirmed 2026-12-02: opening the
+            # link did not deliver a referral event at all in testing), so
+            # the connect flow's primary path is the user pasting the shown
+            # code as a message. _try_mark_meta_verified safely no-ops (False)
+            # for any text that isn't an outstanding challenge, so this is
+            # harmless to attempt on every incoming message.
+            if text and not image_urls and _try_mark_meta_verified(text.strip(), sender_id):
+                _send_messenger_reply(sender_id,
+                    "✓ 裝置已連結，可以回到瀏覽器頁面繼續。\n\n"
+                    "─────\n"
+                    "✓ 端末の連携が完了しました。ブラウザのページに戻ってください。\n\n"
+                    "─────\n"
+                    "✓ Device connected -- you can go back to the browser page now.")
+                continue
+
             # Handle unsubscribe keywords
             text_lower = text.strip().lower()
             if text_lower in ("取消", "unsubscribe", "解除", "退訂", "stop", "登録解除"):
@@ -2486,11 +2501,12 @@ SITE_URL = "https://taiwan-art-now.onrender.com"
 # trustworthy because of the ProxyFix(x_for=1) applied above -- without
 # that, this would be the exact raw-X-Forwarded-For risk
 # private_claim_limiter_adapter.py's own docstring warns against. The
-# limiter still fails closed (503 "unavailable") if TAN_RATE_LIMIT_HMAC_KEY
-# is not configured, which it is not yet in production -- that is a secret
-# the user must set, not something to generate here.
+# limiter fails closed (503 "unavailable") if TAN_RATE_LIMIT_HMAC_KEY is not
+# configured; it is configured in Render as of 2026-12-02.
 from private_browser_claim_routes import claim_blueprint
+from private_messenger_api_routes import messenger_blueprint
 from private_subscriber_store import _connect as _private_db_connect
+import private_subscriber_store as _private_subscriber_store
 from private_claim_limiter_adapter import build_claim_limiter
 
 
@@ -2500,10 +2516,12 @@ def _trusted_client_identity(req):
 
 app.config.setdefault("TAN_CANONICAL_ORIGIN", SITE_URL)
 app.config.setdefault("TAN_PRIVATE_DB_CONNECT", _private_db_connect)
+app.config.setdefault("TAN_PRIVATE_MESSENGER_STORE", _private_subscriber_store)
 app.config.setdefault("TAN_PRIVATE_CLAIM_LIMITER", build_claim_limiter(
     _private_db_connect, _trusted_client_identity,
     secret=os.environ.get("TAN_RATE_LIMIT_HMAC_KEY", "")))
 app.register_blueprint(claim_blueprint)
+app.register_blueprint(messenger_blueprint)
 
 
 @app.post("/api/private-auth/initiate")

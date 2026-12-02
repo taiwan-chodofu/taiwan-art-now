@@ -25,6 +25,11 @@
     #notice.error { color:#d63031; }
     #notice.success { color:#2e7d32; }
     a.btn { box-sizing:border-box; }
+    .code-box { display:flex; gap:8px; margin-bottom:16px; }
+    .code-box input { flex:1; min-width:0; font-family:monospace; font-size:0.85rem;
+      padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); }
+    .code-box button { flex-shrink:0; padding:10px 14px; border-radius:8px; border:1px solid var(--border);
+      background:transparent; color:var(--text); font-size:0.8rem; cursor:pointer; }
   </style>
 </head>
 <body>
@@ -37,8 +42,12 @@
     </div>
 
     <div class="step" id="step2">
-      <p>{% if current_lang == 'zh' %}1. 點擊下方按鈕前往 Messenger，直接傳送即可（不需輸入文字）。<br>2. 傳送後，回到這個頁面，按下「已傳送，確認連結」。{% elif current_lang == 'ja' %}1. 下のボタンでMessengerを開き、そのまま送信してください（文字入力は不要です）。<br>2. 送信したら、このページに戻って「送信した、確認する」を押してください。{% else %}1. Tap below to open Messenger and send (no need to type anything).<br>2. Come back to this page and tap "I sent it, confirm" below.{% endif %}</p>
-      <a href="https://m.me/61591281572640?ref=" id="messengerLink" class="btn btn-primary" target="_blank" rel="noopener">{% if current_lang == 'zh' %}前往 Messenger{% elif current_lang == 'ja' %}Messengerを開く{% else %}Open Messenger{% endif %}</a>
+      <p>{% if current_lang == 'zh' %}1. 複製下方代碼。<br>2. 點擊「前往 Messenger」，將代碼貼上並傳送。<br>3. 傳送後，回到這個頁面，按下「已傳送，確認連結」。{% elif current_lang == 'ja' %}1. 下のコードをコピーしてください。<br>2. 「Messengerを開く」を押して、コードを貼り付けて送信してください。<br>3. 送信したら、このページに戻って「送信した、確認する」を押してください。{% else %}1. Copy the code below.<br>2. Tap "Open Messenger", paste the code, and send it.<br>3. Come back to this page and tap "I sent it, confirm" below.{% endif %}</p>
+      <div class="code-box">
+        <input type="text" id="codeField" readonly aria-label="{% if current_lang == 'zh' %}代碼{% elif current_lang == 'ja' %}コード{% else %}Code{% endif %}">
+        <button type="button" id="copyBtn">{% if current_lang == 'zh' %}複製{% elif current_lang == 'ja' %}コピー{% else %}Copy{% endif %}</button>
+      </div>
+      <a href="https://m.me/61591281572640" id="messengerLink" class="btn btn-primary" target="_blank" rel="noopener">{% if current_lang == 'zh' %}前往 Messenger{% elif current_lang == 'ja' %}Messengerを開く{% else %}Open Messenger{% endif %}</a>
       <button type="button" class="btn btn-secondary" id="confirmBtn">{% if current_lang == 'zh' %}已傳送，確認連結{% elif current_lang == 'ja' %}送信した、確認する{% else %}I sent it, confirm{% endif %}</button>
       <p id="notice" role="status" aria-live="polite"></p>
     </div>
@@ -59,6 +68,19 @@
     var startBtn = document.getElementById('startBtn');
     var confirmBtn = document.getElementById('confirmBtn');
     var messengerLink = document.getElementById('messengerLink');
+    var codeField = document.getElementById('codeField');
+    var copyBtn = document.getElementById('copyBtn');
+
+    copyBtn.addEventListener('click', function() {
+      codeField.select();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(codeField.value);
+        } else {
+          document.execCommand('copy');
+        }
+      } catch (e) {}
+    });
 
     function showStep(step) {
       [step1, step2, step3].forEach(function(s) { s.classList.remove('active'); });
@@ -87,7 +109,7 @@
 
     var pending = loadPending();
     if (pending) {
-      messengerLink.href = 'https://m.me/61591281572640?ref=' + encodeURIComponent(pending.messenger_code);
+      codeField.value = pending.messenger_code;
       showStep(step2);
     }
 
@@ -99,7 +121,7 @@
           var record = {messenger_code: data.messenger_code, browser_secret: data.browser_secret,
             expires_at: Date.now() + 870000}; // a little under the server's 900s max
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(record)); } catch (e) {}
-          messengerLink.href = 'https://m.me/61591281572640?ref=' + encodeURIComponent(data.messenger_code);
+          codeField.value = data.messenger_code;
           showStep(step2);
         })
         .catch(function() { setNotice(MSG.unavailable, 'error'); startBtn.disabled = false; });
