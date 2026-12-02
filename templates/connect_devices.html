@@ -39,6 +39,7 @@
     <div class="step active" id="step1">
       <p>{% if current_lang == 'zh' %}透過 Messenger 連結此瀏覽器，即可在手機與電腦間同步「想去」與「已看」。{% elif current_lang == 'ja' %}Messengerでこのブラウザを連携すると、スマホとパソコンで「行きたい」「観た」を同期できます。{% else %}Connect this browser via Messenger to sync your Want/Seen lists across your devices.{% endif %}</p>
       <button type="button" class="btn btn-primary" id="startBtn">{% if current_lang == 'zh' %}開始連結{% elif current_lang == 'ja' %}連携を開始{% else %}Start connecting{% endif %}</button>
+      <p id="notice1" role="status" aria-live="polite"></p>
     </div>
 
     <div class="step" id="step2">
@@ -65,6 +66,7 @@
     var step2 = document.getElementById('step2');
     var step3 = document.getElementById('step3');
     var notice = document.getElementById('notice');
+    var notice1 = document.getElementById('notice1');
     var startBtn = document.getElementById('startBtn');
     var confirmBtn = document.getElementById('confirmBtn');
     var messengerLink = document.getElementById('messengerLink');
@@ -93,7 +95,8 @@
     var MSG = {
       unavailable: {{ ('目前無法連結，請稍後再試。' if current_lang == 'zh' else ('現在は連携できません。しばらくしてからもう一度お試しください。' if current_lang == 'ja' else 'Could not start right now. Please try again later.'))|tojson }},
       not_verified: {{ ('尚未確認，請先在 Messenger 傳送訊息。' if current_lang == 'zh' else ('まだ確認できていません。先にMessengerでメッセージを送信してください。' if current_lang == 'ja' else 'Not confirmed yet -- please send the message in Messenger first.'))|tojson }},
-      rate_limited: {{ ('嘗試次數過多，請稍後再試。' if current_lang == 'zh' else ('試行回数が多すぎます。しばらくしてからもう一度お試しください。' if current_lang == 'ja' else 'Too many attempts. Please wait and try again.'))|tojson }}
+      rate_limited: {{ ('嘗試次數過多，請稍後再試。' if current_lang == 'zh' else ('試行回数が多すぎます。しばらくしてからもう一度お試しください。' if current_lang == 'ja' else 'Too many attempts. Please wait and try again.'))|tojson }},
+      link_expired: {{ ('這個連結已過期，請用下方按鈕重新連結。' if current_lang == 'zh' else ('このリンクの有効期限が切れました。下のボタンでもう一度お試しください。' if current_lang == 'ja' else 'This link has expired. Please use the button below to connect again.'))|tojson }}
     };
 
     function loadPending() {
@@ -123,11 +126,16 @@
     var autoCode = params.get('code');
     var autoSecret = params.get('secret');
     if (autoCode && autoSecret) {
+      startBtn.disabled = true;
       doClaim(autoCode, autoSecret, function(status) {
         if (status === 200) { showStep(step3); return; }
-        setNotice(status === 403 ? MSG.not_verified
-          : status === 429 ? MSG.rate_limited : MSG.unavailable, 'error');
-        showStep(step1);
+        // A one-click link is single-use and time-boxed (10 min): by the time
+        // someone opens it, it has very likely already expired or been used.
+        // "send the message in Messenger first" (the manual-flow 403 copy)
+        // would be actively misleading here -- they never had a code to send.
+        notice1.textContent = status === 429 ? MSG.rate_limited : MSG.link_expired;
+        notice1.className = 'error';
+        startBtn.disabled = false;
       });
     }
 
