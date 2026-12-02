@@ -731,8 +731,15 @@ test('actual connect-devices page completes the full browser-claim handshake aga
   const pending=await page.evaluate(()=>JSON.parse(localStorage.getItem('taiwan_art_private_claim_pending')));
   expect(typeof pending.messenger_code).toBe('string');
   expect(typeof pending.browser_secret).toBe('string');
+  // Standalone Meta referral delivery proved unreliable in real-world
+  // testing (2026-12-02): opening an m.me?ref= link did not reliably
+  // deliver a referral webhook event. The link is now just the plain
+  // conversation; the code itself is shown for the user to copy and send
+  // as a message instead (see the webhook's plain-text
+  // _try_mark_meta_verified fallback, covered by test_flask_webhook_http.py).
   expect(await page.locator('#messengerLink').getAttribute('href'))
-   .toBe('https://m.me/61591281572640?ref='+encodeURIComponent(pending.messenger_code));
+   .toBe('https://m.me/61591281572640');
+  expect(await page.locator('#codeField').inputValue()).toBe(pending.messenger_code);
   // Confirming before Meta has verified anything must fail closed, not
   // silently succeed or crash.
   await page.locator('#confirmBtn').click();
