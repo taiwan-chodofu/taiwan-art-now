@@ -1,0 +1,23 @@
+name: Exhibition identity commit retry tests
+on:
+  pull_request:
+    paths:
+      - 'scripts/exhibition_identity_commit_with_retry.py'
+      - 'scripts/exhibition_identity_git_commit.py'
+      - 'scripts/exhibition_identity_transaction.py'
+      - 'tests/test_exhibition_identity_commit_with_retry.py'
+      - '.github/workflows/exhibition-identity-commit-retry-tests.yml'
+permissions:
+  contents: read
+jobs:
+  commit-retry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: git config --global user.email "test@example.com"
+      - run: git config --global user.name "test"
+      - run: python -m unittest discover -s tests -p test_exhibition_identity_commit_with_retry.py -v

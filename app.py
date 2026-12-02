@@ -1,5 +1,6 @@
 """台湾現代アート展覧会情報アプリ"""
 
+from scripts.exhibition_link_policy import exhibition_link
 from flask import Flask, render_template, request, Response, abort, jsonify
 from scraper import fetch_all_exhibitions, MUSEUMS
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -490,7 +491,7 @@ def index():
             "type": ex.get("type", ""),
             "location": ex.get("location", ""),
             "link": ex.get("link", ""),
-            "detail_url": f"/exhibition/{key}/{museum_ex_idx}?lang={lang}",
+            "detail_url": exhibition_link(ex, lang, legacy_index=museum_ex_idx),
             "artists": ex.get("artists", []),
             "curator": ex.get("curator", ""),
             "description": ex.get("description", ""),
@@ -989,7 +990,7 @@ def discover():
             "artists": artists_label,
             "excerpt": excerpt,
             "stable_key": _stable_key(mid, ex),
-            "detail_url": f"/exhibition/{mid}/{idx}?lang={lang}",
+            "detail_url": exhibition_link(ex, lang, legacy_index=idx),
         })
 
     import random
@@ -1410,7 +1411,7 @@ def search():
                     "museum_name": museum_names.get(museum_id, museum_id),
                     "dates": ex.get("dates", ""),
                     "link": ex.get("link", ""),
-                    "detail_url": f"/exhibition/{museum_id}/{museum_ex_idx}?lang={lang}",
+                    "detail_url": exhibition_link(ex, lang, legacy_index=museum_ex_idx),
                     "artists": ex.get("artists", []),
                 })
         # アーティスト検索
@@ -1574,6 +1575,10 @@ def exhibition_detail(museum_id, idx):
         return "Exhibition not found", 404
 
     ex = museum_exs[idx]
+    return _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang)
+
+
+def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, identity_seo=None):
     normalized, start_dt, end_dt = _normalize_dates(ex.get("dates", ""))
 
     # 施設情報
@@ -1631,14 +1636,27 @@ def exhibition_detail(museum_id, idx):
     # Other exhibitions at same museum
     other_exs = []
     for i, other in enumerate(museum_exs):
-        if i == idx:
-            continue
+        if identity_seo:
+            from scripts.exhibition_identity_eligibility import viewing_state
+            if viewing_state(other, _normalize_dates) not in ("current", "upcoming"):
+                continue
+            if other.get("exhibition_id") == ex.get("exhibition_id") or other.get("museum") != museum_id:
+                continue
+            from scripts.exhibition_public_url import public_path
+            try:
+                detail_url = public_path(other, lang)
+            except (ValueError, TypeError, AttributeError):
+                continue
+        else:
+            if i == idx:
+                continue
+            detail_url = f"/exhibition/{museum_id}/{i}?lang={lang}"
         other_norm, other_start, other_end = _normalize_dates(other.get("dates", ""))
         other_exs.append({
             "title": _get_display_title(other, lang),
             "dates": other_norm,
             "days_left": _calc_days_left(other_end),
-            "detail_url": f"/exhibition/{museum_id}/{i}?lang={lang}",
+            "detail_url": detail_url,
         })
 
     display_title = _get_display_title(ex, lang)
@@ -1648,6 +1666,10 @@ def exhibition_detail(museum_id, idx):
     museum_url = museum_info.get("url", "") if museum_info else ""
     event_url = f"https://taiwan-art-now.onrender.com/exhibition/{museum_id}/{idx}?lang={lang}"
     og_image_url = f"https://taiwan-art-now.onrender.com/og-image/exhibition/{museum_id}/{idx}"
+
+    if identity_seo:
+        event_url = identity_seo["event_url"]
+        og_image_url = identity_seo.get("og_image_url", "")
 
     performers = [{"@type": "Person", "name": a} for a in ex.get("artists", [])[:5]]
     if not performers:
@@ -1673,7 +1695,7 @@ def exhibition_detail(museum_id, idx):
             "name": museum_name,
             "url": museum_url or event_url,
         },
-        "image": [og_image_url],
+        "image": [og_image_url] if og_image_url else [],
         "url": event_url,
     }
 
@@ -1710,6 +1732,7 @@ def exhibition_detail(museum_id, idx):
         other_exhibitions=other_exs,
         has_coordinates=bool(museum_info and museum_info.get("lat")),
         structured_data=structured_data,
+        identity_seo=identity_seo,
     )
 
 
@@ -1717,8 +1740,6 @@ def exhibition_detail(museum_id, idx):
 @app.route("/og-image/exhibition/<museum_id>/<int:idx>")
 def og_image_exhibition(museum_id, idx):
     """動的OGP画像生成（展示詳細ページ用）。"""
-    from PIL import Image, ImageDraw, ImageFont
-    from io import BytesIO
     from scraper import fetch_all_exhibitions
 
     exhibitions = fetch_all_exhibitions()
@@ -1727,7 +1748,12 @@ def og_image_exhibition(museum_id, idx):
         return "", 404
 
     ex = museum_exs[idx]
-    master = _load_master()
+    return _render_exhibition_og(ex, museum_id, _load_master())
+
+
+def _render_exhibition_og(ex, museum_id, master):
+    from PIL import Image, ImageDraw, ImageFont
+    from io import BytesIO
     museum_info = next((m for m in master["museums"] if m["id"] == museum_id), None)
     museum_name = museum_info["name"].get("zh", museum_id) if museum_info else museum_id
 
@@ -1783,7 +1809,7 @@ def og_image_exhibition(museum_id, idx):
 
     # タイトルからシードを作り、毎回同じ展示なら同じ模様になるようにする
     seed = int(hashlib.md5(title_zh.encode()).hexdigest()[:8], 16)
-    rnd.seed(seed)
+    rnd = rnd.Random(seed)
     for i in range(10):
         x, y = rnd.randint(0, width), rnd.randint(0, height)
         r = rnd.randint(40, 160)
@@ -1903,7 +1929,7 @@ def nearby(museum_id):
                         "days_left": _calc_days_left(end_dt),
                         "days_until_start": _calc_days_until_start(start_dt),
                         "fav_key": m["id"] + "__" + (ex.get("title_zh", "") or ex.get("title_en", "") or ""),
-                        "detail_url": f"/exhibition/{m['id']}/{ex_idx}?lang={lang}",
+                        "detail_url": exhibition_link(ex, lang, legacy_index=ex_idx),
                     })
                 nearby_list.append({
                     "museum_id": m["id"],

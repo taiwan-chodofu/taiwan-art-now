@@ -1235,7 +1235,7 @@
   // Museum coordinates data with exhibitions
   var museumCoords = {
     {% for region in regions %}{% for museum in region.museums %}{% if museum.exhibitions %}
-    "{{ museum.id }}": { name: "{{ museum.name }}", lat: {{ museum.lat|default(0) }}, lng: {{ museum.lng|default(0) }}, closed: {{ 'true' if museum.closed_today else 'false' }}, hours: "{{ museum.hours|default('')|replace('"','\\"') }}", exhibitions: [{% for ex in museum.exhibitions %}{ title: "{{ ex.title|replace('"','\\"') }}", daysLeft: {{ ex.days_left if ex.days_left is not none else 'null' }}, detailUrl: "{{ ex.detail_url }}", stableKey: "{{ ex.stable_key|replace('"','\\"') }}" }{% if not loop.last %},{% endif %}{% endfor %}] },
+    {{ museum.id|tojson }}: { name: {{ museum.name|tojson }}, lat: {{ museum.lat|default(0) }}, lng: {{ museum.lng|default(0) }}, closed: {{ 'true' if museum.closed_today else 'false' }}, hours: {{ museum.hours|default('')|tojson }}, exhibitions: [{% for ex in museum.exhibitions %}{ title: {{ ex.title|tojson }}, daysLeft: {{ ex.days_left if ex.days_left is not none else 'null' }}, detailUrl: {{ ex.detail_url|tojson }}, stableKey: {{ ex.stable_key|tojson }} }{% if not loop.last %},{% endif %}{% endfor %}] },
     {% endif %}{% endfor %}{% endfor %}
   };
 
@@ -1736,7 +1736,7 @@
     toast.style.cssText = 'position:fixed;bottom:calc(var(--bn-h) + 24px);left:16px;right:16px;max-width:360px;margin:0 auto;background:#822727;color:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 4px 16px rgba(0,0,0,0.25);z-index:9999;font-size:0.75rem;display:flex;align-items:center;gap:10px;';
     var msg = document.createElement('span');
     msg.style.flex = '1';
-    msg.textContent = '{% if current_lang == "zh" %}⚠️ 這個記錄只留在目前的App瀏覽器裡{% elif current_lang == "ja" %}⚠️ この記録は今のアプリ内だけに残ります{% else %}⚠️ This save only stays in this app's browser{% endif %}';
+    msg.textContent = {{ ("⚠️ 這個記錄只留在目前的App瀏覽器裡" if current_lang == "zh" else ("⚠️ この記録は今のアプリ内だけに残ります" if current_lang == "ja" else "⚠️ This save only stays in this app's browser"))|tojson }};
     var btn = document.createElement('button');
     btn.style.cssText = 'flex-shrink:0;border:1px solid #fff;background:none;color:#fff;border-radius:10px;font-size:0.7rem;font-weight:600;padding:4px 10px;cursor:pointer;white-space:nowrap;';
     btn.textContent = '{% if current_lang == "zh" %}複製網址{% elif current_lang == "ja" %}URLをコピー{% else %}Copy Link{% endif %}';
