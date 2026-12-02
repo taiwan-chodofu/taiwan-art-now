@@ -9566,6 +9566,57 @@
       ],
       "added_at": "2026-11-18T15:17:56.347406+09:00",
       "status": "ended"
+    },
+    {
+      "museum": "daxiagallery",
+      "title_zh": "初心最美 感恩藝術季",
+      "title_en": "The Beauty of First Intent: Gratitude Art Festival",
+      "title_ja": "初心最美 感謝芸術フェスティバル",
+      "dates": "2026.11.19 – 2026.12.01",
+      "location": "大夏藝廊特展區",
+      "link": "https://artemperor.tw/tidbits/20679",
+      "description": "本場展覽集結第二屆心生活盃身心障礙才藝獎獲選者，及多位青年藝術家，共同展出充滿溫暖、正向與創造力的作品，透過創作傳遞對生命的熱愛與感恩。",
+      "description_en": "The exhibition brings together winners of the 2nd Heart & Life Cup Talent Award for people with disabilities and a number of young artists, presenting works filled with warmth, positivity and creativity that convey a love of life and gratitude.",
+      "description_ja": "本展は第2回「心生活カップ」障害者才能賞の受賞者と複数の青年作家が共同で参加し、温かさとポジティブさ、創造性にあふれた作品を通じて生命への愛と感謝の思いを伝える。",
+      "artists": [
+        "王詠薇",
+        "吳承翰",
+        "周凡迪",
+        "林家弘",
+        "林庭萱",
+        "姚秉勳",
+        "倪宇呈",
+        "倪宇萱",
+        "高霈妍",
+        "張敏宜",
+        "張琳琳",
+        "莊毓晨",
+        "陳愷育",
+        "黃佳瑩",
+        "蔡逸昕",
+        "鄭國佑",
+        "劉晉文",
+        "謝明勳"
+      ],
+      "added_at": "2026-11-17T16:35:47.841281+09:00",
+      "status": "ended"
+    },
+    {
+      "museum": "khcc",
+      "title_zh": "浮生行履一尋覓夢中的桃花源 雷紫玲創作展",
+      "title_en": "The Course of a Fleeting Life — Searching for the Peach Blossom Land of Dreams: Lei Tzu-Ling Solo Exhibition",
+      "title_ja": "浮生行履－夢の中の桃源郷を求めて 雷紫玲創作展",
+      "dates": "2026.11.20 – 2026.12.01",
+      "location": "高雄市立文化中心 至真堂三館",
+      "link": "https://khcc.kcg.gov.tw/rwd_home03.aspx?ID=$M102&IDK=2&EXEC=D&DATA=4310",
+      "description": "雷紫玲油畫個展。作者深感人生無常、生命短暫，將藝術視為生命的表現，並關注科技發展與人類欲望對自然造成的破壊、以及氣候變遷等議題。對山、海、陽光、綠意等自然景觀與人文風景的熱愛，是其創作的源頭，並持續追求屬於自己生命中理想的「藝術桃花源」。",
+      "description_en": "A solo oil painting exhibition by Lei Tzu-Ling. Deeply aware of life's impermanence and brevity, the artist treats art as an expression of life itself, while also attending to how technological development and human desire degrade nature, along with issues of climate change. A love of mountains, the sea, sunlight, greenery and the cultural landscape is the wellspring of her work, as she continues to pursue her own ideal \"artistic peach blossom land\" within life.",
+      "description_ja": "雷紫玲による油絵の個展。人生の無常とはかなさを深く感じ、芸術を生命の表現として大切にする一方、科学技術の発展や人間の欲望による自然破壊、気候変動といった問題にも関心を寄せる。山・海・陽光・緑などの自然景観や人文的な風景への愛が創作の源であり、自身の生命における理想の「芸術の桃源郷」を追い求め続けている。",
+      "artists": [
+        "雷紫玲"
+      ],
+      "added_at": "2026-11-17T17:53:58.114632+09:00",
+      "status": "ended"
     }
   ]
 }
