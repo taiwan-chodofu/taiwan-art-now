@@ -1,0 +1,309 @@
+{
+  "scope": "Static main repository snapshot; not live coverage or verified operating status",
+  "venue_count": 200,
+  "exhibition_count": 174,
+  "alternative_without_registered_exhibition": [
+    {
+      "id": "thecube",
+      "name": {
+        "en": "TheCube Project Space",
+        "ja": "立方計劃空間（TheCube）",
+        "zh": "立方計劃空間"
+      },
+      "region": "taipei",
+      "source_url": "https://thecubespace.com",
+      "review_status": "unverified"
+    },
+    {
+      "id": "lightbox",
+      "name": {
+        "en": "Lightbox Photographic Library",
+        "ja": "Lightbox 攝影圖書室",
+        "zh": "Lightbox 攝影圖書室"
+      },
+      "region": "taipei",
+      "source_url": "https://www.lightboxlib.org",
+      "review_status": "unverified"
+    },
+    {
+      "id": "fuzhong15",
+      "name": {
+        "en": "Fuzhong 15",
+        "ja": "府中15",
+        "zh": "府中15"
+      },
+      "region": "new_taipei",
+      "source_url": "https://www.fuzhong15.ntpc.gov.tw",
+      "review_status": "unverified"
+    },
+    {
+      "id": "ponding",
+      "name": {
+        "en": "Pon Ding",
+        "ja": "ポンディン",
+        "zh": "朋丁"
+      },
+      "region": "taipei",
+      "source_url": "https://www.instagram.com/pondingspace/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "sssart",
+      "name": {
+        "en": "ss space space (SSS Art Space)",
+        "ja": "ss space space",
+        "zh": "ss space space"
+      },
+      "region": "new_taipei",
+      "source_url": "https://www.facebook.com/ssspacespace",
+      "review_status": "unverified"
+    },
+    {
+      "id": "simpleobject",
+      "name": {
+        "en": "Simple Object",
+        "ja": "純Object",
+        "zh": "純Object"
+      },
+      "region": "taipei",
+      "source_url": "https://www.facebook.com/simpleobjectofficial/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "taiwanbooks",
+      "name": {
+        "en": "Taiwan Reading Room",
+        "ja": "台灣圖書室",
+        "zh": "台灣圖書室"
+      },
+      "region": "chiayi",
+      "source_url": "https://www.instagram.com/taiwanlib/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "absence",
+      "name": {
+        "en": "Absence Space",
+        "ja": "不存在劇場",
+        "zh": "不存在劇場"
+      },
+      "region": "tainan",
+      "source_url": "https://www.facebook.com/AbsenceSpace",
+      "review_status": "unverified"
+    },
+    {
+      "id": "ffffff",
+      "name": {
+        "en": "#FFFFFF",
+        "ja": "正白 #FFFFFF",
+        "zh": "正白 #FFFFFF"
+      },
+      "region": "kaohsiung",
+      "source_url": "https://www.facebook.com/ffffffblank/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "ajian",
+      "name": {
+        "en": "A Jian Space",
+        "ja": "一菅空間",
+        "zh": "一菅空間"
+      },
+      "region": "kaohsiung",
+      "source_url": "https://www.facebook.com/p/A-jian-space-%E4%B8%80%E8%8F%85%E7%A9%BA%E9%96%93-61572469571593/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "orogeny",
+      "name": {
+        "en": "Orogeny Art Space",
+        "ja": "噪山藝術空間",
+        "zh": "噪山藝術空間"
+      },
+      "region": "kaohsiung",
+      "source_url": "https://www.facebook.com/orogeny.art",
+      "review_status": "unverified"
+    },
+    {
+      "id": "sleepark",
+      "name": {
+        "en": "Sleepark M&M Book Gallery",
+        "ja": "睡公園音畫書廊",
+        "zh": "睡公園音畫書廊"
+      },
+      "region": "tainan",
+      "source_url": "https://www.facebook.com/sleeparkbook",
+      "review_status": "unverified"
+    },
+    {
+      "id": "852art",
+      "name": {
+        "en": "852 Art Space",
+        "ja": "852藝術空間",
+        "zh": "852藝術空間"
+      },
+      "region": "taichung",
+      "source_url": "https://www.facebook.com/photo.php?fbid=122182914674800793&set=pb.61574023807656.-2207520000&type=3",
+      "review_status": "unverified"
+    },
+    {
+      "id": "sinpink",
+      "name": {
+        "en": "Sin Pin Pier Art Space",
+        "ja": "新浜碼頭藝術空間",
+        "zh": "新浜碼頭藝術空間"
+      },
+      "region": "kaohsiung",
+      "source_url": "https://www.facebook.com/sinpinpier",
+      "review_status": "unverified"
+    },
+    {
+      "id": "guanglongxing",
+      "name": {
+        "en": "Guang Long Xing",
+        "ja": "光隆行",
+        "zh": "光隆行"
+      },
+      "region": "kaohsiung",
+      "source_url": "https://www.facebook.com/p/光隆行Hamasen-61583270716729/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "openwide",
+      "name": {
+        "en": "Open Wide",
+        "ja": "掀牆",
+        "zh": "掀牆"
+      },
+      "region": "new_taipei",
+      "source_url": "https://www.facebook.com/OPENWIDE55",
+      "review_status": "unverified"
+    },
+    {
+      "id": "zitdim",
+      "name": {
+        "en": "Zit-Dim Art Space",
+        "ja": "節點藝術空間",
+        "zh": "節點藝術空間"
+      },
+      "region": "tainan",
+      "source_url": "https://www.facebook.com/Zit.Dim.Art.space/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "ocac",
+      "name": {
+        "en": "Open Contemporary Art Center (OCAC)",
+        "ja": "打開-當代藝術工作站",
+        "zh": "打開-當代藝術工作站"
+      },
+      "region": "taipei",
+      "source_url": "https://www.facebook.com/opencontemporary",
+      "review_status": "unverified"
+    },
+    {
+      "id": "pttspace",
+      "name": {
+        "en": "PTT Space",
+        "ja": "PTT Space",
+        "zh": "PTT Space"
+      },
+      "region": "taipei",
+      "source_url": "https://www.instagram.com/ptt_space/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "weimingming",
+      "name": {
+        "en": "Wei Ming Ming",
+        "ja": "未命名 Wei Ming Ming",
+        "zh": "未命名 Wei Ming Ming"
+      },
+      "region": "taipei",
+      "source_url": "https://www.facebook.com/weimingmingwmm",
+      "review_status": "unverified"
+    },
+    {
+      "id": "taishinart",
+      "name": {
+        "en": "Taishin Bank Foundation for Arts and Culture (Lobby)",
+        "ja": "台新銀行文化藝術基金會",
+        "zh": "台新銀行文化藝術基金會"
+      },
+      "region": "taipei",
+      "source_url": "https://www.taishinart.org.tw/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "keepingart",
+      "name": {
+        "en": "Keeping Art",
+        "ja": "不斷藝術 Keeping Art",
+        "zh": "不斷藝術 Keeping Art"
+      },
+      "region": "taipei",
+      "source_url": "https://www.instagram.com/keepingart/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "vaikuntha",
+      "name": {
+        "en": "Vaikuntha Art Living Center",
+        "ja": "外琨塔 Vaikuntha 藝術生活中心",
+        "zh": "外琨塔 Vaikuntha 藝術生活中心"
+      },
+      "region": "taipei",
+      "source_url": "https://www.instagram.com/vaikunthakala/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "yipingbookroom",
+      "name": {
+        "en": "Yi Ping Book Room",
+        "ja": "一坪書室",
+        "zh": "一坪書室"
+      },
+      "region": "kaohsiung",
+      "source_url": "https://www.instagram.com/3.3058m2book/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "placeo",
+      "name": {
+        "en": "PLACE O",
+        "ja": "PLACE O",
+        "zh": "PLACE O"
+      },
+      "region": "taipei",
+      "source_url": "https://www.instagram.com/the.place.o/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "alleyart",
+      "name": {
+        "en": "Alley Art Gallery",
+        "ja": "巷藝術",
+        "zh": "巷藝術"
+      },
+      "region": "taipei",
+      "source_url": "https://www.instagram.com/alley_art_gallery/",
+      "review_status": "unverified"
+    },
+    {
+      "id": "onestation",
+      "name": {
+        "en": "One Station",
+        "ja": "藝站 One Station",
+        "zh": "藝站 One Station"
+      },
+      "region": "hsinchu",
+      "source_url": "https://www.facebook.com/onewetland",
+      "review_status": "unverified"
+    }
+  ],
+  "rules": [
+    "Verify official sources and distinguish no current exhibition, upcoming, closed, and unknown.",
+    "Do not infer closure or missing coverage from absence alone.",
+    "No automatic publication or production writes. Coordinate metadata handoff #99 and identity #102."
+  ]
+}
