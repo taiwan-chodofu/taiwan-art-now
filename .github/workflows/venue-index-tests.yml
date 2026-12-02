@@ -1,0 +1,37 @@
+name: Venue index tests
+on:
+  pull_request:
+  push:
+    branches: [feat/venue-index]
+permissions:
+  contents: read
+jobs:
+  venue-python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -p test_venue_index.py -v
+  venue-browser:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: python tests/render_venue_fixture.py
+      - run: node tests/venue-browser.cjs
+        env:
+          TEST_BROWSER_ENGINE: ${{ matrix.browser }}

@@ -1383,6 +1383,30 @@ def api_archive():
     return {"exhibitions": items}
 
 
+@app.route("/venue/<museum_id>")
+def venue_index(museum_id):
+    from scraper import fetch_all_exhibitions
+    lang = request.args.get("lang", "zh")
+    if lang not in ("zh", "ja", "en"):
+        lang = "zh"
+    master = _load_master()
+    venue = next((m for m in master["museums"] if m["id"] == museum_id), None)
+    if venue is None:
+        return "Venue not found", 404
+    exhibitions = []
+    for idx, ex in enumerate(e for e in fetch_all_exhibitions() if e.get("museum") == museum_id):
+        exhibitions.append({
+            "title": _get_display_title(ex, lang),
+            "dates": ex.get("dates", ""),
+            "detail_url": f"/exhibition/{museum_id}/{idx}?lang={lang}",
+        })
+    return render_template("venue_index.html", current_lang=lang,
+        venue_name=_get_localized(venue["name"], lang),
+        address=_get_localized(venue.get("address", {}), lang),
+        official_url=venue.get("url", ""), exhibitions=exhibitions,
+        museum_id=museum_id, has_coordinates=bool(venue.get("lat") and venue.get("lng")))
+
+
 @app.route("/search")
 def search():
     """展覧会・アーティスト・施設の横断検索。"""

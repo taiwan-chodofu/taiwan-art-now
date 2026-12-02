@@ -113,7 +113,7 @@
       {% if results.museums %}
       <div class="section-label">{{ labels.museums }} ({{ results.museums|length }})</div>
       {% for m in results.museums %}
-      <a class="result-item" href="/?lang={{ current_lang }}#region-{{ m.id }}">
+      <a class="result-item" href="/venue/{{ m.id }}?lang={{ current_lang }}">
         <div class="result-title">{{ m.name }}</div>
       </a>
       {% endfor %}
