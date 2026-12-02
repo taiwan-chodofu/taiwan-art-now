@@ -107,8 +107,32 @@
       } catch (e) { return null; }
     }
 
+    function doClaim(code, secret, onResult) {
+      fetch('/api/private-auth/claim', {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({messenger_code: code, browser_secret: secret})
+      }).then(function(r) { onResult(r.status); })
+        .catch(function() { onResult(0); });
+    }
+
+    // One-click migration link: a server-issued code+secret pair arriving as
+    // query params, already pre-verified server-side for a known existing
+    // subscriber. Claim immediately without showing steps 1/2 at all.
+    var params = new URLSearchParams(window.location.search);
+    var autoCode = params.get('code');
+    var autoSecret = params.get('secret');
+    if (autoCode && autoSecret) {
+      doClaim(autoCode, autoSecret, function(status) {
+        if (status === 200) { showStep(step3); return; }
+        setNotice(status === 403 ? MSG.not_verified
+          : status === 429 ? MSG.rate_limited : MSG.unavailable, 'error');
+        showStep(step1);
+      });
+    }
+
     var pending = loadPending();
-    if (pending) {
+    if (pending && !(autoCode && autoSecret)) {
       codeField.value = pending.messenger_code;
       showStep(step2);
     }
@@ -132,22 +156,15 @@
       if (!data) { setNotice(MSG.unavailable, 'error'); showStep(step1); startBtn.disabled = false; return; }
       confirmBtn.disabled = true;
       setNotice('');
-      fetch('/api/private-auth/claim', {
-        method: 'POST', credentials: 'same-origin',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({messenger_code: data.messenger_code, browser_secret: data.browser_secret})
-      }).then(function(r) {
-        if (r.status === 200) {
+      doClaim(data.messenger_code, data.browser_secret, function(status) {
+        if (status === 200) {
           localStorage.removeItem(STORAGE_KEY);
           showStep(step3);
           return;
         }
         confirmBtn.disabled = false;
-        if (r.status === 403) { setNotice(MSG.not_verified, 'error'); return; }
-        if (r.status === 429) { setNotice(MSG.rate_limited, 'error'); return; }
-        setNotice(MSG.unavailable, 'error');
-      }).catch(function() {
-        confirmBtn.disabled = false;
+        if (status === 403) { setNotice(MSG.not_verified, 'error'); return; }
+        if (status === 429) { setNotice(MSG.rate_limited, 'error'); return; }
         setNotice(MSG.unavailable, 'error');
       });
     });
