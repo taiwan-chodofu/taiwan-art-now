@@ -1,0 +1,20 @@
+name: Ordinal URL identity risk tests
+on:
+  pull_request:
+    paths:
+      - 'archive_expired.py'
+      - 'manual_exhibitions.json'
+      - 'tests/test_ordinal_url_identity_risk.py'
+      - '.github/workflows/ordinal-url-identity-risk-tests.yml'
+permissions:
+  contents: read
+jobs:
+  ordinal-url-identity-risk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -p test_ordinal_url_identity_risk.py -v

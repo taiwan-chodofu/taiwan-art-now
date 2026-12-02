@@ -5,11 +5,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>
+  {% if identity_seo %}function gtag(){}{% else %}
   if (new URLSearchParams(window.location.search).has('_exclude_ga')) localStorage.setItem('taiwan_art_ga_exclude','1');
   if (!localStorage.getItem('taiwan_art_ga_exclude')) {
     var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-ZHBVKMZCWG';document.head.appendChild(s);
     window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-ZHBVKMZCWG');
   } else { function gtag(){} }
+  {% endif %}
   </script>
   <title>{{ exhibition.title }} — {{ museum.name }} — Taiwan Art Now</title>
   {%- set summary = exhibition.description|default('', true)|striptags|trim|truncate(120, true, '…') %}
@@ -24,9 +26,18 @@
   <meta name="description" content="{{ seo_description }}">
   <meta property="og:title" content="{{ exhibition.title }} — {{ museum.name }}">
   <meta property="og:description" content="{% if exhibition.artists %}{{ exhibition.artists[:3]|join(', ') }} · {% endif %}{{ exhibition.dates }}">
-  <meta property="og:image" content="https://taiwan-art-now.onrender.com/og-image/exhibition/{{ museum_id }}/{{ idx }}">
+  {% if identity_seo and identity_seo.og_image_url %}<meta property="og:image" content="{{ identity_seo.og_image_url }}">{% elif not identity_seo %}<meta property="og:image" content="https://taiwan-art-now.onrender.com/og-image/exhibition/{{ museum_id }}/{{ idx }}">{% endif %}
   <meta property="og:type" content="article">
+  {% if identity_seo is defined and identity_seo %}
+  <link rel="canonical" href="{{ identity_seo.canonical }}">
+  {% for language, url in identity_seo.alternates.items() %}
+  <link rel="alternate" hreflang="{{ language }}" href="{{ url }}">
+  {% endfor %}
+  <meta name="robots" content="noindex">
+  <meta property="og:url" content="{{ identity_seo.og_url }}">
+  {% else %}
   <meta property="og:url" content="https://taiwan-art-now.onrender.com/exhibition/{{ museum_id }}/{{ idx }}?lang={{ current_lang }}">
+  {% endif %}
   <meta property="og:locale" content="{{ 'ja_JP' if current_lang == 'ja' else ('en_US' if current_lang == 'en' else 'zh_TW') }}">
   <meta property="og:site_name" content="Taiwan Art Now">
   <meta name="twitter:card" content="summary">
@@ -217,6 +228,7 @@
   </div>
   <script>
   (function() {
+    {% if identity_seo %}return;{% endif %}
     var ua = navigator.userAgent || '';
     var isInApp = /Instagram|FB[\w_]+\//i.test(ua) || /Line\//.test(ua);
     if (!isInApp) return;
@@ -275,7 +287,7 @@
     toast.style.cssText = 'position:fixed;bottom:24px;left:16px;right:16px;max-width:360px;margin:0 auto;background:#822727;color:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 4px 16px rgba(0,0,0,0.25);z-index:9999;font-size:0.75rem;display:flex;align-items:center;gap:10px;';
     var msg = document.createElement('span');
     msg.style.flex = '1';
-    msg.textContent = '{% if current_lang == "zh" %}⚠️ 這個記錄只留在目前的App瀏覽器裡{% elif current_lang == "ja" %}⚠️ この記録は今のアプリ内だけに残ります{% else %}⚠️ This save only stays in this app's browser{% endif %}';
+    msg.textContent = {{ ("⚠️ 這個記錄只留在目前的App瀏覽器裡" if current_lang == "zh" else ("⚠️ この記録は今のアプリ内だけに残ります" if current_lang == "ja" else "⚠️ This save only stays in this app's browser"))|tojson }};
     var btn = document.createElement('button');
     btn.style.cssText = 'flex-shrink:0;border:1px solid #fff;background:none;color:#fff;border-radius:10px;font-size:0.7rem;font-weight:600;padding:4px 10px;cursor:pointer;white-space:nowrap;';
     btn.textContent = '{% if current_lang == "zh" %}複製網址{% elif current_lang == "ja" %}URLをコピー{% else %}Copy Link{% endif %}';
@@ -308,9 +320,9 @@
         {% if current_lang == 'zh' %}返回{% elif current_lang == 'ja' %}戻る{% else %}Back{% endif %}
       </a>
       <div style="display:flex;gap:4px;">
-        <a href="/exhibition/{{ museum_id }}/{{ idx }}?lang=zh" style="font-size:0.7rem;padding:3px 8px;border-radius:10px;text-decoration:none;{% if current_lang == 'zh' %}background:var(--text);color:var(--bg);{% else %}color:var(--text-light);border:1px solid var(--border);{% endif %}">中文</a>
-        <a href="/exhibition/{{ museum_id }}/{{ idx }}?lang=en" style="font-size:0.7rem;padding:3px 8px;border-radius:10px;text-decoration:none;{% if current_lang == 'en' %}background:var(--text);color:var(--bg);{% else %}color:var(--text-light);border:1px solid var(--border);{% endif %}">EN</a>
-        <a href="/exhibition/{{ museum_id }}/{{ idx }}?lang=ja" style="font-size:0.7rem;padding:3px 8px;border-radius:10px;text-decoration:none;{% if current_lang == 'ja' %}background:var(--text);color:var(--bg);{% else %}color:var(--text-light);border:1px solid var(--border);{% endif %}">日本語</a>
+        <a href="{% if identity_seo is defined and identity_seo %}{{ identity_seo.language_urls.zh }}{% else %}/exhibition/{{ museum_id }}/{{ idx }}?lang=zh{% endif %}" style="font-size:0.7rem;padding:3px 8px;border-radius:10px;text-decoration:none;{% if current_lang == 'zh' %}background:var(--text);color:var(--bg);{% else %}color:var(--text-light);border:1px solid var(--border);{% endif %}">中文</a>
+        <a href="{% if identity_seo is defined and identity_seo %}{{ identity_seo.language_urls.en }}{% else %}/exhibition/{{ museum_id }}/{{ idx }}?lang=en{% endif %}" style="font-size:0.7rem;padding:3px 8px;border-radius:10px;text-decoration:none;{% if current_lang == 'en' %}background:var(--text);color:var(--bg);{% else %}color:var(--text-light);border:1px solid var(--border);{% endif %}">EN</a>
+        <a href="{% if identity_seo is defined and identity_seo %}{{ identity_seo.language_urls.ja }}{% else %}/exhibition/{{ museum_id }}/{{ idx }}?lang=ja{% endif %}" style="font-size:0.7rem;padding:3px 8px;border-radius:10px;text-decoration:none;{% if current_lang == 'ja' %}background:var(--text);color:var(--bg);{% else %}color:var(--text-light);border:1px solid var(--border);{% endif %}">日本語</a>
       </div>
     </div>
 
@@ -376,7 +388,7 @@
     <div class="section-label">
       {% if current_lang == 'zh' %}藝術家{% elif current_lang == 'ja' %}アーティスト{% else %}Artists{% endif %}
     </div>
-    <div class="artists-list">{{ exhibition.artists|join(' · ') }}</div>
+    <div class="artists-list">{% if identity_seo %}{% for artist in exhibition.artists %}{% if not loop.first %} · {% endif %}<a href="{{ url_for('artist_credit',name=artist,lang=current_lang) }}">{{ artist }}</a>{% endfor %}{% else %}{{ exhibition.artists|join(' · ') }}{% endif %}</div>
     {% endif %}
 
     {% if exhibition.curator %}
@@ -397,7 +409,7 @@
       {% if current_lang == 'zh' %}展覽地點{% elif current_lang == 'ja' %}会場{% else %}Venue{% endif %}
     </div>
     <div class="venue-card">
-      <div class="venue-name">{{ museum.name }}{% if museum.closed_today %} <span style="color:var(--red);font-size:0.75rem;font-weight:600;">CLOSED TODAY</span>{% endif %}</div>
+      <div class="venue-name">{% if identity_seo %}<a href="/venue/{{ museum_id }}?lang={{ current_lang }}" style="color:inherit">{{ museum.name }}</a>{% else %}{{ museum.name }}{% endif %}{% if museum.closed_today %} <span style="color:var(--red);font-size:0.75rem;font-weight:600;">CLOSED TODAY</span>{% endif %}</div>
       <div class="venue-info">
         {% if museum.hours %}{{ museum.hours }}<br>{% endif %}
         {% if museum.address %}{{ museum.address }}{% endif %}
@@ -407,12 +419,12 @@
       </div>
       <div class="venue-links">
         {% if museum.address %}
-        <a class="venue-link" href="https://www.google.com/maps/search/?api=1&query={{ museum.name|urlencode }}+{{ museum.address|urlencode }}" target="_blank" rel="noopener" onclick="gtag('event','click_google_maps',{event_category:'outbound',museum:'{{ museum.name }}'})">
+        <a class="venue-link" href="https://www.google.com/maps/search/?api=1&query={{ museum.name|urlencode }}+{{ museum.address|urlencode }}" target="_blank" rel="noopener" onclick="gtag('event','click_google_maps',{event_category:'outbound',museum:{{ museum.name|tojson }}})">
           📍 Google Maps
         </a>
         {% endif %}
         {% if museum.url %}
-        <a class="venue-link" href="{{ museum.url }}" target="_blank" rel="noopener" onclick="gtag('event','click_official_site',{event_category:'outbound',museum:'{{ museum.name }}'})">
+        <a class="venue-link" href="{{ museum.url }}" target="_blank" rel="noopener" onclick="gtag('event','click_official_site',{event_category:'outbound',museum:{{ museum.name|tojson }}})">
           🌐 {% if current_lang == 'zh' %}官方網站{% elif current_lang == 'ja' %}公式サイト{% else %}Official site{% endif %}
         </a>
         {% endif %}
@@ -420,11 +432,11 @@
     </div>
 
     <div class="actions">
-      <button class="action-btn" id="visitedBtn" {% if isolated_sync %}disabled aria-pressed="false"{% else %}onclick="toggleVisited()"{% endif %}>
+      <button class="action-btn" id="visitedBtn" {% if isolated_sync or identity_seo %}disabled aria-pressed="false"{% else %}onclick="toggleVisited()"{% endif %}>
         <span id="visitedIcon">○</span>
         <span id="visitedText">{% if current_lang == 'zh' %}已看{% elif current_lang == 'ja' %}観た{% else %}Seen{% endif %}</span>
       </button>
-      <button class="action-btn" id="favBtn" {% if isolated_sync %}disabled aria-pressed="false"{% else %}onclick="toggleFav()"{% endif %}>
+      <button class="action-btn" id="favBtn" {% if isolated_sync or identity_seo %}disabled aria-pressed="false"{% else %}onclick="toggleFav()"{% endif %}>
         <span id="favIcon">♡</span>
         <span id="favText">{% if current_lang == 'zh' %}想去{% elif current_lang == 'ja' %}行きたい{% else %}Save{% endif %}</span>
       </button>
@@ -463,6 +475,7 @@
     </div>
     <script>
     (function(){
+      {% if identity_seo %}return;{% endif %}
       if (!window.matchMedia('(display-mode: standalone)').matches && !localStorage.getItem('taiwan_art_pwa_dismissed')) {
         var el = document.getElementById('pwaDetailCTA');
         if (el) el.style.display = 'block';
@@ -470,10 +483,11 @@
     })();
     </script>
 
-    <a class="report-link" href="#" onclick="openReport(event)" style="display:block;font-size:0.75rem;color:var(--text-light);margin-top:16px;padding-top:12px;border-top:1px solid var(--border);text-decoration:none;">
+    {% if not identity_seo %}<a class="report-link" href="#" onclick="openReport(event)" style="display:block;font-size:0.75rem;color:var(--text-light);margin-top:16px;padding-top:12px;border-top:1px solid var(--border);text-decoration:none;">
       ⚠️ {% if current_lang == 'zh' %}資訊有誤？點此回報{% elif current_lang == 'ja' %}情報に間違いがありますか？{% else %}Report incorrect information{% endif %}
     </a>
 
+    {% endif %}
     <div id="reportOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:200;" onclick="closeReport()"></div>
     <div id="reportSheet" style="display:none;position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-radius:16px 16px 0 0;padding:24px 20px;z-index:201;max-width:480px;margin:0 auto;">
       <h3 style="font-size:1rem;margin-bottom:12px;">{% if current_lang == 'zh' %}回報問題{% elif current_lang == 'ja' %}問題を報告{% else %}Report a problem{% endif %}</h3>
@@ -487,7 +501,7 @@
 
     <script src="/static/js/subscriber-bridge.js"></script>
     <script>
-    var exId = '{{ exhibition.stable_key }}'.replace(/[^a-zA-Z0-9一-鿿㐀-䶿]/g, '_');
+    var exId = {{ exhibition.stable_key|tojson }}.replace(/[^a-zA-Z0-9一-鿿㐀-䶿]/g, '_');
 
     {% if not isolated_sync %}
     function _getVisited() { try { return JSON.parse(localStorage.getItem('taiwan_art_visited') || '{}'); } catch(e) { return {}; } }
@@ -497,6 +511,7 @@
     // reminders) have something to check against.
     var _syncSubscriberTimer = null;
     function _syncSubscriberData() {
+      {% if identity_seo %}return;{% endif %}
       var ref = localStorage.getItem('taiwan_art_ref');
       clearTimeout(_syncSubscriberTimer);
       _syncSubscriberTimer = setTimeout(function() {
@@ -505,6 +520,7 @@
     }
 
     function toggleVisited() {
+      {% if identity_seo %}return;{% endif %}
       var visited = _getVisited();
       if (visited[exId]) {
         delete visited[exId];
@@ -520,12 +536,13 @@
     }
 
     function toggleFav() {
+      {% if identity_seo %}return;{% endif %}
       var favs = _getFavs();
       if (favs[exId]) {
         delete favs[exId];
         if (typeof gtag === 'function') gtag('event', 'remove_from_favorites', { exhibition_key: exId });
       } else {
-        favs[exId] = { title: '{{ exhibition.title }}', museum: '{{ museum.name }}', dates: '{{ exhibition.dates }}', url: window.location.href };
+        favs[exId] = { title: {{ exhibition.title|tojson }}, museum: {{ museum.name|tojson }}, dates: {{ exhibition.dates|tojson }}, url: window.location.href };
         if (typeof gtag === 'function') gtag('event', 'add_to_favorites', { exhibition_key: exId });
       }
       localStorage.setItem('taiwan_art_favs', JSON.stringify(favs));
@@ -562,11 +579,11 @@
         fBtn.classList.remove('saved');
       }
     }
-    updateBtns();
+    {% if not identity_seo %}updateBtns();{% endif %}
     {% endif %}
 
     function shareExhibition() {
-      var shareData = { title: '{{ exhibition.title }}', text: '{{ exhibition.title }} @ {{ museum.name }}\n{{ exhibition.dates }}', url: window.location.href };
+      var shareData = { title: {{ exhibition.title|tojson }}, text: {{ exhibition.title|tojson }} + ' @ ' + {{ museum.name|tojson }} + '\n' + {{ exhibition.dates|tojson }}, url: window.location.href };
       if (navigator.share) {
         navigator.share(shareData).then(function() { if(typeof gtag==='function') gtag('event','share',{exhibition_key:exId}); }).catch(function(){});
       } else {
@@ -579,9 +596,10 @@
       }
     }
 
-    function openReport(e) { e.preventDefault(); document.getElementById('reportOverlay').style.display='block'; document.getElementById('reportSheet').style.display='block'; }
+    function openReport(e) { e.preventDefault(); {% if identity_seo %}return;{% endif %} document.getElementById('reportOverlay').style.display='block'; document.getElementById('reportSheet').style.display='block'; }
     function closeReport() { document.getElementById('reportOverlay').style.display='none'; document.getElementById('reportSheet').style.display='none'; }
     function submitReport() {
+      {% if identity_seo %}return;{% endif %}
       var checks = []; document.querySelectorAll('#reportSheet input:checked').forEach(function(c){checks.push(c.value);});
       if(typeof gtag==='function') gtag('event','report_error',{exhibition_key:exId,error_types:checks.join(',')});
       closeReport();

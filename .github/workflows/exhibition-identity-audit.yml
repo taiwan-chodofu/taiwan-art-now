@@ -1,0 +1,21 @@
+name: Exhibition identity audit
+on:
+  pull_request:
+  push:
+    branches: [research/identity-dry-run-102]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -p test_exhibition_identity_*.py -v
+      - run: python scripts/audit_exhibition_identity.py manual_exhibitions.json
+
+      - run: python scripts/simulate_exhibition_identity.py manual_exhibitions.json > /tmp/identity-dry-run.json
+      - run: python -c 'import json; d=json.load(open("/tmp/identity-dry-run.json")); print({"total":d["total"],"candidates":len(d["candidates"]),"unresolved":len(d["unresolved"])})'

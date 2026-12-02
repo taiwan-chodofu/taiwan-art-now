@@ -1,0 +1,26 @@
+"""Pure editorial operations; callers must persist results transactionally."""
+from copy import deepcopy
+from uuid import uuid4
+from scripts.exhibition_identity import valid_id
+
+def create_record(fields, reserved_ids):
+    if "exhibition_id" in fields:
+        raise ValueError("New record must not supply an identity")
+    record = deepcopy(fields)
+    identity = str(uuid4())
+    if identity in reserved_ids:
+        raise ValueError("Generated identity already reserved")
+    record["exhibition_id"] = identity
+    return record
+
+def update_record(original, changes):
+    identity = original.get("exhibition_id")
+    if not valid_id(identity):
+        raise ValueError("Existing record has no valid identity")
+    if "exhibition_id" in changes and changes["exhibition_id"] != identity:
+        raise ValueError("Identity is immutable")
+    if 'slugs' in changes and changes['slugs'] != original.get('slugs'):
+        raise ValueError('Stored slugs require a separate migration')
+    record = deepcopy(original)
+    record.update(deepcopy(changes))
+    return record
