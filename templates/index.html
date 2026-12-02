@@ -479,12 +479,15 @@
           });
         }).then(function(sub) {
           if (!sub) throw new Error('no subscription');
+          var body = sub.toJSON();
+          body.owner_token = localStorage.getItem('taiwan_art_push_owner_token') || '';
           return fetch('/api/push/subscribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(sub.toJSON()),
-          });
-        }).then(function() {
+            body: JSON.stringify(body),
+          }).then(function(r) { return r.ok ? r.json() : Promise.reject(r.status); });
+        }).then(function(data) {
+          if (data.owner_token) localStorage.setItem('taiwan_art_push_owner_token', data.owner_token);
           if (typeof gtag === 'function') gtag('event', 'push_subscribed', {});
           var state = getState(); state.subscribed = true; state.dismissed = true; setState(state);
           var b = document.getElementById('pushBanner'); if (b) b.style.display = 'none';
@@ -1707,7 +1710,10 @@
           fetch('/api/push/sync-favs', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ endpoint: sub.endpoint, favs: _getFavs(), visited: _getVisited() })
+            body: JSON.stringify({
+              endpoint: sub.endpoint, favs: _getFavs(), visited: _getVisited(),
+              owner_token: localStorage.getItem('taiwan_art_push_owner_token') || ''
+            })
           }).catch(function() {});
         }).catch(function() {});
       }
@@ -1997,6 +2003,25 @@
         localStorage.removeItem('taiwan_art_messenger_connected');
       }
     });
+    // One-time self-heal: a push subscription created before the owner_token
+    // requirement shipped has no token in localStorage. Re-POSTing it claims
+    // a fresh token for it (see api_push_subscribe's legacy-record handling)
+    // without requiring the user to do anything.
+    if (!localStorage.getItem('taiwan_art_push_owner_token')
+        && 'serviceWorker' in navigator && 'PushManager' in window) {
+      navigator.serviceWorker.ready.then(function(reg) {
+        return reg.pushManager.getSubscription();
+      }).then(function(sub) {
+        if (!sub) return;
+        return fetch('/api/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sub.toJSON()),
+        }).then(function(r) { return r.ok ? r.json() : null; });
+      }).then(function(data) {
+        if (data && data.owner_token) localStorage.setItem('taiwan_art_push_owner_token', data.owner_token);
+      }).catch(function() {});
+    }
   })();
   </script>
 
