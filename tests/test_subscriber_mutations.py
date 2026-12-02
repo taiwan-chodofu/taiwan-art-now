@@ -1,9 +1,13 @@
 """Synthetic-only tests for atomic subscriber state transitions."""
 import unittest
 from subscriber_mutations import (
-    SubscriberNotFound, link_ref, subscribe_push, sync_messenger, sync_push,
-    unsubscribe_messenger, unsubscribe_push, update_settings,
+    SubscriberNotFound, link_ref, push_token_digest, subscribe_push,
+    sync_messenger, sync_push, unsubscribe_messenger, unsubscribe_push,
+    update_settings, verify_push_owner,
 )
+
+HASH_A = push_token_digest("token-a")
+HASH_B = push_token_digest("token-b")
 
 
 class SubscriberMutationsTests(unittest.TestCase):
@@ -42,19 +46,46 @@ class SubscriberMutationsTests(unittest.TestCase):
         self.assertIs(self.m["users"]["sender-a"]["weekly_digest"], False)
 
     def test_push_resubscribe_preserves_favs(self):
-        subscribe_push(self.p, "https://example.invalid/push", {"p256dh": "a", "auth": "b"})
+        subscribe_push(self.p, "https://example.invalid/push", {"p256dh": "a", "auth": "b"}, HASH_A)
         sync_push(self.p, "https://example.invalid/push", {"exhibit": True}, {"seen": True})
-        subscribe_push(self.p, "https://example.invalid/push", {"p256dh": "new", "auth": "new"})
+        subscribe_push(self.p, "https://example.invalid/push", {"p256dh": "new", "auth": "new"}, HASH_A)
         self.assertEqual(self.p["subscriptions"]["https://example.invalid/push"]["favs"], {"exhibit": True})
 
     def test_push_unsubscribe(self):
-        subscribe_push(self.p, "https://example.invalid/push", {"p256dh": "a", "auth": "b"})
+        subscribe_push(self.p, "https://example.invalid/push", {"p256dh": "a", "auth": "b"}, HASH_A)
         unsubscribe_push(self.p, "https://example.invalid/push")
         self.assertEqual(self.p["subscriptions"], {})
 
     def test_push_unknown_rejected(self):
         with self.assertRaises(SubscriberNotFound):
             sync_push(self.p, "unknown", {}, {})
+
+    def test_subscribe_push_rejects_malformed_hash(self):
+        with self.assertRaises(ValueError):
+            subscribe_push(self.p, "https://example.invalid/push", {"p256dh": "a", "auth": "b"}, "not-a-hash")
+
+    def test_verify_push_owner_true_for_matching_token(self):
+        subscribe_push(self.p, "https://example.invalid/push", {"p256dh": "a", "auth": "b"}, HASH_A)
+        self.assertTrue(verify_push_owner(self.p, "https://example.invalid/push", "token-a"))
+
+    def test_verify_push_owner_false_for_wrong_token(self):
+        subscribe_push(self.p, "https://example.invalid/push", {"p256dh": "a", "auth": "b"}, HASH_A)
+        self.assertFalse(verify_push_owner(self.p, "https://example.invalid/push", "token-b"))
+
+    def test_verify_push_owner_false_for_unknown_endpoint(self):
+        self.assertFalse(verify_push_owner(self.p, "https://example.invalid/unknown", "token-a"))
+
+    def test_verify_push_owner_false_for_empty_token(self):
+        subscribe_push(self.p, "https://example.invalid/push", {"p256dh": "a", "auth": "b"}, HASH_A)
+        self.assertFalse(verify_push_owner(self.p, "https://example.invalid/push", ""))
+
+    def test_push_token_digest_rejects_empty(self):
+        with self.assertRaises(ValueError):
+            push_token_digest("")
+
+    def test_push_token_digest_stable(self):
+        self.assertEqual(push_token_digest("token-a"), HASH_A)
+        self.assertNotEqual(HASH_A, HASH_B)
 
 
 if __name__ == "__main__":

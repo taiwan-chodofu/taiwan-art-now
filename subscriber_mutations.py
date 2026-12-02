@@ -3,11 +3,34 @@
 These functions do not authenticate callers. Authorization must be checked
 before invoking them from any HTTP route.
 """
+import hashlib
+import hmac
 from copy import deepcopy
 
 
 class SubscriberNotFound(ValueError):
     pass
+
+
+def push_token_digest(token):
+    if not isinstance(token, str) or not token or len(token) > 256:
+        raise ValueError("Invalid push owner token")
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def verify_push_owner(state, endpoint, token):
+    """True only if `token` hashes to the existing subscription's stored
+    owner_token_hash. False (never raises) if the endpoint has no existing
+    subscription, or the token is missing/malformed/wrong -- the caller
+    decides what each of those cases means (new subscription vs. forbidden)."""
+    existing = state["subscriptions"].get(endpoint)
+    if existing is None:
+        return False
+    try:
+        digest = push_token_digest(token)
+    except ValueError:
+        return False
+    return hmac.compare_digest(existing.get("owner_token_hash", ""), digest)
 
 
 def sync_messenger(state, sender_id, favs, visited):
@@ -56,15 +79,18 @@ def update_settings(state, sender_id, *, weekly_digest=None, fav_alerts=None):
         state["users"][sender_id]["fav_alerts"] = fav_alerts
 
 
-def subscribe_push(state, endpoint, keys):
+def subscribe_push(state, endpoint, keys, owner_token_hash):
     if not endpoint or not isinstance(keys, dict) or not keys.get("p256dh") or not keys.get("auth"):
         raise ValueError("invalid subscription")
+    if not isinstance(owner_token_hash, str) or len(owner_token_hash) != 64:
+        raise ValueError("invalid owner token hash")
     previous = state["subscriptions"].get(endpoint, {})
     state["subscriptions"][endpoint] = {
         "endpoint": endpoint,
         "keys": deepcopy(keys),
         "favs": deepcopy(previous.get("favs", {})),
         "visited": deepcopy(previous.get("visited", {})),
+        "owner_token_hash": owner_token_hash,
     }
 
 
