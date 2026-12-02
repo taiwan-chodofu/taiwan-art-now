@@ -87,7 +87,8 @@ class FlaskWebhookTests(unittest.TestCase):
              "message": {"mid": "synthetic-mid", "text": "hello"}}]}]}
         body, headers = signed(payload)
         with patch.object(private_inbox, "store_inbound", return_value=True) as store:
-            with patch.dict(scope, {"_add_subscriber": lambda *a, **k: None}):
+            with patch.dict(scope, {"_add_subscriber": lambda *a, **k: None,
+                                    "_try_mark_meta_verified": lambda *a: False}):
                 result = self.client.post("/webhook", data=body, headers=headers)
         self.assertEqual(result.status_code, 200)
         self.assertEqual(store.call_count, 1)
@@ -102,7 +103,8 @@ class FlaskWebhookTests(unittest.TestCase):
         body, headers = signed(payload)
         subscriber_calls = []
         with patch.object(private_inbox, "store_inbound", return_value=False):
-            with patch.dict(scope, {"_add_subscriber": lambda *a, **k: subscriber_calls.append(a)}):
+            with patch.dict(scope, {"_add_subscriber": lambda *a, **k: subscriber_calls.append(a),
+                                    "_try_mark_meta_verified": lambda *a: False}):
                 result = self.client.post("/webhook", data=body, headers=headers)
         self.assertEqual(result.status_code, 200)
         self.assertEqual(subscriber_calls, [])
@@ -114,7 +116,8 @@ class FlaskWebhookTests(unittest.TestCase):
              "message": {"mid": "synthetic-mid", "text": "hello"}}]}]}
         body, headers = signed(payload)
         with patch.object(private_inbox, "store_inbound", side_effect=RuntimeError("synthetic")):
-            result = self.client.post("/webhook", data=body, headers=headers)
+            with patch.dict(scope, {"_try_mark_meta_verified": lambda *a: False}):
+                result = self.client.post("/webhook", data=body, headers=headers)
         self.assertEqual(result.status_code, 503)
 
     def test_standalone_referral_bridges_ref_to_the_private_claim_handshake(self):
@@ -155,6 +158,35 @@ class FlaskWebhookTests(unittest.TestCase):
             result = self.client.post("/webhook", data=body, headers=headers)
         self.assertEqual(result.status_code, 200)
         self.assertEqual(calls, [])
+
+    def test_plain_text_connect_code_match_sends_confirmation_and_skips_inbox(self):
+        import private_inbox
+        payload = {"object": "page", "entry": [{"messaging": [
+            {"sender": {"id": "synthetic-sender"},
+             "message": {"mid": "synthetic-mid", "text": "synthetic-code"}}]}]}
+        body, headers = signed(payload)
+        replies = []
+        with patch.object(private_inbox, "store_inbound") as store:
+            with patch.dict(scope, {"_try_mark_meta_verified": lambda *a: True,
+                                    "_send_messenger_reply": lambda *a: replies.append(a)}):
+                result = self.client.post("/webhook", data=body, headers=headers)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(len(replies), 1)
+        self.assertEqual(replies[0][0], "synthetic-sender")
+        store.assert_not_called()
+
+    def test_plain_text_non_code_falls_through_to_normal_message_handling(self):
+        import private_inbox
+        payload = {"object": "page", "entry": [{"messaging": [
+            {"sender": {"id": "synthetic-sender"},
+             "message": {"mid": "synthetic-mid", "text": "hello"}}]}]}
+        body, headers = signed(payload)
+        with patch.object(private_inbox, "store_inbound", return_value=True) as store:
+            with patch.dict(scope, {"_add_subscriber": lambda *a, **k: None,
+                                    "_try_mark_meta_verified": lambda *a: False}):
+                result = self.client.post("/webhook", data=body, headers=headers)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(store.call_count, 1)
 
 
 if __name__ == "__main__":
