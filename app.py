@@ -1247,32 +1247,79 @@ def api_push_vapid_public_key():
 def api_push_subscribe():
     """Store a browser's Push subscription (called after Notification
     permission is granted). Keyed by endpoint, which is unique per
-    browser+device+origin, so re-subscribing just overwrites in place."""
+    browser+device+origin, so re-subscribing just overwrites in place --
+    but only the browser holding the owner_token issued on first subscribe
+    may do that overwrite; a bare endpoint string is not proof of ownership
+    (see subscriber_mutations.verify_push_owner). A fresh subscription mints
+    a new owner_token and returns it; the browser must store it and send it
+    back on every future subscribe/unsubscribe/sync-favs call for this
+    endpoint."""
+    import secrets
+    import private_subscriber_store
+    from subscriber_mutations import push_token_digest, subscribe_push, verify_push_owner
+
     data = request.get_json(silent=True) or {}
     endpoint = data.get("endpoint", "")
     keys = data.get("keys", {})
-    if not endpoint or not keys.get("p256dh") or not keys.get("auth"):
+    provided_token = data.get("owner_token", "")
+    if not endpoint or not isinstance(keys, dict) or not keys.get("p256dh") or not keys.get("auth"):
         return {"error": "invalid subscription"}, 400
-    subs = _load_push_subscribers()
-    existing = subs["subscriptions"].get(endpoint, {})
-    subs["subscriptions"][endpoint] = {
-        "endpoint": endpoint,
-        "keys": keys,
-        "favs": existing.get("favs", {}),
-        "visited": existing.get("visited", {}),
-    }
-    _save_push_subscribers(subs)
-    return {"status": "subscribed"}
+
+    def mutate(state):
+        existing = state["subscriptions"].get(endpoint)
+        if existing is not None and existing.get("owner_token_hash"):
+            if not verify_push_owner(state, endpoint, provided_token):
+                return "forbidden"
+            owner_token, owner_token_hash = provided_token, existing["owner_token_hash"]
+        else:
+            # No existing record, or a pre-migration legacy record with no
+            # owner_token_hash yet (see docs/security/ADAPTER_README.md):
+            # the only way to reach this endpoint at all is to be the
+            # browser pushManager.getSubscription() returns it to, so
+            # claiming an unclaimed legacy record this way is no weaker
+            # than the pre-cutover behavior, and self-heals it going
+            # forward. Once claimed, only a matching owner_token can update it.
+            owner_token = secrets.token_urlsafe(32)
+            owner_token_hash = push_token_digest(owner_token)
+        subscribe_push(state, endpoint, keys, owner_token_hash)
+        return owner_token
+
+    try:
+        outcome = private_subscriber_store.mutate_push(mutate)
+    except ValueError:
+        return {"error": "invalid_request"}, 400
+    except Exception:
+        app.logger.warning("Push subscribe unavailable")
+        return {"error": "unavailable"}, 503
+    if outcome == "forbidden":
+        return {"error": "forbidden"}, 403
+    return {"status": "subscribed", "owner_token": outcome}
 
 
 @app.route("/api/push/unsubscribe", methods=["POST"])
 def api_push_unsubscribe():
+    import private_subscriber_store
+    from subscriber_mutations import verify_push_owner
+
     data = request.get_json(silent=True) or {}
     endpoint = data.get("endpoint", "")
-    subs = _load_push_subscribers()
-    if endpoint in subs.get("subscriptions", {}):
-        del subs["subscriptions"][endpoint]
-        _save_push_subscribers(subs)
+    provided_token = data.get("owner_token", "")
+
+    def mutate(state):
+        if endpoint not in state["subscriptions"]:
+            return None
+        if not verify_push_owner(state, endpoint, provided_token):
+            return "forbidden"
+        del state["subscriptions"][endpoint]
+        return "ok"
+
+    try:
+        outcome = private_subscriber_store.mutate_push(mutate)
+    except Exception:
+        app.logger.warning("Push unsubscribe unavailable")
+        return {"error": "unavailable"}, 503
+    if outcome == "forbidden":
+        return {"error": "forbidden"}, 403
     return {"status": "unsubscribed"}
 
 
@@ -1281,16 +1328,34 @@ def api_push_sync_favs():
     """Mirror /api/subscribers/sync for Web Push subscribers: lets a daily
     reminder job check 'want-to-go, not visited, closing in N days' without
     requiring the browser to also be linked to Messenger."""
+    import private_subscriber_store
+    from subscriber_mutations import sync_push, verify_push_owner
+
     data = request.get_json(silent=True) or {}
     endpoint = data.get("endpoint", "")
+    provided_token = data.get("owner_token", "")
     if not endpoint:
         return {"error": "endpoint required"}, 400
-    subs = _load_push_subscribers()
-    if endpoint not in subs["subscriptions"]:
+
+    def mutate(state):
+        if endpoint not in state["subscriptions"]:
+            return "not_found"
+        if not verify_push_owner(state, endpoint, provided_token):
+            return "forbidden"
+        sync_push(state, endpoint, data.get("favs", {}), data.get("visited", {}))
+        return "ok"
+
+    try:
+        outcome = private_subscriber_store.mutate_push(mutate)
+    except ValueError:
+        return {"error": "invalid_request"}, 400
+    except Exception:
+        app.logger.warning("Push sync unavailable")
+        return {"error": "unavailable"}, 503
+    if outcome == "not_found":
         return {"error": "not subscribed"}, 404
-    subs["subscriptions"][endpoint]["favs"] = data.get("favs", {})
-    subs["subscriptions"][endpoint]["visited"] = data.get("visited", {})
-    _save_push_subscribers(subs)
+    if outcome == "forbidden":
+        return {"error": "forbidden"}, 403
     return {"status": "synced"}
 
 
