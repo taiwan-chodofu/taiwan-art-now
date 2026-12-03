@@ -5,14 +5,22 @@ const fs=require('node:fs'),path=require('node:path');
 const raw=fs.readFileSync(path.resolve(__dirname,'../templates/exhibition_detail_page.html'),'utf8');
 function html(){
  const begin=raw.indexOf('    function updateBtns() {');
- const end=raw.indexOf('    updateBtns();',begin);
+ // End at the function's own closing brace (4-space indent), not at the call
+ // site text that used to follow it on the next line -- PR #108 wrapped that
+ // call in {% if not identity_seo %}, so the old literal '    updateBtns();'
+ // search no longer matches anything and would otherwise throw before the
+ // page can even boot.
+ const end=raw.indexOf('\n    }\n',begin);
  if(begin<0||end<0)throw Error('real detail template function not found');
- const update=raw.slice(begin,end).replace(/{% if current_lang == "zh" %}[^]*?{% elif current_lang == "ja" %}([^]*?){% else %}[^]*?{% endif %}/g,'$1');
+ const update=raw.slice(begin,end+6).replace(/{% if current_lang == "zh" %}[^]*?{% elif current_lang == "ja" %}([^]*?){% else %}[^]*?{% endif %}/g,'$1');
  const buttons=['visited','fav'].map(kind=>{
   const id=kind==='visited'?'visited':'fav';
   const match=raw.match(new RegExp('<button class="action-btn" id="'+id+'Btn"[\\s\\S]*?<\\/button>'));
   if(!match)throw Error('real detail button missing '+kind);
-  return match[0].replace(/{% if isolated_sync %}[\s\S]*?{% else %}([\s\S]*?){% endif %}/g,'$1').replace(/{%[^]*?%}/g,'');
+  // PR #108 changed the guard to "isolated_sync or identity_seo"; match
+  // either so the else-branch (real onclick handler) is still extracted
+  // instead of leaving raw, unparsed Jinja tags in the synthetic markup.
+  return match[0].replace(/{% if isolated_sync(?: or identity_seo)? %}[\s\S]*?{% else %}([\s\S]*?){% endif %}/g,'$1').replace(/{%[^]*?%}/g,'');
  }).join('');
  return '<!doctype html><meta charset="utf-8"><div id="detailSaveError" role="alert" aria-live="assertive" hidden></div>'+buttons+
  '<script>var exId="ex_1";function _getVisited(){return JSON.parse(localStorage.getItem("taiwan_art_visited")||"{}")}'+

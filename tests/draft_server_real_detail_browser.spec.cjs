@@ -7,7 +7,11 @@ function html(){
  const buttons=['visited','fav'].map(kind=>{
   const m=raw.match(new RegExp('<button class="action-btn" id="'+kind+'Btn"[\\s\\S]*?<\\/button>'));
   if(!m)throw Error('real button missing: '+kind);
-  return m[0].replace(/{% if isolated_sync %}[\s\S]*?{% else %}([\s\S]*?){% endif %}/g,'$1').replace(/\s+onclick="[^"]*"/g,'').replace(/{%[\s\S]*?%}/g,'').replace(/{{[\s\S]*?}}/g,'');
+  // PR #108 changed the guard to "isolated_sync or identity_seo"; match
+  // either so the else-branch is still extracted instead of leaving raw,
+  // unparsed Jinja tags (which the later generic {%...%} strip would turn
+  // into a mangled, still-disabled button with no real markup left).
+  return m[0].replace(/{% if isolated_sync(?: or identity_seo)? %}[\s\S]*?{% else %}([\s\S]*?){% endif %}/g,'$1').replace(/\s+onclick="[^"]*"/g,'').replace(/{%[\s\S]*?%}/g,'').replace(/{{[\s\S]*?}}/g,'');
  });
  return '<!doctype html><meta charset="utf-8">'+buttons.join('')+'<p id="notice" hidden></p>';
 }
