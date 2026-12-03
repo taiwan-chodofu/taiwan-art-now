@@ -1,5 +1,6 @@
 """Loopback-only browser fixture for the disposable PostgreSQL Actions service."""
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 import psycopg
@@ -103,10 +104,20 @@ def serve(cert, key):
 
     @app.get("/actual-home")
     def actual_home():
+        # Dates computed relative to "today" rather than hardcoded: a fixed
+        # past range (e.g. the "2026.01.01 - 2026.02.01" this replaced) is
+        # eventually seen as an ended exhibition by MylistDates.partition()
+        # (live since 2026-11-29's "Integrate ended exhibition disclosure"),
+        # which tucks it into a collapsed <details> in the mylist panel --
+        # that's exactly what made the Home mylist panel test hang for 30s
+        # waiting on a "Seen" link that was present in the DOM but hidden.
+        today = date.today()
+        ex_dates = (today - timedelta(days=10)).strftime("%Y.%m.%d") + " - " + \
+            (today + timedelta(days=10)).strftime("%Y.%m.%d")
         ex = {"title": "Synthetic Home Exhibition", "stable_key": "home-a",
               "detail_url": "/exhibition?key=home-a", "status": "current", "recently_added": False,
               "type": "exhibition", "days_until_start": None, "days_left": 5,
-              "dates": "2026.01.01 - 2026.02.01", "artists": [], "excerpt": "Synthetic excerpt",
+              "dates": ex_dates, "artists": [], "excerpt": "Synthetic excerpt",
               "next_notice": None, "next_event": None}
         museum = {"id": "m1", "name": "Synthetic Museum", "category": "public", "closed_today": False,
                   "has_current": True, "has_upcoming": False, "exhibitions": [ex], "venue_events": [],
