@@ -675,6 +675,10 @@ test('actual Home template toggles fav/visited through the authenticated writer 
 
 test('actual Home mylist panel marks visited and removes through the authenticated writer',async({browser})=>{
  const context=await browser.newContext({ignoreHTTPSErrors:true});
+ const _t0=Date.now();const _mark=label=>console.log('[DIAG]',Date.now()-_t0,'ms',label);
+ context.on('request',r=>_mark('REQ '+r.method()+' '+r.url()));
+ context.on('requestfinished',r=>_mark('REQFIN '+r.method()+' '+r.url()));
+ context.on('requestfailed',r=>_mark('REQFAIL '+r.method()+' '+r.url()+' '+(r.failure()&&r.failure().errorText)));
  try{
   // Dedicated session, distinct from browser-home-session above: that test
   // ends with home-a's fav tombstoned, and reusing its session here would
@@ -686,37 +690,55 @@ test('actual Home mylist panel marks visited and removes through the authenticat
   const page=await context.newPage();
   let writes=0;
   page.on('request',r=>{if(r.url().endsWith('/v2/changes')&&r.method()==='POST')writes++;});
+  page.on('console',m=>_mark('CONSOLE '+m.type()+' '+m.text()));
+  page.on('pageerror',e=>_mark('PAGEERROR '+e.message));
+  _mark('before goto');
   await page.goto('https://127.0.0.1/actual-home');
+  _mark('after goto');
   const favBtn=page.locator('span.ex-action-btn[data-action="fav"]').first();
   // Favorite the exhibition from the main list first, like a real user would.
   await favBtn.click();
+  _mark('after favBtn click');
   // click() resolves on dispatch, not once the write settles -- wait for the
   // class only onState sets post-write before checking writes synchronously,
   // same as the toggleAction test above.
   await expect(favBtn).toHaveClass(/active-fav/);
+  _mark('after favBtn active-fav');
   expect(writes).toBe(1);
   // Open the mylist panel through its real entry point.
   await page.locator('#mylistNavBtn').click();
+  _mark('after mylistNavBtn click');
   await expect(page.locator('#favsContent')).toContainText('Synthetic Home Exhibition');
+  _mark('after favsContent contains exhibition');
   // "Seen" link inside the mylist item (ja: "✓ 観た").
   await page.getByRole('link',{name:'✓ 観た'}).click();
+  _mark('after seen link click');
   await expect(page.locator('#favsContent')).not.toContainText('Synthetic Home Exhibition'); // moved out of the want-to-go tab
+  _mark('after favsContent no longer contains exhibition');
   expect(writes).toBe(2);
   let state=await page.evaluate(async()=>(await TanDraftAuthenticatedState.read({fetchImpl:fetch})).state);
+  _mark('after first state read');
   expect(state.visited['home-a']).toMatchObject({deleted:false});
   expect(state.visited['home-a'].value).toMatchObject({title:'Synthetic Home Exhibition',museum:'Synthetic Museum'});
   // The main list's own visited button must reflect the mylist-driven change.
   await expect(page.locator('span.ex-action-btn[data-action="visited"]').first()).toHaveClass(/active-visited/);
+  _mark('after main list visited class');
   // Switch to the Seen tab and remove it from there.
   await page.getByRole('button',{name:'✓ 観た',exact:false}).first().click();
+  _mark('after seen tab click');
   await expect(page.locator('#favsContent')).toContainText('Synthetic Home Exhibition');
+  _mark('after favsContent contains exhibition (seen tab)');
   await page.getByRole('link',{name:'削除'}).click();
+  _mark('after delete link click');
   await expect(page.locator('#favsContent')).not.toContainText('Synthetic Home Exhibition');
+  _mark('after favsContent no longer contains exhibition (final)');
   expect(writes).toBe(3);
   state=await page.evaluate(async()=>(await TanDraftAuthenticatedState.read({fetchImpl:fetch})).state);
+  _mark('after second state read');
   expect(state.visited['home-a']).toMatchObject({deleted:true});
   expect(await page.evaluate(()=>localStorage.getItem('taiwan_art_favs'))).toBeNull();
   expect(await page.evaluate(()=>localStorage.getItem('taiwan_art_visited'))).toBeNull();
+  _mark('test body complete');
  }finally{await context.close();}
 });
 
