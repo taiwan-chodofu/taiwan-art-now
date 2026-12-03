@@ -606,7 +606,7 @@
       alert('{% if current_lang == "zh" %}感謝回報，我們會盡快確認！{% elif current_lang == "ja" %}ありがとうございます。確認します。{% else %}Thanks! We will review this.{% endif %}');
     }
     </script>
-    {% if isolated_sync %}
+    {% if isolated_sync and not identity_seo %}
     <p id="syncNotice" role="status" aria-live="polite"></p>
     <div id="legacyMigrationReview"></div>
     {% for script in ["versioned_sync","authenticated_state","authenticated_writer","legacy_snapshot","legacy_candidate_policy","migration_review","simple_review_ui","legacy_migration_bootstrap","explicit_keep","explicit_server_restore","server_page_action","server_button_bridge","staging_page"] %}

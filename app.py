@@ -1143,7 +1143,22 @@ ARCHIVE_LABELS = {
 }
 
 
+# These five routes predate the session-authenticated /api/private-subscribers/*
+# API and originally trusted a client-supplied sender_id/ref with no ownership
+# check at all -- anyone who knew (or guessed) another subscriber's ref/sender_id
+# could sync, unsubscribe, or change their settings. subscriber-bridge.js still
+# falls back to them whenever the private API returns a non-OK response, so
+# they could not simply be deleted without that fallback starting to 404
+# instead of degrading gracefully. protected_subscriber_route (already written
+# and unit-tested, previously never wired in -- see private_subscriber_route_guard.py)
+# closes the hole by requiring the same session cookie used by the private API
+# and rejecting any ref-based request outright, while leaving the endpoints
+# themselves in place so cached/pre-migration clients fail closed instead of 404.
+from private_subscriber_route_guard import protected_subscriber_route
+
+
 @app.route("/api/subscribers/sync", methods=["POST"])
+@protected_subscriber_route("/api/subscribers/sync")
 def api_sync_favs():
     """Sync user favs/visited from client to server (tied to Messenger sender_id or ref)."""
     data = request.get_json(silent=True) or {}
@@ -1166,6 +1181,7 @@ def api_sync_favs():
 
 
 @app.route("/api/subscribers/link-ref", methods=["POST"])
+@protected_subscriber_route("/api/subscribers/link-ref")
 def api_link_ref():
     """Link a ref code to an existing subscriber (for manual pairing)."""
     data = request.get_json(silent=True) or {}
@@ -1185,6 +1201,7 @@ def api_link_ref():
 
 
 @app.route("/api/subscribers/status")
+@protected_subscriber_route("/api/subscribers/status")
 def api_subscriber_status():
     """Check subscription status by sender_id or ref code."""
     sender_id = request.args.get("sender_id", "")
@@ -1204,6 +1221,7 @@ def api_subscriber_status():
 
 
 @app.route("/api/subscribers/unsubscribe", methods=["POST"])
+@protected_subscriber_route("/api/subscribers/unsubscribe")
 def api_unsubscribe():
     """Unsubscribe via ref code (called from site UI)."""
     data = request.get_json(silent=True) or {}
@@ -1222,6 +1240,7 @@ def api_unsubscribe():
 
 
 @app.route("/api/subscribers/settings", methods=["POST"])
+@protected_subscriber_route("/api/subscribers/settings")
 def api_subscriber_settings():
     """Update notification settings for a subscriber."""
     data = request.get_json(silent=True) or {}
