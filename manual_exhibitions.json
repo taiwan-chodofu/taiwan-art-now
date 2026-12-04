@@ -473,6 +473,18 @@
           "title_en": "Opening Ceremony",
           "title_ja": "オープニング",
           "type": "opening"
+        },
+        {
+          "type": "activity",
+          "date": "2026/12/12",
+          "date_end": "2026/12/13",
+          "title_zh": "光圈（夜）市 feat. 屾屾市",
+          "title_en": "Aperture (Night) Market feat. Shanshan City",
+          "title_ja": "光圈（夜）市 feat. 屾屾市",
+          "note_zh": "艸非火 Fake Fire Atelier 聯手屾屾市，於美術館戶外廊道、中庭及一樓展區推出期間限定夜市市集，結合近50攤在地品牌、傳統夜市遊戲與街頭表演，延伸雙年展衛星展區《趨光》的策展概念。",
+          "note_en": "Fake Fire Atelier teams up with Shanshan City for a limited-run night-market event across the museum's outdoor corridor, courtyard, and ground-floor galleries — nearly 50 local vendor booths, classic night-market games, and street performances extending the curatorial concept of the biennale's satellite exhibition \"Born Through the Breach.\"",
+          "note_ja": "艸非火（Fake Fire Atelier）が屾屾市と共同で、美術館の屋外廊下・中庭・1階展示区にて期間限定の夜市イベントを開催。約50の地元ブランドの出店、伝統的な夜市ゲーム、ストリートパフォーマンスを通じて、衛星展《趨光》のキュレーション概念を発展させる。",
+          "source_url": "https://artemperor.tw/tidbits/20743"
         }
       ],
       "type": "artfestival",
@@ -3665,6 +3677,309 @@
         "謝福源"
       ],
       "added_at": "2026-12-04T13:38:54.830942+09:00"
+    },
+    {
+      "museum": "yistar",
+      "title_zh": "【浮光拾景｜蘇頤涵＆陳佑朋雙個展】藝星藝術 x HTC 合作展覽",
+      "title_en": "Fleeting Light, Gathered Scenes — Su Yi-Han & Chen Yu-Peng Double Solo Exhibition (Yi Star Art x HTC Collaboration)",
+      "title_ja": "「浮光拾景｜蘇頤涵＆陳佑朋 ダブル個展」藝星藝術 x HTC コラボ展",
+      "dates": "2026.12.02 – 2027.03.15",
+      "location": "HTC宏達電總部大樓（新北市新店區中興路三段88號）",
+      "link": "https://artemperor.tw/tidbits/20730",
+      "artists": [
+        "陳佑朋 Chen Yu-Peng",
+        "蘇頤涵 Su Yi-Han"
+      ],
+      "description": "風景，不僅是眼睛所見的景色，更是內心感受、生命記憶與時間流動的映照。以「觀看」與「感受」為創作交會的起點，透過陳佑朋與蘇頤涵不同的藝術視角，探索人與自然、記憶與環境之間的細膩關係。「浮光」象徵流動的時間與稍縱即逝的生命感受；「拾景」則是從日常、自然與記憶之中，拾取那些值得珍藏的片刻。蘇頤涵將情緒起伏、生命經驗與記憶片段，轉化為綿延的山巒、蜿蜒的河流與繁茂的樹林，建構出一系列充滿個人情感的「心象風景」；陳佑朋則從外在世界的觀察出發，將創作視為分享觀看經驗的媒介，保存特定時刻的景色與感受。展覽於HTC宏達電總部大樓展出，須於入口右方櫃檯換領訪客證。",
+      "description_en": "A landscape is not only what the eye sees, but a reflection of inner feeling, the memory of a life, and the flow of time. Taking \"looking\" and \"feeling\" as the point where their practices meet, Chen Yu-Peng and Su Yi-Han explore, through two distinct artistic perspectives, the delicate relationships between people and nature, memory and environment. \"Fleeting light\" symbolizes the flow of time and the ephemeral sense of life; \"gathering scenes\" means picking out, from daily life, nature, and memory, the moments worth treasuring. Su Yi-Han transforms emotional swells, lived experience, and fragments of memory into rolling mountains, winding rivers, and dense forests, building a series of deeply personal \"mindscapes.\" Chen Yu-Peng instead works outward from observation of the external world, treating his practice as a medium for sharing the experience of looking, preserving the scenery and feeling of a particular moment. The exhibition is held at HTC's headquarters building; visitors must exchange for a visitor pass at the reception desk to the right of the entrance.",
+      "description_ja": "風景とは目に映る景色だけでなく、内なる感情や生の記憶、時間の流れの映し出しでもある。「見ること」と「感じること」が交わる地点を出発点に、陳佑朋と蘇頤涵それぞれ異なる視点から、人と自然、記憶と環境の間の繊細な関係を探る。「浮光」は流れゆく時間とはかない生の感覚を、「拾景」は日常・自然・記憶の中から大切にしたい瞬間を拾い集めることを意味する。蘇頤涵は感情の起伏や生の経験、記憶の断片を連なる山々や曲がりくねった川、茂る森へと転化させ、個人的な感情に満ちた「心象風景」のシリーズを構築する。陳佑朋は外界の観察から出発し、創作を観る経験を共有する媒体として捉え、特定の瞬間の情景と感覚を保存する。本展はHTC本社ビルで開催、入館には受付でビジターパスの交換が必要。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "guangdianart",
+      "title_zh": "【陶淬奇境】謝嘉亨個展",
+      "title_en": "Alchemy in Clay — Hsieh Chia-Heng Solo Exhibition",
+      "title_ja": "「陶淬奇境」謝嘉亨 個展",
+      "dates": "2026.12.05 – 2027.01.25",
+      "location": "光點藝術中心 三樓展覽廳（新北市鶯歌區陶瓷街18號3F）",
+      "link": "https://artemperor.tw/tidbits/20728",
+      "artists": [
+        "謝嘉亨 Hsieh Chia-Heng"
+      ],
+      "description": "深耕陶藝四十餘載，謝嘉亨自西班牙留學歸國後，即致力於研發源自13世紀阿拉伯皇室的國寶級「閃光釉」技藝，透過繁複嚴謹的瓦斯窯還原燒技法，突破傳統釉色極限，開創出具有金屬般耀眼虹彩與奢華質感的釦彩。他將這項技術靈活運用於經典造型瓶罐、雅致茶器至嚴謹精細的幾何立體造型雕塑等多樣化陶藝創作中，每年獲邀參展ART TAIPEI台北國際藝術博覽會。2015年獲選為聯合國教科文組織國際陶藝學會藝術家會員，本展以陶瓷媒材為主軸，呈現不同以往的奇幻展覽情境。",
+      "description_en": "After forty years devoted to ceramics, and following his studies in Spain, Hsieh Chia-Heng has worked to develop the \"luster glaze\" technique — a national-treasure-level craft originating with 13th-century Arab royalty — pushing past the limits of traditional glaze color through rigorous gas-kiln reduction firing to create a dazzling, metallic, luxuriously textured iridescent glaze. He applies this technique across a wide range of forms, from classic vessels and refined tea ware to precise geometric sculptural works, and has been invited to exhibit at ART TAIPEI every year. In 2015 he was selected as an artist member of the International Academy of Ceramics under UNESCO. This exhibition, built around the ceramic medium, presents a fantastical exhibition environment unlike any before.",
+      "description_ja": "40年以上にわたり陶芸に取り組んできた謝嘉亨は、スペイン留学からの帰国後、13世紀のアラブ王室に起源を持つ国宝級の技法「ラスター彩（閃光釉）」の研究に力を注ぎ、厳格な還元焼成技法によって従来の釉色の限界を突破し、金属のような輝きと豪華な質感を持つ釦彩を生み出した。この技法を古典的な壺や優雅な茶器から精緻な幾何学的立体彫刻まで多様な陶芸作品に応用し、毎年ART TAIPEI台北国際アートフェアに招待出展している。2015年にはユネスコ国際陶芸アカデミーの会員作家に選出された。本展は陶磁器という素材を軸に、これまでにない幻想的な展示空間を展開する。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "everharvest",
+      "title_zh": "【愛染·湧泉】許悔之的茶染畫",
+      "title_en": "Love-Dyed Spring — Hsu Hui-Chih's Tea-Dyed Paintings",
+      "title_ja": "「愛染・湧泉」許悔之の茶染め絵画",
+      "dates": "2026.12.19 – 2027.01.16",
+      "location": "日升月鴻畫廊",
+      "link": "https://artemperor.tw/tidbits/20725",
+      "artists": [
+        "許悔之 Hsu Hui-Chih"
+      ],
+      "description": "茶，是人類文明的重要元素，本是植物，後來變成飲料，乃成為重要的生產與經濟活動。近年許悔之以煮熬茶湯為染、畫的顏料，創作了許多半畫半染的作品，用各種工具完成構圖的取向，又接受茶湯在紙上不完全受控的自由性。《愛染·湧泉》以有限求索無窮，茶染遂成為愛染的隱喻：茶湯滲入紙中，又從紙面外現出歷歷之色澤，內外不二。藝術家自述：「近年創作，我期許自己能成為墨的先鋒者、茶的思想家，希望用墨呈現自由、以茶修心。」",
+      "description_en": "Tea, a plant that became a drink and in turn an important economic activity, is a central element of human civilization. In recent years Hsu Hui-Chih has used brewed tea as a dye and pigment, creating works that are half painted, half dyed — composing with various tools while accepting the not-fully-controllable freedom of tea liquid spreading across paper. \"Love-Dyed Spring\" seeks the infinite through the finite; tea-dyeing becomes a metaphor for love itself: the tea seeps into the paper and resurfaces as visible color on its surface — inside and outside are not two. In the artist's own words: \"In recent years I hope to become a pioneer of ink and a thinker of tea — to render freedom through ink, and cultivate the mind through tea.\"",
+      "description_ja": "茶は人類文明の重要な要素であり、もとは植物であったものが飲料となり、重要な生産・経済活動となった。近年、許悔之は煮出した茶湯を染料・絵具として用い、半ば描き半ば染めるという独自の作品を制作している。様々な道具で構図を定めつつ、紙上で茶湯が完全には制御されない自由さを受け入れる。「愛染・湧泉」は有限をもって無限を求めるものであり、茶染めは愛染の隠喩となる。茶湯は紙に染み込み、またその表面に色として現れる——内と外は二つではない。作家自身の言葉：「近年の創作において、私は墨の先駆者、茶の思想家となることを目指している。墨によって自由を表現し、茶によって心を修める」。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "fugui",
+      "title_zh": "【豐蘊 Layers of Abundance】代理藝術家經典創作聯展",
+      "title_en": "Layers of Abundance — Group Exhibition of Represented Artists' Classic Works",
+      "title_ja": "「豐蘊 Layers of Abundance」専属作家によるクラシック作品グループ展",
+      "dates": "2026.11.28 – 2027.01.10",
+      "location": "富貴三義美術館（苗栗縣三義鄉八股路館前三巷1-10號）",
+      "link": "https://artemperor.tw/tidbits/20621",
+      "artists": [
+        "丁有彧",
+        "王幸玉",
+        "方柏欽",
+        "李偵綾",
+        "余燈銓",
+        "林宗誼",
+        "侯連秦",
+        "孫文斌",
+        "莊丁坤",
+        "莊惠祺",
+        "董旻晋",
+        "趙丹綺",
+        "劉榮輝",
+        "闕承慧"
+      ],
+      "description": "富貴三義美術館邀請14位長期合作代理藝術家共同參與聯展「豐蘊」，展出作品涵蓋陶瓷、纖維、石雕、玻璃、金工、雕塑及平面創作等多元媒材。「豐」寓意豐盛、充盈；「蘊」則是時間與經驗逐漸累積而成的涵養與底蘊。展覽呈現的不僅是形式與媒材的豐富，更是藝術家在長期耕耘中，透過對材質的理解、技藝的累積以及不斷深化的自我探索，逐漸發展出的鮮明個人風格。",
+      "description_en": "Fugui Sanyi Museum of Art invites fourteen long-time represented artists to participate in the group exhibition \"Layers of Abundance,\" featuring works across ceramics, fiber, stone carving, glass, metalwork, sculpture, and flat media. \"Abundance\" (豐) suggests richness and fullness; \"layers\" (蘊) evokes the depth accumulated through time and experience. The exhibition presents not only a richness of form and material, but the distinctive personal styles each artist has gradually developed through long cultivation — an understanding of materials, accumulated craft, and ever-deepening self-exploration.",
+      "description_ja": "富貴三義美術館は、長年専属契約を結ぶ14名の作家を招き、グループ展「豐蘊 Layers of Abundance」を開催する。出展作品は陶磁器、繊維、石彫、ガラス、金工、彫刻、平面作品など多様な素材にわたる。「豐」は豊かさと充溢を、「蘊」は時間と経験の積み重ねによって育まれた涵養と底力を意味する。本展が示すのは形式と素材の豊かさだけでなく、各作家が長年の研鑽の中で素材への理解、技術の蓄積、深化し続ける自己探求を通じて築いてきた鮮明な個人様式である。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "miaobeiac",
+      "title_zh": "【《羊羊得意繪本與玩偶的奇想世界》】2027苗北新春藝廊系列1",
+      "title_en": "Delightful Sheep: The Whimsical World of Picture Books and Dolls — 2027 Miaobei New Spring Gallery Series 1",
+      "title_ja": "「羊羊得意 絵本と人形の不思議な世界」2027苗北新春ギャラリーシリーズ1",
+      "dates": "2026.12.25 – 2027.03.14",
+      "location": "苗北藝文中心",
+      "link": "https://artemperor.tw/tidbits/20731",
+      "artists": [
+        "嘎又 Gayo",
+        "龐雅文",
+        "角木先生"
+      ],
+      "description": "為迎接羊年農曆新年，苗北藝文中心邀請繪本插畫家嘎又（Gayo）、龐雅文與人形玩偶作家角木先生共同展出，作為2027苗北新春藝廊系列第一檔展覽，結合繪本原作與手作人形，呈現童趣奇想的新春藝術世界。",
+      "description_en": "Welcoming the Lunar New Year of the Sheep, Miaobei Arts Center presents picture-book illustrators Gayo and Pang Ya-Wen alongside doll artist Jiaomu Xiansheng, as the first installment of the 2027 Miaobei New Spring Gallery series — pairing original picture-book art with handmade dolls in a whimsical, child-like world for the new year.",
+      "description_ja": "羊年の旧正月を迎え、苗北藝文中心は絵本作家の嘎又（Gayo）、龐雅文、そして人形作家の角木先生を招き、2027年苗北新春ギャラリーシリーズ第1弾として開催。絵本の原画と手作りの人形を組み合わせ、新春にふさわしい童心あふれる不思議な世界を展開する。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "nhclac",
+      "title_zh": "【（住）在山裡看山】林瑋詩個展",
+      "title_en": "(Dwelling) Looking at the Mountain from Within the Mountain — Lin Wei-Shih Solo Exhibition",
+      "title_ja": "「（住）山の中で山を見る」林瑋詩 個展",
+      "dates": "2026.12.02 – 2026.12.27",
+      "location": "國立新竹生活美學館 藝海閣",
+      "link": "https://artemperor.tw/tidbits/20704",
+      "artists": [
+        "林瑋詩 Lin Wei-Shih"
+      ],
+      "description": "「（住）在山裡看山」是林瑋詩近年在繪畫創作上探討的主題，源於她中年返鄉後，對家鄉卓蘭山景的重新觀看。她以「住」作為觀看的出發點，思考一個生活、勞動於山裡的人，如何觀看自己所居住的山。《練山河》系列將卓蘭山景微縮於盆器之中；《嘓嘓》系列以蟾蜍結合家鄉風景的超現實形象承載鄉愁；《觀山》系列將重心轉向觀看山的行為本身；《顯山》系列則是她對家鄉觀察的寫生紀錄。",
+      "description_en": "\"(Dwelling) Looking at the Mountain from Within the Mountain\" is a recent painting series by Lin Wei-Shih, born from her renewed view of her hometown Zhuolan's mountain landscape after returning in midlife. Taking \"dwelling\" as her point of view, she considers how a person who lives and labors in the mountains sees the mountain she inhabits. The \"Practicing Mountains and Rivers\" series miniaturizes the Zhuolan landscape within potted containers; \"Croak\" uses surreal toad-and-landscape imagery to carry homesickness; \"Watching the Mountain\" shifts focus to the act of viewing itself; \"Revealing the Mountain\" is a series of plein-air sketches of her hometown.",
+      "description_ja": "「（住）山の中で山を見る」は、林瑋詩が中年期に帰郷した後、故郷・卓蘭の山景を新たに見つめ直す中で展開してきた絵画シリーズ。「住む」ことを見ることの出発点とし、山で生活し働く人が自らの住む山をどう見るかを考察する。《練山河》は卓蘭の山景を鉢の中に縮小し、《嘓嘓》は蟾蜍と故郷の風景を組み合わせた超現実的なイメージで郷愁を描き、《觀山》は山を見る行為そのものへと焦点を移し、《顯山》は故郷の写生記録となっている。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "studiotang",
+      "title_zh": "【大約在冬季—蘇保在・廖禮光・周金團】藝術聯展",
+      "title_en": "Roughly Winter — Group Exhibition by Su Bao-Zai, Liao Li-Guang & Chou Chin-Tuan",
+      "title_ja": "「おおよそ冬の頃—蘇保在・廖禮光・周金團」グループ展",
+      "dates": "2026.12.19 – 2027.01.16",
+      "location": "大唐生活美學館",
+      "link": "https://artemperor.tw/tidbits/20689",
+      "artists": [
+        "蘇保在",
+        "廖禮光",
+        "周金團"
+      ],
+      "description": "冬深茶暖，一室幽香。大唐生活美學館邀請三位深交多年的藝術家蘇保在、廖禮光與周金團，呈現一場溫暖而深刻的藝術聯展。蘇保在以細膩雋永的青瓷風格著稱；廖禮光專注於柴燒與樸質器型的探索；周金團憑藉對線條與空間的敏銳感知，將花鳥草木之形化作金工靈光。展期間舉辦多場展覽活動，包含作家專題講座、茶席交流與香席體驗。",
+      "description_en": "As winter deepens and tea warms the room, Studio Tang invites three long-time friends and craft artists — Su Bao-Zai, Liao Li-Guang, and Chou Chin-Tuan — for a warm and deeply felt group exhibition. Su Bao-Zai is known for his delicate, enduring celadon ceramics; Liao Li-Guang focuses on wood-fired, rustic-form ceramics; and Chou Chin-Tuan, through a keen sense of line and space, transforms botanical and avian forms into inspired metalwork. The exhibition is accompanied by artist talks, tea gatherings, and incense-appreciation sessions.",
+      "description_ja": "冬が深まり茶の香りが漂う中、大唐生活美學館は長年の友人である三名の作家、蘇保在・廖禮光・周金團を招き、温かく深みのあるグループ展を開催する。蘇保在は繊細で味わい深い青瓷、廖禮光は柴焼と素朴な器形、周金團は花鳥草木の形を活かした金工作品を手がける。会期中は作家講座や茶席・香席体験も開催される。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "ntuamuseum",
+      "title_zh": "【2026第九屆「古漕新韻」海峽兩岸青年文化藝術匯】",
+      "title_en": "2026 9th \"Old Canal, New Rhyme\" Cross-Strait Youth Culture & Art Exchange",
+      "title_ja": "2026年 第九回「古漕新韻」両岸青年文化芸術交流会",
+      "dates": "2026.11.30 – 2026.12.13",
+      "location": "國立臺灣藝術大學有章藝術博物館（大漢藝廊、大觀藝廊、真善美藝廊）",
+      "link": "https://artemperor.tw/tidbits/20706",
+      "artists": [
+        "王怡文",
+        "周雨",
+        "周庭卉",
+        "盧品安",
+        "魏雨婷",
+        "江承榛"
+      ],
+      "description": "「古漕新韻」已邁入第九年，是兩岸青年文化藝術交流平台。今年成果首次於國立臺灣藝術大學有章藝術博物館之大漢藝廊、大觀藝廊及真善美藝廊展出，共展出90件作品（臺灣79件、江蘇11件，含教師作品及獲獎作品），並結合戶外寫生、學術論壇與專題研討。",
+      "description_en": "Now in its 9th year, \"Old Canal, New Rhyme\" is a cross-strait youth cultural and arts exchange platform. This year's showcase, held for the first time at NTUA's Youzhang Art Museum (Dahan, Daguan, and Zhenshanmei galleries), presents 90 works — 79 from Taiwan and 11 from Jiangsu, including faculty and award-winning pieces — alongside outdoor sketching and academic forums.",
+      "description_ja": "今年で9回目を迎える「古漕新韻」は両岸青年の文化芸術交流プラットフォーム。今回初めて国立台湾芸術大学有章芸術博物館（大漢・大観・真善美の3ギャラリー）で開催され、台湾79点・江蘇11点、計90点の作品を展示。野外スケッチや学術フォーラムも併催される。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "vinegallery",
+      "title_zh": "【日本京都百年堂號・鐵壺展】歲月鑄鐵・茶道傳承｜百年堂號・經典再現",
+      "title_en": "Kyoto Century-Old Workshops: Japanese Iron Kettle Exhibition",
+      "title_ja": "「日本京都百年堂号・鉄瓶展」歳月鋳鉄・茶道伝承｜百年堂号・経典再現",
+      "dates": "2026.12.09 – 2027.01.10",
+      "location": "藤藝廊",
+      "link": "https://artemperor.tw/tidbits/20723",
+      "artists": [
+        "龍文堂",
+        "金壽堂",
+        "金龍堂"
+      ],
+      "description": "百年器物，煮一壺歲月；方寸之間，收藏東瀛工藝之美。藤藝廊推出「日本京都百年堂號鐵壺展」，精選日本知名百年堂號經典作品，包括龍文堂、金壽堂、金龍堂等，邀請藏家與藝術愛好者，一同鑑賞日本鐵壺跨越百年的工藝底蘊。從龍文堂的傳統鑄造技法，到金壽堂、金龍堂各具特色的器形、肌理與金工裝飾，每一把鐵壺都凝聚著不同時代工匠的美學思維。",
+      "description_en": "A century of craftsmanship simmered into every pot of tea — a miniature collection of the beauty of Japanese artisanship. Vine The Art Gallery presents the \"Kyoto Century-Old Workshops Iron Kettle Exhibition,\" featuring classic works from renowned century-old Japanese workshops including Ryubundo, Kinjudo, and Kinryudo, inviting collectors and art lovers to appreciate the craftsmanship of Japanese iron kettles spanning a hundred years. From Ryubundo's traditional casting techniques to the distinctive forms, textures, and metalwork of Kinjudo and Kinryudo, each kettle embodies the aesthetic thinking of craftsmen across different eras.",
+      "description_ja": "百年の器が、歳月を一壺の湯に煮出す。掌の中に、東洋工藝の美を収める。藤藝廊はこのたび「日本京都百年堂号・鉄瓶展」を開催し、龍文堂・金壽堂・金龍堂など日本の名高い百年堂号の名作を厳選し、コレクターや芸術愛好家とともに、百年の時を超えた日本鉄瓶の工藝の奥深さを鑑賞する。龍文堂の伝統的な鋳造技法から、金壽堂・金龍堂それぞれ特色のある器形・肌理・金工装飾まで、一つひとつの鉄瓶には異なる時代の職人の美意識が凝縮されている。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "sinpink",
+      "title_zh": "【潮間湧動 2026 Free Open Day徵件展】海灣中的承浪與造浪",
+      "title_en": "Intertidal Surge 2026 Free Open Day Open-Call Exhibition: Riding and Making Waves in the Bay",
+      "title_ja": "「潮間湧動 2026 Free Open Day 公募展」湾における波を受けること・波を起こすこと",
+      "dates": "2026.12.04 – 2026.12.27",
+      "location": "新浜碼頭藝術空間",
+      "link": "https://artemperor.tw/tidbits/20716",
+      "artists": [
+        "林育嫻",
+        "林飛",
+        "怪人地下合作社",
+        "梁登豪",
+        "劉佳宜",
+        "張艾倫"
+      ],
+      "description": "潮汐來去之間，海灣始終處於流動與變化之中。「潮間湧動」以海灣作為隱喻，思考藝術創作與個人、地方及社會環境之間的關係。2026 Free Open Day 徵件展以「海灣中的承浪與造浪」為題，邀請不同領域的創作者與團隊，從自身經驗出發，透過多元媒材、跨域實踐與創作形式，回應當代生活、地方文化與社會議題。",
+      "description_en": "Between the ebb and flow of tides, the bay is always in flux. \"Intertidal Surge\" uses the bay as a metaphor to reflect on the relationship between artistic creation and the individual, place, and social environment. The 2026 Free Open Day open-call exhibition, themed \"Riding and Making Waves in the Bay,\" invites creators and teams from different fields to respond to contemporary life, local culture, and social issues through diverse media and cross-disciplinary practice.",
+      "description_ja": "潮の満ち引きの間、湾は常に流動し変化し続けている。「潮間湧動」は湾を隠喩として、芸術創作と個人・地域・社会環境との関係を考える。2026 Free Open Day 公募展は「湾における波を受けること・波を起こすこと」をテーマに、異なる分野の創作者やチームを招き、多様なメディアと分野横断的な実践を通じて、現代の生活・地域文化・社会的課題に応答する。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "1839cg",
+      "title_zh": "【在語言之前，身體已然感知】《a priori: 真月洋子 Yoko MAZUKI 攝影展》",
+      "title_en": "\"a priori\" — Photographs by Yoko Mazuki",
+      "title_ja": "「言葉になる前に、身体はすでに感じている」《a priori：真月洋子 写真展》",
+      "dates": "2026.11.28 – 2026.12.31",
+      "location": "1839當代藝廊",
+      "link": "https://artemperor.tw/tidbits/20707",
+      "artists": [
+        "真月洋子 Yoko Mazuki"
+      ],
+      "description": "自1839年攝影術誕生以來，近兩世紀的攝影歷史不斷拓展觀看的可能。本展回望攝影原點，以 Collotype Print 與 Lambda Baryta Print 兩種攝影古典技法，呈現真月洋子《a priori》系列作品。真月洋子凝視長壽植物歷經時間形塑的姿態，如同人的身體，承載歲月留下的痕跡與生命內在的訊息。始於1998年的《a priori》，探索那些超越肉眼所見、無聲卻能被感知的存在。",
+      "description_en": "Since the invention of photography in 1839, nearly two centuries of photographic history have continually expanded the possibilities of seeing. Returning to the origins of the medium, this exhibition presents Yoko Mazuki's a priori series through two photographic printing processes: Collotype Print and Lambda Baryta Print. Mazuki observes the time-worn forms of long-lived plants as reflections of the human body, both bearing traces of time and an intrinsic presence within. Begun in 1998, a priori explores what lies beyond the visible: something silent yet perceptible.",
+      "description_ja": "1839年に写真術が誕生して以来、約二世紀にわたる写真の歴史は、見ることの可能性を絶えず拡張してきた。本展は写真の原点に立ち返り、コロタイプ印刷とラムダ・バライタ印刷という二つの古典的な写真技法によって、真月洋子の《a priori》シリーズを展示する。真月洋子は、時間によって形づくられた長寿植物の姿を見つめ、それを人間の身体と同様に、歳月の痕跡と生命の内なる情報を宿すものとして捉える。1998年に始まった《a priori》は、肉眼を超えた、音もなく感知されうる存在を探求する。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "aki",
+      "title_zh": "【Beneath the Human】北川宏人Hiroto KITAGAWA、中澤瑞季Mizuki NAKAZAWA",
+      "title_en": "Beneath the Human — Hiroto Kitagawa & Mizuki Nakazawa",
+      "title_ja": "Beneath the Human — 北川宏人、中澤瑞季",
+      "dates": "2026.12.05 – 2027.01.30",
+      "location": "也趣藝廊 AKI Gallery",
+      "link": "https://artemperor.tw/tidbits/20695",
+      "artists": [
+        "北川宏人 Hiroto Kitagawa",
+        "中澤瑞季 Mizuki Nakazawa"
+      ],
+      "description": "也趣藝廊年末重磅推出日本雕塑家北川宏人與中澤瑞季雙人展，以陶土與木材為創作起點，探問身體如何在材料、形體與文化想像的交織下被建構。北川宏人（b.1967）以燒製陶土塑造人物，覆以鮮明的壓克力顏料，長期觀察都會年輕人的姿態、衣著與神情；中澤瑞季（b.1995）則以木雕結合人造毛皮與織物，借鑑立體主義的多重視角，拆解與重組人物形體。",
+      "description_en": "AKI Gallery closes out the year with a major two-person exhibition by Japanese sculptors Hiroto Kitagawa and Mizuki Nakazawa, starting from clay and wood to ask how the body is constructed through the interplay of material, form, and cultural imagination. Kitagawa (b.1967) models fired clay figures finished in vivid acrylic paint, long observing the postures, clothing, and expressions of urban youth. Nakazawa (b.1995) combines wood carving with faux fur and textile, drawing on Cubist multiple perspectives to deconstruct and reassemble the human figure.",
+      "description_ja": "也趣藝廊が年末に贈る、日本の彫刻家・北川宏人と中澤瑞季による二人展。陶土と木材を出発点として、身体が素材・形態・文化的想像の絡み合いの中でどのように構築されるかを問う。北川宏人（1967年生）は焼成した陶土で人物を造形し、鮮やかなアクリル絵具で仕上げ、都市の若者の姿勢・服装・表情を観察し続けている。中澤瑞季（1995年生）は木彫にフェイクファーや織物を組み合わせ、キュビズムの多視点を参照しながら人物の形を解体・再構築する。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "mindset",
+      "title_zh": "【「NOVAK – Object, Memory and Space」劉致宏】Chihhung LIU: NOVAK – Object, Memory and Space",
+      "title_en": "Chihhung Liu: NOVAK – Object, Memory and Space",
+      "title_ja": "劉致宏（チウ・ジーホン）：NOVAK – Object, Memory and Space",
+      "dates": "2026.11.28 – 2027.01.08",
+      "location": "安卓藝術",
+      "link": "https://artemperor.tw/tidbits/20697",
+      "artists": [
+        "劉致宏 Chihhung Liu"
+      ],
+      "description": "安卓藝術推出劉致宏個展「NOVAK – Object, Memory and Space」，呈現紙上作品、物件與銅版畫等類型的最新創作。劉致宏將記憶視為一個不斷被持續重構的空間，探問記憶如何依附於物件，空間如何承載生命經驗。「NOVAK」是克羅埃西亞小說家斯洛博丹・諾瓦克與斯洛維尼亞建築師弗朗茨・諾瓦克的共同姓氏，劉致宏從兩人的創作出發，思考一處地方如何在生活經驗、情感與歷史的交會中成形。",
+      "description_en": "Mind Set Art Center presents Chihhung Liu's solo exhibition \"NOVAK – Object, Memory and Space,\" presenting his latest works on paper, objects, and copperplate prints. Liu treats memory as a space that is constantly being reconstructed, asking how memory attaches itself to objects and how space carries lived experience. \"NOVAK\" is the shared surname of Croatian novelist Slobodan Novak and Slovenian architect Franc Novak — Liu draws on both figures to consider how a place takes form at the intersection of lived experience, emotion, and history.",
+      "description_ja": "安卓藝術は劉致宏（チウ・ジーホン）個展「NOVAK – Object, Memory and Space」を開催し、紙上作品、物体、銅版画など最新の創作を展示する。劉致宏は記憶を絶えず再構築され続ける空間として捉え、記憶がいかに物に付随し、空間がいかに生の経験を担うかを問う。「NOVAK」はクロアチアの小説家スロボダン・ノヴァクとスロベニアの建築家フランツ・ノヴァクの共通の姓であり、劉致宏はこの二人を出発点として、ある場所が生活経験・感情・歴史の交錯の中でいかに形づくられるかを考察する。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "mindset",
+      "title_zh": "【「繪畫之重」薩維里奧．托諾利】Saverio TONOLI: Painting Matters",
+      "title_en": "Saverio Tonoli: Painting Matters",
+      "title_ja": "サヴェリオ・トノーリ：Painting Matters（絵画の重さ）",
+      "dates": "2026.11.28 – 2027.01.08",
+      "location": "安卓藝術",
+      "link": "https://artemperor.tw/tidbits/20696",
+      "artists": [
+        "薩維里奧．托諾利 Saverio Tonoli"
+      ],
+      "description": "安卓藝術推出義大利藝術家薩維里奧．托諾利的台灣首展「繪畫之重」，探討影像、物質與空間的關係，將繪畫視為由水、色料、光、重力與時間共同形塑的物質事件。本次展覽與劉致宏個展「NOVAK」同期呈現，兩位藝術家的作品透過物質和空間的不同詮釋形成對話。托諾利的創作立足於「擴延繪畫」領域，在「摺疊天空」系列中畫布向自身彎折，重量與濕度共同促成最終形態；「濕壁畫」系列則將傳統上固定的平面轉化為可移動、重組的模組。",
+      "description_en": "Mind Set Art Center presents Italian artist Saverio Tonoli's first solo exhibition in Taiwan, \"Painting Matters,\" exploring the relationship between image, matter, and space, treating painting as a material event shaped jointly by water, pigment, light, gravity, and time. It is presented concurrently with Chihhung Liu's solo exhibition \"NOVAK,\" the two artists' works entering into dialogue through differing interpretations of material and space. Tonoli's practice is grounded in \"expanded painting\": in the \"Folding Skies\" series, canvas folds onto itself, its final form shaped jointly by weight and humidity; the \"Frescos\" series transforms a traditionally fixed plane into a module that can be moved and reassembled.",
+      "description_ja": "安卓藝術はイタリアのアーティスト、サヴェリオ・トノーリの台湾初個展「Painting Matters（絵画の重さ）」を開催する。本展は映像・物質・空間の関係を探り、絵画を水・顔料・光・重力・時間が共に形づくる物質的な出来事として捉える。劉致宏個展「NOVAK」と同時期に開催され、両作家の作品は物質と空間の異なる解釈を通じて対話を展開する。トノーリの創作は「拡張された絵画」に立脚し、「Folding Skies」シリーズではキャンバスが自身に向かって折れ曲がり重さと湿度が最終的な形を決定づけ、「Frescos」シリーズでは固定された平面を移動・再構成可能なモジュールへと転化させている。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "daxiagallery",
+      "title_zh": "【內在樞紐】內在世界的交融與藝術的蛻變",
+      "title_en": "Inner Axis: The Fusion of Inner Worlds and the Transformation of Art",
+      "title_ja": "「内なる枢軸」内なる世界の融合と芸術の変容",
+      "dates": "2026.12.03 – 2026.12.15",
+      "location": "大夏藝廊",
+      "link": "https://artemperor.tw/tidbits/20694",
+      "artists": [
+        "湯瑪士．瑞杰可 Tomáš Řízek"
+      ],
+      "description": "捷克畫家暨插畫家湯瑪士．瑞杰可1963年生於布拉格，現居臺灣。《內在樞紐》呈現藝術家不同階段的創作面貌，他描繪捷克的經典故事、臺灣文學筆下的歷史與細膩情感，以及在亞洲生活與旅行期間累積的觀察。展覽展出他為捷克詩人埃爾本的敘事詩集《花束集》及臺灣短篇小說選集《記憶與夢境》繪製的插畫，同時展出多件獨立繪畫作品，題材涵蓋自然生態、風景、文化意象與生命經驗，包括描繪黑面琵鷺的大型畫作與《颱風》三聯畫。",
+      "description_en": "Czech painter and illustrator Tomáš Řízek was born in Prague in 1963 and now lives in Taiwan. \"Inner Axis\" presents different stages of the artist's practice, depicting classic Czech stories, the history and delicate emotion found in Taiwanese literature, and observations accumulated while living and traveling in Asia. The exhibition presents his illustrations for Czech poet Karel J. Erben's \"Kytice: A Bouquet of Czech Folk Legends\" and the Taiwanese short-story anthology \"Memories and Dreams,\" alongside independent paintings spanning natural ecology, landscape, cultural imagery and life experience, including a large painting of the black-faced spoonbill and the triptych \"Typhoon.\"",
+      "description_ja": "チェコ出身の画家・イラストレーター、トマーシュ・ジーゼクは1963年にプラハで生まれ、現在は台湾在住。『内なる枢軸』は作家の異なる創作段階を示し、チェコの古典的物語、台湾文学に描かれた歴史と繊細な感情、アジアでの生活・旅の中での観察を描く。本展ではカレル・J・エルベンの詩集『花束集』、台湾短編小説選集『記憶と夢』のための挿絵に加え、クロツラヘラサギの大型作品や三連画《台風》など自然・風景・文化的イメージをテーマにした独立絵画作品も展示される。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "livinglab",
+      "title_zh": "【百花錦 The Hundred Flower Brocade】葉凱文 KEVIN WOODSON 水彩創作展",
+      "title_en": "The Hundred Flower Brocade — Kevin Woodson Watercolor Exhibition",
+      "title_ja": "「百花錦」葉凱文（ケヴィン・ウッドソン） 水彩創作展",
+      "dates": "2026.12.19 – 2027.01.24",
+      "location": "藍瓦藝術空間 Living Lab",
+      "link": "https://artemperor.tw/tidbits/20685",
+      "artists": [
+        "葉凱文 Kevin Woodson"
+      ],
+      "description": "本展同時是藝廊新址的盛大開幕，特別獻上共同創辦人、藝術家葉凱文的最新個展《百花錦》，以璀璨的花卉意象揭開新空間序幕。藝術家的水彩創作是場跨世紀的文化對話，重新演繹清代「百花錦」的繁盛意象，並以「前拉斐爾派」的精神創造當代對照，融合東西方美學，將花卉與花園化作一幅當代的「千花毯」。",
+      "description_en": "This exhibition doubles as the grand opening of the gallery's new location, presenting the latest solo show by co-founder and artist Kevin Woodson, \"The Hundred Flower Brocade,\" unveiling the new space with dazzling floral imagery. The artist's watercolor work is a cross-century cultural dialogue, reinterpreting the flourishing imagery of the Qing dynasty's \"Hundred Flower Brocade\" in the spirit of the Pre-Raphaelites, fusing Eastern and Western aesthetics into a contemporary \"thousand-flower tapestry.\"",
+      "description_ja": "本展は同時にギャラリー新所在地のグランドオープンでもあり、共同創設者である芸術家・葉凱文（ケヴィン・ウッドソン）の最新個展『百花錦』を披露し、新空間の幕を開ける。作家の水彩創作は世紀を超えた文化の対話であり、清代「百花錦」の繁栄のイメージを「ラファエル前派」の精神で現代的に再演出し、東西の美学を融合させた現代版「千の花のタペストリー」としている。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
+    },
+    {
+      "museum": "yingcai",
+      "title_zh": "【《次第花開》】許寶勉創作個展",
+      "title_en": "Blossoming in Sequence — Hsu Pao-Mien Solo Exhibition",
+      "title_ja": "「次第花開」許寶勉 個展",
+      "dates": "2026.12.01 – 2026.12.28",
+      "location": "財團法人英才文教基金會全球藝術中心",
+      "link": "https://artemperor.tw/tidbits/20647",
+      "artists": [
+        "許寶勉 Hsu Pao-Mien"
+      ],
+      "description": "許寶勉長年居住於南投縣鹿谷鄉溪頭山麓，專注於膠彩、水墨、拼貼及複合媒材創作。《次第花開》不是描寫花，而是描寫生命，「次第」既是時間的秩序，也是生命的節奏。畫家以膠彩顏料為主要媒材，運用礦物岩粒反覆堆疊、層層敷染，使畫面在光影映照下呈現晶瑩而溫潤的光澤。拼貼作品則像「記憶地圖」，透過異質媒材與具象的解構，重新定義「飛翔」的感性經驗。",
+      "description_en": "Hsu Pao-Mien has long resided at the foot of Xitou Mountain, Lugu Township, Nantou County, focusing on jiaocai (gum-mineral-pigment) painting, ink wash, collage, and mixed media. \"Blossoming in Sequence\" depicts not flowers but life — the title refers to both the order of time and the rhythm of life. Using jiaocai pigments, she layers mineral granules repeatedly, giving the image a crystalline, warm luster under light. Her collages act as \"memory maps,\" redefining the sensation of \"flight\" through heterogeneous materials and figurative deconstruction.",
+      "description_ja": "許寶勉は南投県鹿谷郷渓頭山麓に長年居住し、膠彩、水墨、コラージュ、複合素材による創作に取り組む。『次第花開』は花を描くのではなく生命を描くものであり、「次第」は時間の秩序であり生命のリズムでもある。膠彩顔料で鉱物の粒を幾重にも重ね、光と影の中で透明感のある温かな光沢を生み出す。コラージュ作品は「記憶の地図」のように異質な素材と具象の脱構築を通じて「飛翔」の感性的経験を再定義する。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00"
     }
   ]
 }
