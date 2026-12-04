@@ -2375,23 +2375,11 @@
     var deferredPrompt = null;
     var pwaFab = null; // removed: PWA install handled via banners/CTAs only
 
-    // Android Chrome: capture beforeinstallprompt
-    window.addEventListener('beforeinstallprompt', function(e) {
-      e.preventDefault();
-      deferredPrompt = e;
-      showPwaFab();
-    });
-
-    // Show PWA FAB after 3 page views or first ♡
-    var views = parseInt(sessionStorage.getItem('taiwan_art_views') || '0') + 1;
-    sessionStorage.setItem('taiwan_art_views', views);
-    if (views >= 3) showPwaFab();
-
-    // Mark this visitor as returning for next time (see .first-visit rules
-    // near the top of <head>). Set on every load, not just once — cheap and
-    // idempotent.
-    localStorage.setItem('taiwan_art_visited_before', '1');
-
+    // Defined before any call site below -- showPwaFab() used to be invoked
+    // (both here and from the beforeinstallprompt listener) before this
+    // assignment ran, throwing "showPwaFab is not defined" on every 3rd+
+    // page view and aborting the rest of this IIFE before showPWAInstall
+    // was ever assigned.
     window.showPwaFab = function() {
       if (pwaFab && !window.matchMedia('(display-mode: standalone)').matches) {
         pwaFab.style.display = 'flex';
@@ -2421,6 +2409,23 @@
       if (typeof gtag === 'function') gtag('event', isInAppNow ? 'pwa_prompt_shown_inapp' : 'pwa_prompt_shown', {});
       window.location.href = '/add-to-home?lang={{ current_lang }}';
     };
+
+    // Android Chrome: capture beforeinstallprompt
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      showPwaFab();
+    });
+
+    // Show PWA FAB after 3 page views or first ♡
+    var views = parseInt(sessionStorage.getItem('taiwan_art_views') || '0') + 1;
+    sessionStorage.setItem('taiwan_art_views', views);
+    if (views >= 3) showPwaFab();
+
+    // Mark this visitor as returning for next time (see .first-visit rules
+    // near the top of <head>). Set on every load, not just once — cheap and
+    // idempotent.
+    localStorage.setItem('taiwan_art_visited_before', '1');
   })();
   </script>
 

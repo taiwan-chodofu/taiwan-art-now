@@ -1,0 +1,20 @@
+name: PWA FAB init-order regression
+on:
+  pull_request:
+    paths:
+      - 'templates/index.html'
+      - 'tests/test_pwa_fab_init_order.cjs'
+      - '.github/workflows/pwa-fab-init-order-tests.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/test_pwa_fab_init_order.cjs
