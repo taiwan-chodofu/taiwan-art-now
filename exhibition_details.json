@@ -3042,5 +3042,11 @@
     "curator": "",
     "description": "There was a problem with your submission. Please check the field(s) with red label below.",
     "fetched_at": "2026-11-22T14:26:00.168561"
+  },
+  "https://www.instagram.com/freesartspace/": {
+    "artists": [],
+    "curator": "",
+    "description": "",
+    "fetched_at": "2026-12-04T12:41:50.943858"
   }
 }
