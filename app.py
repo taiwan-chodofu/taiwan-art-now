@@ -426,6 +426,33 @@ def _get_localized(obj, lang):
     return str(obj)
 
 
+# SEO: canonical/hreflang. Self-referencing to the current request's own
+# path+query (never a synthetic/positional-stable URL) -- uses the fixed
+# SITE_URL (defined below) rather than request.host/scheme, since ProxyFix
+# here only forwards client IP (x_for=1), not scheme/host, so request.url
+# can resolve to the wrong scheme behind Render's proxy.
+_HREFLANG_TAGS = {"zh": "zh-Hant", "en": "en", "ja": "ja"}
+
+
+def _canonical_url():
+    qs = request.query_string.decode("utf-8")
+    return SITE_URL + request.path + (f"?{qs}" if qs else "")
+
+
+def _hreflang_links():
+    """Reciprocal hreflang alternates for the current path, preserving any
+    non-`lang` query params (e.g. `q` on /search), plus x-default -> zh."""
+    from urllib.parse import urlencode
+    base_params = {k: v for k, v in request.args.items() if k != "lang"}
+    links = []
+    for code, tag in _HREFLANG_TAGS.items():
+        params = {**base_params, "lang": code}
+        links.append((tag, SITE_URL + request.path + "?" + urlencode(params)))
+    default_params = {**base_params, "lang": "zh"}
+    links.append(("x-default", SITE_URL + request.path + "?" + urlencode(default_params)))
+    return links
+
+
 @app.route("/")
 def index():
     """メインページ: 地域・カテゴリでグループ化して展覧会一覧を表示する。"""
@@ -658,6 +685,8 @@ def index():
         museum_name_to_id_json=json.dumps(museum_name_to_id, ensure_ascii=False),
         holiday_today=holiday_today,
         last_updated=last_updated,
+        canonical_url=_canonical_url(),
+        hreflang_links=_hreflang_links(),
     )
 
 
@@ -812,6 +841,8 @@ def taishin():
         editions=editions,
         current_lang=lang,
         category_map=TAISHIN_CATEGORY_LABELS.get(lang, {}),
+        canonical_url=_canonical_url(),
+        hreflang_links=_hreflang_links(),
     )
 
 
@@ -1001,6 +1032,8 @@ def discover():
         labels=DISCOVER_LABELS[lang],
         cards=cards,
         current_lang=lang,
+        canonical_url=_canonical_url(),
+        hreflang_links=_hreflang_links(),
     )
 
 
@@ -1057,6 +1090,8 @@ def featured():
         labels=FEATURED_LABELS[lang],
         artists=artists_data,
         current_lang=lang,
+        canonical_url=_canonical_url(),
+        hreflang_links=_hreflang_links(),
     )
 
 
@@ -1118,6 +1153,8 @@ def archive():
         labels=ARCHIVE_LABELS[lang],
         items=items,
         current_lang=lang,
+        canonical_url=_canonical_url(),
+        hreflang_links=_hreflang_links(),
     )
 
 
@@ -1482,6 +1519,8 @@ def search():
         query=query,
         results=results,
         current_lang=lang,
+        canonical_url=_canonical_url(),
+        hreflang_links=_hreflang_links(),
     )
 
 
@@ -1537,6 +1576,8 @@ def artists_index():
         labels=ARTIST_LABELS[lang],
         artists=artists_list,
         current_lang=lang,
+        canonical_url=_canonical_url(),
+        hreflang_links=_hreflang_links(),
     )
 
 
@@ -1556,6 +1597,8 @@ def artist_detail(artist_key):
             artists=[],
             current_lang=lang,
             not_found=artist_key,
+            canonical_url=_canonical_url(),
+            hreflang_links=_hreflang_links(),
         )
     master = _load_master()
     museum_names = {m["id"]: _get_localized(m["name"], lang) for m in master["museums"]}
@@ -1573,6 +1616,8 @@ def artist_detail(artist_key):
         artist_name=info["name"],
         exhibitions=exhibitions,
         current_lang=lang,
+        canonical_url=_canonical_url(),
+        hreflang_links=_hreflang_links(),
     )
 
 
@@ -1776,6 +1821,11 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
         has_coordinates=bool(museum_info and museum_info.get("lat")),
         structured_data=structured_data,
         identity_seo=identity_seo,
+        # Legacy (non-identity_seo) self-referencing canonical/hreflang --
+        # the identity_seo branch has its own canonical/alternates (PR #108)
+        # and ignores these; see exhibition_detail_page.html.
+        canonical_url=_canonical_url(),
+        hreflang_links=_hreflang_links(),
     )
 
 
@@ -1987,9 +2037,13 @@ def nearby(museum_id):
     nearby_list.sort(key=lambda x: x["distance_km"])
     return render_template(
         "nearby.html",
+        museum_id=museum_id,
         museum_name=_get_localized(target["name"], lang),
+        museum_address=_get_localized(target.get("address", {}), lang),
         nearby=nearby_list[:5],
         current_lang=lang,
+        canonical_url=_canonical_url(),
+        hreflang_links=_hreflang_links(),
     )
 
 
@@ -2735,6 +2789,16 @@ def sitemap_xml():
                 "loc": f"{SITE_URL}/exhibition/{mid}/{idx}",
                 "changefreq": "weekly",
                 "priority": "0.8",
+            })
+
+    # /nearby/<id> only ever 404s when the venue has no lat/lng (see the
+    # `nearby()` route) -- that's the only condition checked here.
+    for m in _load_master()["museums"]:
+        if m.get("lat"):
+            urls.append({
+                "loc": f"{SITE_URL}/nearby/{m['id']}",
+                "changefreq": "weekly",
+                "priority": "0.4",
             })
 
     for artist_key in get_artist_index().keys():

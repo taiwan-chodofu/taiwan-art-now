@@ -12,6 +12,36 @@
   } else { function gtag(){} }
   </script>
   <title>{{ museum_name }} — {% if current_lang == 'zh' %}附近展覽{% elif current_lang == 'ja' %}近くの展示{% else %}Nearby Exhibitions{% endif %}</title>
+  {%- if current_lang == 'zh' %}
+  {%- set nearby_description = museum_name ~ '附近 ' ~ nearby|length ~ ' 個展場的最新展覽資訊' %}
+  {%- elif current_lang == 'ja' %}
+  {%- set nearby_description = museum_name ~ '周辺（' ~ nearby|length ~ '会場）の展覧会情報' %}
+  {%- else %}
+  {%- set nearby_description = 'Current exhibitions near ' ~ museum_name ~ ' (' ~ nearby|length ~ ' venues)' %}
+  {%- endif %}
+  <meta name="description" content="{{ nearby_description }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  {% for tag, href in hreflang_links %}<link rel="alternate" hreflang="{{ tag }}" href="{{ href }}">
+  {% endfor %}
+  <meta property="og:title" content="{{ museum_name }} — {% if current_lang == 'zh' %}附近展覽{% elif current_lang == 'ja' %}近くの展示{% else %}Nearby Exhibitions{% endif %}">
+  <meta property="og:description" content="{{ nearby_description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="https://taiwan-art-now.onrender.com/static/og-image.png">
+  <meta property="og:locale" content="{{ 'ja_JP' if current_lang == 'ja' else ('en_US' if current_lang == 'en' else 'zh_TW') }}">
+  <meta property="og:site_name" content="Taiwan Art Now">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ museum_name }}">
+  <meta name="twitter:description" content="{{ nearby_description }}">
+  <script type="application/ld+json">
+  {{ {
+    "@context": "https://schema.org",
+    "@type": "Place",
+    "name": museum_name,
+    "address": museum_address,
+    "url": canonical_url
+  } | tojson }}
+  </script>
   <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">

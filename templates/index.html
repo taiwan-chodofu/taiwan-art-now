@@ -20,6 +20,9 @@
   </script>
   <title>{{ labels.title }}</title>
   <meta name="description" content="{{ labels.subtitle }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  {% for tag, href in hreflang_links %}<link rel="alternate" hreflang="{{ tag }}" href="{{ href }}">
+  {% endfor %}
   <link rel="manifest" href="/static/manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icon-192.png">
@@ -30,7 +33,7 @@
   <meta property="og:description" content="{{ labels.subtitle }}{% if current_lang == 'zh' %}。加入主畫面，每週掌握最新展覽{% elif current_lang == 'ja' %}。ホーム画面に追加して毎週チェック{% else %}. Add to Home Screen for weekly updates{% endif %}">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://taiwan-art-now.onrender.com/static/og-image.png">
-  <meta property="og:url" content="https://taiwan-art-now.onrender.com/">
+  <meta property="og:url" content="{{ canonical_url }}">
   <meta property="og:locale" content="{{ 'ja_JP' if current_lang == 'ja' else ('en_US' if current_lang == 'en' else 'zh_TW') }}">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="{{ labels.title }}">

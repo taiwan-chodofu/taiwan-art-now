@@ -7,10 +7,13 @@
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-ZHBVKMZCWG');</script>
   <title>{{ labels.title }}</title>
   <meta name="description" content="{{ labels.subtitle }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  {% for tag, href in hreflang_links %}<link rel="alternate" hreflang="{{ tag }}" href="{{ href }}">
+  {% endfor %}
   <meta property="og:title" content="{{ labels.title }}">
   <meta property="og:description" content="{{ labels.subtitle }}">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://taiwan-art-now.onrender.com/taishin">
+  <meta property="og:url" content="{{ canonical_url }}">
   <meta property="og:locale" content="{{ 'ja_JP' if current_lang == 'ja' else ('en_US' if current_lang == 'en' else 'zh_TW') }}">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="{{ labels.title }}">
