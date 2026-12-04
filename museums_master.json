@@ -5837,6 +5837,133 @@
       ],
       "lat": 25.0060786,
       "lng": 121.4488318
+    },
+    {
+      "id": "acmeplusart",
+      "category": "commercial",
+      "region": "taipei",
+      "name": {
+        "en": "Acme+Art",
+        "ja": "Acme+Art 極美美學藝術",
+        "zh": "Acme+Art 極美美學藝術"
+      },
+      "address": {
+        "en": "No. 28, Sec. 2, Heping W. Rd., Zhongzheng Dist., Taipei",
+        "ja": "台北市中正區和平西路二段28號",
+        "zh": "台北市中正區和平西路二段28號"
+      },
+      "url": "https://artemperor.tw/tidbits/20741",
+      "hours": {
+        "en": "Tue-Sun 11:00-19:00 | Closed Mon",
+        "ja": "火〜日 11:00–19:00｜月休",
+        "zh": "週二至週日 11:00–19:00（週一休館）"
+      },
+      "closed_day": 1,
+      "closed_days": [
+        1
+      ],
+      "lat": 25.0307544,
+      "lng": 121.508875
+    },
+    {
+      "id": "dactw",
+      "category": "alternative",
+      "region": "taipei",
+      "name": {
+        "en": "Digital Art Center, Taiwan",
+        "ja": "台湾デジタルアートセンター",
+        "zh": "台灣數位藝術中心"
+      },
+      "address": {
+        "en": "B1, No. 431-1, Sec. 6, Zhongshan N. Rd., Shilin Dist., Taipei",
+        "ja": "台北市士林區中山北路六段431-1號B1",
+        "zh": "台北市士林區中山北路六段431-1號B1"
+      },
+      "url": "https://artemperor.tw/tidbits/20735",
+      "hours": {
+        "en": "Weekdays only, by online reservation | Closed Sat & Sun",
+        "ja": "平日のみ、要オンライン予約｜土日休",
+        "zh": "平日開放、採線上預約｜週末休館"
+      },
+      "closed_days": [
+        0,
+        6
+      ],
+      "lat": 25.1078153,
+      "lng": 121.5264408
+    },
+    {
+      "id": "wer",
+      "category": "alternative",
+      "region": "kaohsiung",
+      "name": {
+        "en": "WeR Weiwuying Art Village",
+        "ja": "衛武營藝術村WeR",
+        "zh": "衛武營藝術村WeR"
+      },
+      "address": {
+        "en": "WeR Exhibition Hall, Bldg. R, Weiwuying Metropolitan Park, Kaohsiung",
+        "ja": "衛武營都會公園三連棟R棟 衛武營藝術村WeR展覽廳",
+        "zh": "衛武營都會公園三連棟R棟 衛武營藝術村WeR展覽廳"
+      },
+      "url": "https://artemperor.tw/tidbits/20727",
+      "hours": {
+        "en": "Wed-Sun 13:30-17:30 | Closed Mon & Tue",
+        "ja": "水〜日 13:30–17:30｜月火休",
+        "zh": "週三至週日 13:30–17:30（週一、週二休）"
+      },
+      "closed_days": [
+        1,
+        2
+      ],
+      "lat": 22.6204727,
+      "lng": 120.3401392
+    },
+    {
+      "id": "n0gallery",
+      "category": "alternative",
+      "region": "kaohsiung",
+      "name": {
+        "en": "N°0｜Gallery",
+        "ja": "N°0｜Gallery 零號藝術",
+        "zh": "N°0｜Gallery 零號藝術"
+      },
+      "address": {
+        "en": "B1, No. 148, Liuhe 1st Rd., Xinxing Dist., Kaohsiung",
+        "ja": "高雄市新興區六合一路148號B1",
+        "zh": "高雄市新興區六合一路148號B1"
+      },
+      "url": "http://n0gallery.com/",
+      "hours": {
+        "en": "Daily 20:00-00:00",
+        "ja": "毎日 20:00–00:00",
+        "zh": "每日 20:00–00:00"
+      },
+      "lat": 22.6321807,
+      "lng": 120.3121264
+    },
+    {
+      "id": "artjulia",
+      "category": "commercial",
+      "region": "taipei",
+      "name": {
+        "en": "Art Julia Gallery",
+        "ja": "千活藝術中心",
+        "zh": "千活藝術中心"
+      },
+      "address": {
+        "en": "No. 24, Sec. 2, Minsheng E. Rd., Zhongshan Dist., Taipei",
+        "ja": "台北市中山區民生東路二段24號",
+        "zh": "台北市中山區民生東路二段24號"
+      },
+      "url": "http://www.artjulia.com.tw/",
+      "hours": {
+        "en": "Daily 11:00-19:00",
+        "ja": "毎日 11:00–19:00",
+        "zh": "每日 AM11:00–PM7:00"
+      },
+      "lat": 25.0579645,
+      "lng": 121.5315
     }
   ]
 }
