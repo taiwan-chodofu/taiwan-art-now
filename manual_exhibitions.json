@@ -506,7 +506,21 @@
       "description": "《蔓生‧衍續:竹圍工作室的根系網絡與文化實踐》以紅樹林盤根錯節的根系為意象,回顧竹圍工作室自1990年代以來在臺灣藝術生態中扮演的角色——既是藝術家實驗探索的育成基地,也是串聯國際展演與機構的樞紐。展覽梳理工作室從1995年創立、由蕭麗虹帶領團隊長期投入文化耕耘與國際串連,到2021年結束運營的歷程,並具體呈現其多年來在國際交流與駐村工作上的貢獻。作為一項檔案研究展,策展團隊也坦承機構結束後檔案整理所面臨的困境,期望透過關鍵文件與影音紀錄的展示,為竹圍工作室的文化實踐留下印記,並讓這個藝術聚落的精神得以延續傳承。",
       "description_en": "Sprawling Roots, Continuing Growth: Bamboo Curtain Studio's Network and Cultural Practice takes the entangled root system of mangroves as its guiding image to look back on the role Bamboo Curtain Studio played in Taiwan's art ecology since the 1990s—both as an incubator for artists' experimental practice and a hub connecting international exhibitions and institutions. The exhibition traces the studio's history from its founding in 1995 under the leadership of Hsiao Li-Hung, through years of cultural cultivation and international networking, to the conclusion of its operations in 2021, presenting concrete evidence of its contributions to international exchange and artist residencies. As an archival research exhibition, the curatorial team also acknowledges the challenges of organizing records after the institution's closure, hoping that by displaying key documents alongside audiovisual records, it can leave a mark of Bamboo Curtain Studio's cultural practice and allow the spirit of this art community to be carried forward.",
       "description_ja": "「蔓生・衍続:竹圍工作室(バンブーカーテン・スタジオ)の根系ネットワークと文化実践」は、マングローブの絡み合う根系をイメージの核として、1990年代以降台湾のアートシーンで竹圍工作室が果たしてきた役割——アーティストの実験的探求を育成する基地であり、国際的な展示や機関をつなぐハブでもあった——を回顧する展覧会である。1995年の設立から蕭麗虹(シャオ・リーホン)率いるチームによる長年の文化的な取り組みと国際的な連携、そして2021年の運営終了までの歴史を辿り、国際交流やレジデンス事業における具体的な貢献を示す。アーカイブ調査型の展覧会として、キュレーションチームは機関終了後のアーカイブ整理が抱える困難も率直に認めており、重要な文書と映像記録の展示を通じて竹圍工作室の文化実践に刻印を残し、このアートコミュニティの精神が継承されていくことを願っている。",
-      "added_at": "2026-07-14T16:32:42+09:00"
+      "added_at": "2026-07-14T16:32:42+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/07/11",
+          "time": "14:00",
+          "title_zh": "開幕茶會",
+          "title_en": "Opening Reception",
+          "title_ja": "オープニング茶会",
+          "note_zh": "於邊境52號2樓舉行",
+          "note_en": "Held at Border No.52, 2F",
+          "note_ja": "邊境52號2階にて開催",
+          "source_url": "https://www.artistvillage.org/event-detail.php?p=5102"
+        }
+      ]
     },
     {
       "museum": "jut",
@@ -630,7 +644,33 @@
       "description_en": "This group exhibition centers on a museum-grade double-sided long scroll by Carol Prusa, \"Strange Attractors\" — one side depicting the body's chakras and the outward flow of energy, the other engaging poetry and relativistic equations in dialogue with the concept of cosmic expansion. The eleven participating international artists, from Eberhard Ross's minimal yet subtle brushwork to Jan Kalab's geometric abstraction and color vibration, each respond in their own visual language to the exhibition's theme that \"the microcosm and macrocosm share the same breath,\" exploring the relationship between cosmic order and bodily energy.",
       "description_ja": "本群展はCarol Prusaによる美術館級の両面長巻作品《奇妙な引力》を中心に構成される。一面は人体のチャクラとエネルギーの流出の軌跡を描き、もう一面は詩句と相対論的方程式を通じて宇宙膨張の概念と対話する。参加する11名の国際アーティストは、Eberhard Rossのミニマルで微細な筆致からJan Kalabの幾何学的抽象と色彩の振動まで、それぞれ異なる視覚言語で「小宇宙と大宇宙は同じ一つの呼吸である」という展覧会テーマに応答し、宇宙の秩序と身体エネルギーの関係を探求する。",
       "status": "current",
-      "added_at": "2026-10-05T19:48:53+09:00"
+      "added_at": "2026-10-05T19:48:53+09:00",
+      "events": [
+        {
+          "type": "press_conference",
+          "date": "2026/09/11",
+          "time": "14:30-17:00",
+          "title_zh": "開幕記者會",
+          "title_en": "Opening Press Conference",
+          "title_ja": "オープニング記者会見",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://blueriderart.com/tw/latestnews/cosmos-chakra/"
+        },
+        {
+          "type": "opening",
+          "date": "2026/09/11",
+          "time": "18:00-20:00",
+          "title_zh": "周五開幕夜",
+          "title_en": "Opening Night",
+          "title_ja": "オープニングナイト",
+          "note_zh": "開幕典禮18:30，開放大眾參加",
+          "note_en": "Ceremony at 18:30, open to the public",
+          "note_ja": "式典18:30開始、一般参加可",
+          "source_url": "https://blueriderart.com/tw/latestnews/cosmos-chakra/"
+        }
+      ]
     },
     {
       "museum": "blueriderart",
@@ -647,7 +687,33 @@
       "description_en": "This marks German artist Dirk Salz's first solo exhibition in Taiwan, presenting works from his \"Deep Dives\" and \"Fadings\" series. A graduate in engineering from RWTH Aachen, Salz paints without a brush or canvas, instead using paint rollers and resin poured under gravity to realize five core concepts: layering, accumulation, translucence, stillness, and depth. The curatorial text situates him at the intersection of Rothko's color-field painting, Albers' color theory, the German ZERO group, American Minimalism, and the Light and Space movement, highlighting his distinct visual language.",
       "description_ja": "ドイツの作家ディルク・ザルツの台湾初個展で、「深潜シリーズ」と「漸隠シリーズ」の作品を展示する。ドイツ・アーヘン工科大学で工学を学んだザルツは、筆やキャンバスを使わず、ペイントローラーと重力によって流れる樹脂を用いて制作し、「層・重・透・静・深」という5つの核心概念を表現する。キュレーションテキストは、ロスコの色彩絵画、アルバースの色彩理論、ドイツのZEROグループ、アメリカのミニマリズム、ライト・アンド・スペース運動の交差点に彼を位置づけ、その独自の視覚言語を浮き立たせている。",
       "status": "current",
-      "added_at": "2026-10-05T19:48:53+09:00"
+      "added_at": "2026-10-05T19:48:53+09:00",
+      "events": [
+        {
+          "type": "press_conference",
+          "date": "2026/10/16",
+          "time": "14:30-17:00",
+          "title_zh": "媒體記者會",
+          "title_en": "Media Press Conference",
+          "title_ja": "メディア記者会見",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://blueriderart.com/tw/latestnews/painting-without-brush-layers-of-translucence-silence-depth/"
+        },
+        {
+          "type": "opening",
+          "date": "2026/10/17",
+          "time": "15:00-18:00",
+          "title_zh": "開幕茶會",
+          "title_en": "Opening Reception",
+          "title_ja": "オープニング茶会",
+          "note_zh": "開幕典禮15:30，開放大眾參加",
+          "note_en": "Ceremony at 15:30, open to the public",
+          "note_ja": "式典15:30開始、一般参加可",
+          "source_url": "https://blueriderart.com/tw/latestnews/painting-without-brush-layers-of-translucence-silence-depth/"
+        }
+      ]
     },
     {
       "museum": "doublesquare",
@@ -705,7 +771,21 @@
       "description_en": "Wang Aymei's solo exhibition \"To Mend A Horse\" draws on the second Merseburg charm, a 9th-century Old High German healing spell in which a rider's sister heals a foal with an injured leg. The artist uses the English title as a counter-idiom responding to the sense of helpless witnessing many feel toward escalating conflicts, wars and disasters. The exhibition centers on her series \"corps de frontières,\" which explores the relationships between skin, body, land and territory, informed by her long-standing interest in archaeology and ritual — inspired in part by broken terracotta horses she encountered while traveling in Xi'an, which she saw as a paradoxical image of mending and binding at once.",
       "description_ja": "王愛眉（ワン・アイメイ）の個展「To Mend A Horse」は、9世紀の古高ドイツ語で書かれた『メルゼブルクの呪文』第二の呪文「結合の呪文」に着想を得ている。騎士の姉が足を痛めた子馬を呪文で治す物語である。アーティストはこの英題を反語として用い、近年次々と起こる衝突・戦争・災厄に対して、人々が目撃者でありながら無力であることに応答する。本展の核となるのは「corps de frontières（国境としての身体）」シリーズで、皮膚・身体・土地・領土の関係を探る。西安旅行で出会った、兵馬俑の中の壊れた陶馬——修復と束縛が同時に存在する矛盾した心理的イメージ——への長年の関心も反映されている。",
       "status": "upcoming",
-      "added_at": "2026-10-05T20:46:27.085561+09:00"
+      "added_at": "2026-10-05T20:46:27.085561+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/10/24",
+          "time": "15:00",
+          "title_zh": "開幕茶會",
+          "title_en": "Opening Reception",
+          "title_ja": "オープニング茶会",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "http://www.fishart.com.tw/fishart-exhibitions/to-mend-a-horse"
+        }
+      ]
     },
     {
       "museum": "glitch",
@@ -898,7 +978,21 @@
       "description_en": "This exhibition presents works by 60 women artists from the museum's collection, tracing their journey from 'observed object' to 'speaking subject.' The show is organized into three sections: Looking Back in History: Pioneers of a New Era of Women's Art; Elegance and Transition: Continuity and Shifts in Tradition; and Modern Integration: Self-Breakthrough and Artistic Writing. Featured artists span generations and include Chen Chin, Pan Yuliang, Yuan Shu-Chen, Chang Li Te-Ho, Sun Doci, Hsi Muren, Tong Yang-Tze, Yuan Jai, Hsueh Pao-Hsia, Liang Dan-Feng, and Li Chung-Chung. The exhibition is also part of the 'Low-Carbon Exhibitions: Rolling Out Sustainable Curatorial Power 2.0' initiative, using modular walls, translucent fabric partitions, and reusable display equipment, and replacing some printed materials with digital interactive devices — pairing cultural display with environmental sustainability, in the hope of conveying art's value beyond gender.",
       "description_ja": "本展は、館の収蔵品の中から女性作家60名の作品を紹介し、彼女たちが「見られる客体」から「語る主体」へと歩んできた軌跡をたどる。展覧会は三つのセクションで構成される：一、歴史を振り返る——新時代の女性芸術の先駆者たち；二、典雅・継承——伝統の継続と様式の転換；三、現代・融合——自己の突破と芸術的エクリチュール。陳進、潘玉良、袁樞真、張李德和、孫多慈、席慕蓉、董陽孜、袁旃、薛保瑕、梁丹丰、李重重など、世代を超えた作家たちの作品が並ぶ。本展はまた「芸術展減炭：持続可能なキュレーション力を動かす2.0」プロジェクトの一環でもあり、モジュール式の展示壁、透過性のある布製の仕切り、再利用可能な展示設備を採用し、一部の印刷物をデジタル・インタラクティブ装置に置き換えることで、文化的な展示と環境の持続可能性を両立させている。本展を通じて、ジェンダーを超えた芸術の価値を伝えることが期待されている。",
       "status": "upcoming",
-      "added_at": "2026-10-05T21:09:49.192406+09:00"
+      "added_at": "2026-10-05T21:09:49.192406+09:00",
+      "events": [
+        {
+          "type": "lecture",
+          "date": "2026/11/01",
+          "time": "14:00-16:00",
+          "title_zh": "重寫正統：1950-60年代臺灣女性書畫家的藝術實踐與文化網絡",
+          "title_en": "",
+          "title_ja": "",
+          "note_zh": "講者：文貞姬（國立臺南藝術大學藝術史與創作理論研究所）",
+          "note_en": "Speaker: Wen Chen-Chi (Graduate Institute of Art Theory and Creation, Tainan National University of the Arts)",
+          "note_ja": "講師：文貞姬（国立台南芸術大学 芸術史与創作理論研究所）",
+          "source_url": "https://event.culture.tw/mocweb/reg/NMH/ExhibitionDetail.init.ctr?actId=60060"
+        }
+      ]
     },
     {
       "museum": "taoart",
@@ -1082,7 +1176,21 @@
       "description_en": "This exhibition surveys Ryuichi Sakamoto's (1952–2023) groundbreaking artistic practice since the 2000s, showing how he broke through media boundaries by combining sound, image, digital technology, and the real world to shape a new vocabulary of contemporary perceptual experience. Bringing together seven large-scale installations alongside selected archival material — including excerpts from the 1999 opera LIFE — the exhibition traces Sakamoto's reflections on life, the environment, technology, and \"symbiosis,\" and the trajectory of his work toward installation art. It presents his long-term collaborations with artists including Shiro Takatani, Daito Manabe, Carsten Nicolai, Apichatpong Weerasethakul, and Zakkubalan. The exhibition focuses on how he expanded music from a purely time-based art form into a three-dimensional experience that can be \"seen\" and \"sensed\" in space, continually probing the limits of human perception through natural and technological media such as water, fog, weather data, and electromagnetic waves.",
       "description_ja": "本展は坂本龍一（1952-2023）が2000年代以降に展開した先駆的な芸術実践を回顧し、音・映像・デジタル技術と現実世界を結びつけることでメディアの境界を打ち破り、現代的な知覚経験の新たな語彙を形づくっていった過程を紹介する。7組の大型インスタレーション作品と、1999年のオペラ《LIFE》の資料選抜を含む関連文献資料を集め、坂本龍一の生命・環境・テクノロジー・「共生」への思考と、そのインスタレーション・アートへの展開の軌跡を遡る。本展は高谷史郎、真鍋大度、カールステン・ニコライ、アピチャッポン・ウィーラセタクン、Zakkubalanら多くのアーティストとの長期的な協働を紹介する。音楽を時間芸術という形式から、空間の中で「見る」「感じる」ことのできる立体的な経験へと拡張し、水・霧・気象データ・電磁波といった自然と科学技術のメディアを通じて、人間の知覚の限界を探求し続けた坂本の軌跡に焦点を当てる。",
       "status": "upcoming",
-      "added_at": "2026-10-05T22:51:53.982968+09:00"
+      "added_at": "2026-10-05T22:51:53.982968+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/10/31",
+          "time": "14:00-16:10",
+          "title_zh": "開幕座談",
+          "title_en": "Opening Roundtable",
+          "title_ja": "オープニング・トークセッション",
+          "note_zh": "地點：臺北市立美術館地下樓視聽室。講者：難波祐子（策展人）、高谷史郎（藝術家）、阿爾伯特．托倫（藝術家/Zakkubalan）。主持：耿一偉、蔡宏賢",
+          "note_en": "Venue: TFAM basement auditorium. Speakers: Yuko Nanba (curator), Shiro Takatani (artist), Albert Tholen (artist/Zakkubalan). Moderators: Keng Yi-wei, Tsai Hung-hsien",
+          "note_ja": "会場：台北市立美術館地下視聴室。講師：難波祐子（キュレーター）、高谷史郎（アーティスト）、アルバート・トーレン（アーティスト/Zakkubalan）。司会：耿一偉、蔡宏賢",
+          "source_url": "https://www.tfam.museum/Exhibition/Exhibition_Special.aspx?ddlLang=zh-tw&id=813"
+        }
+      ]
     },
     {
       "museum": "tfam",
@@ -1204,7 +1312,33 @@
       "description_en": "\"A New Era of Taikang\" launched in 2023, marking the 200th anniversary of the Taikang settlement, bringing large-scale outdoor art installations into everyday local life to forge deep connections between creative practice, the land, residents, and the environment. The 2026 edition, themed \"The World to Come,\" centers on Annan District's Haiwei and Mazugongzhuang living area, linking multiple outdoor sites — Taikang Cultural Center, Ji'an Park, Antong Park, the Shanhaijun Greenway bike path, and the green space beside the Jiufenzi pumping station. The project brings together numerous artists and local schools in collaborative creation, presenting the area's ecology, folk belief, and local history in diverse forms. The opening day featured the premiere of an eponymous documentary tracing the collaborative process between the artists and Taikang residents.",
       "description_ja": "「開江紀」は、台江地区の建庄200周年にあわせて2023年に始動した大型アウトドア・アートプロジェクトで、作品を地域の日常に組み込み、創作と土地・住民・環境との深い結びつきを生み出すことを目指す。2026年は「未來世（来るべき世界）」をテーマに、安南区の「海尾・媽祖宮庄生活圈」を中心範囲とし、台江文化中心、吉安公園、安通公園、山海圳グリーンウェイ自転車道、九份子排水ポンプ場横の緑地など複数の屋外会場を結びつける。多くのアーティストと地元の学校が共創に参加し、生態・信仰・地域史の多様な側面を提示する。開幕当日には同名のドキュメンタリーが初上映され、アーティストと台江の住民が共に創作してきた過程が紹介された。",
       "status": "current",
-      "added_at": "2026-10-06T11:02:52.768662+09:00"
+      "added_at": "2026-10-06T11:02:52.768662+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/10/02",
+          "time": "10:00-11:05",
+          "title_zh": "開幕記者會",
+          "title_en": "Opening Press Conference",
+          "title_ja": "オープニング記者会見",
+          "note_zh": "台江文化中心A棟大廳",
+          "note_en": "Lobby, Building A, Taikang Cultural Center",
+          "note_ja": "台江文化センターA棟ロビー",
+          "source_url": "https://www.tkcc.tnc.gov.tw"
+        },
+        {
+          "type": "guided_tour",
+          "date": "2026/10/04",
+          "time": "15:00-18:00",
+          "title_zh": "大崎山海圳小旅行",
+          "title_en": "Taikang Mountain-Sea-Canal Historical Tour",
+          "title_ja": "大崎山海圳ヒストリーツアー",
+          "note_zh": "由吳茂成執行長帶領",
+          "note_en": "Led by Executive Director Wu Mao-cheng",
+          "note_ja": "吳茂成エグゼクティブディレクター同行",
+          "source_url": "https://www.tkcc.tnc.gov.tw"
+        }
+      ]
     },
     {
       "museum": "xinhuaarthall",
@@ -1605,7 +1739,21 @@
         "王挺宇",
         "堉泉"
       ],
-      "added_at": "2026-10-20T12:13:20.648278+09:00"
+      "added_at": "2026-10-20T12:13:20.648278+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/10/24",
+          "time": "15:30",
+          "title_zh": "開幕",
+          "title_en": "Opening",
+          "title_ja": "オープニング",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": ""
+        }
+      ]
     },
     {
       "museum": "glitch",
@@ -1779,7 +1927,45 @@
       "artists": [
         "林希羽 Lin His-Yu"
       ],
-      "added_at": "2026-11-17T16:39:35.460133+09:00"
+      "added_at": "2026-11-17T16:39:35.460133+09:00",
+      "events": [
+        {
+          "type": "guided_tour",
+          "date": "2026/11/21",
+          "time": "",
+          "title_zh": "藝術家導覽",
+          "title_en": "Artist-led Tour",
+          "title_ja": "アーティストによるガイドツアー",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": ""
+        },
+        {
+          "type": "guided_tour",
+          "date": "2026/12/05",
+          "time": "",
+          "title_zh": "藝術家導覽",
+          "title_en": "Artist-led Tour",
+          "title_ja": "アーティストによるガイドツアー",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": ""
+        },
+        {
+          "type": "guided_tour",
+          "date": "2026/12/19",
+          "time": "",
+          "title_zh": "藝術家導覽",
+          "title_en": "Artist-led Tour",
+          "title_ja": "アーティストによるガイドツアー",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": ""
+        }
+      ]
     },
     {
       "museum": "chensart",
@@ -1795,7 +1981,21 @@
       "artists": [
         "賈恩卡洛・東諾尼 Giancarlo Tognoni"
       ],
-      "added_at": "2026-11-17T16:40:16.951913+09:00"
+      "added_at": "2026-11-17T16:40:16.951913+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/12/05",
+          "time": "15:00-17:00",
+          "title_zh": "開幕活動",
+          "title_en": "Opening Event",
+          "title_ja": "オープニングイベント",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://www.chensart.com"
+        }
+      ]
     },
     {
       "museum": "tartch",
@@ -1868,7 +2068,21 @@
         "許品婕",
         "羅珈羽"
       ],
-      "added_at": "2026-11-17T16:42:12.144107+09:00"
+      "added_at": "2026-11-17T16:42:12.144107+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/11/29",
+          "time": "14:00-15:30",
+          "title_zh": "開幕茶會",
+          "title_en": "Opening Tea Reception",
+          "title_ja": "オープニング茶会",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": ""
+        }
+      ]
     },
     {
       "museum": "pu-artcenter",
@@ -1953,7 +2167,33 @@
         "慢工文化 Slowork Publishing",
         "假的藝術書展 The Fake Art Book Fair"
       ],
-      "added_at": "2026-11-17T16:48:05.673258+09:00"
+      "added_at": "2026-11-17T16:48:05.673258+09:00",
+      "events": [
+        {
+          "type": "talk",
+          "date": "2026/11/24",
+          "time": "19:30-21:30",
+          "title_zh": "「我邊緣，我自在」之慢工倖存趴",
+          "title_en": "",
+          "title_ja": "",
+          "note_zh": "黃珮珊主講，3F 鬧空間，NT$250",
+          "note_en": "Speaker: Huang Pei-shan. 3F Nao Space, NT$250",
+          "note_ja": "講師：黃珮珊。3F鬧空間、NT$250",
+          "source_url": ""
+        },
+        {
+          "type": "talk",
+          "date": "2026/11/29",
+          "time": "19:30-21:30",
+          "title_zh": "《阿美的地獄戀歌》封測讀書會（台北場）",
+          "title_en": "",
+          "title_ja": "",
+          "note_zh": "周見信主講／黃珮珊主持，2F 鬧咖啡，NT$380",
+          "note_en": "Speaker: Chou Chien-hsin, moderator Huang Pei-shan. 2F Nao Cafe, NT$380",
+          "note_ja": "講師：周見信、進行：黃珮珊。2F鬧咖啡、NT$380",
+          "source_url": ""
+        }
+      ]
     },
     {
       "museum": "ctwm",
@@ -2067,7 +2307,33 @@
         "李悌欽",
         "鄧南光"
       ],
-      "added_at": "2026-11-17T17:08:28.333497+09:00"
+      "added_at": "2026-11-17T17:08:28.333497+09:00",
+      "events": [
+        {
+          "type": "opening_ceremony",
+          "date": "2026/11/12",
+          "time": "",
+          "title_zh": "《時尚流聲》開幕典禮",
+          "title_en": "Opening Ceremony",
+          "title_ja": "オープニング式典",
+          "note_zh": "館長陳貺怡、策展人鄧博仁、藝術家蔡榮豊、劉怡君出席",
+          "note_en": "Attended by Director Chen Kuang-yi, curator Teng Po-jen, artists Tsai Jung-feng and Liu Yi-chun",
+          "note_ja": "館長：陳貺怡、キュレーター：鄧博仁、アーティスト：蔡榮豊・劉怡君が出席",
+          "source_url": "https://ncpi.ntmofa.gov.tw"
+        },
+        {
+          "type": "guided_tour",
+          "date": "2026/12/12",
+          "time": "",
+          "title_zh": "策展人導覽",
+          "title_en": "Curator Tour",
+          "title_ja": "キュレーターツアー",
+          "note_zh": "策展人鄧博仁",
+          "note_en": "Curator: Teng Po-jen",
+          "note_ja": "キュレーター：鄧博仁",
+          "source_url": "https://ncpi.ntmofa.gov.tw"
+        }
+      ]
     },
     {
       "museum": "ncpi",
@@ -2236,7 +2502,21 @@
       "artists": [
         "呂紹瑜"
       ],
-      "added_at": "2026-11-17T17:37:17.684741+09:00"
+      "added_at": "2026-11-17T17:37:17.684741+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/11/14",
+          "time": "16:30",
+          "title_zh": "開幕",
+          "title_en": "Opening Reception",
+          "title_ja": "オープニング",
+          "note_zh": "藝術家：Crystal Lupa（呂紹瑜）",
+          "note_en": "Artist: Crystal Lupa",
+          "note_ja": "アーティスト：Crystal Lupa（呂紹瑜）",
+          "source_url": ""
+        }
+      ]
     },
     {
       "museum": "tkgplus",
@@ -2252,7 +2532,21 @@
       "artists": [
         "阿莫．帕特爾 Amol Patil"
       ],
-      "added_at": "2026-11-17T17:37:17.684741+09:00"
+      "added_at": "2026-11-17T17:37:17.684741+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/11/27",
+          "time": "16:30",
+          "title_zh": "開幕",
+          "title_en": "Opening Reception",
+          "title_ja": "オープニング",
+          "note_zh": "藝術家：Amol K. Patil（阿莫．帕特爾）",
+          "note_en": "Artist: Amol K. Patil",
+          "note_ja": "アーティスト：Amol K. Patil（アモル・K・パティル）",
+          "source_url": ""
+        }
+      ]
     },
     {
       "museum": "eachmodern",
@@ -2433,7 +2727,21 @@
         "霍剛 HO Kan",
         "李光裕 LI Kuang-Yu"
       ],
-      "added_at": "2026-11-17T17:44:47.564911+09:00"
+      "added_at": "2026-11-17T17:44:47.564911+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/10/24",
+          "time": "",
+          "title_zh": "開幕",
+          "title_en": "Opening Reception",
+          "title_ja": "オープニング",
+          "note_zh": "地點：台北之星 Diamond Towers",
+          "note_en": "Venue: Diamond Towers",
+          "note_ja": "会場：台北之星 Diamond Towers",
+          "source_url": ""
+        }
+      ]
     },
     {
       "museum": "chinigallery",
@@ -2526,7 +2834,21 @@
         "塞隆尼斯．哈默爾 Thelonious Hamel",
         "珍妮．薩博 Jenny Szabo"
       ],
-      "added_at": "2026-11-17T17:44:47.564911+09:00"
+      "added_at": "2026-11-17T17:44:47.564911+09:00",
+      "events": [
+        {
+          "type": "opening_performance",
+          "date": "2026/10/28",
+          "time": "",
+          "title_zh": "開幕演出",
+          "title_en": "Opening Performance",
+          "title_ja": "オープニングパフォーマンス",
+          "note_zh": "藝術家：Thelonious Hamel、Jenny Szabo（日期根據展覽開幕日推估，官網未明確標示）",
+          "note_en": "Artists: Thelonious Hamel, Jenny Szabo (date inferred from exhibition opening, not explicitly stated on official page)",
+          "note_ja": "アーティスト：Thelonious Hamel、Jenny Szabo（日付は展覧会開幕日から推定、公式サイトに明記なし）",
+          "source_url": ""
+        }
+      ]
     },
     {
       "museum": "eslite",
@@ -2767,7 +3089,21 @@
       "description_en": "The second installment of this year's Art Window Project at Songshan Cultural and Creative Park, presented in collaboration with the Auckland Festival of Photography, New Zealand, is a photography exhibition on the theme of water, capturing moments of Aucklanders' innate connection to water across the city, rivers, harbours and beaches of New Zealand's largest city. Presented alongside the park's annual Songyanland Festival, the exhibition turns its gaze toward the island nation of Taiwan in the North Pacific and the islands of New Zealand at the southern end of the same ocean, tracing a cross-oceanic exchange of culture and ideas. The images are drawn from the festival's public initiatives \"Auckland Photo Day\" and the \"Auckland Photo Blog Archives,\" alongside four works by New Zealand Herald photojournalists, presenting the enduring relationship between people, water, land (whenua) and place.",
       "description_ja": "松山文創園區による今年2回目の藝術窗框計畫で、ニュージーランド・オークランド・フォトグラフィー・フェスティバルとの協働により、「水」をテーマにした写真展を開催する。ニュージーランド最大の都市オークランドの市街、河川、港、ビーチにおいて、住民と水との生来の深いつながりを捉えた瞬間を展示する。本展は園区の年次「松菸ランド・フェスティバル」の期間中に合わせて開催され、北太平洋の島国である台湾と、同じ大洋の南端に位置するニュージーランド諸島に焦点を当て、海を越えた文化と思潮の交流の旅をつなぐ。写真はフェスティバルの市民参加型企画「オークランド・フォト・デイ」および「オークランド・フォト・ブログ・アーカイブ」から精選され、さらに『ニュージーランド・ヘラルド』紙の報道写真家による4点の作品も加わり、人と水、土地（whenua）、そして場所との間にある古来からの深い関係を描き出す。",
       "artists": [],
-      "added_at": "2026-11-17T18:22:52.170819+09:00"
+      "added_at": "2026-11-17T18:22:52.170819+09:00",
+      "events": [
+        {
+          "type": "artist_talk",
+          "date": "2026/11/08",
+          "time": "11:00-11:15",
+          "title_zh": "藝術家短講",
+          "title_en": "Artist Talk",
+          "title_ja": "アーティストトーク",
+          "note_zh": "講者：Julia Durkin（紐西蘭奧克蘭攝影節創辦人/CEO）。地點：二號倉庫。免費，無須報名",
+          "note_en": "Speaker: Julia Durkin (Founder/CEO, Auckland Festival of Photography). Venue: Warehouse No.2. Free, no registration",
+          "note_ja": "講師：Julia Durkin（オークランド写真フェスティバル創設者/CEO）。会場：二号倉庫。無料、事前申込不要",
+          "source_url": ""
+        }
+      ]
     },
     {
       "museum": "asiamoma",
@@ -2784,7 +3120,21 @@
         "栁美和 Miwa Yanagi",
         "三嶋律惠 Ritsue Mishima"
       ],
-      "added_at": "2026-11-17T18:24:34.770291+09:00"
+      "added_at": "2026-11-17T18:24:34.770291+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/11/24",
+          "time": "",
+          "title_zh": "開幕式暨VIP預展",
+          "title_en": "Opening Ceremony & VIP Preview",
+          "title_ja": "オープニング式典・VIPプレビュー",
+          "note_zh": "亞洲大學副校長施能義、亞美館館長李玉玲、藝術家栁美和、三島律惠出席",
+          "note_en": "Attended by Asia University Vice President Shih Neng-yi, Museum Director Li Yu-ling, artists Miwa Yanagi and Ritsue Mishima",
+          "note_ja": "亞洲大学副学長・施能義、亞美館館長・李玉玲、アーティスト栁美和・三島律惠が出席",
+          "source_url": "https://www.facebook.com/ASIAMOMA/"
+        }
+      ]
     },
     {
       "museum": "piecetw",
@@ -3590,7 +3940,33 @@
       "artists": [
         "高登輝"
       ],
-      "added_at": "2026-11-18T16:35:59.392216+09:00"
+      "added_at": "2026-11-18T16:35:59.392216+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/11/21",
+          "time": "14:00",
+          "title_zh": "開幕",
+          "title_en": "Opening",
+          "title_ja": "オープニング",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": ""
+        },
+        {
+          "type": "artist_talk",
+          "date": "2026/12/05",
+          "time": "14:00",
+          "title_zh": "藝術家座談",
+          "title_en": "Artist Talk",
+          "title_ja": "アーティストトーク",
+          "note_zh": "與談人：林宏璋",
+          "note_en": "Guest speaker: Hongjohn Lin",
+          "note_ja": "ゲスト：林宏璋（ホンジョン・リン）",
+          "source_url": ""
+        }
+      ]
     },
     {
       "museum": "winsing",
@@ -3641,7 +4017,21 @@
         "鄭伊婷",
         "蘇子誠"
       ],
-      "added_at": "2026-11-18T16:46:18.499487+09:00"
+      "added_at": "2026-11-18T16:46:18.499487+09:00",
+      "events": [
+        {
+          "type": "talk",
+          "date": "2026/12/04",
+          "time": "",
+          "title_zh": "與古睖・久古對談",
+          "title_en": "Artist Talk with Koron Kuko",
+          "title_ja": "古睖・久古とのアーティストトーク",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://www.facebook.com/waleyart/"
+        }
+      ]
     },
     {
       "museum": "unionart",
