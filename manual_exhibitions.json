@@ -4482,6 +4482,56 @@
       "description_en": "Painter Li Wan-Chuan lets the mind converse with nature through sketching and observation, drawing on decades spent moving between Taiwanese and European landscapes to capture deep feeling and poetic atmosphere on canvas.",
       "description_ja": "画家・李萬全は、写生と観察を通じて心と自然を対話させ、台湾とヨーロッパの風景のあいだを往来してきた長年の経験から、深い情感と詩情を画面に捉える。",
       "added_at": "2026-12-04T20:34:00.000000+09:00"
+    },
+    {
+      "museum": "ponding",
+      "title_zh": "煩惱？萬歲！：紅林個展",
+      "title_en": "Worries? Long Live!: Hori b. Goode Solo Exhibition",
+      "title_ja": "煩惱？萬歲！：紅林（Hori b. Goode）個展",
+      "dates": "2026.12.12 – 2027.01.10",
+      "location": "朋丁三樓（台北市中山區中山北路一段53巷6號3樓）",
+      "link": "https://www.instagram.com/pondingspace/p/DgIHqGigYnB/",
+      "description": "紅林（Hori b. Goode）個展「煩惱？萬歲！」於朋丁三樓展出，並邀請小鹿劉薰寧、川島小鳥、Kris Kang、浦芝眞史、鄭弘敬等多位創作者共同參與。",
+      "description_en": "A solo exhibition by Hori b. Goode, \"Worries? Long Live!\", presented on the third floor of Pon Ding, with participation from guest creators including Kaoru Koyama, Kotori Kawashima, Kris Kang, Masashi Urashiba, and Hongjing Cheng.",
+      "description_ja": "紅林（Hori b. Goode）の個展「煩惱？萬歲！」が朋丁三階で開催。小鹿劉薰寧、川島小鳥、Kris Kang、浦芝眞史、鄭弘敬ら複数のクリエイターが参加する。",
+      "artists": [
+        "紅林 Hori b. Goode"
+      ],
+      "added_at": "2026-12-04T22:50:00+09:00"
+    },
+    {
+      "museum": "sssart",
+      "title_zh": "脆弱筆記",
+      "title_en": "notes on feebleness",
+      "title_ja": "脆弱筆記",
+      "dates": "2026.12.06",
+      "location": "ss space space（新北市八里區中華路二段199號）",
+      "link": "https://www.facebook.com/ssspacespace",
+      "description": "新加坡藝術家 Genevieve Leong 與旅居德國臺灣藝術家陳可軒的雙人聯展「脆弱筆記」。兩人透過現成物組裝、繪畫、雕塑、文字創作與現地裝置展開對話，探問語言脫離精準定義、日常物件失去原有用途後，還能以何種姿態被看見與感知。12月6日下午2點開幕，下午3點兩位藝術家現場導覽。",
+      "description_en": "A duo exhibition by Singaporean artist Genevieve Leong and Germany-based Taiwanese artist Ke-Hsuan Chen. Spanning found-object assemblage, painting, sculpture, text-based works, and site-specific installation, the two artists explore how things can still be seen and perceived when language slips free of precise definition and everyday objects lose their original functions. Opens 2:00pm on Dec 6, with a guided tour by both artists at 3:00pm.",
+      "description_ja": "シンガポール出身の作家Genevieve Leongと、ドイツ在住の台湾人作家陳可軒による二人展「脆弱筆記」。既製品のアッサンブラージュ、絵画、彫刻、テキスト作品、サイトスペシフィックな インスタレーションを通して、言語が精確な定義から逸脱し、日常の物がその用途を失ったとき、それらがどのような姿で見られ、感知されうるかを探る。12月6日14時に開幕、15時には両作家によるガイドツアーを実施。",
+      "artists": [
+        "Genevieve Leong",
+        "陳可軒 Ke-Hsuan Chen"
+      ],
+      "added_at": "2026-12-04T22:50:00+09:00"
+    },
+    {
+      "museum": "simpleobject",
+      "title_zh": "日常之中：王美雲、翁清賢 陶．畫展",
+      "title_en": "In the Everyday: Wang Mei-Yun & Weng Ching-Hsien Ceramics & Painting Exhibition",
+      "title_ja": "日常之中：王美雲、翁清賢 陶・絵画展",
+      "dates": "2026.11.26 – 2026.12.13",
+      "location": "純Object（台北市大安區敦化南路二段63巷21弄27號1樓）",
+      "link": "https://www.facebook.com/simpleobjectofficial/",
+      "description": "王美雲與翁清賢的陶藝與繪畫雙人展「日常之中」，於純Object展出。11月29日（日）下午2點30分舉行開幕茶會。",
+      "description_en": "A ceramics and painting duo exhibition by Wang Mei-Yun and Weng Ching-Hsien, \"In the Everyday\", presented at Simple Object. An opening reception takes place at 2:30pm on Sunday, November 29.",
+      "description_ja": "王美雲と翁清賢による陶芸と絵画の二人展「日常之中」が純Objectで開催。11月29日（日）14時30分にオープニング茶会を実施。",
+      "artists": [
+        "王美雲",
+        "翁清賢"
+      ],
+      "added_at": "2026-12-04T22:50:00+09:00"
     }
   ]
 }
