@@ -1615,3 +1615,28 @@
 [SHARED LINK] 2 exhibitions share link: https://ncpi.ntmofa.gov.tw/
 [SHARED LINK] 5 exhibitions share link: https://artemperor.tw/tidbits
 [MIXED LANGUAGE IN ZH] fugui: '【掌心玩物 Palm Treasures】日本藝術家創作展' description field contains Japanese kana
+
+--- Validation 2026-12-04 18:11 ---
+[DUPLICATE ARTISTS] ctwm: '「禪心．鄉情」李轂摩、蔡友、林隆達、林榮森四家書畫聯展' and '【中台世界博物館2025年「禪心．鄉情」特展】李轂摩、蔡友、' share identical 4 artists
+[SHARED LINK] 4 exhibitions share link: https://kdmofa.tnua.edu.tw
+[SHARED LINK] 2 exhibitions share link: https://artemperor.tw/tidbits/20672
+[SHARED LINK] 2 exhibitions share link: https://ncpi.ntmofa.gov.tw/
+[SHARED LINK] 5 exhibitions share link: https://artemperor.tw/tidbits
+[MIXED LANGUAGE IN ZH] fugui: '【掌心玩物 Palm Treasures】日本藝術家創作展' description field contains Japanese kana
+
+--- Validation 2026-12-04 18:12 ---
+[SHARED LINK] 4 exhibitions share link: https://kdmofa.tnua.edu.tw
+[SHARED LINK] 2 exhibitions share link: https://ncpi.ntmofa.gov.tw/
+[SHARED LINK] 5 exhibitions share link: https://artemperor.tw/tidbits
+[MIXED LANGUAGE IN ZH] fugui: '【掌心玩物 Palm Treasures】日本藝術家創作展' description field contains Japanese kana
+
+--- Validation 2026-12-04 18:13 ---
+[SHARED LINK] 4 exhibitions share: https://kdmofa.tnua.edu.tw
+[SHARED LINK] 2 exhibitions share: https://ncpi.ntmofa.gov.tw/
+[SHARED LINK] 5 exhibitions share: https://artemperor.tw/tidbits
+
+--- Validation 2026-12-04 18:16 ---
+[SHARED LINK] 4 exhibitions share link: https://kdmofa.tnua.edu.tw
+[SHARED LINK] 2 exhibitions share link: https://ncpi.ntmofa.gov.tw/
+[SHARED LINK] 5 exhibitions share link: https://artemperor.tw/tidbits
+[MIXED LANGUAGE IN ZH] fugui: '【掌心玩物 Palm Treasures】日本藝術家創作展' description field contains Japanese kana
