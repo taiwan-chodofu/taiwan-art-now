@@ -3120,7 +3120,21 @@
         "栁美和 Miwa Yanagi",
         "三嶋律惠 Ritsue Mishima"
       ],
-      "added_at": "2026-11-17T18:24:34.770291+09:00"
+      "added_at": "2026-11-17T18:24:34.770291+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/11/24",
+          "time": "",
+          "title_zh": "開幕式暨VIP預展",
+          "title_en": "Opening Ceremony & VIP Preview",
+          "title_ja": "オープニング式典・VIPプレビュー",
+          "note_zh": "亞洲大學副校長施能義、亞美館館長李玉玲、藝術家栁美和、三島律惠出席",
+          "note_en": "Attended by Asia University Vice President Shih Neng-yi, Museum Director Li Yu-ling, artists Miwa Yanagi and Ritsue Mishima",
+          "note_ja": "亞洲大学副学長・施能義、亞美館館長・李玉玲、アーティスト栁美和・三島律惠が出席",
+          "source_url": "https://www.facebook.com/ASIAMOMA/"
+        }
+      ]
     },
     {
       "museum": "piecetw",
@@ -4003,7 +4017,21 @@
         "鄭伊婷",
         "蘇子誠"
       ],
-      "added_at": "2026-11-18T16:46:18.499487+09:00"
+      "added_at": "2026-11-18T16:46:18.499487+09:00",
+      "events": [
+        {
+          "type": "talk",
+          "date": "2026/12/04",
+          "time": "",
+          "title_zh": "與古睖・久古對談",
+          "title_en": "Artist Talk with Koron Kuko",
+          "title_ja": "古睖・久古とのアーティストトーク",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://www.facebook.com/waleyart/"
+        }
+      ]
     },
     {
       "museum": "unionart",
