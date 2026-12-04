@@ -9617,6 +9617,38 @@
       ],
       "added_at": "2026-11-17T17:53:58.114632+09:00",
       "status": "ended"
+    },
+    {
+      "museum": "alien",
+      "title_zh": "吟遊時空",
+      "title_en": "The Bards of Time and Space",
+      "dates": "2025/11/23 - 2026/11/01",
+      "location": "金馬賓館當代美術館",
+      "link": "https://www.alien.com.tw/u/zh-tw/list/exhibitions#yinyou",
+      "artists": [
+        "霍剛",
+        "權純益"
+      ],
+      "description": "「吟遊時空」由華人幾何抽象藝術先驅霍剛與韓國當代抽象藝術家權純益共同展出，探討「抽象」在東亞語境中的精神核心。霍剛以明亮色面與幾何構成呈現「秩序」，權純益則以筆觸與肌理將「氣」的概念具現於畫布之上，呈現「流動」的美感。展覽藉由兩位藝術家對比又互補的抽象語言，邀請觀眾開展多重視角，探索自由與超越之道。",
+      "description_en": "\"The Bards of Time and Space\" brings together Ho Kan, a pioneer of Chinese geometric abstract art, and Soonik Kwon, a contemporary Korean abstract artist, to explore the spiritual core of \"abstraction\" within an East Asian context. Ho Kan's bright color planes and geometric compositions embody a sense of \"order,\" while Kwon's brushwork and texture give visual form to the concept of qi as \"flow\" on canvas. Through the two artists' contrasting yet complementary abstract languages, the exhibition invites viewers to open multiple perspectives and explore a path of freedom and transcendence.",
+      "description_ja": "「吟遊時空」は、中国系幾何抽象芸術の先駆者である霍剛（ホー・カン）と、韓国の現代抽象芸術家クォン・スニク（権純益）による二人展で、東アジアの文脈における「抽象」の精神的核心を探る。霍剛は明るい色面と幾何構成によって「秩序」を表現し、権純益は筆致と質感によって「気」の概念を画面上に「流動」として具現化する。対照的でありながら補い合う二人の抽象言語を通じて、観る者に多層的な視点を開き、自由と超越への道を探るよう誘う展覧会である。",
+      "added_at": "2026-06-26T12:58:17+09:00",
+      "curator": "邵雅曼、郭東杰"
+    },
+    {
+      "museum": "unionart",
+      "title_zh": "原鄉情長臺灣山脈與古厝之美",
+      "title_en": "Nostalgia of the Homeland: The Beauty of Taiwan's Mountains and Old Houses — Chi Lien Solo Exhibition",
+      "title_ja": "",
+      "dates": "2026.08.15 – 2026.10.25",
+      "link": "https://artemperor.tw/tidbits/20218",
+      "artists": [
+        "祁連"
+      ],
+      "description": "藝術家祁連長年耕耘寫實油畫，藉由細膩的光影變化、層疊的色彩與獨特筆觸，將台灣山川、田園、聚落與古厝等自然山水與人文記憶交織於畫布之中。本次個展分為「山脈」與「古厝」兩大主題呈現，映照歲月風景與土地情感。開幕茶會於2026年8月15日（六）14:00–16:00舉行，展期至10月25日。",
+      "description_en": "Artist Chi Lien has long devoted himself to realist oil painting, using delicate shifts of light and shadow, layered color, and distinctive brushwork to weave Taiwan's mountains, fields, settlements, and old houses — natural landscape and cultural memory — into his canvases. This solo exhibition unfolds in two thematic sections, \"Mountains\" and \"Old Houses,\" reflecting on the passage of time and attachment to the land. An opening reception was held on August 15, 2026 (Sat.), 14:00–16:00, with the show running through October 25.",
+      "description_ja": "画家・祁連（チー・リエン）は長年写実油彩に取り組み、緻密な光と影の変化、重層的な色彩、独特の筆致によって台湾の山々や田園、集落、古い家屋といった自然と人文の記憶をキャンバスに織り込んできた。本個展は「山脈」と「古厝」の二つのテーマで構成され、歳月の風景と土地への思いを映し出す。オープニングレセプションは2026年8月15日（土）14:00〜16:00に開催され、会期は10月25日まで。",
+      "added_at": "2026-08-26"
     }
   ]
 }
