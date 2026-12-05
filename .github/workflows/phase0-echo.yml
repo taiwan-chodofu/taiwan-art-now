@@ -97,24 +97,30 @@
 #
 # NOT independently verified by this PR, called out explicitly rather than assumed: whether
 # `pull-requests: write` ALONE (dropping `issues: write` entirely) would also have been
-# sufficient — i.e. whether the true minimal permission set is narrower than what this PR grants.
+# sufficient — i.e. whether a narrower permission set than what this PR grants would also work.
 # Verifying that would require another real trigger (another coordinated activation run), which
 # is explicitly out of scope here — this PR does not activate anything. Granting both scopes
-# together is the conservative choice given one untested, unconfirmed data point; narrowing
-# further, if the next coordinated test shows `issues: write` is removable, is left as a
-# follow-up, not bundled into this fix.
+# together is a deliberately TEMPORARY, bounded-to-Phase-0 choice, explicitly flagged for
+# narrowing in a follow-up once a future coordinated test determines whether `issues: write` is
+# removable — NOT presented as a final or least-privilege answer.
 #
-# TRUST-BOUNDARY NOTE, requested explicitly: `pull-requests: write` is a BROADER grant than
-# "post one comment." On a general PR, this scope would also permit actions this workflow's code
-# never calls: editing a PR's title/body, labels, assignees, reviewers, or requested changes;
-# closing or reopening a PR. It does NOT grant: merging a PR (`pulls.merge` is a distinct,
-# separately-scoped action this code never invokes), pushing commits, or any `contents`
-# permission (still entirely absent from this workflow, as before). The job-level `if:` gate
-# above still hardcodes the single target `github.event.issue.number == 140` — this token's
-# elevated write scope is still only ever exercised, by this code, against PR #140, never against
-# an arbitrary PR number. This is Phase 0's existing trust-boundary posture (login+app-id
-# identity accepted for a harmless echo only) extended to acknowledge that the token itself now
-# carries a wider nominal capability than the one write action this workflow actually performs.
+# TRUST-BOUNDARY NOTE, stated precisely rather than loosely: do NOT read this grant as
+# "least privilege" and do NOT read it as "the token is restricted to PR #140." Neither is true.
+# `pull-requests: write` is a GitHub Actions `GITHUB_TOKEN` permission scope — it is granted
+# REPO-WIDE for the duration of this job, over every pull request and issue in this repository,
+# not just #140. GitHub itself provides no mechanism to scope a `permissions:` block to a single
+# issue/PR number; that scoping does not exist at the token layer. The ONLY thing limiting this
+# run's actual effect to PR #140 is this workflow's own job-level `if:` condition
+# (`github.event.issue.number == 140`) and the script's hardcoded `PHASE0_SANDBOX_PR_NUMBER` —
+# ordinary application code, not a GitHub-enforced boundary. If that `if:` condition were ever
+# wrong, removed, or bypassed by a bug, this same token would be capable of posting comments,
+# editing titles/body/labels/assignees/reviewers, and closing/reopening ANY pull request or issue
+# in this repository — not merely acting outside intended scope on #140. It does NOT grant merge
+# capability (`pulls.merge` is a distinct, separately-scoped action this code never invokes),
+# push access, or any `contents` permission (still entirely absent from this workflow, as
+# before). This is Phase 0's existing trust-boundary posture (login+app-id identity accepted for
+# a harmless echo only) extended to make explicit that the token's actual, GitHub-granted
+# capability is broader than the single PR this code happens to target.
 
 name: phase0-sandbox-echo
 
