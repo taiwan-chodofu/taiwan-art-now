@@ -14,6 +14,19 @@ corrections from ChatGPT review (commits `0c92a77` then a focused follow-up) are
 folded into the implementation described below -- see the two "HOLD-fix correction"
 paragraphs.
 
+**Sections 2a/2b below (the PR #150 design-direction review, 2026-12-05) are
+PROPOSAL ONLY -- still no code, no scratch tests, no real minting for any of this
+round's additions.** Extended per that review with: a closed-namespace shape for the
+submission ID (`"<kind>:<reference>"`), a trusted-approval-source allowlist and an
+authenticated-reviewer requirement for the human approval record, an explicit
+one-to-one mapping between the submission ID and mechanism 1's `create_request_id`,
+replay/conflict handling for that mapping, a sequencing correction so detection
+warnings (2b) are always shown to the reviewer *before* approval -- even for a row
+that already carries valid 2a evidence -- and an explicit human duplicate-resolution
+step when detection flags a likely duplicate despite valid evidence. The existing
+fail-closed ambiguous-evidence gate and the explicit no-backfill scope boundary are
+unchanged and still apply.
+
 **HOLD-fix correction (ChatGPT review of commit c1270e6):** the first implementation let
 `authorize_create` default to `True` and let an omitted/`None` `create_request_id` skip
 the entire authorization check -- opt-in safety, not explicit authorization. Both are
@@ -199,19 +212,56 @@ authority over the create decision:
      content (`museum`/`title`/`dates`), because those are exactly the mutable fields
      an ordinary edit changes. A legacy key is a *detection* signal (2b), never an
      *identity* key.
+     - **Namespace**: a submission ID is always `"<kind>:<reference>"`, e.g.
+       `"github_issue:151"` or `"review_tool:7f3a2c"` -- the `kind` prefix is one of a
+       fixed, closed set this design defines (not caller-chosen free text), so IDs
+       minted by different source systems can never collide on the bare `reference`
+       alone (a GitHub Issue #42 and some future second review tool's internal id
+       `42` must not be mistakable for the same submission). Collision within a given
+       `kind`'s own namespace is that source system's own responsibility to avoid
+       (GitHub Issue numbers are already globally unique per repo, for example); this
+       design does not invent a second numbering authority on top of them.
    - A **verified human approval record bound to the exact payload**: the approval
      must carry a content fingerprint (e.g. a SHA-256 of the canonicalized row) of
      precisely what was approved. If the row's content differs from that fingerprint
      at create time -- even by one field -- the binding is broken and the create must
      fail closed, not proceed on a stale approval for different content.
+     - **Trusted approval source**: the approval record's `approved_by` field must
+       resolve to an identity from a fixed, explicitly-maintained allowlist of
+       authorized reviewers (e.g. repo owner + any collaborator the owner has
+       separately, explicitly designated for this review role) -- not "any GitHub
+       account that happened to comment," and not inferred from who opened the
+       originating issue (the submitter and the reviewer must never be the same
+       identity for the same submission, since self-approval defeats the point of
+       requiring a human check at all).
+     - **Authenticated reviewer**: `approved_by` must come from a source the system
+       can verify was actually that identity acting -- e.g. the authenticated actor
+       GitHub's own API reports for whichever action recorded the approval (an issue
+       comment, a PR review, a labeled event), never a free-text field anyone could
+       fill in with an arbitrary name. A self-reported "approved by: <name>" string
+       inside an issue body does not satisfy this; it must be the API's own
+       authenticated-actor field for the specific approving action.
    - Both fields travel with the record, immutable once set, same protection class
      `exhibition_identity_editor.py:update_record()` already gives `slugs`.
+   - **One-to-one mapping to `create_request_id`**: the submission ID and mechanism
+     1's `create_request_id` are related but not identical -- `create_request_id` is
+     the caller's idempotency key for *the mutation attempt* (what makes a retried
+     create collapse onto the same `exhibition_id` rather than minting a second one);
+     the submission ID is what makes that attempt *authorized in the first place*.
+     Exactly one submission ID may back any given `create_request_id`, and a single
+     submission ID may back at most one `create_request_id` over its lifetime -- a
+     strict bijection, enforced the same way mechanism 1's existing orphan scan
+     already catches a `create_request_id` reused across two records: a whole-registry
+     scan must additionally reject a submission ID appearing on more than one record,
+     exactly as it already does for a duplicated `create_request_id`.
 2. **No match and a match are evaluated identically by the create gate**: neither
    detection outcome (2b) grants or denies a create by itself. A row with a verified,
    payload-bound submission ID is eligible for create *regardless* of whether
    detection also flagged it as resembling an existing record -- detection's only job
    in that case is to attach a warning to the human review step, not to block or wave
-   through the create automatically either way.
+   through the create automatically either way. See 2b for exactly when that warning
+   must be surfaced relative to approval, and for the explicit duplicate-resolution
+   step a flagged-but-evidenced submission still requires.
 3. **Ambiguous or missing evidence fails closed, unconditionally.** No submission ID,
    no approval record, a fingerprint mismatch, or a corrupt/unreadable evidence
    record all route to the same `pending_review` state mechanism 3 already defines --
@@ -228,6 +278,24 @@ authority over the create decision:
    structured, fail-closed-*validated*, payload-bound human approval record, stored
    immutably -- stronger than a self-reported `source` field, weaker than cryptographic
    signing.
+6. **Replay and conflict behavior**:
+   - **Replay (same submission ID, same payload, presented again)** must be
+     idempotent: this is exactly mechanism 1's existing idempotency contract --
+     return the existing `exhibition_id` for that `create_request_id`, never mint a
+     second record. A submission ID's evidence record is never consumed/invalidated
+     by being used; replaying it is expected and safe.
+   - **Conflict (a different `create_request_id` attempts to reuse an
+     already-consumed submission ID)** must fail closed as a detected conflict, not
+     silently succeed and not silently overwrite the earlier binding -- this is the
+     bijection from point 1 being enforced at write time, not only at audit time. The
+     correct outcome is the same `pending_review`/fail-closed routing as ambiguous
+     evidence (point 3): a human must determine whether this is a genuine attempted
+     reuse (bug, replay-with-different-request-id, or a submission being
+     fraudulently cited twice) before anything proceeds.
+   - A **different submission ID presented for a `create_request_id` that already has
+     a different, bound submission ID** is the same class of conflict, mirrored: the
+     binding, once established, does not get silently replaced by a second evidence
+     record claiming the same mutation.
 
 ### 2b. Stripped-ID / resemblance detection -- informational only, never a create gate (PROPOSAL ONLY, 2026-12-05, no code)
 
@@ -235,9 +303,9 @@ Renamed and demoted from an earlier draft's "3a," per the correction above: this
 mechanism exists only to flag a row for a human reviewer's attention, never to decide
 anything about create eligibility on its own (see 2a.2).
 
-1. For every row lacking a verified submission ID (2a), compute two comparisons
-   against the registry, surfaced to the human reviewer, never consumed
-   automatically:
+1. For every row -- **including one that already carries a verified submission ID
+   from 2a**, not only rows lacking one -- compute two comparisons against the
+   registry, surfaced to the human reviewer, never consumed automatically:
    - **Exact legacy-key match**: `(museum, title_zh or title_en, dates)` equals an
      existing registered record's own stored legacy key exactly -- the same key
      `sync_exhibition_identity_registry.py` and `archive_expired.py` already use for
@@ -247,12 +315,47 @@ anything about create eligibility on its own (see 2a.2).
      similarity above a conservative fixed threshold against some registry record
      with a *different* legacy key -- labeled `"fuzzy_match_candidate"`. Catches the
      case where a stripped ID coincided with a hand-edited title/dates.
-2. Neither label authorizes, denies, or auto-attaches anything. A fuzzy match is never
-   auto-reattached or auto-merged (issue #102's own "no fuzzy auto-merge" requirement),
-   and -- per the 2a correction -- neither is an exact match: the *only* path to a
-   mint is 2a's independent creation evidence, which a human reviewer supplies
-   deliberately, informed by (but not bound by) whatever this detection step surfaces.
-3. Proposed scratch characterization (not implemented this round, no code in this PR):
+2. **Sequencing correction (2026-12-05 follow-up review): detection must run and be
+   shown to the reviewer *before* approval is granted, every time -- never only
+   after the fact, and never skipped because the row already carries valid 2a
+   evidence.** An earlier framing of this section said detection's only job, when a
+   submission ID is present, is "to attach a warning to the human review step,"
+   without saying *when* relative to the approval decision -- read literally, that
+   left room for the warning to surface only after a create had already been
+   authorized, which defeats the purpose of flagging it at all. The corrected
+   sequence for every row, with or without a submission ID already attached:
+   detection runs first -> its labels (if any) are displayed to the reviewer ->
+   only then can the reviewer grant or withhold approval (2a) with that information
+   in hand. A reviewer who never sees the warning cannot be said to have made an
+   informed approval decision, even if the evidence itself (submission ID, payload
+   fingerprint) was otherwise perfectly valid.
+3. **Explicit human duplicate resolution, not an implicit pass-through.** If
+   detection flags a likely duplicate (exact or fuzzy) on a row that otherwise has
+   valid 2a evidence, the reviewer must make one of two explicit, recorded choices
+   before the create may proceed -- there is no default/implicit third outcome:
+   - **"Confirmed genuinely new despite resemblance"** -- the create proceeds, and
+     this explicit confirmation (not merely "evidence was valid and detection was
+     ignored") is itself part of the record the reviewer is accountable for. Two
+     legitimately distinct exhibitions sharing an identical legacy key is the known,
+     already-observed case this must not block (the live registry's own duplicate-
+     UUID audit found this happens in practice) -- but it must be an affirmative
+     reviewer decision, not a default.
+   - **"Actually a duplicate"** -- the create does not proceed; the submission's
+     evidence is instead used to reattach the *existing* record's `exhibition_id` to
+     this row (mechanism 3's `pending_review` resolution path), not to mint a second
+     identity for content that already has one.
+   - A row flagged by detection where the reviewer provides neither explicit choice
+     remains in `pending_review` -- the same fail-closed state as missing/ambiguous
+     evidence (2a.3). Silence or an unrecorded decision is never treated as either
+     choice.
+4. Neither detection label *by itself* authorizes, denies, or auto-attaches anything
+   -- the only two ways a flagged row's create can proceed are the two explicit
+   choices in point 3 above. A fuzzy match is never auto-reattached or auto-merged
+   (issue #102's own "no fuzzy auto-merge" requirement), and -- per the 2a
+   correction -- neither is an exact match: the *only* path to a mint is 2a's
+   independent creation evidence plus, when detection has flagged the row, the
+   explicit "confirmed genuinely new" choice from point 3.
+5. Proposed scratch characterization (not implemented this round, no code in this PR):
    a pure function `(candidate_row, registry_legacy_index, registry_fuzzy_index) ->
    label`, tested only against toy in-memory fixtures (mirroring
    `test_stable_key_orphaning_scratch.py`'s pattern), never reading or writing
