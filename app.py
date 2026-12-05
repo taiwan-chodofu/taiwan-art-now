@@ -4,6 +4,7 @@ from scripts.exhibition_link_policy import exhibition_link
 from flask import Flask, render_template, request, Response, abort, jsonify
 from scraper import fetch_all_exhibitions, MUSEUMS
 from werkzeug.middleware.proxy_fix import ProxyFix
+from urllib.parse import urlencode
 import json
 import os
 import re
@@ -427,29 +428,75 @@ def _get_localized(obj, lang):
 
 
 # SEO: canonical/hreflang. Self-referencing to the current request's own
-# path+query (never a synthetic/positional-stable URL) -- uses the fixed
-# SITE_URL (defined below) rather than request.host/scheme, since ProxyFix
-# here only forwards client IP (x_for=1), not scheme/host, so request.url
-# can resolve to the wrong scheme behind Render's proxy.
+# path (never a synthetic/positional-stable URL) -- uses the fixed SITE_URL
+# (defined below) rather than request.host/scheme, since ProxyFix here only
+# forwards client IP (x_for=1), not scheme/host, so request.url can resolve
+# to the wrong scheme behind Render's proxy.
+#
+# Query-string policy (fixed 2026-12-05 per ChatGPT's independent review of
+# PR #137): the *real* browser URL and GA4 keep every query param the
+# visitor actually arrived with (utm_*, fbclid, gclid, refresh=1, ...) --
+# this policy only governs the canonical/hreflang/og:url *values*, which
+# must never vary by tracking params or every tracked click would look like
+# its own "canonical" page to search engines. Only `lang` plus each route's
+# own content-bearing params (currently just `q` on /search) survive here.
+# `zh` is the default language everywhere (matches every per-route labels
+# dict and sitemap.xml's existing parameter-free convention), so it is never
+# written as an explicit `?lang=zh` -- `/` and `/?lang=zh` must canonicalize
+# to the exact same single URL, not two different "canonical" URLs for the
+# same content.
 _HREFLANG_TAGS = {"zh": "zh-Hant", "en": "en", "ja": "ja"}
+_VALID_LANGS = tuple(_HREFLANG_TAGS)
+_DEFAULT_LANG = "zh"
+_CONTENT_QUERY_PARAMS = {
+    "search": {"q"},
+}
 
 
-def _canonical_url():
-    qs = request.query_string.decode("utf-8")
+def _canonical_lang():
+    """The one normalization rule for `lang`, used everywhere: first value
+    wins (Werkzeug's MultiDict.get already does this for a repeated param,
+    e.g. `?lang=en&lang=ja` -> "en"), and any value outside the real set
+    falls back to the default -- identical to what every route's own
+    `lang = request.args.get("lang", "zh"); if lang not in X_LABELS: lang =
+    "zh"` already does for rendering, so canonical/hreflang never disagree
+    with what the page actually rendered."""
+    lang = request.args.get("lang", _DEFAULT_LANG)
+    return lang if lang in _VALID_LANGS else _DEFAULT_LANG
+
+
+def _content_query_params():
+    """Non-`lang` query params that this route's own content actually
+    depends on, normalized by sorting so equivalent requests always produce
+    a byte-identical URL regardless of the params' original order."""
+    allowed = _CONTENT_QUERY_PARAMS.get(request.endpoint, frozenset())
+    return dict(sorted((k, v) for k, v in request.args.items() if k in allowed))
+
+
+def _seo_url(lang, content_params):
+    """Shared URL-building policy for both canonical and hreflang -- they
+    must never diverge, or a page's own canonical could point somewhere
+    hreflang doesn't reciprocate, or vice versa."""
+    params = dict(content_params)
+    if lang != _DEFAULT_LANG:
+        params["lang"] = lang
+    qs = urlencode(sorted(params.items()))
     return SITE_URL + request.path + (f"?{qs}" if qs else "")
 
 
+def _canonical_url():
+    return _seo_url(_canonical_lang(), _content_query_params())
+
+
 def _hreflang_links():
-    """Reciprocal hreflang alternates for the current path, preserving any
-    non-`lang` query params (e.g. `q` on /search), plus x-default -> zh."""
-    from urllib.parse import urlencode
-    base_params = {k: v for k, v in request.args.items() if k != "lang"}
-    links = []
-    for code, tag in _HREFLANG_TAGS.items():
-        params = {**base_params, "lang": code}
-        links.append((tag, SITE_URL + request.path + "?" + urlencode(params)))
-    default_params = {**base_params, "lang": "zh"}
-    links.append(("x-default", SITE_URL + request.path + "?" + urlencode(default_params)))
+    """Reciprocal hreflang alternates for the current path: every variant's
+    href is built the same way _canonical_url() would build it for a request
+    to that variant, so each destination's hreflang entry always matches
+    that destination's own canonical. x-default points at the zh variant,
+    matching _DEFAULT_LANG."""
+    content_params = _content_query_params()
+    links = [(tag, _seo_url(code, content_params)) for code, tag in _HREFLANG_TAGS.items()]
+    links.append(("x-default", _seo_url(_DEFAULT_LANG, content_params)))
     return links
 
 
@@ -1591,6 +1638,12 @@ def artist_detail(artist_key):
     index = get_artist_index()
     info = index.get(artist_key)
     if not info:
+        # Real 404 status (fixed 2026-12-05 per ChatGPT's PR #137 review) --
+        # this used to render the same content with an implicit 200, a soft
+        # 404 that tells crawlers a nonexistent-artist URL is real indexable
+        # content. Render the same friendly not-found page; only the status
+        # code changes, so this stays a reasonable page for a human who hit
+        # a renamed/removed artist link, not a bare error.
         return render_template(
             "artists.html",
             labels=ARTIST_LABELS[lang],
@@ -1599,7 +1652,7 @@ def artist_detail(artist_key):
             not_found=artist_key,
             canonical_url=_canonical_url(),
             hreflang_links=_hreflang_links(),
-        )
+        ), 404
     master = _load_master()
     museum_names = {m["id"]: _get_localized(m["name"], lang) for m in master["museums"]}
     exhibitions = []
