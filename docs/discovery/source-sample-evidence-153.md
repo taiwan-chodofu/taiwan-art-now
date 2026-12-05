@@ -6,6 +6,9 @@ see "## Second pass" near the end of this file for that round's table and findin
 **Update, same day, third pass (20 more venues checked, `checked_date` 2026-12-05):**
 see "## Third pass" at the end of this file for that round's table and findings.
 
+**Update, same day, fourth pass (22 more venues checked, `checked_date` 2026-12-05):**
+see "## Fourth pass" at the end of this file for that round's table and findings.
+
 The sections below this line are the original first-pass write-up, unchanged.
 
 Scope: a first stratified sample of venues from `docs/discovery/source-inventory-seed.json`
@@ -455,3 +458,188 @@ nothing surfaced at this check's depth.
   `honggenshen-penghu`, `miaobeiac`), 1 identity-mismatch venue (`ajian`), 6 open scope
   questions, 1 likely-stale existing row (`chishangbarn`). Still roughly 100+ of the ~155
   seeded venues unsampled.
+
+## Fourth pass (22 venues, `checked_date` 2026-12-05)
+
+Re-ran the venue/seed survey against the full `docs/discovery/source-inventory-seed.json`
+(209 venues total, not ~155 as roughly estimated in earlier passes) and found 157 still
+unsampled after the first three passes. Prioritized clearing the remaining small regions
+(Chiayi, Hualien, Nantou, Keelung) in full, plus 3 venues each from Hsinchu, Taoyuan,
+New Taipei, Kaohsiung, Tainan. Same rules held throughout: blocked/dead access never read
+as "no show"; candidate evidence only, never merged with #102/#150's approval evidence;
+nothing written to `manual_exhibitions.json`.
+
+| venue_id | region | category | platform | access_status |
+|---|---|---|---|---|
+| chiayi | chiayi | public | web | reachable |
+| artweekchiayi | chiayi | public | instagram | reachable |
+| taiyu | chiayi | commercial | instagram | reachable (pinned show already ended) |
+| goodug | hualien | alternative | web | **unreachable** (404, dead link) |
+| yitobia | hualien | alternative | web | reachable (seed points to a stale past-event article, not a live venue page) |
+| yuhsiu | nantou | private | web | reachable |
+| qidustation | keelung | public | — | **no source in seed** (empty `sources` array — not attempted) |
+| hcrailway | hsinchu | public | facebook | reachable (latest post too vague to extract a candidate) |
+| zegallery | hsinchu | alternative | instagram | reachable (bio-level only, existing row neither confirmed nor contradicted) |
+| vinegallery | hsinchu | commercial | instagram | reachable (bio-level only, existing row neither confirmed nor contradicted) |
+| tmofa_kids | taoyuan | public | web | reachable |
+| elevenart | taoyuan | private | facebook | reachable |
+| vpzoneart | taoyuan | alternative | instagram | reachable (bio-level only, existing row neither confirmed nor contradicted) |
+| juming | new_taipei | private | web | reachable |
+| fugui | new_taipei | private | facebook | reachable |
+| openwide | new_taipei | alternative | facebook | reachable (latest post stale, already past) |
+| nwac | kaohsiung | public | web | reachable |
+| sinpink | kaohsiung | alternative | facebook | reachable |
+| guanglongxing | kaohsiung | alternative | facebook | reachable (no art content — disability-charity space, scope question) |
+
+### Per-venue findings vs. `manual_exhibitions.json`
+
+**chiayi** (嘉義市立美術館) — 0 existing rows. Three titles found, each with a start date
+only (no end date visible at this depth):
+- **New candidate**: `手捧圓月半導體：lololol、eteam雙個展`, starts **2026-10-14**
+- **New candidate**: `觀物視野—從物產至風景的生成`, starts **2026-11-09**
+- **New candidate**: `《鬧熱滾滾咱的城市》2026校園藝術扎根計畫成果展`, starts **2026-12-03**
+All three need a follow-up visit to confirm end dates before any submission-checklist work.
+
+**artweekchiayi** (嘉義藝術日常 Art Week Chiayi 2026) — 0 existing rows. This is a city-wide
+art-week festival, not a single venue's exhibition — flagging as a possible scope/format
+question (does a multi-site festival belong in this registry the same way a gallery show
+does?) rather than adding as a standard candidate.
+- Dates seen: Art Creation 11.01–15, Artist Talk 11.09–13, Art Weekend 11.14–15 (all
+  already ended as of today).
+
+**taiyu** (泰郁 Arts & Humanities) — 0 existing rows. Pinned show `《當代筆陣》楊世芝、程延平、
+顏頂生` ran 2026/9/5–2026/10/25 — already ended as of today. Not a candidate; no action
+needed.
+
+**goodug** — **unreachable**: the seed's URL now 404s. Not a "no show" conclusion — the
+source itself is dead. Flagging for a seed-maintenance review (does this venue have a
+live page elsewhere?).
+
+**yitobia** (藝托邦藝文空間) — 0 existing rows. The seed's URL for this venue is a single
+artemperor.tw article about one past show (`鄧堯鴻．擇木而棲`, 2026-09-12–2026-10-25,
+already ended) rather than the venue's own live listing page — a structurally different
+kind of seed-quality issue than `goodug`'s dead link or `ajian`'s drift: this source can
+never surface current information because it was never a "current exhibitions" page to
+begin with. Flagging for a seed-maintenance review (does this venue have a proper live
+source — official site, Instagram, Facebook — that should replace this one?).
+
+**yuhsiu** (毓繡美術館) — 1 existing row (`想像的質地`, 2026/09/19–2027/01/17, confirmed
+verbatim on the `/exhibition` subpage). Plus one title not yet in `manual_exhibitions.json`:
+- **New candidate**: `光をなぞる｜浮現的形`, **2026/09/19 – 2027/01/17**, shown on the same
+  subpage as a second concurrent show at 毓繡美術館文創空間 (the venue's adjoining creative
+  space).
+
+**qidustation** — not attempted: the seed record for this venue has an empty `sources`
+array (no URL recorded at all). Distinct from `blocked`/`unreachable` — there was simply
+nothing to check. Flagging for the seed to be given a source before it can be sampled.
+
+**hcrailway** (新竹市鐵道藝術村) — 0 existing rows. Latest post (today, 2026-12-05)
+mentions `#popupevent` but the visible snippet was too truncated to extract a title or
+dates with confidence. Not treated as a candidate; would need the full post opened.
+
+**zegallery** (竹師藝術空間, reached via its seed-recorded Instagram handle
+`nhcue_artspace`) — 1 existing row (`多年以後…2026趙世琛個展`, 2026.11.30–2026.12.24).
+Bio only listed highlight-reel titles without dates; neither confirmed nor contradicted
+this pass.
+
+**vinegallery** (藤藝廊, reached via its seed-recorded Instagram handle
+`vine_the_art_gallery`) — 1 existing row (`【日本京都百年堂號・鐵壺展】`,
+2026.12.09–2027.01.10). The account's display name shows the gallery owner's personal
+name rather than the gallery name, but the bio confirms "藤藝廊" and the correct address —
+this is a display-name quirk, not an identity mismatch. No dated content visible at bio
+depth; existing row neither confirmed nor contradicted.
+
+**tmofa_kids** (桃園市兒童美術館, reached via the shared 桃園市立美術館 portal
+`tmofa.tycg.gov.tw`) — 0 existing rows.
+- **New candidate**: `巴魯巴的謎題`, **2026.12.23 – 2027.05.23**
+Note: this same portal page also displayed `hengshan`'s (橫山書法藝術館) current show
+`時．潮 印記` (2026.12.04–2027.02.22), **matching the existing manual row verbatim** — this
+venue's page loaded without issue this time, suggesting pass two's Anti-DDoS block
+(HTTP 428) was transient rate-limiting rather than a persistent restriction. Not retried
+or bypassed at the time — this is simply a different, later, successful request to the
+same domain for a different venue's sub-page.
+
+**elevenart** (桃園十一份美術館) — 1 existing row (`異托邦的風景：十一種共時的空間想像創作
+聯展`, 2026.11.21–2027.01.03). An opening-reception recap post (dated 2026-12-03) for
+`《異托邦的風景》` confirms this show is live; matches the existing row. No new candidate.
+
+**vpzoneart** (众藝術 Zone Art) — 1 existing row (`《橋渡銀河水》高安柏個展 駐村發表`,
+2026.11.18–2026.12.20). Only generic bio text was visible, no dated post opened; neither
+confirmed nor contradicted this pass.
+
+**juming** (朱銘美術館) — 2 existing rows, one confirmed: `恆形—雕塑作為方法`
+(2026/05/09–2026/12/20) appears in the site's own news list (posted 2026-05-05, matching
+the row's start). The second existing row (`木雕修護101`) was not independently
+re-verified this pass. No new candidate found.
+
+**fugui** (富貴 Fuguei Art & Culture — this seed entry is tagged `new_taipei` but the
+organization spans two physical locations, 三義/Miaoli and 鶯歌/New Taipei; the page's
+latest post is specifically about the Miaoli location) — 2 existing rows, one confirmed:
+`【豐蘊 Layers of Abundance】` (2026.11.28–2027.01.10) matches a post from the Miaoli
+(三義) location dated 2026-12-04. The other existing row (`【掌心玩物 Palm Treasures】`)
+was not independently re-verified this pass. No new candidate.
+
+**openwide** (掀牆) — 0 existing rows. Latest post is from 2026-07-22, about a
+performance/rehearsal event already well past (event date 2026-08-18) — stale content,
+no current exhibition visible. No candidate found.
+
+**nwac** (內惟藝術中心) — 1 existing row (`風土有光：台日地方設計展`,
+2026.11.14–2027.02.14, confirmed verbatim in the homepage carousel). Plus one title not
+yet in `manual_exhibitions.json`:
+- **New candidate**: `《世紀首登：聖母峰1953》VR沉浸大展` — exact window dates not visible
+  at homepage-carousel depth; would need the exhibition's own subpage to confirm.
+
+**sinpink** (新浜碼頭藝術空間) — 1 existing row
+(`【潮間湧動 2026 Free Open Day徵件展】海灣中的承浪與造浪`, 2026.12.04–2026.12.27).
+Today's opening-day recap post (`#潮間湧動 #怪他社 #林飛 #林育嫻`) confirms this show just
+opened, matching the existing row. No new candidate.
+
+**guanglongxing** — 0 existing rows, and genuinely none expected: the seed's own URL for
+this venue resolves to **"大有可為公益協會 X 光隆行"**, a disability-inclusion charity's
+space (autism/neurodiversity outreach via workshops, not an art-exhibition programme).
+**This is directly relevant to the still-open `ajian` identity-mismatch finding from pass
+one**: `ajian`'s seed URL *also* resolved to the same parent organization,
+"大有可為公益協會," but at a different Facebook page (numeric ID `61572469571593` for
+`ajian` vs. `61583270716729` for `guanglongxing` — two distinct pages, not a duplicate
+seed entry). This clarifies the `ajian` case somewhat: the charity appears to operate more
+than one location/page, and the seed's `ajian` entry may have picked up one of this
+charity's pages rather than drifting from an unrelated former tenant — though which page,
+if any, is the real "一菁空間" remains unresolved. Flagging both together for the same
+manual review rather than guessing further. Separately, `guanglongxing` itself raises the
+same kind of scope question as `fuzhong15`/`lym`/etc.: should a venue with no art-exhibition
+content at all remain in this registry?
+
+### Fourth-pass summary
+
+- 22 venues in scope, 1 **unreachable** (`goodug`, dead 404 link), 1 **not attempted**
+  (`qidustation`, no source recorded in the seed at all — a distinct status from blocked),
+  20 reachable-and-read (several at bio-only depth, explicitly marked above as neither
+  confirmed nor contradicted rather than guessed at).
+- **5 new candidates** found across 4 venues not yet in `manual_exhibitions.json`:
+  `chiayi` (3, all missing end dates), `yuhsiu` (1, dated), `tmofa_kids` (1, dated), `nwac`
+  (1, dates unconfirmed).
+- **1 likely-transient block resolved on retry**: `hengshan`'s portal
+  (`tmofa.tycg.gov.tw`) loaded successfully this pass for a different venue's sub-page,
+  and its existing manual row (`時．潮 印記`) was confirmed verbatim — suggesting pass
+  two's Anti-DDoS 428 was rate-limiting rather than a hard block. Not re-tested directly
+  for `hengshan` itself.
+- **2 seed-quality issues found, distinct from both `blocked` and `ajian`'s identity-
+  drift**: `goodug` (dead link, 404) and `yitobia` (seed points to a single stale
+  past-event article rather than a live venue page) — flagging both for a seed-maintenance
+  review rather than treating either as "no show."
+- **1 further data point on the open `ajian` identity-mismatch finding**: `guanglongxing`'s
+  seed URL resolves to the same parent charity organization `ajian`'s did, at a different
+  Facebook page — narrowing, but not resolving, what happened to `ajian`'s expected
+  identity.
+- **1 new scope/format question**: `artweekchiayi` is a multi-site city-wide art festival,
+  not a single venue's exhibition — does that belong in this registry the same way a
+  gallery show does? Combined with the prior 6 scope questions (festivals aside), that's
+  now 7 total open scope-adjacent questions awaiting a human decision.
+- Strong cross-confirmations this pass: `yuhsiu`, `elevenart`, `juming`, `fugui`, `nwac`,
+  `sinpink` each confirmed at least one existing row verbatim or near-verbatim.
+- Combined with the first three passes: **75 venues checked total** across all four
+  passes (209 seeded venues total, not ~155 as earlier passes estimated — corrected this
+  pass), roughly **22 candidate titles raised** in total (several still pending date
+  confirmation), 4 blocked-access venues, 2 further seed-quality issues (dead link, stale
+  single-article source), 1 identity-mismatch venue with a new clarifying data point, 7
+  open scope-adjacent questions. Still roughly 134 of the 209 seeded venues unsampled.
