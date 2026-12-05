@@ -491,3 +491,25 @@ ChatGPT reviewed commit `c1270e6` and issued a HOLD, not an approval: `authorize
 **Test results**: new module 27/27 pass; full identity suite 119/119; full repo suite 589 tests, 0 failures, 18 skipped, under WSL.
 
 **Current state**: #139 still open/draft (commit `0c92a77`), awaiting ChatGPT/owner's next review. Same backlog as before (provenance/audit-trail metadata, idempotency-key stripped-ID re-mint detection, `stable_key` orphaning risk) remains open and explicitly documented as such — now with a scoped next-increment proposal on file for source-authorization/provenance specifically.
+
+## 2026-12-05 — Claude Code: PR #139 second focused HOLD fixed (strict-bool authorization, orphan-scan presence/validity split), still draft, still NO-GO for any real write
+
+ChatGPT's second review of `0c92a77` said the prior corrections were substantially addressed but named two specific bugs still live in the diff: `authorize_create` used a truthy check (the string `'false'` would have been treated as authorized), and the orphan-field scan compared only validity booleans, so a field that's present-but-invalid looked identical to one that's simply absent. Both fixed on the same branch `research/identity-create-idempotency`, same PR #139.
+
+**New commit `9682327`.** PR #139 confirmed still `draft=true`, `merged=false`, `state=open`. All 9 CI check-runs green.
+
+1. **Strict-bool `authorize_create`**: now requires `isinstance(authorize_create, bool)` (raises `InvalidCreateRequestError` for anything else, including the named `authorize_create="false"` string case, before any lock/transaction is touched) and checks `authorize_create is not True` rather than `if not authorize_create:` — only the literal boolean `True` authorizes minting.
+
+2. **Orphan scan now distinguishes absence from invalid-value**: new `_is_well_formed_key()` (rejects whitespace-only) and `_is_well_formed_fingerprint()` (exact `^[0-9a-f]{64}$` SHA256-hex shape) replace the old single validity-only check; raw presence (`is not None`) is now checked independently of well-formedness, so "both present but malformed" can no longer be confused with "both absent." A `seen_keys` map now detects a `create_request_id` duplicated **anywhere in the registry**, not just against the current request's own key.
+
+3. **13 new focused regression tests** (`SecondHoldFixTests`) covering both named bugs plus whitespace-only keys, malformed-SHA256-shape fingerprints, and global (cross-record) duplicate-key detection.
+
+4. **Scope discipline held**: no "both fields removed together" detection was added — per ChatGPT's explicit instruction, this remains indistinguishable from "both legitimately absent," and no comment/test claims otherwise. Provenance stays untouched/separate.
+
+5. **Legacy-path fencing strengthened** in 3 places (module docstring, `add_exhibition_legacy()` docstring, design doc): neither the legacy nor the idempotent path is a sanctioned production entry point; promoting any of this scratch work to production requires its own separate approval.
+
+**Test results**: new module 40/40; full identity suite 132/132; full repo suite 602 tests, 0 failures, 18 skipped, under WSL.
+
+**Note surfaced by the fork, not hidden**: two pre-existing duplicate-key tests still pass but now fail for a different internal reason under the tightened checks (malformed-fingerprint-shape fires before duplicate-detection would, for fixtures using a placeholder like `"x"` as a fingerprint) — no regression, but the exact corruption reason reported by those fixtures changed under the hood.
+
+**Current state**: #139 still open/draft (commit `9682327`), awaiting ChatGPT/owner's next review. Same backlog as before (provenance/audit-trail metadata, stripped-ID re-mint detection, `stable_key` orphaning risk) remains open.
