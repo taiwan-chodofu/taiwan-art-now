@@ -179,6 +179,75 @@ Rather than treating a missing `exhibition_id` as "new," the pipeline would:
 - Require a human or a verified-evidence resolver (not current-ordinal inference) to
   either confirm it as genuinely new or reattach the original `exhibition_id`.
 
+### 3a. Stripped-ID detection -- concrete algorithm (PROPOSAL ONLY, 2026-12-05, no code)
+
+The paragraph above leaves "shape otherwise matches" abstract. A concrete, still
+unimplemented design, added in response to issue #102's follow-up asking for a real
+detection mechanism before any future real-write mechanism is authorized (per
+`docs/exhibition-identity-cutover-gates.md`'s blocker of the same name):
+
+1. For every `exhibition_id`-less candidate row in `manual_exhibitions.json`, compute
+   two comparisons against the registry, never one:
+   - **Exact legacy-key match**: `(museum, title_zh or title_en, dates)` equals an
+     existing registered record's own stored legacy key exactly -- the same key
+     `sync_exhibition_identity_registry.py` and `archive_expired.py` already use for
+     dedup. An exact match is a strong signal the row's `exhibition_id` was stripped,
+     not that the row is new.
+   - **Fuzzy content match**: same `museum`, overlapping date range, and a title
+     similarity above a conservative fixed threshold (both `title_zh` and `title_en`
+     where present) against some registry record with a *different* legacy key. This
+     catches the case where the ID was stripped *and* the title/dates were
+     simultaneously hand-edited, so the exact-key check alone would miss it.
+2. Both an exact and a fuzzy match route to the same `pending_review` state mechanism 3
+   already proposes -- a fuzzy match is never auto-reattached or auto-merged, only
+   flagged distinctly (`"exact_match_candidate"` vs `"fuzzy_match_candidate"`) so a
+   human reviewer knows which case they are looking at. This keeps issue #102's own
+   "no fuzzy auto-merge" requirement intact: fuzziness changes what a human is told,
+   never what the system does automatically.
+3. Only a row with neither an exact nor a fuzzy match is eligible for the normal create
+   path (mechanism 1, already implemented) -- this is the sole path that can mint.
+4. Proposed scratch characterization (not implemented this round, no code in this PR):
+   a pure function `(candidate_row, registry_legacy_index, registry_fuzzy_index) ->
+   verdict`, tested only against toy in-memory fixtures (mirroring
+   `test_stable_key_orphaning_scratch.py`'s pattern), never reading or writing
+   `exhibition_identity_registry.json` or `manual_exhibitions.json`, and never wired
+   into `sync_exhibition_identity_registry.py`, `exhibition_identity_bootstrap.py`, or
+   any other writer. Building and wiring this is explicitly separate, future,
+   owner-reviewed work -- this section proposes the algorithm, not an implementation.
+
+### 2a. Durable creation provenance -- concrete minimal design (PROPOSAL ONLY, 2026-12-05, no code)
+
+Extends the "Minimal next increment" section below (not yet implemented either) with a
+concrete shape, since "a caller-supplied `source` field" was previously left
+unspecified:
+
+1. Every create mutation would carry a `provenance` object alongside the existing
+   `create_request_id`/`create_request_fingerprint`:
+   `{"source_kind": "manual_submission_review" | "ci_backfill" | "owner_direct_edit",
+   "source_reference": "<stable id of the triggering document -- a GitHub Issue
+   number, or the manual_exhibitions.json row's own legacy key>", "authorized_by":
+   "<human identity, or 'owner-approved-script:<name>' for a reviewed script>",
+   "authorized_at": "<ISO 8601 timestamp>"}`.
+2. Fail-closed validation: `authorize_create=True` alone would no longer be sufficient
+   -- the mutation must also carry a structurally valid `provenance` object (all four
+   fields present, `source_kind` drawn from a fixed allowed enum, `authorized_at`
+   parseable) or the create is rejected before any file I/O, mirroring the existing
+   default-deny pattern mechanism 1 already implements.
+3. This is explicitly **not** signed or cryptographically verifiable provenance -- full
+   mechanism 2 (verifiable/signed origin) remains its own, materially larger, separate
+   proposal, same scoping the existing "Minimal next increment" section below already
+   applies. This is a structured, fail-closed-*validated* self-report, nothing more.
+4. Immutability: once set, `provenance` must never be editable via
+   `exhibition_identity_editor.py:update_record()`, the same rejection pattern that
+   module already applies to `slugs`.
+5. No scratch code or test is proposed for this sub-section this round -- it is a shape
+   proposal only, to be characterized alongside 3a's detection function when (and only
+   when) that future, separately-reviewed work is actually started.
+
+**Neither 3a nor 2a mints, writes, or modifies any real identity record. Both are
+proposals only, added to this document at the explicit request of issue #102's
+follow-up instruction; no code accompanies either in this change.**
+
 ## Proposed acceptance tests for this future design
 
 Tests 1 and 2 below are now IMPLEMENTED and passing against scratch repositories --
