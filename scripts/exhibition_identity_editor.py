@@ -13,6 +13,8 @@ def create_record(fields, reserved_ids):
     record["exhibition_id"] = identity
     return record
 
+_IMMUTABLE_IDEMPOTENCY_FIELDS = ("create_request_id", "create_request_fingerprint")
+
 def update_record(original, changes):
     identity = original.get("exhibition_id")
     if not valid_id(identity):
@@ -21,6 +23,12 @@ def update_record(original, changes):
         raise ValueError("Identity is immutable")
     if 'slugs' in changes and changes['slugs'] != original.get('slugs'):
         raise ValueError('Stored slugs require a separate migration')
+    for field in _IMMUTABLE_IDEMPOTENCY_FIELDS:
+        if field in changes:
+            raise ValueError(
+                f"{field} is immutable once set by the create path -- ordinary "
+                "edits/archives must never touch it, even to set the same value"
+            )
     record = deepcopy(original)
     record.update(deepcopy(changes))
     return record

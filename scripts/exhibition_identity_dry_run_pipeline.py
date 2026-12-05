@@ -16,7 +16,9 @@ import subprocess
 from pathlib import Path
 from scripts.exhibition_identity_bootstrap import bootstrap
 from scripts.exhibition_identity_commit_with_retry import attempt_with_retry
-from scripts.exhibition_identity_lifecycle import build_add_mutate, build_change_mutate
+from scripts.exhibition_identity_lifecycle import (
+    build_add_mutate, build_add_mutate_legacy, build_change_mutate,
+)
 from scripts.exhibition_identity_migration import sitemap_candidates
 from scripts.exhibition_identity_snapshot import load_snapshot, save_snapshot
 
@@ -200,15 +202,20 @@ def run_dry_run_concurrent_race(fields_a, fields_b, *, scratch_dir):
     registry_a, run_a, work_a = _clone("work_a")
     registry_b, run_b, work_b = _clone("work_b")
 
-    # build_add_mutate() is the same mutation logic add_exhibition() uses
-    # internally (scripts/exhibition_identity_lifecycle.py) -- reused here
-    # rather than re-implemented, so this and run_dry_run_edit()/
-    # run_dry_run_archive() all drive the identical mutate(records)->records
-    # contract through attempt_with_retry().
-    result_b = attempt_with_retry(registry_b, build_add_mutate(fields_b), "add B", run=run_b)
+    # build_add_mutate_legacy() is the same mutation logic
+    # add_exhibition_legacy() uses internally
+    # (scripts/exhibition_identity_lifecycle.py) -- reused here rather than
+    # re-implemented, so this and run_dry_run_edit()/run_dry_run_archive()
+    # all drive the identical mutate(records)->records contract through
+    # attempt_with_retry(). This scenario races two DIFFERENT, unrelated
+    # creates (no shared create_request_id), so it uses the legacy
+    # no-idempotency path -- see
+    # run_dry_run_same_request_concurrent_creation() for the stricter
+    # same-request case that exercises the safe create path instead.
+    result_b = attempt_with_retry(registry_b, build_add_mutate_legacy(fields_b), "add B", run=run_b)
     # Writer A still has the pre-B remote state cached locally; its first
     # attempt will build on stale `previous` and its push will be rejected.
-    result_a = attempt_with_retry(registry_a, build_add_mutate(fields_a), "add A", run=run_a)
+    result_a = attempt_with_retry(registry_a, build_add_mutate_legacy(fields_a), "add A", run=run_a)
 
     run_a(["git", "fetch"], check=True)
     run_a(["git", "reset", "--hard", "@{u}"], check=True)
@@ -360,6 +367,171 @@ def run_dry_run_archive_concurrent_race(seed_fields_a, seed_fields_b, *, competi
     result["archived_lifecycle_a"] = captured_a.get("record", {}).get("identity_lifecycle")
     result["edited_title_b"] = captured_b.get("record", {}).get("title_zh")
     return result
+
+
+def _ambiguous_push_once(inner_run):
+    """Wraps an existing cwd-bound git runner (e.g. one of _new_scratch_repo's
+    or _clone's `_run` closures) so that the FIRST `git push` it executes
+    actually runs to completion against the real scratch remote -- the push
+    genuinely lands -- but is reported back to the caller as a failure
+    regardless. This is the "ambiguous push outcome" case
+    docs/exhibition-identity-idempotency-design-proposal.md's acceptance
+    test 1 describes: the connection drops, or the process is killed, after
+    the server has accepted the push but before the client observes
+    success. Every call after the first `git push` (including any later
+    push, and fetch/reset calls attempt_with_retry() issues on retry)
+    behaves exactly like `inner_run`, with nothing injected."""
+    state = {"fired": False}
+
+    def wrapped(args, check=False):
+        if not state["fired"] and len(args) >= 2 and args[0] == "git" and args[1] == "push":
+            state["fired"] = True
+            result = inner_run(args, check=False)
+            if result.returncode != 0:
+                # A genuine failure, not the ambiguous-success case under
+                # test -- propagate faithfully, inject nothing.
+                if check:
+                    raise subprocess.CalledProcessError(
+                        result.returncode, args, result.stdout, result.stderr,
+                    )
+                return result
+            # The push actually succeeded on the remote. Report it to the
+            # caller as if it failed anyway -- this IS the scenario under
+            # test, not a real error.
+            raise subprocess.CalledProcessError(
+                1, args, "", "simulated ambiguous push outcome: connection lost after server-side success",
+            )
+        return inner_run(args, check=check)
+
+    return wrapped
+
+
+def run_dry_run_create_idempotent_retry(fields, *, create_request_id, scratch_dir):
+    """Scenario: retry after an ambiguous push outcome (idempotency design
+    proposal, proposed acceptance test 1). A create request's first
+    attempt_with_retry() push genuinely lands on the remote, but the
+    client-side git invocation is made to look like it failed (see
+    _ambiguous_push_once) instead of a clean non-fast-forward rejection.
+    attempt_with_retry() reacts exactly as it already does to a real
+    rejection -- no code change to attempt_with_retry() itself was needed
+    for this -- it fetches, resets to the new remote tip (which already
+    contains the just-landed create, since the push really succeeded), and
+    re-runs the SAME create_request_id-bearing mutate closure from
+    build_add_mutate(). That closure must recognize its own already-landed
+    record (same create_request_id, matching fingerprint) and resolve to
+    it instead of minting a duplicate. authorize_create=True is passed
+    explicitly here: this call IS the genuinely-new-record case (no prior
+    record exists for this key before the test runs), so the safe create
+    path's default-deny would otherwise refuse the very first attempt --
+    this is not a bypass of the authorization check, it is the one call in
+    this scenario where minting is actually intended. Returns attempts > 1
+    and, verified against a FRESH CLONE of final remote state (not the
+    working tree attempt_with_retry() happened to leave behind), exactly
+    one record for this create_request_id."""
+    registry, _run, bare, work = _new_scratch_repo(scratch_dir)
+    ambiguous_run = _ambiguous_push_once(_run)
+    captured = {}
+    result = attempt_with_retry(
+        registry,
+        build_add_mutate(fields, captured, create_request_id=create_request_id, authorize_create=True),
+        "idempotent create under ambiguous push", run=ambiguous_run,
+    )
+
+    # Fresh-remote verification: clone the bare remote again, independent
+    # of `registry` (which is _new_scratch_repo()'s own working clone and
+    # could in principle diverge from what was actually pushed). Mirrors
+    # _seed_two_and_race()'s "work_verify" clone technique.
+    verify_dir = Path(scratch_dir) / "work_verify_ambiguous"
+    subprocess.run(["git", "clone", str(bare), str(verify_dir)], check=True, capture_output=True)
+    final = load_snapshot(verify_dir / "registry.json")
+
+    return {
+        "attempts": result["attempts"],
+        "final_count": len(final),
+        "final_ids": sorted(r["exhibition_id"] for r in final),
+        "exhibition_id": captured["record"]["exhibition_id"],
+        "scratch_remote": str(bare),
+        "scratch_work": str(work),
+        "production_write": False,
+    }
+
+
+def run_dry_run_same_request_concurrent_creation(fields, *, create_request_id, scratch_dir):
+    """Scenario: same-request concurrent creation (idempotency design
+    proposal, proposed acceptance test 2) -- stricter than
+    run_dry_run_concurrent_race(), which proves two DIFFERENT mutations
+    both land with no lost update. Here two independent clones submit the
+    LITERAL SAME create request (identical create_request_id AND identical
+    fields) at the same time. Writer "first" completes and pushes first;
+    writer "second" was cloned before "first"'s push landed, so its own
+    first push attempt is genuinely rejected (non-fast-forward) --
+    attempt_with_retry() fetches, resets to the new tip (which already
+    contains "first"'s landed record, bearing this exact
+    create_request_id), and re-runs "second"'s identical mutate closure,
+    which must recognize the match and resolve to "first"'s exhibition_id
+    rather than minting a duplicate. Both callers must end up pointing at
+    the SAME single record; the registry must contain exactly one."""
+    scratch_dir = Path(scratch_dir)
+    bare = scratch_dir / "remote.git"
+    subprocess.run(["git", "init", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
+
+    def _clone(name):
+        work = scratch_dir / name
+        subprocess.run(["git", "clone", str(bare), str(work)], check=True, capture_output=True)
+        registry = work / "registry.json"
+
+        def _run(args, check=False):
+            return subprocess.run(args, cwd=work, check=check, capture_output=True, text=True)
+        return registry, _run, work
+
+    registry_seed, run_seed, work_seed = _clone("work_seed")
+    save_snapshot(registry_seed, [], initialize=True)
+    run_seed(["git", "add", "registry.json"], check=True)
+    run_seed(["git", "-c", "user.name=dry-run", "-c", "user.email=dry-run@example.invalid",
+              "commit", "-m", "seed"], check=True)
+    run_seed(["git", "push", "-u", "origin", "main"], check=True)
+
+    # Both callers clone AFTER the seed exists, but BEFORE either
+    # mutation lands -- same discipline as run_dry_run_concurrent_race().
+    registry_first, run_first, work_first = _clone("work_first")
+    registry_second, run_second, work_second = _clone("work_second")
+
+    # authorize_create=True: both callers believe they may be the one
+    # minting a genuinely new record for this key (neither has observed
+    # the other's result yet) -- this is the intended, legitimate
+    # new-record case the safe path's default-deny exists to gate, not a
+    # bypass of it.
+    captured_first, captured_second = {}, {}
+    result_first = attempt_with_retry(
+        registry_first,
+        build_add_mutate(fields, captured_first, create_request_id=create_request_id, authorize_create=True),
+        "first caller create", run=run_first,
+    )
+    # "second" still has the pre-"first" remote state cached locally; its
+    # first push is rejected, forcing the real retry-and-rerun path -- on
+    # retry it sees "first"'s already-landed record for this exact
+    # create_request_id and resolves to it instead of minting a duplicate.
+    result_second = attempt_with_retry(
+        registry_second,
+        build_add_mutate(fields, captured_second, create_request_id=create_request_id, authorize_create=True),
+        "second caller create", run=run_second,
+    )
+
+    # Verify against a FRESH clone made after both calls landed, not the
+    # working tree of either racing clone.
+    registry_verify, _run_verify, work_verify = _clone("work_verify")
+    final = load_snapshot(registry_verify)
+
+    return {
+        "attempts_first": result_first["attempts"],
+        "attempts_second": result_second["attempts"],
+        "exhibition_id_first": captured_first["record"]["exhibition_id"],
+        "exhibition_id_second": captured_second["record"]["exhibition_id"],
+        "final_count": len(final),
+        "final_ids": sorted(r["exhibition_id"] for r in final),
+        "scratch_remote": str(bare),
+        "production_write": False,
+    }
 
 
 def main():
