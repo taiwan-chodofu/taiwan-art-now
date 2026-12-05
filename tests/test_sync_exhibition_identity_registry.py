@@ -19,7 +19,7 @@ import tempfile
 import unittest
 import uuid
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import sync_exhibition_identity_registry as sync_mod
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -155,16 +155,30 @@ class WriterRetirementGateTests(unittest.TestCase):
             self._unpatched_run_raises(manual_path, registry_path)
             self.assertFalse(registry_path.exists())
 
-    def test_real_registry_file_is_untouched_by_an_unpatched_run(self):
-        """Exercises the actual repo-root exhibition_identity_registry.json (not a
-        tempfile copy) to directly prove the 155 bootstrap records survive byte-for-byte
-        across a call to the real run() with real file paths, just with WRITER_RETIRED
-        left at its shipped default."""
-        before = sync_mod.REGISTRY_FILE.read_bytes()
-        with self.assertRaises(sync_mod.WriterRetiredError):
-            sync_mod.run()
-        after = sync_mod.REGISTRY_FILE.read_bytes()
-        self.assertEqual(before, after)
+    def test_run_never_calls_any_file_io_method_on_either_path(self):
+        """Corrected 2026-12-05 per independent review of PR #147: this test used to
+        exercise the actual repo-root exhibition_identity_registry.json directly --
+        running a test against live production data, which review correctly flagged
+        (a bug in the test runner's own isolation, or in this test, could have
+        mutated or deleted the real 155-record registry). Replaced with a fully
+        isolated fixture: MANUAL_FILE/REGISTRY_FILE are bare Mocks, not real paths or
+        even tempfiles, so this test can assert directly -- via the mock's own call
+        log, not by inferring from before/after bytes -- that the guard fires before
+        a single read_text/write_text/exists call reaches either path object. This is
+        strictly stronger than a before/after byte comparison: it proves no I/O
+        method was ever invoked at all, not merely that whatever happened left the
+        same result."""
+        mock_manual = Mock(spec=Path)
+        mock_registry = Mock(spec=Path)
+        with patch.object(sync_mod, "MANUAL_FILE", mock_manual), \
+             patch.object(sync_mod, "REGISTRY_FILE", mock_registry):
+            with self.assertRaises(sync_mod.WriterRetiredError):
+                sync_mod.run()
+        mock_manual.read_text.assert_not_called()
+        mock_manual.write_text.assert_not_called()
+        mock_registry.read_text.assert_not_called()
+        mock_registry.write_text.assert_not_called()
+        mock_registry.exists.assert_not_called()
 
     def test_no_production_reader_depends_on_the_registry_file(self):
         """app.py (the actual production Flask app) must not reference the registry

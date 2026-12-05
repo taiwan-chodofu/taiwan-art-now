@@ -1,14 +1,32 @@
-# RETIRED 2026-12-05: this writer autonomously committed and pushed straight to main
-# with zero review (see sync_exhibition_identity_registry.py's module docstring and
-# docs/ai-handoff/CURRENT.md, 2026-12-05, for the full reasoning). The daily `schedule`
-# trigger is removed here as one part of the fencing; the script itself now also
+# RETIRED 2026-12-05, safety-corrected 2026-12-05 per independent review of PR #147:
+# this writer autonomously committed and pushed straight to main with zero review
+# (see sync_exhibition_identity_registry.py's module docstring and
+# docs/ai-handoff/CURRENT.md, 2026-12-05, for the full reasoning). The daily
+# `schedule` trigger is removed as one part of the fencing; the script itself also
 # refuses to run via its own WRITER_RETIRED gate regardless of trigger, so this
 # workflow is kept (with `workflow_dispatch` only) purely so a manual dispatch can be
 # used to *demonstrate* the gate holds (the job is expected to fail) rather than
-# deleting the workflow and losing that visibility. Re-enabling the `schedule` trigger
-# requires the same separate, explicit owner review as flipping WRITER_RETIRED back to
-# False -- the two are meant to move together, not independently.
+# deleting the workflow and losing that visibility.
+#
+# The now-unreachable "commit and push" step was removed outright, not merely left
+# dead behind the gate -- review correctly flagged that leaving it in place is itself
+# a residual risk (a future edit to this file could resurrect a push path without
+# anyone noticing it was ever gated on the script succeeding). `permissions:` is
+# pinned to `contents: read` explicitly, overriding whatever this repo's default
+# GITHUB_TOKEN permissions are, so this workflow cannot push even if the gate above
+# were ever bypassed.
+#
+# This workflow is additionally **disabled at the GitHub Actions level**
+# (state: disabled_manually, verified 2026-12-05) as an interim, owner-approved
+# measure independent of this file's contents -- do not dispatch it manually while
+# it remains disabled. Re-enabling either the `schedule` trigger or the workflow
+# itself requires the same separate, explicit owner review as flipping
+# WRITER_RETIRED back to False -- the three (schedule trigger, GitHub Actions
+# disabled-state, WRITER_RETIRED) are meant to move together, not independently.
 name: Sync exhibition identity registry
+
+permissions:
+  contents: read
 
 on:
   workflow_dispatch: # manual dispatch only, expected to fail while WRITER_RETIRED=True
@@ -25,15 +43,3 @@ jobs:
 
       - name: Run registry sync script (expected to fail closed -- see retirement note above)
         run: python sync_exhibition_identity_registry.py
-
-      - name: Commit and push if changed
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add exhibition_identity_registry.json
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-          else
-            git commit -m "Register new exhibitions in identity registry"
-            git push
-          fi

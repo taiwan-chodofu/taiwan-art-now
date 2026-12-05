@@ -64,8 +64,20 @@ class ArchivedRouteContentTest(unittest.TestCase):
     """Covers the gap flagged 2026-12-05: the existing PublicRouteTest fixtures and
     render_detail double never carry or surface title/dates/description, so that
     suite only ever proved lookup/redirect/seo-context plumbing works -- never that
-    an archived exhibition's actual historical content reaches the rendered
-    response unchanged."""
+    an archived exhibition's actual historical content reaches the render_detail
+    callback unchanged.
+
+    LIMITATION, flagged on independent review of PR #147 and left un-closed here
+    on purpose: render_with_content() is a plain Python double returning a dict,
+    the same shape every render_detail double in this file uses -- it is not the
+    real production template/renderer, and these tests never touch actual HTML
+    output or a browser. They prove the archived record's content reaches the
+    injection point `public_blueprint()` calls, nothing about what the real
+    (not-yet-written, not-yet-registered -- see scripts/exhibition_public_routes.py's
+    own "Research-only... not registered in production" header) template would do
+    with it. A real template/browser-level check is retained as separate, future
+    work for whenever render_detail gets a real implementation wired to a real
+    route."""
 
     def client(self):
         app = Flask(__name__)
