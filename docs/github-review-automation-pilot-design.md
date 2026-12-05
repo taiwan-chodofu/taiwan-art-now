@@ -296,6 +296,25 @@ The pilot would NOT run against the owner's regular, richly-configured `~/.claud
 
 **Status: design only.** No wrapper script has been written, no `CLAUDE_CONFIG_DIR` created, no second `/login`, no scheduled task registered, no lock file path reserved, nothing invoked. This section exists so a future, separately-approved pilot round has a concrete, reviewed starting design rather than needing to invent these controls from scratch under time pressure.
 
+## 4m. Local-CLI pilot attempt this round: blocked at the preflight stage, by §4l's own design (not executed)
+
+With the owner's explicit approval in hand (merge #144, run the cancellation test, re-enable echo, and pilot the local read-only CLI, all conditional on zero incremental cost), §4l's fail-closed preflight was actually checked against this session's real environment for the first time — not merely designed. Result: **the pilot was not executed**, and the reason is itself a finding worth recording precisely, because it falsifies part of §4k/§4l's working assumption rather than just tripping one of its deliberate abort conditions.
+
+**What was checked, presence-only (no value ever printed):**
+- `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`: all unset. Good, per §4l checks 1–2.
+- `CLAUDE_CODE_USE_BEDROCK`: **SET**. This alone is an unconditional abort under §4l check 1.
+- `AWS_REGION`: also set, consistent with an active Bedrock-routed configuration.
+- `~/.claude/.credentials.json` (the default location a personal claude.ai subscription login would populate): **does not exist**.
+- `claude --version`: reports an "ASBX Claude Code" build (`2.1.336.1884 (ASBX Claude Code, channel head)`) — ASBX is Amazon's internal Software Builder Experience distribution, consistent with the Amazon-internal content already present in this session's own loaded instructions.
+
+**The finding, stated precisely**: this is not merely "a stray env var happens to be set that the preflight correctly catches." The absence of any personal credentials file, combined with the ASBX build tag and the AWS routing variables, indicates this specific machine's Claude Code installation is Amazon's own enterprise, Bedrock-provisioned deployment — not a personal claude.ai Pro/Max/Ultra subscription login at all. §4k and §4l were both written on the premise of "reusing the owner's *existing* personal subscription login" (the whole point being that no new credential or secret would be needed). That premise does not hold in this environment as it stands: there is no existing personal-subscription login here to reuse.
+
+**Per the explicit instruction** ("execute only if all preconditions met, otherwise report the exact blocker") and per §4l's own stated philosophy (treat any paid/cloud-provider-routing variable as present as an abort condition, "not something to unset-and-continue, so a misconfigured environment never silently degrades into paid billing") — the preflight aborted and nothing further was attempted. In particular: `CLAUDE_CODE_USE_BEDROCK` was **not** unset for this session and re-tried; no alternate credential path was improvised. That would be exactly the "unset-and-continue" shortcut the design explicitly rejected.
+
+**What would actually need to happen for this pilot to proceed** (not attempted, not scheduled): a genuinely separate `CLAUDE_CONFIG_DIR` (per §4l's isolation design) would need its own fresh `/login` against the owner's personal claude.ai subscription, invoked by a wrapper that passes a **fully sanitized child-process environment** — one that does not inherit `CLAUDE_CODE_USE_BEDROCK`, `AWS_REGION`, or any other ambient enterprise-routing variable from this shell — rather than merely setting a separate config directory and leaving the parent environment's routing variables in place. None of that exists yet. The usage-credits precondition (§4l check 4) is separately confirmed satisfied — the owner directly confirmed usage credits are disabled on the account — so that is not the blocker; the credential/environment mismatch above is the sole blocker.
+
+**Status: local-CLI pilot not executed this round.** This is the first time §4l's design was checked against a real environment rather than only reasoned about, and it correctly stopped the pilot rather than silently degrading into an unreviewed or mis-routed invocation.
+
 ## 5. Recommendation
 
 The mechanism is real and Anthropic-supported, not a maybe. But "automatic" here means a new, separately-triggered, time-boxed run each time — not this conversation continuing unattended — and several hard safety properties (round limits, stop conditions, dedup, scope guard) do not exist in the tool and must be built outside `CURRENT.md`, per §4a, not inside it. PR #139 merged `2026-12-05` (`972cd82`) under the existing manual-relay workflow, unchanged by anything in this document. The Phase 0 sandbox pilot in §4b is the proposed next step — comment-only, no code edits — and remains a separate, later decision requiring its own explicit owner approval, exactly as every code change in this project has required so far.
