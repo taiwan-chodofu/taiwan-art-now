@@ -1,0 +1,67 @@
+name: manual_exhibitions.json isolation tests (disposable checkout)
+
+on:
+  pull_request:
+    paths:
+      - 'scraper.py'
+      - 'app.py'
+      - 'tests/__init__.py'
+      - 'tests/test_seo_canonical_hreflang.py'
+      - 'tests/test_scraper_manual_file_isolation.py'
+      - 'tests/test_live_data_safety_net.py'
+      - '.github/workflows/manual-exhibitions-isolation-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+
+      # #148 happened because a test ran against the real checked-out
+      # manual_exhibitions.json/archive.json. Defense in depth beyond the
+      # in-process isolation tests/__init__.py already applies: run the
+      # entire suite against a second, disposable export of the tree
+      # (git archive, no .git, no relation to the checkout actions/checkout@v4
+      # manages) instead of the checkout directory itself, so even a future
+      # test that somehow bypassed tests/__init__.py's redirection could only
+      # ever reach this throwaway copy, never the actual checkout.
+      - name: Export disposable checkout
+        run: |
+          mkdir -p "$RUNNER_TEMP/disposable_checkout"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/disposable_checkout"
+
+      - name: Hash real files before running tests
+        run: |
+          echo "=== checkout (actions/checkout@v4 working directory) ==="
+          sha256sum manual_exhibitions.json archive.json 2>/dev/null || echo "(archive.json absent, expected if none expired yet)"
+          echo "=== disposable checkout (git archive export) ==="
+          sha256sum "$RUNNER_TEMP/disposable_checkout/manual_exhibitions.json" "$RUNNER_TEMP/disposable_checkout/archive.json" 2>/dev/null || echo "(archive.json absent, expected if none expired yet)"
+
+      - name: Run full suite from the disposable checkout
+        run: |
+          cd "$RUNNER_TEMP/disposable_checkout"
+          python -m unittest discover -s tests -v
+
+      - name: Hash real files after running tests, fail on any drift
+        run: |
+          echo "=== checkout (actions/checkout@v4 working directory) -- must be byte-identical to before ==="
+          sha256sum manual_exhibitions.json archive.json 2>/dev/null || echo "(archive.json absent, expected if none expired yet)"
+          echo "=== disposable checkout (git archive export) -- informational only, this copy is throwaway ==="
+          sha256sum "$RUNNER_TEMP/disposable_checkout/manual_exhibitions.json" "$RUNNER_TEMP/disposable_checkout/archive.json" 2>/dev/null || echo "(archive.json absent, expected if none expired yet)"
+
+      - name: Assert the actual checkout's manual_exhibitions.json/archive.json were never touched
+        run: |
+          git status --porcelain
+          if [ -n "$(git status --porcelain -- manual_exhibitions.json archive.json)" ]; then
+            echo "manual_exhibitions.json or archive.json changed during the test run -- this is exactly the #148 regression. Failing the job."
+            git diff -- manual_exhibitions.json archive.json
+            exit 1
+          fi
+          echo "Confirmed: no change to manual_exhibitions.json or archive.json in the actual checkout."

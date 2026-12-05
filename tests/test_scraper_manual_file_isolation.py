@@ -10,12 +10,18 @@ scraper.MANUAL_FILE is now that missing constant, and every manual-file
 reader/writer in scraper.py (the validation diff-check, _load_all_manual,
 _load_fb_json, and _remove_expired_from_manual) uses it instead of
 recomputing the path. These tests prove: (1) it exists and is patchable,
-(2) patching it fully redirects both reads and writes away from the real
-file, and (3) the real repo-root manual_exhibitions.json is byte-for-byte
-untouched by driving the actual archiving pipeline end to end.
+(2) patching it fully redirects both reads and writes away from wherever it
+pointed before, and (3) driving the actual end-to-end archiving pipeline
+produces the exact expected mutation -- the expired row's content actually
+lands in the archive, and is actually removed from the manual list -- not
+merely that "something happened" or that a response came back 200.
 
-Never remove the real-file untouched assertions below to "simplify" this
-file -- that is the entire point of this regression test.
+These tests never open the real repo-root manual_exhibitions.json / archive.json
+at all (per the 2026-12-05 review: suite-wide isolation in tests/__init__.py
+already makes those paths unreachable from any test process by construction,
+so asserting a real-file hash is redundant and was itself an unnecessary
+real-data touch inside the test suite). What they assert instead is the
+*content* written to the isolated fixture paths this test itself controls.
 """
 import json
 import tempfile
@@ -24,9 +30,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import scraper
-
-REPO_MANUAL_FILE = Path(__file__).resolve().parents[1] / "manual_exhibitions.json"
-REPO_ARCHIVE_FILE = Path(__file__).resolve().parents[1] / "archive.json"
 
 
 class ManualFileIsAPatchableConstantTest(unittest.TestCase):
@@ -52,13 +55,6 @@ class RemoveExpiredFromManualIsolationTest(unittest.TestCase):
         result = self._run_with_temp_manual([kept_row, expired_row], [expired_row])
         self.assertEqual(len(result["exhibitions"]), 1)
         self.assertEqual(result["exhibitions"][0]["title_zh"], "開催中")
-
-    def test_real_repo_manual_file_is_never_touched_while_patched(self):
-        before = REPO_MANUAL_FILE.read_bytes() if REPO_MANUAL_FILE.exists() else None
-        expired_row = {"museum": "zzz-does-not-exist", "title_zh": "終了済み", "dates": "2020/01/01 - 2020/02/01"}
-        self._run_with_temp_manual([expired_row], [expired_row])
-        after = REPO_MANUAL_FILE.read_bytes() if REPO_MANUAL_FILE.exists() else None
-        self.assertEqual(before, after)
 
 
 class LoadAllManualAndLoadFbJsonIsolationTest(unittest.TestCase):
@@ -86,21 +82,21 @@ class LoadAllManualAndLoadFbJsonIsolationTest(unittest.TestCase):
 
 class ArchivingPipelineEndToEndIsolationTest(unittest.TestCase):
     """Drives _remove_expired -> _archive_exhibitions -> _remove_expired_from_manual
-    (the real call chain _do_scrape_all uses) end to end, fully isolated, and
-    proves both real files are untouched -- this is the direct regression
-    check for the #148 incident itself, not just the unit-level fix."""
+    (the real call chain _do_scrape_all uses) end to end against isolated
+    fixture files only, and asserts the *actual content* of the mutation --
+    the expired row's own title/museum/dates reaching the archive file, and
+    disappearing from the manual file -- not merely a byte-count or a status
+    code. This is the direct regression check for the #148 incident itself,
+    not just unit-level coverage of the individual functions."""
 
-    def test_full_archiving_chain_never_touches_either_real_file(self):
-        manual_before = REPO_MANUAL_FILE.read_bytes() if REPO_MANUAL_FILE.exists() else None
-        archive_before = REPO_ARCHIVE_FILE.read_bytes() if REPO_ARCHIVE_FILE.exists() else None
-
+    def test_full_archiving_chain_moves_expired_content_from_manual_to_archive(self):
         with tempfile.TemporaryDirectory() as d:
             manual_path = Path(d) / "manual_exhibitions.json"
             archive_path = Path(d) / "archive.json"
             expired_row = {
                 "museum": "zzz-isolation-test",
                 "title_zh": "隔離テスト終了済み",
-                "dates": "2020/01/01 - 2020/02/01",
+                "dates": "2026/10/01 - 2026/10/15",
             }
             current_row = {
                 "museum": "zzz-isolation-test",
@@ -115,15 +111,21 @@ class ArchivingPipelineEndToEndIsolationTest(unittest.TestCase):
                  patch.object(scraper, "ARCHIVE_FILE", archive_path):
                 scraper._remove_expired([dict(expired_row), dict(current_row)])
 
+            # Content check on the archive: the expired row's own title must
+            # actually be present there, not merely "some file got created."
             self.assertTrue(archive_path.exists())
+            archived = json.loads(archive_path.read_text(encoding="utf-8"))["exhibitions"]
+            self.assertEqual(len(archived), 1)
+            self.assertEqual(archived[0]["title_zh"], "隔離テスト終了済み")
+            self.assertEqual(archived[0]["museum"], "zzz-isolation-test")
+
+            # Content check on the manual file: the expired row must actually
+            # be gone, and the current one must actually remain -- a removal
+            # check, not just a changed byte count.
             remaining = json.loads(manual_path.read_text(encoding="utf-8"))["exhibitions"]
             self.assertEqual(len(remaining), 1)
             self.assertEqual(remaining[0]["title_zh"], "隔離テスト開催中")
-
-        manual_after = REPO_MANUAL_FILE.read_bytes() if REPO_MANUAL_FILE.exists() else None
-        archive_after = REPO_ARCHIVE_FILE.read_bytes() if REPO_ARCHIVE_FILE.exists() else None
-        self.assertEqual(manual_before, manual_after)
-        self.assertEqual(archive_before, archive_after)
+            self.assertNotIn("隔離テスト終了済み", [ex.get("title_zh") for ex in remaining])
 
 
 if __name__ == "__main__":
