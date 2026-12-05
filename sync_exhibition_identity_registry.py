@@ -8,7 +8,28 @@
 
 スロット（museum, title, dates）をキーに既存registryと突き合わせ、未登録の行のみ処理する。
 IDは一度発行したら絶対に再利用・再生成しないこと（docs/exhibition-identity-cutover-gates.md
-「Never reuse dry-run IDs」と同じ原則がここにも適用される）。"""
+「Never reuse dry-run IDs」と同じ原則がここにも適用される）。
+
+--- RETIRED 2026-12-05 (see PR introducing WRITER_RETIRED; docs/ai-handoff/CURRENT.md
+same date) ---
+This writer ran autonomously (daily cron + workflow_dispatch, committing and pushing
+exhibition_identity_registry.json straight to main with zero review) and had already
+minted nothing beyond the one-time, owner-approved, separately-reviewed bootstrap commit
+e04d9b1 (scripts/exhibition_identity_bootstrap.py, run once by hand) -- but was found,
+on 2026-12-05, already overdue for a scheduled run that would have autonomously minted
+26 real exhibition_id/slug pairs for exhibitions added since that bootstrap, with no
+idempotency-key/provenance field, no `identity_lifecycle` tag (a schema divergence from
+the newer, reviewed exhibition_identity_lifecycle.py writer), and no way to distinguish a
+genuinely-new row from one whose exhibition_id had been accidentally stripped elsewhere
+(docs/exhibition-identity-idempotency-design-proposal.md mechanism 3, still proposal-only).
+The live workflow's own triggers were disabled via the GitHub API as an interim measure
+before this guard existed. This guard makes that retirement hold regardless of invocation
+path -- cron, workflow_dispatch, or a direct local `python sync_exhibition_identity_registry.py`
+run by anyone with push access, since all three go through run() below. It does not touch
+or delete exhibition_identity_registry.json; the 155 already-minted bootstrap records are
+untouched historical evidence. Re-activating this writer (or building its real-write
+successor) requires its own separate, explicit owner review -- not merely flipping
+WRITER_RETIRED back to False."""
 import json
 import logging
 import re
@@ -21,6 +42,18 @@ BASE_DIR = Path(__file__).parent
 MANUAL_FILE = BASE_DIR / "manual_exhibitions.json"
 REGISTRY_FILE = BASE_DIR / "exhibition_identity_registry.json"
 LANGUAGES = ("zh", "ja", "en")
+
+# Fail-closed gate. True means run() refuses to read or write anything and raises
+# immediately. See the module docstring's "RETIRED 2026-12-05" note above for why.
+# Do not flip this back to False without a separate, explicit, reviewed decision --
+# this is the one thing standing between "no automated writer" and a real one.
+WRITER_RETIRED = True
+
+
+class WriterRetiredError(RuntimeError):
+    """Raised by run() while WRITER_RETIRED is True. Never caught and ignored --
+    the whole point is that cron/workflow_dispatch/direct-invocation all fail loudly,
+    not silently no-op, so a disabled gate can never be mistaken for "nothing to do"."""
 
 
 def _legacy_key(ex):
@@ -59,6 +92,12 @@ def _mint_record(ex):
 
 
 def run():
+    if WRITER_RETIRED:
+        raise WriterRetiredError(
+            "sync_exhibition_identity_registry.run() is retired and must not read or "
+            "write manual_exhibitions.json / exhibition_identity_registry.json. See "
+            "the module docstring and docs/ai-handoff/CURRENT.md (2026-12-05) for why."
+        )
     manual = json.loads(MANUAL_FILE.read_text(encoding="utf-8"))
     manual_rows = manual["exhibitions"]
 

@@ -11,7 +11,25 @@ Status: research only; no production approval. PR #87 remains Claude Code owned 
 6. Separate approval for any user-data migration; encrypted independent backup, restore drill, stale tab and multi-device tests, explicit rollback and monitoring.
 
 ## Blockers
-- No authoritative persistent registry or production writer integration yet.
+- Correction 2026-12-05: a persistent registry exists (exhibition_identity_registry.json,
+  155 records from the single owner-approved bootstrap e04d9b1) and a production writer
+  existed and ran twice via cron before being found. Two distinct things happened about
+  it, on two different timelines -- do not conflate them: (1) the live GitHub Actions
+  workflow was disabled via the API as an interim, owner-approved, reversible measure,
+  independent of any code change, and *is* in effect on main today (verified
+  disabled_manually); (2) the code-level fail-closed gate (WRITER_RETIRED) and removal
+  of the workflow's schedule trigger/write permissions exist only on draft PR #147 and
+  are **not in effect on main until that PR is reviewed and merged** -- see
+  docs/ai-handoff/CURRENT.md (2026-12-05). What is still missing, even after that PR
+  merges, is any *real-write* mechanism authorized to add to that registry going
+  forward; building one is a separate, explicitly-reviewed decision, not a resumption
+  of the retired writer.
+- Stripped-ID detection (idempotency mechanism 3 in
+  docs/exhibition-identity-idempotency-design-proposal.md) must be implemented and
+  verified -- not merely proposed -- before any future real-write mechanism is
+  authorized. Without it, a row whose exhibition_id was accidentally stripped
+  elsewhere cannot be told apart from a genuinely new exhibition, and a writer would
+  mint a duplicate ID for already-identified content.
 - Historical alias evidence not collected. Current data cannot prove past ordinal meaning.
 - Preview related and venue records need active/archive eligibility and actual browser checks.
 - Existing artist joins by shared official URL need disambiguation.
