@@ -79,6 +79,42 @@
 #     PHASE0-REJECTED:<nonce>:STALE_SHA
 #   Anything else (wrong PR, unauthorized sender/app, malformed body, PR not open, or an already-
 #   -genuinely-acked nonce) gets NO response at all — silent ignore, by design.
+#
+# PERMISSIONS FIX (this PR, 2026-12-05): the first real activation run (Actions run
+# `47470440405`, triggered by ping comment `7430668939` on PR #140) executed every check
+# correctly — job-level gate, script-level identity re-verification, dedup, PR-open check,
+# head-SHA freshness check all passed and produced the correct intended ACK body — but the
+# final `issues.createComment` call itself failed with HTTP 403 "Resource not accessible by
+# integration". The response's `x-accepted-github-permissions` header named both `issues=write`
+# and `pull_requests=write`. GitHub's own REST permissions reference lists this same endpoint
+# (`POST /repos/{owner}/{repo}/issues/{issue_number}/comments`) under BOTH the "Issues" and the
+# "Pull requests" permission categories, each with an "additional permissions" marker — which
+# matches the empirical result: `issues: write` alone (what this workflow had, confirmed via the
+# job's own `GITHUB_TOKEN Permissions` log block) was not sufficient once the target issue number
+# is actually a pull request.
+#
+# Fix: `pull-requests` raised from `read` to `write`, alongside the existing `issues: write`.
+#
+# NOT independently verified by this PR, called out explicitly rather than assumed: whether
+# `pull-requests: write` ALONE (dropping `issues: write` entirely) would also have been
+# sufficient — i.e. whether the true minimal permission set is narrower than what this PR grants.
+# Verifying that would require another real trigger (another coordinated activation run), which
+# is explicitly out of scope here — this PR does not activate anything. Granting both scopes
+# together is the conservative choice given one untested, unconfirmed data point; narrowing
+# further, if the next coordinated test shows `issues: write` is removable, is left as a
+# follow-up, not bundled into this fix.
+#
+# TRUST-BOUNDARY NOTE, requested explicitly: `pull-requests: write` is a BROADER grant than
+# "post one comment." On a general PR, this scope would also permit actions this workflow's code
+# never calls: editing a PR's title/body, labels, assignees, reviewers, or requested changes;
+# closing or reopening a PR. It does NOT grant: merging a PR (`pulls.merge` is a distinct,
+# separately-scoped action this code never invokes), pushing commits, or any `contents`
+# permission (still entirely absent from this workflow, as before). The job-level `if:` gate
+# above still hardcodes the single target `github.event.issue.number == 140` — this token's
+# elevated write scope is still only ever exercised, by this code, against PR #140, never against
+# an arbitrary PR number. This is Phase 0's existing trust-boundary posture (login+app-id
+# identity accepted for a harmless echo only) extended to acknowledge that the token itself now
+# carries a wider nominal capability than the one write action this workflow actually performs.
 
 name: phase0-sandbox-echo
 
@@ -87,7 +123,7 @@ on:
     types: [created]
 
 permissions:
-  pull-requests: read
+  pull-requests: write
   issues: write
 
 concurrency:
