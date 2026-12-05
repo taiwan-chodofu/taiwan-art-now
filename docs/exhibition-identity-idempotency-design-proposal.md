@@ -9,7 +9,10 @@ authorization check are now implemented, scratch-only, on owner approval** -- se
 proposed acceptance tests 1 and 2 below. It still runs only against disposable scratch
 git repositories, same as every other identity-pipeline test in this project; still no
 write to the real `exhibition_identity_registry.json`, no route exposure, no flag, no
-old-cron change, no merge/deploy without separate owner approval.
+old-cron change, no merge/deploy without separate owner approval. Two rounds of HOLD
+corrections from ChatGPT review (commits `0c92a77` then a focused follow-up) are both
+folded into the implementation described below -- see the two "HOLD-fix correction"
+paragraphs.
 
 **HOLD-fix correction (ChatGPT review of commit c1270e6):** the first implementation let
 `authorize_create` default to `True` and let an omitted/`None` `create_request_id` skip
@@ -28,9 +31,52 @@ whole-registry orphan scan (`_scan_for_orphaned_idempotency_fields()`) now also 
 record carrying exactly one of the two fields, even when that record is unrelated to the
 `create_request_id` currently being resolved.
 
+**Second HOLD-fix correction (ChatGPT review of commit 0c92a77):** two bugs survived the
+first fix. (1) `authorize_create` was checked with bare truthiness (`if not
+authorize_create`), so a caller accidentally passing the *string* `'false'` -- truthy in
+Python -- would have been treated as authorized. Fixed: `authorize_create` is now
+strictly type-checked to be the literal boolean `True` or `False`; any other value
+(`'false'`, `'true'`, `1`, `0`, `None`, ...) raises `InvalidCreateRequestError` rather
+than being coerced one way or the other. (2) The orphan scan compared two *validity*
+booleans (`_is_valid_fingerprint(key) != _is_valid_fingerprint(fingerprint)`), which
+conflated "field absent" with "field present but malformed" -- both produced `False`, so
+a record where BOTH fields were present-but-invalid (e.g. an int instead of a string)
+looked identical to a record where both were legitimately absent, and silently escaped
+detection. Fixed: the scan now checks raw presence (`is not None`) independently of
+well-formedness, so "both present" always gets validated regardless of whether either
+value happens to be malformed. While fixing this, well-formedness itself was tightened:
+`create_request_id` must be non-whitespace-only (a `"   "` key no longer slips through as
+"non-empty"), and `create_request_fingerprint` must match the exact SHA256 hex-digest
+shape (`^[0-9a-f]{64}$`) `_fingerprint_fields()` always produces, not merely "is a
+non-empty string". The scan also now detects any `create_request_id` shared by two or
+more records ANYWHERE in the registry, regardless of whether either matches the key the
+current request happens to be resolving -- not only a duplicate against the
+current-request's own key.
+
+**Do not expand scope:** this fix deliberately does NOT attempt to additionally detect
+"both idempotency fields removed together" as some new capability. A record with both
+fields legitimately absent (never had idempotency metadata -- e.g. a record from the
+legacy path, or from before this increment existed) is, and must remain,
+indistinguishable from one where both were stripped together after the fact; that is an
+acknowledged limitation, not something this layer claims to solve. Provenance (who/what
+process actually originated a create) remains entirely separate and unimplemented, same
+as before this fix.
+
+**Legacy path stays fenced from any future production pilot.** `add_exhibition_legacy()`/
+`build_add_mutate_legacy()` (`scripts/exhibition_identity_lifecycle.py`) exist only to
+preserve today's simple-manual-entry behavior inside this research/scratch pipeline's own
+tests and dry-run scenarios. Neither this legacy path nor the safe idempotent path is a
+sanctioned entry point for any future production identity pilot by virtue of existing
+here. Promoting either one to write the real `exhibition_identity_registry.json`, to be
+reachable from a registered route, or to run under any production cron/workflow requires
+its own separate, explicit owner review and approval -- nothing in this document or the
+code it describes pre-authorizes that.
+
 **What this detection is, and is not:** the corruption checks above catch specific,
-structurally-recognizable shapes (missing/non-string fingerprint, more than one record
-sharing a key, an orphaned key or fingerprint). This is **not** independent, out-of-band
+structurally-recognizable shapes (a malformed, non-SHA256-shaped, or missing fingerprint;
+a whitespace-only or otherwise malformed key; more than one record anywhere in the
+registry sharing a key; a record carrying exactly one of the key/fingerprint pair). This
+is **not** independent, out-of-band
 provenance verification, and cannot detect corruption that happens to still look
 internally consistent (e.g. a fingerprint recomputed to match tampered fields, or a
 valid-looking key/fingerprint pair copied onto the wrong record). See "Minimal next

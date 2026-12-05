@@ -1,9 +1,18 @@
 """Offline editorial lifecycle. Persists through exhibition_identity_transaction's
 exclusive lock -- never calls load_snapshot/save_snapshot directly, since that
 would let a concurrent writer interleave an unguarded read-modify-write and
-silently lose one side's change."""
+silently lose one side's change.
+
+FENCED FROM PRODUCTION: every path in this module (the safe idempotent path
+AND the legacy path) is proven only against disposable scratch bare-git
+repos in this project's own tests. None of it writes the real
+exhibition_identity_registry.json, is reachable from any registered route,
+or runs under any production cron/workflow today. Promoting any of it to a
+real production writer requires its own separate, explicit owner review and
+approval -- nothing here pre-authorizes that."""
 import hashlib
 import json
+import re
 from copy import deepcopy
 from scripts.exhibition_identity_transaction import transaction
 from scripts.exhibition_identity_bootstrap import bootstrap
@@ -79,34 +88,99 @@ def _fingerprint_fields(fields):
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def _is_valid_fingerprint(value):
-    return isinstance(value, str) and bool(value)
+def _is_well_formed_key(value):
+    """A create_request_id is well-formed if it is a string with at least
+    one non-whitespace character. A string that is merely non-empty but
+    entirely whitespace (e.g. "   ") is NOT well-formed -- it is visually
+    indistinguishable from "no key" to anyone editing the registry by hand
+    but would still pass a bare `bool(value)` check, which is exactly the
+    gap this stricter check closes."""
+    return isinstance(value, str) and bool(value.strip())
+
+
+_SHA256_HEX_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _is_well_formed_fingerprint(value):
+    """A create_request_fingerprint is well-formed only if it is exactly a
+    64-character lowercase hex SHA256 digest -- the precise shape
+    _fingerprint_fields() always produces via hashlib.sha256(...).hexdigest().
+    Anything else (wrong length, uppercase, non-hex characters, non-string)
+    is rejected as malformed, not merely "present but unchecked"."""
+    return isinstance(value, str) and bool(_SHA256_HEX_PATTERN.match(value))
 
 
 def _scan_for_orphaned_idempotency_fields(records):
     """Fail-closed integrity scan across the WHOLE records list (not just
     whatever record happens to match the current lookup key -- an orphaned
-    field living under a DIFFERENT key would never be found by the
-    key-based match at all, so that match-scoped check alone cannot catch
-    this). create_request_id and create_request_fingerprint must be both
-    present-and-valid or both absent on every record; any record with
-    exactly one of the pair is corrupt by construction, since the safe
-    create path only ever writes both together in the same save_snapshot()
-    call. Called unconditionally by build_add_mutate()'s closure, since
-    that path always requires a create_request_id and must not resolve
-    against a registry it cannot trust."""
+    or duplicated field living under a DIFFERENT key would never be found
+    by the key-based match at all, so that match-scoped check alone cannot
+    catch either). Called unconditionally by build_add_mutate()'s closure,
+    since that path always requires a create_request_id and must not
+    resolve against a registry it cannot trust.
+
+    HOLD fix: this used to compare two VALIDITY booleans
+    (_is_valid_fingerprint(key) != _is_valid_fingerprint(fingerprint)) to
+    decide whether a record was "orphaned". That conflated "field absent"
+    with "field present but malformed" -- both produced False under the
+    old check, so a record where BOTH fields were present-but-invalid
+    (e.g. a stray int instead of a string) looked identical to a record
+    where both fields were legitimately absent, and silently passed the
+    scan undetected. This version checks PRESENCE (`is not None`)
+    independently of well-formedness:
+      - both absent: a legacy/untouched record -- fine, nothing to
+        validate, continue to the next record.
+      - exactly one present: always corrupt (an "orphaned" field), since
+        the safe create path only ever writes both together in the same
+        save_snapshot() call.
+      - both present: each must independently be well-formed (a
+        non-whitespace-only string key; a 64-char lowercase SHA256 hex
+        fingerprint) or this is corrupt too -- "both present" no longer
+        gets a free pass just because neither triggered the absence
+        mismatch.
+      - any create_request_id value seen on more than one record anywhere
+        in the registry (regardless of whether it matches the key the
+        CURRENT request is resolving) is corrupt: duplicate idempotency
+        keys are never resolved by silently picking one. This subsumes,
+        but does not replace, the len(matches) > 1 check further down in
+        build_add_mutate()'s own closure, kept there as defense-in-depth
+        the same way the matched-record fingerprint check is."""
+    seen_keys = {}
     for record in records:
         key = record.get("create_request_id")
         fingerprint = record.get("create_request_fingerprint")
-        has_key = _is_valid_fingerprint(key)
-        has_fingerprint = _is_valid_fingerprint(fingerprint)
-        if has_key != has_fingerprint:
+        key_present = key is not None
+        fingerprint_present = fingerprint is not None
+        if key_present != fingerprint_present:
             raise CorruptIdempotencyRecordError(
                 f"record {record.get('exhibition_id')!r} has an orphaned idempotency "
-                f"field -- create_request_id={key!r}, create_request_fingerprint="
-                f"{fingerprint!r}: exactly one of the pair is a valid non-empty "
-                "string, which the safe create path never produces on its own"
+                f"field -- exactly one of create_request_id={key!r}, "
+                f"create_request_fingerprint={fingerprint!r} is present; the safe "
+                "create path only ever writes both together, so one present without "
+                "the other is corruption, not a legitimate 'no idempotency metadata "
+                "yet' state"
             )
+        if not key_present:
+            continue
+        if not _is_well_formed_key(key):
+            raise CorruptIdempotencyRecordError(
+                f"record {record.get('exhibition_id')!r} has a malformed "
+                f"create_request_id (must be a non-empty, non-whitespace-only "
+                f"string): {key!r}"
+            )
+        if not _is_well_formed_fingerprint(fingerprint):
+            raise CorruptIdempotencyRecordError(
+                f"record {record.get('exhibition_id')!r} has a malformed "
+                f"create_request_fingerprint (must be a 64-character lowercase "
+                f"SHA256 hex digest): {fingerprint!r}"
+            )
+        if key in seen_keys:
+            raise CorruptIdempotencyRecordError(
+                f"create_request_id={key!r} is shared by records {seen_keys[key]!r} "
+                f"and {record.get('exhibition_id')!r} -- duplicate idempotency keys "
+                "anywhere in the registry are never resolved by silently picking one"
+            )
+        seen_keys[key] = record.get("exhibition_id")
 
 
 def add_exhibition(path, fields, *, create_request_id=None, authorize_create=False):
@@ -133,7 +207,19 @@ def add_exhibition_legacy(path, fields):
     this function BY NAME. There is no way to reach this behavior through
     add_exhibition()/build_add_mutate() by merely omitting their optional
     keyword arguments -- those now always require a valid create_request_id
-    and always default-deny authorization for an unresolved key."""
+    and always default-deny authorization for an unresolved key.
+
+    FENCED FROM PRODUCTION. This legacy path exists ONLY to preserve
+    today's simple-manual-entry behavior inside this research/scratch
+    pipeline's own tests and dry-run scenarios, where it predates
+    create_request_id/authorize_create entirely. It is not, by its
+    existence here, a sanctioned entry point for any future production
+    identity pilot -- promoting EITHER this legacy path OR the safe
+    idempotent path (add_exhibition()/build_add_mutate()) to write the
+    real exhibition_identity_registry.json, to be reachable from a
+    registered route, or to run under any production cron/workflow
+    requires its own separate, explicit owner review and approval. Nothing
+    in this module should be read as pre-authorizing that."""
     captured = {}
     transaction(path, build_add_mutate_legacy(fields, captured))
     return captured["record"]
@@ -159,7 +245,9 @@ def build_add_mutate_legacy(fields, captured=None):
     create_request_id/authorize_create concept at all. Exposed separately
     (same rationale as build_add_mutate()'s own docstring) so a caller
     needing the git-retry stack (attempt_with_retry) can drive this path
-    too, without nesting two transaction() locks."""
+    too, without nesting two transaction() locks. See
+    add_exhibition_legacy()'s docstring: fenced from production, not a
+    sanctioned entry point for any future production identity pilot."""
     if captured is None:
         captured = {}
 
@@ -193,20 +281,29 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
     idempotency/authorization logic and mint unconditionally -- that was
     opt-in safety (safe only if the caller remembered to pass a key), not
     explicit authorization. It is fixed as follows:
-      - create_request_id must be a non-empty string. None, "", or any
-        non-string value (an int, a list, ...) raises
-        InvalidCreateRequestError immediately, at build_add_mutate() call
-        time (before any transaction()/lock is even taken) -- there is no
-        implicit fallback to the old no-key behavior. Everyday manual
+      - create_request_id must be a non-empty, non-whitespace-only string.
+        None, "", "   ", or any non-string value (an int, a list, ...)
+        raises InvalidCreateRequestError immediately, at build_add_mutate()
+        call time (before any transaction()/lock is even taken) -- there is
+        no implicit fallback to the old no-key behavior. Everyday manual
         exhibition entry that wants that behavior must call
         add_exhibition_legacy()/build_add_mutate_legacy() explicitly
         instead; it is a completely separate function with zero
         idempotency/authorization machinery, not reachable by omitting
         keyword arguments here.
-      - authorize_create defaults to False. A create request whose key does
-        not resolve to any existing record is REFUSED (CreateNotAuthorizedError)
-        unless the caller explicitly passes authorize_create=True. This
-        applies even when create_request_id is also missing/invalid --
+      - authorize_create defaults to False and is STRICTLY type-checked:
+        only the literal boolean True authorizes a mint, and only the
+        literal boolean False is accepted as an explicit deny -- anything
+        else (the string 'false', the string 'true', 1, 0, None, ...)
+        raises InvalidCreateRequestError rather than being coerced.
+        SECOND HOLD fix: an earlier version of this check used bare
+        truthiness (`if not authorize_create`), under which the STRING
+        'false' -- truthy in Python -- would have silently been treated as
+        authorized. That could never happen with a fail-closed raise
+        instead of a truthiness test. A create request whose key does not
+        resolve to any existing record is REFUSED (CreateNotAuthorizedError)
+        unless the caller explicitly passes the literal authorize_create=True.
+        This applies even when create_request_id is also missing/invalid --
         "no key" alone no longer bypasses the authorization check the way
         it used to; key validation happens first and raises
         InvalidCreateRequestError, so the no-key + authorize_create=False
@@ -265,13 +362,23 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
         by picking one arbitrarily."""
     if captured is None:
         captured = {}
-    if not isinstance(create_request_id, str) or not create_request_id:
+    if not _is_well_formed_key(create_request_id):
         raise InvalidCreateRequestError(
-            f"create_request_id must be a non-empty string on the safe create "
-            f"path, got {create_request_id!r}. Use add_exhibition_legacy()/"
-            "build_add_mutate_legacy() for the pre-idempotency manual-entry "
-            "path instead -- it has no create_request_id/authorize_create "
-            "concept at all."
+            f"create_request_id must be a non-empty, non-whitespace-only string on "
+            f"the safe create path, got {create_request_id!r}. Use "
+            "add_exhibition_legacy()/build_add_mutate_legacy() for the "
+            "pre-idempotency manual-entry path instead -- it has no "
+            "create_request_id/authorize_create concept at all."
+        )
+    if not isinstance(authorize_create, bool):
+        raise InvalidCreateRequestError(
+            f"authorize_create must be the literal boolean True or False, got "
+            f"{authorize_create!r} ({type(authorize_create).__name__}). HOLD fix: "
+            "this used to be checked with a bare truthiness test (`if not "
+            "authorize_create`), so a caller accidentally passing the STRING "
+            "'false' -- truthy in Python -- would have been treated as authorized. "
+            "Truthy-but-non-bool values (the string 'false'/'true', 1, 0, ...) must "
+            "never silently authorize or deny a mint; pass an actual bool."
         )
 
     def mutate(records):
@@ -284,7 +391,7 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
         if matches:
             prior = matches[0]
             prior_fingerprint = prior.get("create_request_fingerprint")
-            if not _is_valid_fingerprint(prior_fingerprint):
+            if not _is_well_formed_fingerprint(prior_fingerprint):
                 raise CorruptIdempotencyRecordError(
                     f"record for create_request_id={create_request_id!r} has no valid "
                     "create_request_fingerprint -- cannot safely resolve this retry"
@@ -296,7 +403,7 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
                 )
             captured["record"] = deepcopy(prior)
             return records
-        if not authorize_create:
+        if authorize_create is not True:
             raise CreateNotAuthorizedError(
                 f"create_request_id={create_request_id!r} has no existing record and "
                 "authorize_create was not explicitly True -- refusing to mint"

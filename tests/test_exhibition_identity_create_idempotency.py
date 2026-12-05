@@ -44,7 +44,28 @@ key being resolved; and fresh-remote verification for the ambiguous-push
 scenario (scripts/exhibition_identity_dry_run_pipeline.py's
 run_dry_run_create_idempotent_retry() now clones the bare remote again
 after attempt_with_retry() returns, rather than trusting its own working
-clone)."""
+clone).
+
+Second, focused HOLD-fix (ChatGPT review of commit 0c92a77): two bugs
+survived the first fix. (1) authorize_create was checked with bare
+truthiness (`if not authorize_create`), so the STRING 'false' -- truthy in
+Python -- would have been treated as authorized. Fixed: authorize_create
+is now strictly type-checked to the literal bool True/False; anything else
+raises InvalidCreateRequestError. (2) The orphan scan compared two
+VALIDITY booleans, which conflated "field absent" with "field present but
+malformed" (both produced False), so two present-but-invalid fields could
+look identical to two legitimately-absent fields and escape detection
+entirely. Fixed: the scan now checks presence (`is not None`) separately
+from well-formedness (a non-whitespace-only string key; a 64-char
+lowercase SHA256 hex fingerprint), and also now detects a create_request_id
+shared by any two records anywhere in the registry, not only against the
+current request's own key. See SecondHoldFixTests below, and
+docs/exhibition-identity-idempotency-design-proposal.md's matching
+"Second HOLD-fix correction" section. This fix does not add any new
+detection capability beyond these two named defects -- "both fields
+removed together" remains exactly as undetectable as before, by design
+(see KnownGapsUnchangedByThisLayerTests)."""
+import hashlib
 import subprocess
 import tempfile
 import unittest
@@ -489,6 +510,194 @@ class PreservationOfExistingBehaviorTests(_RealRegistryUntouchedMixin):
         }
         with self.assertRaises(ValueError):
             update_record(original, {"identity_lifecycle": "archived", "create_request_id": "req-2"})
+
+
+class SecondHoldFixTests(_RealRegistryUntouchedMixin):
+    """Focused regression tests for the two named defects in ChatGPT's
+    second HOLD review of commit 0c92a77: strict-boolean authorize_create
+    validation, and the orphan scan's presence-vs-validity distinction
+    (including the SHA256 format check, whitespace-only key rejection, and
+    global duplicate-key detection it required). See this module's
+    docstring and docs/exhibition-identity-idempotency-design-proposal.md
+    for the full description of both bugs."""
+
+    # -- Defect 1: authorize_create truthiness -------------------------
+
+    def test_authorize_create_string_false_is_rejected_not_silently_authorized(self):
+        """The exact failure mode named by the review: under the old
+        `if not authorize_create` check, the STRING 'false' is truthy in
+        Python, so this would have minted a new record. It must now raise
+        InvalidCreateRequestError instead -- never mint, and never be
+        treated as a valid explicit deny either. The strict-type check
+        raises eagerly at build_add_mutate() call time, same as the
+        create_request_id checks, not lazily inside mutate()."""
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate(
+                {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-str-false", authorize_create="false",
+            )
+
+    def test_authorize_create_string_true_is_rejected_not_silently_authorized(self):
+        """The mirror case: a truthy-but-non-bool 'true' must also be
+        rejected, not silently treated as authorization, even though it
+        happens to point the "right" way -- only the literal bool True is
+        ever accepted."""
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate(
+                {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-str-true", authorize_create="true",
+            )
+
+    def test_authorize_create_integer_one_is_rejected(self):
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate(
+                {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-int-1", authorize_create=1,
+            )
+
+    def test_authorize_create_integer_zero_is_rejected(self):
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate(
+                {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-int-0", authorize_create=0,
+            )
+
+    def test_authorize_create_explicit_none_is_rejected(self):
+        """None is distinct from "omitted" only in that it is passed
+        explicitly, but it is equally non-bool and must be rejected the
+        same way -- the default value itself is the bool False, not
+        None."""
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate(
+                {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-none-auth", authorize_create=None,
+            )
+
+    def test_authorize_create_literal_true_still_mints_after_the_strict_check(self):
+        """Confirm the strict-bool fix did not also break the legitimate
+        case: the literal boolean True must still authorize a mint exactly
+        as before."""
+        mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-literal-true", authorize_create=True,
+        )
+        records = mutate([])
+        self.assertEqual(len(records), 1)
+
+    # -- Defect 2: orphan scan presence vs validity ---------------------
+
+    def test_create_request_id_whitespace_only_argument_is_rejected(self):
+        """Tightened well-formedness: a create_request_id argument that is
+        non-empty but entirely whitespace must be rejected exactly like an
+        empty string, not accepted because `bool("   ")` happens to be
+        True."""
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="   ")
+
+    def test_both_fields_present_but_invalid_types_no_longer_escapes_detection(self):
+        """The exact bug named by the review: under the old
+        _is_valid_fingerprint(key) != _is_valid_fingerprint(fingerprint)
+        check, a record where BOTH fields are present but the wrong type
+        (e.g. an int) produced False == False -- indistinguishable from
+        "both legitimately absent" -- and silently passed the scan. This
+        record is unrelated to the key currently being resolved, so only
+        the whole-registry scan (not the match-scoped check) could ever
+        catch it."""
+        both_present_but_invalid = {
+            "exhibition_id": "66666666-6666-4666-8666-666666666666",
+            "museum": "m1", "title_zh": "展覽六", "slugs": {"zh": "f"},
+            "create_request_id": 999,
+            "create_request_fingerprint": 888,
+        }
+        mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-current", authorize_create=True,
+        )
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([both_present_but_invalid])
+
+    def test_whitespace_only_key_stored_on_a_record_is_corrupt(self):
+        """A record whose stored create_request_id is present but
+        whitespace-only (paired with an otherwise well-formed fingerprint)
+        must be caught as malformed, not treated as "present and valid"
+        the way a bare `bool(value)` check would have."""
+        valid_fingerprint = hashlib.sha256(b"whatever").hexdigest()
+        whitespace_key_record = {
+            "exhibition_id": "77777777-7777-4777-8777-777777777777",
+            "museum": "m1", "title_zh": "展覽七", "slugs": {"zh": "g"},
+            "create_request_id": "   ",
+            "create_request_fingerprint": valid_fingerprint,
+        }
+        mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-current", authorize_create=True,
+        )
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([whitespace_key_record])
+
+    def test_malformed_fingerprint_wrong_length_is_corrupt(self):
+        malformed_record = {
+            "exhibition_id": "88888888-8888-4888-8888-888888888888",
+            "museum": "m1", "title_zh": "展覽八", "slugs": {"zh": "h"},
+            "create_request_id": "req-malformed-fp",
+            "create_request_fingerprint": "abc123",  # not 64 hex chars
+        }
+        mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-current", authorize_create=True,
+        )
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([malformed_record])
+
+    def test_malformed_fingerprint_uppercase_is_corrupt(self):
+        """A SHA256 hexdigest is always lowercase; an uppercase string of
+        the right length is still not the shape _fingerprint_fields()
+        actually produces and must be rejected, not accepted as
+        "close enough"."""
+        uppercase_fingerprint = hashlib.sha256(b"whatever").hexdigest().upper()
+        malformed_record = {
+            "exhibition_id": "99999999-9999-4999-8999-999999999999",
+            "museum": "m1", "title_zh": "展覽九", "slugs": {"zh": "i"},
+            "create_request_id": "req-malformed-fp-case",
+            "create_request_fingerprint": uppercase_fingerprint,
+        }
+        mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-current", authorize_create=True,
+        )
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([malformed_record])
+
+    def test_duplicate_well_formed_keys_on_unrelated_records_detected_globally(self):
+        """"Detect duplicate keys globally": two records, both with
+        well-formed key+fingerprint pairs, sharing one create_request_id
+        that is NOT the key the current request happens to be resolving --
+        the match-scoped len(matches) > 1 check inside mutate() would never
+        see this (it only filters for the CURRENT request's key), so only
+        the whole-registry scan's own seen_keys tracking can catch it."""
+        shared_key = "req-shared-by-two-unrelated-records"
+        fingerprint_a = hashlib.sha256(b"payload-a").hexdigest()
+        fingerprint_b = hashlib.sha256(b"payload-b").hexdigest()
+        dupe_a = {
+            "exhibition_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "museum": "m1", "title_zh": "展覽A", "slugs": {"zh": "ja"},
+            "create_request_id": shared_key, "create_request_fingerprint": fingerprint_a,
+        }
+        dupe_b = {
+            "exhibition_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            "museum": "m2", "title_zh": "展覽B", "slugs": {"zh": "jb"},
+            "create_request_id": shared_key, "create_request_fingerprint": fingerprint_b,
+        }
+        mutate = build_add_mutate(
+            {"museum": "m3", "title_zh": "展覽C"}, create_request_id="req-completely-different", authorize_create=True,
+        )
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([dupe_a, dupe_b])
+
+    def test_both_fields_absent_is_still_fine_baseline(self):
+        """Sanity check that the presence/validity split did not make the
+        legitimate "no idempotency metadata at all" case (e.g. a record
+        from the legacy path) start raising -- only an actual mismatch or
+        malformation should."""
+        legacy_shaped_record = {
+            "exhibition_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            "museum": "m1", "title_zh": "展覽十", "slugs": {"zh": "k"},
+        }
+        mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-current", authorize_create=True,
+        )
+        records = mutate([legacy_shaped_record])
+        self.assertEqual(len(records), 2, "no corruption raised; the new record mints normally")
 
 
 class KnownGapsUnchangedByThisLayerTests(_RealRegistryUntouchedMixin):
