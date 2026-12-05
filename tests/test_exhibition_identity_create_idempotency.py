@@ -272,15 +272,23 @@ class PureMutateClosureTests(_RealRegistryUntouchedMixin):
         """A hand-corrupted or buggy registry with two records already
         sharing one create_request_id must never be resolved by silently
         picking either one."""
+        # THIRD HOLD fix: these previously used the placeholder fingerprint
+        # "x", which is not a well-formed 64-char SHA256 hex digest -- so
+        # the malformed-fingerprint check (now ordered before the
+        # duplicate-key check in the scan) fired first, and this test was
+        # silently exercising the wrong assertion path. A real, well-formed
+        # fingerprint is used here so the test actually exercises
+        # duplicate-key detection specifically.
+        valid_fingerprint = "d579ebd415d336df50520724afc415938e4006e876283bff31a8697df454422f"
         dupe_a = {
             "exhibition_id": "11111111-1111-4111-8111-111111111111",
             "museum": "m1", "title_zh": "展覽一", "slugs": {"zh": "a"},
-            "create_request_id": "req-1", "create_request_fingerprint": "x",
+            "create_request_id": "req-1", "create_request_fingerprint": valid_fingerprint,
         }
         dupe_b = {
             "exhibition_id": "22222222-2222-4222-8222-222222222222",
             "museum": "m1", "title_zh": "展覽二", "slugs": {"zh": "b"},
-            "create_request_id": "req-1", "create_request_fingerprint": "x",
+            "create_request_id": "req-1", "create_request_fingerprint": valid_fingerprint,
         }
         mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
         with self.assertRaises(CorruptIdempotencyRecordError):
@@ -747,6 +755,135 @@ class KnownGapsUnchangedByThisLayerTests(_RealRegistryUntouchedMixin):
         self.assertEqual(len(records_after), 2, "GAP CONFIRMED: still silently re-minted as a second record")
         ids = {r["exhibition_id"] for r in records_after}
         self.assertEqual(len(ids), 2, "the two records still have two distinct, unrelated identities")
+
+
+class ThirdHoldFixTests(_RealRegistryUntouchedMixin):
+    """Focused regression tests for the two named defects in ChatGPT's
+    third HOLD review of commit 9682327: the orphan scan's presence check
+    conflated "field absent" with "field explicitly set to null", and the
+    fingerprint format regex's bare `.match()` accepted a trailing
+    newline. See exhibition_identity_lifecycle.py's "THIRD HOLD fix"
+    docstring notes on _scan_for_orphaned_idempotency_fields() and
+    _is_well_formed_fingerprint() for the full description of both bugs.
+    Also fixes the pre-existing duplicate-key test fixtures that used the
+    placeholder fingerprint "x" (not well-formed), which was silently
+    exercising the malformed-fingerprint check instead of duplicate-key
+    detection -- see test_duplicate_create_request_id_on_existing_records_fails_closed
+    above, now using a real SHA256 hex digest."""
+
+    _VALID_FINGERPRINT = "d579ebd415d336df50520724afc415938e4006e876283bff31a8697df454422f"
+
+    # -- Defect 1: explicit-null field treated as absent ---------------
+
+    def test_explicit_null_create_request_id_is_present_not_absent(self):
+        """A record where create_request_id's KEY IS IN THE DICT with
+        value None (as opposed to the key being missing entirely) must be
+        treated as PRESENT-but-malformed, not as a legitimate "no
+        idempotency metadata yet" record. Under the old `.get(key) is not
+        None` presence check this was indistinguishable from true
+        absence and silently passed the scan; it must now raise."""
+        explicit_null_record = {
+            "exhibition_id": "44444444-4444-4444-8444-444444444444",
+            "museum": "m1", "title_zh": "展覽四", "slugs": {"zh": "d"},
+            "create_request_id": None,
+            "create_request_fingerprint": self._VALID_FINGERPRINT,
+        }
+        mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-unrelated")
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([explicit_null_record])
+
+    def test_explicit_null_create_request_fingerprint_is_present_not_absent(self):
+        """Mirror case: create_request_fingerprint's key present with an
+        explicit null value, create_request_id a well-formed string --
+        under the old check this record's fingerprint "looked absent"
+        exactly like create_request_id "looked present", so the two
+        didn't obviously collide, but create_request_id being well-formed
+        while fingerprint fails well-formedness must still raise."""
+        explicit_null_record = {
+            "exhibition_id": "55555555-5555-4555-8555-555555555555",
+            "museum": "m1", "title_zh": "展覽五", "slugs": {"zh": "e"},
+            "create_request_id": "req-explicit-null-fp",
+            "create_request_fingerprint": None,
+        }
+        mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-unrelated")
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([explicit_null_record])
+
+    def test_both_fields_explicitly_null_is_still_treated_as_present_and_corrupt(self):
+        """Both keys present in the dict, both values explicitly None.
+        Presence (key-in-dict) is True for both, so this does NOT hit the
+        "exactly one present" orphan branch -- it falls through to the
+        well-formedness checks, which correctly reject None for both
+        fields. This is intentionally different from the legitimate
+        "both keys simply absent" case covered elsewhere, and must not be
+        confused with it."""
+        explicit_null_record = {
+            "exhibition_id": "66666666-6666-4666-8666-666666666666",
+            "museum": "m1", "title_zh": "展覽六", "slugs": {"zh": "f"},
+            "create_request_id": None,
+            "create_request_fingerprint": None,
+        }
+        mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-unrelated")
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([explicit_null_record])
+
+    def test_both_fields_truly_absent_from_dict_is_still_the_legitimate_no_metadata_case(self):
+        """Control case proving the membership-based fix did not also
+        break the legitimate path: a record where both keys are simply
+        NOT IN the dict at all (the ordinary shape for any record minted
+        before idempotency metadata existed) must still pass the scan
+        with no error, exactly as before this fix."""
+        legacy_record = {
+            "exhibition_id": "77777777-7777-4777-8777-777777777777",
+            "museum": "m1", "title_zh": "展覽七", "slugs": {"zh": "g"},
+        }
+        mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-new", authorize_create=True,
+        )
+        records_after = mutate([legacy_record])
+        self.assertEqual(len(records_after), 2)
+
+    # -- Defect 2: fingerprint regex accepts a trailing newline ---------
+
+    def test_fingerprint_with_trailing_newline_is_rejected(self):
+        """64 valid hex characters followed by a single trailing newline
+        must be rejected as malformed. Under the old `.match()` call
+        (bare $ anchor, no re.MULTILINE), Python's $ matches immediately
+        before a trailing \\n as well as at the true end of string, so
+        this value incorrectly passed before the fullmatch() fix."""
+        hex64 = "a" * 64
+        corrupt_prior = {
+            "exhibition_id": "88888888-8888-4888-8888-888888888888",
+            "museum": "m1", "title_zh": "展覽八", "slugs": {"zh": "h"},
+            "create_request_id": "req-newline-fp",
+            "create_request_fingerprint": hex64 + "\n",
+        }
+        mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-newline-fp")
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([corrupt_prior])
+
+    def test_fingerprint_without_trailing_newline_still_passes(self):
+        """Control case: the same 64 valid hex characters WITHOUT the
+        trailing newline must still be accepted as well-formed and
+        resolve as an idempotent replay (not raise), proving the
+        fullmatch() fix didn't become overly strict."""
+        hex64 = "a" * 64
+        prior = {
+            "exhibition_id": "99999999-9999-4999-8999-999999999999",
+            "museum": "m1", "title_zh": "展覽九", "slugs": {"zh": "i"},
+            "create_request_id": "req-clean-fp",
+            "create_request_fingerprint": hex64,
+        }
+        fields = {"museum": "m1", "title_zh": "展覽九"}
+        # Force the matched record's stored fingerprint to actually equal
+        # fingerprint(fields) so this exercises the "well-formed and
+        # matches -> idempotent replay" branch, not a conflict error.
+        from scripts.exhibition_identity_lifecycle import _fingerprint_fields
+        prior["create_request_fingerprint"] = _fingerprint_fields(fields)
+        self.assertTrue(len(prior["create_request_fingerprint"]) == 64 and "\n" not in prior["create_request_fingerprint"])
+        mutate = build_add_mutate(fields, create_request_id="req-clean-fp")
+        records_after = mutate([prior])
+        self.assertEqual(records_after, [prior], "idempotent replay must mint nothing and leave records unchanged")
 
 
 if __name__ == "__main__":

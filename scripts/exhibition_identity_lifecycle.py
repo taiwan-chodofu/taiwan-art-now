@@ -106,8 +106,16 @@ def _is_well_formed_fingerprint(value):
     64-character lowercase hex SHA256 digest -- the precise shape
     _fingerprint_fields() always produces via hashlib.sha256(...).hexdigest().
     Anything else (wrong length, uppercase, non-hex characters, non-string)
-    is rejected as malformed, not merely "present but unchecked"."""
-    return isinstance(value, str) and bool(_SHA256_HEX_PATTERN.match(value))
+    is rejected as malformed, not merely "present but unchecked".
+
+    THIRD HOLD fix: this used to call .match(value) with a pattern
+    anchored by ^...$. Without re.MULTILINE, Python's bare $ matches both
+    at the absolute end of the string AND immediately before a single
+    trailing newline -- so "<64 valid hex chars>\n" incorrectly passed.
+    .fullmatch() has no such exception (confirmed empirically: a 64-hex
+    string followed by "\n" fails fullmatch() regardless of whether the
+    pattern itself still carries the now-redundant ^/$ anchors)."""
+    return isinstance(value, str) and bool(_SHA256_HEX_PATTERN.fullmatch(value))
 
 
 def _scan_for_orphaned_idempotency_fields(records):
@@ -126,8 +134,21 @@ def _scan_for_orphaned_idempotency_fields(records):
     old check, so a record where BOTH fields were present-but-invalid
     (e.g. a stray int instead of a string) looked identical to a record
     where both fields were legitimately absent, and silently passed the
-    scan undetected. This version checks PRESENCE (`is not None`)
-    independently of well-formedness:
+    scan undetected. This version checks PRESENCE independently of
+    well-formedness:
+
+    THIRD HOLD fix: presence used to be checked with
+    `record.get(key) is not None`, which conflates "key not in the dict
+    at all" with "key is in the dict with an explicit JSON null value" --
+    both return None from .get() and both fail `is not None`. But an
+    explicitly-null field (key present, value null) is a PRESENT-but-
+    invalid field, not an absent one -- it should be caught by the
+    well-formedness check below, not silently treated as "no idempotency
+    metadata yet". Presence is now checked via dict membership
+    (`key in record`), which correctly treats an explicit null as
+    present; the well-formedness checks already correctly reject None
+    (both _is_well_formed_key() and _is_well_formed_fingerprint() start
+    with an isinstance(value, str) check, so None fails immediately):
       - both absent: a legacy/untouched record -- fine, nothing to
         validate, continue to the next record.
       - exactly one present: always corrupt (an "orphaned" field), since
@@ -149,8 +170,8 @@ def _scan_for_orphaned_idempotency_fields(records):
     for record in records:
         key = record.get("create_request_id")
         fingerprint = record.get("create_request_fingerprint")
-        key_present = key is not None
-        fingerprint_present = fingerprint is not None
+        key_present = "create_request_id" in record
+        fingerprint_present = "create_request_fingerprint" in record
         if key_present != fingerprint_present:
             raise CorruptIdempotencyRecordError(
                 f"record {record.get('exhibition_id')!r} has an orphaned idempotency "
