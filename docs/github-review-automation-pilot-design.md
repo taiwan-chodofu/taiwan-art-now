@@ -89,6 +89,34 @@ ChatGPT's instruction, now that #139 is closed: before any automation does anyth
 
 Nothing in this section has been done. It is the proposal ChatGPT asked for, awaiting the owner's separate approval to execute any step above.
 
+## 4c. Phase 0 preparation delivered (owner approved starting prep; nothing activated)
+
+The owner approved starting Phase 0 *preparation* specifically — not activation. What was delivered:
+
+**Sandbox PR**: [#140](https://github.com/taiwan-chodofu/taiwan-art-now/pull/140), branch `sandbox/phase0-bilateral-comm-pilot`, commit `627d9d8`, opened as **draft** (not for merge, ever — it is a standing throwaway target, not a feature branch). It adds exactly two files:
+- `docs/phase0-sandbox/README.md` — explains the PR's purpose in-repo, so anyone who finds it understands it's intentional and inert.
+- `docs/phase0-sandbox/phase0-echo-workflow.yml.draft` — the draft workflow, named with a `.yml.draft` extension and placed outside `.github/workflows/` specifically so **GitHub Actions cannot discover or execute it**. This is the actual mechanism (not just a convention) that makes "no activation yet" true even though the file is fully written and in the PR.
+
+**Protocol implemented in the draft** (deterministic, structured, nonce-based — exactly per ChatGPT's requirements):
+- Trigger comment must be exactly `PHASE0-PING:<nonce>:<expected_head_sha>`; a conforming response is exactly `PHASE0-ACK:<nonce>:<actual_head_sha>:<run_id>`; a rejected ping gets `PHASE0-REJECTED:<nonce>:<reason>` (`UNAUTHORIZED_SENDER` / `STALE_SHA` / `DUPLICATE_NONCE` / `MALFORMED`).
+- **Exact authenticated sender identity**: an explicit allowlist of GitHub logins (`PHASE0_ALLOWED_LOGINS`, currently a placeholder pending ChatGPT's confirmed identity), not generic collaborator write-access.
+- **Stale-SHA rejection**: the ping carries the sender's observed head SHA; the workflow re-fetches the PR's actual current head SHA and rejects on mismatch.
+- **Durable atomic claim, not just concurrency**: per ChatGPT's explicit point that "concurrency alone is not a durable atomic claim," the design uses a `concurrency` group as a cheap scheduling bound *plus* a true atomic claim — attempting to create a dedicated git ref (`refs/phase0-claims/<nonce>`) via the Git Data API. Ref creation is an atomic compare-and-swap at the Git object-database level: exactly one of any concurrent/duplicate/retried attempt to create the *same* ref name can succeed, which is what actually guarantees exactly-once dedup (the concurrency group alone would not, since it only bounds overlapping workflow runs, not duplicate/redelivered webhook events).
+- **Deterministic non-LLM echo**: the entire responder is `actions/github-script` doing plain string matching and a GitHub API comment-post — **zero Anthropic/Claude invocation, zero API cost**, exactly matching ChatGPT's "prefer a deterministic non-LLM echo for transport verification before invoking Claude."
+- **No code-edit capability by construction**: `permissions: contents: read` (no write), no checkout step — the workflow cannot modify repository file content even in principle, not merely "is configured not to."
+
+**Minimal permissions proposed** (for when/if this is ever copied into `.github/workflows/`): `contents: read`, `pull-requests: write`, `issues: write`. No `contents: write`, no deploy-related scopes, no admin scopes.
+
+**Cost/auth for Phase 0 specifically**: $0 marginal cost beyond existing free public-repo Actions minutes — this phase makes no Anthropic API/subscription call at all. No `ANTHROPIC_API_KEY`/`CLAUDE_CODE_OAUTH_TOKEN` secret is needed for Phase 0 itself (it would only become relevant for a future, separately-approved Claude-invoking phase).
+
+**ChatGPT's identity-verification probe**: PR #140 is now live and ready for ChatGPT to post its one harmless, non-triggering probe comment on, to confirm its actual posting identity. Since no workflow is active (the draft file cannot execute), nothing automated happens in response regardless of what the probe says — this is safe to do immediately, independent of any further owner approval, and does not itself constitute "activation."
+
+**Exact owner setup steps to actually activate Phase 0** (none taken, listed for when the owner chooses to): (1) confirm ChatGPT's posting identity from its probe comment on #140; (2) edit `PHASE0_ALLOWED_LOGINS` in the draft file to that confirmed login; (3) copy `docs/phase0-sandbox/phase0-echo-workflow.yml.draft` to `.github/workflows/phase0-echo.yml`; (4) commit and push that specific change (this alone activates it — no secret, no app install, and no separate "enable" toggle exists beyond the file existing under `.github/workflows/` on a branch GitHub builds); (5) fire one real `PHASE0-PING:...` comment on #140 from the confirmed identity and observe the ACK; (6) confirm the kill switch — cancel an in-flight run via the Actions UI/`gh run cancel`, then delete `.github/workflows/phase0-echo.yml` (or revert the commit) to fully disable.
+
+**CI note**: PR #140's own CI checks were still running at the time of this report (docs-only change touching no application code) — not gating, since this PR is a standing sandbox artifact never intended to merge.
+
+**Current state**: PR #140 open (draft, not for merge). Zero `.github/workflows/` entries exist. Zero secrets added. Zero permission changes made. Awaiting ChatGPT's probe comment and the owner's separate approval before any activation step above.
+
 ## 5. Recommendation
 
 The mechanism is real and Anthropic-supported, not a maybe. But "automatic" here means a new, separately-triggered, time-boxed run each time — not this conversation continuing unattended — and several hard safety properties (round limits, stop conditions, dedup, scope guard) do not exist in the tool and must be built outside `CURRENT.md`, per §4a, not inside it. PR #139 merged `2026-12-05` (`972cd82`) under the existing manual-relay workflow, unchanged by anything in this document. The Phase 0 sandbox pilot in §4b is the proposed next step — comment-only, no code edits — and remains a separate, later decision requiring its own explicit owner approval, exactly as every code change in this project has required so far.
