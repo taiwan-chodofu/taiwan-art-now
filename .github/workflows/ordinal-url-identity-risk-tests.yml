@@ -17,4 +17,4 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -p test_ordinal_url_identity_risk.py -v
+      - run: python -m unittest discover -s tests -t . -p test_ordinal_url_identity_risk.py -v

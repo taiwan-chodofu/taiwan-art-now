@@ -20,4 +20,4 @@ jobs:
       - run: pip install -r requirements.txt
       - run: git config --global user.email "test@example.com"
       - run: git config --global user.name "test"
-      - run: python -m unittest discover -s tests -p test_exhibition_identity_commit_with_retry.py -v
+      - run: python -m unittest discover -s tests -t . -p test_exhibition_identity_commit_with_retry.py -v
