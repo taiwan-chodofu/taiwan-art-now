@@ -18,14 +18,17 @@ merely that "something happened" or that a response came back 200.
 
 These tests never open the real repo-root manual_exhibitions.json / archive.json
 at all (per the 2026-12-05 review: suite-wide isolation in tests/__init__.py
-already makes those paths unreachable from any test process by construction,
-so asserting a real-file hash is redundant and was itself an unnecessary
-real-data touch inside the test suite). What they assert instead is the
-*content* written to the isolated fixture paths this test itself controls.
+makes those paths unreachable under the proven-safe invocation modes
+documented there -- see that file's docstring for exactly which modes those
+are -- so asserting a real-file hash is redundant and was itself an
+unnecessary real-data touch inside the test suite). What they assert instead
+is the *content* written to the isolated fixture paths this test itself
+controls.
 """
 import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -90,13 +93,25 @@ class ArchivingPipelineEndToEndIsolationTest(unittest.TestCase):
     not just unit-level coverage of the individual functions."""
 
     def test_full_archiving_chain_moves_expired_content_from_manual_to_archive(self):
+        # Relative to "now" at test-run time, not a fixed calendar date: must
+        # stay in the past (expired) AND within ARCHIVE_RETENTION_DAYS (365
+        # days) of "now" no matter how far in the future this test actually
+        # runs. A fixed date (e.g. a literal "2026/10/01") would eventually
+        # either still be in the past-but-safe window, or -- if this test is
+        # run far enough into the future -- fall outside the 365-day
+        # retention window and get silently dropped by _archive_exhibitions()
+        # before the assertion below ever sees it, exactly as happened once
+        # already with an earlier fixed-"2020"-date version of this fixture.
+        now = datetime.now()
+        expired_start = (now - timedelta(days=30)).strftime("%Y/%m/%d")
+        expired_end = (now - timedelta(days=15)).strftime("%Y/%m/%d")
         with tempfile.TemporaryDirectory() as d:
             manual_path = Path(d) / "manual_exhibitions.json"
             archive_path = Path(d) / "archive.json"
             expired_row = {
                 "museum": "zzz-isolation-test",
                 "title_zh": "隔離テスト終了済み",
-                "dates": "2026/10/01 - 2026/10/15",
+                "dates": f"{expired_start} - {expired_end}",
             }
             current_row = {
                 "museum": "zzz-isolation-test",
@@ -126,6 +141,50 @@ class ArchivingPipelineEndToEndIsolationTest(unittest.TestCase):
             self.assertEqual(len(remaining), 1)
             self.assertEqual(remaining[0]["title_zh"], "隔離テスト開催中")
             self.assertNotIn("隔離テスト終了済み", [ex.get("title_zh") for ex in remaining])
+
+
+class BackgroundThreadIsTrackedAndJoinableTest(unittest.TestCase):
+    """fetch_all_exhibitions() spawns threading.Thread(target=_bg_refresh,
+    daemon=True) when a stale (TTL-expired but non-empty) cache already
+    exists. No other test in this suite populates the isolated CACHE_FILE
+    with stale content, so this path is not otherwise exercised -- this test
+    exists specifically to prove tests/__init__.py's tracking-thread shim
+    lets a test deterministically join that thread before asserting on
+    shared state, rather than leaving it to finish on its own schedule
+    (which could otherwise race a later test's own path patches)."""
+
+    def test_stale_cache_spawns_a_trackable_thread_that_can_be_explicitly_joined(self):
+        import tests as tests_pkg
+
+        with tempfile.TemporaryDirectory() as d:
+            cache_path = Path(d) / "cache.json"
+            stale_payload = {
+                "cached_at": (datetime.now() - timedelta(hours=100)).isoformat(),
+                "exhibitions": [{"museum": "stale-seed", "title_zh": "x", "dates": "2099/01/01 - 2099/02/01"}],
+            }
+            cache_path.write_text(json.dumps(stale_payload, ensure_ascii=False), encoding="utf-8")
+
+            calls = []
+
+            def fake_do_scrape_all():
+                calls.append("ran")
+                return []
+
+            with patch.object(scraper, "CACHE_FILE", cache_path), \
+                 patch.object(scraper, "_bg_running", False), \
+                 patch.object(scraper, "_do_scrape_all", fake_do_scrape_all):
+                result = scraper.fetch_all_exhibitions()
+                # The stale data is returned immediately, before the
+                # background refresh necessarily completes...
+                self.assertEqual(len(result), 1)
+                self.assertEqual(result[0]["museum"], "stale-seed")
+                # ...so without an explicit join, asserting on `calls` or
+                # `_bg_running` right here would be a race. Explicitly join
+                # every thread this call may have spawned before asserting.
+                tests_pkg.join_all_spawned_test_threads()
+
+            self.assertEqual(calls, ["ran"])
+            self.assertFalse(scraper._bg_running)
 
 
 if __name__ == "__main__":

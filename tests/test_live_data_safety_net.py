@@ -27,6 +27,7 @@ evidence rather than a tautology.
 import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -36,6 +37,14 @@ import scraper
 
 class LiveDataSafetyNetTest(unittest.TestCase):
     def test_discover_route_actually_archives_on_the_fixture_even_with_the_ineffective_mock(self):
+        # Relative to "now", not a fixed calendar date -- see the matching
+        # comment in test_scraper_manual_file_isolation.py for why a fixed
+        # date eventually falls outside ARCHIVE_RETENTION_DAYS (365 days) and
+        # silently breaks this assertion no matter how recent it looked when
+        # written.
+        now = datetime.now()
+        expired_start = (now - timedelta(days=30)).strftime("%Y/%m/%d")
+        expired_end = (now - timedelta(days=15)).strftime("%Y/%m/%d")
         with tempfile.TemporaryDirectory() as d:
             manual_path = Path(d) / "manual_exhibitions.json"
             archive_path = Path(d) / "archive.json"
@@ -52,7 +61,7 @@ class LiveDataSafetyNetTest(unittest.TestCase):
             expired_row = {
                 "museum": "zzz-safety-net-test",
                 "title_zh": "安全網テスト終了済み",
-                "dates": "2026/10/01 - 2026/10/15",
+                "dates": f"{expired_start} - {expired_end}",
             }
             current_row = {
                 "museum": "zzz-safety-net-test",

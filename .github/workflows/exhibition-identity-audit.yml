@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -p test_exhibition_identity_*.py -v
+      - run: python -m unittest discover -s tests -t . -p test_exhibition_identity_*.py -v
       - run: python scripts/audit_exhibition_identity.py manual_exhibitions.json
 
       - run: python scripts/simulate_exhibition_identity.py manual_exhibitions.json > /tmp/identity-dry-run.json

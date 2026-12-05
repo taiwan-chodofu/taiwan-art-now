@@ -19,4 +19,4 @@ jobs:
         with:
           node-version: '20'
       - run: pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -p test_museum_coords_js_safety.py -v
+      - run: python -m unittest discover -s tests -t . -p test_museum_coords_js_safety.py -v

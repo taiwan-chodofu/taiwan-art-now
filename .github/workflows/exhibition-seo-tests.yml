@@ -12,4 +12,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install 'Jinja2==3.1.6'
-      - run: python -m unittest discover -s tests -p test_exhibition_seo.py
+      - run: python -m unittest discover -s tests -t . -p test_exhibition_seo.py
