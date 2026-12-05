@@ -1,10 +1,17 @@
+# RETIRED 2026-12-05: this writer autonomously committed and pushed straight to main
+# with zero review (see sync_exhibition_identity_registry.py's module docstring and
+# docs/ai-handoff/CURRENT.md, 2026-12-05, for the full reasoning). The daily `schedule`
+# trigger is removed here as one part of the fencing; the script itself now also
+# refuses to run via its own WRITER_RETIRED gate regardless of trigger, so this
+# workflow is kept (with `workflow_dispatch` only) purely so a manual dispatch can be
+# used to *demonstrate* the gate holds (the job is expected to fail) rather than
+# deleting the workflow and losing that visibility. Re-enabling the `schedule` trigger
+# requires the same separate, explicit owner review as flipping WRITER_RETIRED back to
+# False -- the two are meant to move together, not independently.
 name: Sync exhibition identity registry
 
 on:
-  schedule:
-    # 毎日 UTC 02:00 (台湾時間10:00、detect-new-exhibitionsの後) に実行
-    - cron: '0 2 * * *'
-  workflow_dispatch: # 手動実行も可能
+  workflow_dispatch: # manual dispatch only, expected to fail while WRITER_RETIRED=True
 
 jobs:
   sync:
@@ -16,8 +23,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run registry sync script
-        run: python sync_exhibition_identity_registry.py || true
+      - name: Run registry sync script (expected to fail closed -- see retirement note above)
+        run: python sync_exhibition_identity_registry.py
 
       - name: Commit and push if changed
         run: |
