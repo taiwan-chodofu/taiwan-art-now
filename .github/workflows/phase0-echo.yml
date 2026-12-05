@@ -1,0 +1,208 @@
+# ACTIVATION PR — merging this file to the default branch is the actual "turn it on" step.
+# Reviewed content, byte-identical in logic to the reviewed draft on sandbox PR #140
+# (`docs/phase0-sandbox/phase0-echo-workflow.yml.draft`, revision 3, commit `64d716c`), with
+# exactly two changes made for this activation PR, both called out below. No other logic,
+# permission, or trust-boundary change was made beyond what was already reviewed.
+#
+# OWNER APPROVAL IS REQUIRED BEFORE MERGING THIS PR. Opening this PR does not itself activate
+# anything — GitHub Actions loads `issue_comment`-triggered workflows from the default branch's
+# files, not from an open PR's branch, so this workflow cannot run until this PR is merged.
+# See `docs/phase0-sandbox/activation-test-plan.md` for the required test sequence to run
+# immediately after merge, before trusting this in any further phase.
+#
+# CHANGE 1 vs. the reviewed draft: removed `.trim()` before the ping-format regex match. The
+# protocol requires the comment body to be EXACTLY `PHASE0-PING:<nonce>:<sha>` — trimming first
+# would have silently accepted a body with extra leading/trailing whitespace as if it were exact,
+# which is not what "exact" should mean. Matching the raw, untrimmed body enforces true byte-exact
+# format.
+#
+# CHANGE 2 vs. the reviewed draft: renamed from `phase0-sandbox-echo-DRAFT-DO-NOT-ACTIVATE` to
+# `phase0-sandbox-echo` (dropping the "do not activate" suffix, since this IS the file intended
+# to become active once this PR is merged — the merge itself, gated on owner approval, is the
+# actual activation control, not the file's name).
+#
+# DOCUMENTED CAVEAT, not a code change, requested in this review: the dedup author check (see
+# the "dedup" step below) verifies the candidate prior comment was posted by the GitHub login
+# `github-actions[bot]`. This is the SHARED, default identity for the automatic `GITHUB_TOKEN`
+# used by every workflow in this repository that doesn't configure a different token/app — it is
+# NOT specific to this workflow. If another workflow in this repository ever posts a comment
+# that happens to start with `PHASE0-ACK:` or `PHASE0-REJECTED:` under that same shared identity
+# (extremely unlikely in practice, since no other workflow has any reason to produce text in
+# that format, but not structurally impossible), the dedup check could not tell it apart from
+# this workflow's own genuine response. Dedup here remains explicitly best-effort, not a true
+# per-workflow identity guarantee — consistent with the "KNOWN GAP" section already documented
+# below for the separate claim/ACK race. A fully workflow-specific identity would require a
+# dedicated GitHub App/bot account, which is out of scope for this read-only transport-only
+# Phase 0.
+#
+# Everything else below is unchanged from the reviewed sandbox-PR-#140 revision 3 draft,
+# including its own header rationale (reproduced here for anyone reading only this file):
+#
+# REVISION 3 fixed a real vulnerability found in revision 2: the dedup check treated ANY comment
+# matching "PHASE0-ACK:<nonce>:" as proof a response already happened, regardless of who posted
+# it — an arbitrary public commenter on this public repo could have forged a fake ACK/REJECTED
+# comment to suppress the real response. Also fixed: unpaginated comment listing, sender/app
+# gating done only inside script logic instead of at the job level, no check that the target PR
+# is still open, and a stale description. In detail:
+#   1. Dedup authenticates the prior comment's AUTHOR (must be `github-actions[bot]` — see the
+#      documented caveat above about this identity being shared, not workflow-specific).
+#   2. Dedup listing is paginated (`github.paginate`), not a single `per_page: 100` call.
+#   3. Sender + app + target-PR gating is done at the JOB LEVEL (`jobs.<id>.if`) using the raw
+#      event payload, so a non-matching comment never starts a runner. The exact ping-body
+#      format still can't be expressed there (no regex function in Actions expressions), so it
+#      stays in the script.
+#   4. The script step ALSO re-verifies `performed_via_github_app` at runtime and fails closed
+#      if it's missing or malformed — deliberate defense in depth, not redundant with point 3.
+#   5. Verifies the PR is still `state: "open"` before posting anything.
+#
+# TRUST BOUNDARY, stated explicitly: the login+app-id check is accepted as a Phase 0 identity
+# signal for a harmless echo-only transport test ONLY. It is NOT, and must never be treated as,
+# authorization for code edits, merges, or any write beyond posting one plain-text comment —
+# this workflow has no `contents` permission and cannot perform any such action even if the
+# identity check were somehow bypassed.
+#
+# KNOWN GAP, explicitly accepted, not fixed: dedup (list + author-check) and the eventual
+# ACK/REJECTED post remain two separate API calls. A crash between them could still produce a
+# second, genuine (not spoofed) response for the same nonce on a retry — NOT an atomic/exactly-
+# -once guarantee. A duplicate genuine ACK has zero side effects beyond being a second, harmless
+# comment. Building a true atomic claim would require a write-capable state store, explicitly
+# out of scope for this read-only-mostly transport test (see sandbox PR #140's revision-2 notes
+# for why `contents: write` was rejected).
+#
+# Protocol (deterministic, structured, nonce-based ping/ack) — unchanged:
+#   Trigger comment body must be EXACTLY:
+#     PHASE0-PING:<nonce>:<expected_head_sha>
+#   A conforming response, posted only if all checks pass, is EXACTLY:
+#     PHASE0-ACK:<nonce>:<actual_head_sha>:<run_id>
+#   A ping from the authorized sender on the right, still-open PR that fails only the head-SHA
+#   check gets:
+#     PHASE0-REJECTED:<nonce>:STALE_SHA
+#   Anything else (wrong PR, unauthorized sender/app, malformed body, PR not open, or an already-
+#   -genuinely-acked nonce) gets NO response at all — silent ignore, by design.
+
+name: phase0-sandbox-echo
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  pull-requests: read
+  issues: write
+
+concurrency:
+  group: phase0-sandbox-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+env:
+  PHASE0_SANDBOX_PR_NUMBER: "140"
+  # Confirmed via ChatGPT's actual probe comment (id 7430326934) on 2026-12-05.
+  PHASE0_CONFIRMED_LOGIN: "taiwan-chodofu"
+  PHASE0_CONFIRMED_APP_ID: "1144995"
+  # Shared default GITHUB_TOKEN identity, NOT workflow-specific — see the documented caveat
+  # near the top of this file. To be empirically reconfirmed on first real run.
+  PHASE0_RESPONDER_LOGIN: "github-actions[bot]"
+
+jobs:
+  echo:
+    # Gated at the job level wherever the event payload supports it, so a non-matching comment
+    # never starts a runner at all. The literal 140/login/app-id match the env block above by
+    # design — job-level `if:` cannot read the `env` context.
+    if: >-
+      github.event.issue.pull_request != null &&
+      github.event.issue.number == 140 &&
+      github.event.comment.user.login == 'taiwan-chodofu' &&
+      github.event.comment.performed_via_github_app.id == 1144995
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Parse ping format (exact, untrimmed); runtime-verify app attribution (fail closed if absent)
+        id: gate
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            // Defense in depth: re-verify here even though the job-level `if:` above already
+            // gated on this. If `performed_via_github_app` is missing/malformed for any reason,
+            // fail closed rather than assuming the job-level gate is the only thing enforcing it.
+            const app = context.payload.comment.performed_via_github_app;
+            const appOk = !!app && String(app.id) === process.env.PHASE0_CONFIRMED_APP_ID;
+            const loginOk = context.payload.comment.user &&
+              context.payload.comment.user.login === process.env.PHASE0_CONFIRMED_LOGIN;
+
+            if (!appOk || !loginOk) {
+              core.setOutput('proceed', 'false');
+              core.info('Runtime identity re-verification failed; failing closed.');
+              return;
+            }
+
+            // Deliberately NOT trimmed — "exact" means byte-exact, not "exact modulo
+            // leading/trailing whitespace."
+            const body = context.payload.comment.body || '';
+            const m = body.match(/^PHASE0-PING:([A-Za-z0-9_-]{8,64}):([0-9a-f]{40})$/);
+            if (!m) {
+              core.setOutput('proceed', 'false');
+              return;
+            }
+            core.setOutput('proceed', 'true');
+            core.setOutput('nonce', m[1]);
+            core.setOutput('expected_sha', m[2]);
+
+      - name: Check for a prior GENUINE response to this nonce (paginated, author-authenticated)
+        id: dedup
+        if: steps.gate.outputs.proceed == 'true'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            // A real API failure here must fail this step/job loudly, not be mistaken for
+            // "duplicate found." Pagination avoids missing a prior response past page 1.
+            const nonce = '${{ steps.gate.outputs.nonce }}';
+            const prNumber = Number(process.env.PHASE0_SANDBOX_PR_NUMBER);
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: prNumber,
+              per_page: 100,
+            });
+
+            const prefix1 = `PHASE0-ACK:${nonce}:`;
+            const prefix2 = `PHASE0-REJECTED:${nonce}:`;
+            const responderLogin = process.env.PHASE0_RESPONDER_LOGIN;
+
+            // Authenticate the AUTHOR of any candidate prior response, not just its text — an
+            // arbitrary public commenter forging "PHASE0-ACK:<nonce>:..." must not count. See
+            // this file's header caveat: this identity is shared across workflows, not unique
+            // to this one.
+            const already = comments.some(c =>
+              c.user && c.user.login === responderLogin &&
+              c.body && (c.body.startsWith(prefix1) || c.body.startsWith(prefix2))
+            );
+            core.setOutput('duplicate', already ? 'true' : 'false');
+
+      - name: Verify PR still open, recheck head SHA, and post ACK/REJECTED (same step, as late as possible)
+        if: steps.gate.outputs.proceed == 'true' && steps.dedup.outputs.duplicate == 'false'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const nonce = '${{ steps.gate.outputs.nonce }}';
+            const expected = '${{ steps.gate.outputs.expected_sha }}';
+            const prNumber = Number(process.env.PHASE0_SANDBOX_PR_NUMBER);
+
+            const pr = await github.rest.pulls.get({
+              owner: context.repo.owner, repo: context.repo.repo,
+              pull_number: prNumber,
+            });
+
+            if (pr.data.state !== 'open') {
+              core.info('PR is not open; silently skipping response.');
+              return;
+            }
+
+            const actualSha = pr.data.head.sha;
+            const body = actualSha === expected
+              ? `PHASE0-ACK:${nonce}:${actualSha}:${{ github.run_id }}`
+              : `PHASE0-REJECTED:${nonce}:STALE_SHA`;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: prNumber,
+              body,
+            });
