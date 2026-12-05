@@ -18,6 +18,9 @@ see "## Sixth pass" at the end of this file for that round's table and findings.
 **Update, same day, seventh pass (25 venues, `checked_date` 2026-12-05):**
 see "## Seventh pass" at the end of this file for that round's table and findings.
 
+**Update, same day, eighth pass (25 venues, `checked_date` 2026-12-05):**
+see "## Eighth pass" at the end of this file for that round's table and findings.
+
 The sections below this line are the original first-pass write-up, unchanged.
 
 Scope: a first stratified sample of venues from `docs/discovery/source-inventory-seed.json`
@@ -1248,3 +1251,209 @@ outside the seed.
   multi-tenant-park question), 1 likely-stale existing row, 1 location-attribution question,
   1 region-mismatch note, 2 first-party no-show confirmations, 1 unresolved discrepancy
   (`aki`, pass six). Still roughly 63 of the 209 seeded venues unsampled.
+
+## Eighth pass (25 venues, `checked_date` 2026-12-05)
+
+Batch selected to clear the remaining Taichung (5) and Tainan (9) pools in full, plus 11
+more Taipei venues from the largest remaining pool: panyu, knowphotogallery, galeriepierre,
+pu-artcenter, yingcai, mezzoart, asirartmuseum, sangallery, guirenculture, xinyingculture,
+tkcc, xinhuaarthall, tyart, space102, cksmh, grassland, gallery80a, ocac, piecetw, pttspace,
+waleyart, 99dac, weimingming, fishart, daxiagallery.
+
+**panyu** (磐鈺生活美學文化藝術基金會／磐鈺接待會館) — 1 existing row
+(`【相織相續 Interwoven Traces】金玲雕刻個展`, 2026.09.12–2026.12.20). **Reachable**
+(Facebook page), but neither confirmed nor contradicted: the page displays under its parent
+construction company's branding (`磐鈺營建機構`, Panyu Construction Corporation — the same
+"Panyu" name, so likely the same corporate family funding an affiliated arts foundation,
+not a wrong page), and the only recent post was generic corporate content with no
+exhibition mentioned.
+
+**knowphotogallery** (小影廊 know photo gallery) — 1 existing row (`the trapped stone is
+still on its way 高穎琳個展`, 2026.11.20–2026.12.13). **Reachable** (Instagram), confirmed:
+a post titled `《the trapped stone is still on its way》Kobe Ko Solo exhibition
+高穎琳駐村個展` was found, matching the existing row's title; the existing row supplies the
+exact dates, which weren't stated in the post itself. Note: this account's most recent
+post was a curated "recommendation digest" of other Taipei venues' photography shows, not
+its own program — a new observed account-type pattern, not treated as new candidates for
+this seed entry since they belong to other venues entirely.
+
+**galeriepierre** (臻品藝術中心) — 0 existing rows. **Reachable** (Instagram). One new firm
+candidate: `《極境．向光》吳春山極地攝影愛心義賣展`, 2026.12.05–2026.12.26.
+
+**pu-artcenter** (靜宜大學藝術中心) — 1 existing row (`注視之程－李檬個展`,
+2026.11.06–2026.12.30). **Reachable**, confirmed: the title was found on the homepage's
+news feed; the existing row supplies the exact end date, which wasn't findable at this
+pass's depth.
+
+**yingcai** — 1 existing row (`【《次第花開》】許寶勉創作個展`, 2026.12.01–2026.12.28).
+**Not attempted**: empty `sources` array in the seed, same pattern as `wocultural`/
+`ontheroad` in pass five — no web source to check, but the existing manual data already
+covers this venue's current show.
+
+**mezzoart** (藝非凡美術館) — 1 existing row (`我拿青春賭明天——林碧戀女士收藏紀念展`,
+2026.11.21–2026.12.05). **Reachable**, cross-confirmed verbatim via the dedicated
+exhibitions page. Worth noting: the homepage's "活動" (events) section displayed two other
+titles prominently, but both had already ended (2026.08.05–10.10) — a stale-homepage
+section similar to `donnaart`/`dynasty` from pass seven, correctly not treated as current
+candidates once the dedicated exhibitions page's dates were checked.
+
+**asirartmuseum** (甘樂阿舍美術館) — 1 existing row (`《表千家茶人器物展》`,
+2026.11.04–2026.12.12). **Reachable** (Instagram), confirmed: the post's title (`《表千家
+茶人器物展》The Art of Tea Utensils: The Omotesenke Tradition`) matches the existing row;
+the existing row supplies the exact dates, which the post itself did not state.
+
+**sangallery** (弎畫廊) — 1 existing row (`牧田愛個展「Techgnosis」`, 2026.11.07–2026.12.31).
+**Reachable**, confirmed by name-match: the venue's own site lists `2026 Ai Makita Solo`,
+dates `2026.11.07–12.31`, Ai Makita being the Japanese artist's romanized name for
+`牧田愛` in the existing row — same artist, same dates, titled slightly differently
+(the venue's English listing didn't show the `Techgnosis` subtitle visible at this depth).
+
+**guirenculture** (歸仁文化中心) — 1 existing row (`影像背後的真相－高雄市影之路攝影藝術學會
+會員聯展`, 2026.11.27–2026.12.20). **Reachable**, cross-confirmed by title match (dates
+not shown at this pass's depth, supplied by the existing row). A second item on the same
+page, not yet recorded and with no dates found: `美之映象--海映森林油畫協會會員聯展`.
+
+**xinyingculture** — 0 existing rows under this venue_id. The seed's `source_url`
+(`https://culture.tainan.gov.tw`) is Tainan City's general Cultural Affairs Bureau
+homepage, not the specific venue — a wrong-depth seed-quality issue, the same flavor as
+`tnnua` in pass six. A link on that homepage led to the actual venue page
+(`https://xinying-culture.tainan.gov.tw/`), which was **reachable** and yielded 7 new firm
+candidates with confirmed dates, none yet recorded: `《陶澤心靈Ⅱ》｜江富山陶藝創作展`
+(10.01–12.31), `臺南市新營美術學會"2026心盈自在Ⅷ"創作聯展` (11.27–12.06),
+`具象⇆抽象—吳瓊文油畫創作展` (11.27–12.06), `疊憶之痕—林煊哲創作個展` (11.27–12.13),
+`彰化縣第27屆磺溪美展巡迴展` (12.11–01.03), `來自嘉南平原的祝福 ~ 台灣稻藝注連繩 ~`
+(01.01–03.31), `光線&幾何與故事–周芸毅攝影展` (01.08–01.24).
+
+**tkcc** (台江文化中心) — 1 existing row (`2026開江紀．未來世`, 2026.10.02–2026.12.13).
+**Reachable**, cross-confirmed verbatim (title and both dates matched exactly). Other
+items on the same page (a jazz concert, a theater series) were correctly excluded as
+non-exhibition performances.
+
+**xinhuaarthall** (新化演藝廳, primarily a performance hall) — 1 existing row
+(`好塑花生：日常廢材的藝術轉生`, 2026.10.04–2026.12.27). **Reachable**, cross-confirmed
+verbatim (title and both dates matched exactly) — a small ("微型") exhibition hosted
+within an otherwise performance-focused venue.
+
+**tyart** (總爺藝文中心) — 1 existing row (`2026總爺和風文化祭-高知縣工藝特展`,
+2026.08.28–2026.12.13). **Reachable**, cross-confirmed verbatim. One new firm candidate on
+the same page, not yet recorded: `2026 Mattauw 大地藝術季`, 2026.09.05–2026.12.06. Two more
+long-running items (`顏水龍的工藝精神與影響`, `時代的聲影－文夏音樂創作物語`) appeared
+repeated across multiple months with only start dates shown and no clear end — not counted
+as candidates pending clearer date ranges. A permanent exhibit (`【常設展】寶島歌王文夏唱遊
+人生`) was excluded as non-temporary.
+
+**space102** — 1 existing row (`黃郁生版畫個展－彩排，在人生的舞台上！`,
+2026.11.18–2027.01.16). **Not attempted**: empty `sources` array, same pattern as
+`yingcai` above and `wocultural`/`ontheroad` in pass five.
+
+**cksmh** (國立中正紀念堂) — 1 existing row (`「有這樣的宿舍，你幾點回家？」新宿舍運動展`,
+2026.11.10–2027.01.31). **Reachable**, cross-confirmed by title match (this resolves a
+scope question raised while reading the homepage — the dorm-movement social-history show
+is in fact tracked as a legitimate exhibition). A second item seen on the homepage carousel
+(`TOMICA & PLARAIL交通慶典in TAIPEI`, a children's toy-brand event) is not in the existing
+rows and was not treated as a new candidate — likely correctly out of scope as a
+commercial/children's event rather than a visual-art exhibition, consistent with this
+venue's existing row choosing the other item. Two permanent exhibits (`她的民主路`,
+`自由花蕊`) were excluded as non-temporary.
+
+**grassland** (雜草町 Grassland) — 0 existing rows. **Reachable** (Instagram), but the
+most recent post was for a tea-tasting workshop, not a visual-art exhibition — correctly
+out of scope per the existing content-scope rules. No candidate raised.
+
+**gallery80a** (軟輪畫廊) — 1 existing row (`臨時企劃展《The Taste of the Holes in 100
+Donuts》`, 2026.11.27–2026.12.12). **Reachable** (Instagram), cross-confirmed: the post
+(a large group show, dates scattered across 11/27–12/12, no formal title stated in the
+visible caption text but opened with a donut emoji 🍩) matches the existing row's donut-
+themed title and dates.
+
+**ocac** (OCAC 打開-當代藝術工作站, Facebook page) — 0 existing rows. **Reachable**, but
+the only recent post described an unnamed solo exhibition opening as the grand prize of a
+competition (`《ART'S FINEST 超級藝術總動員》`) without stating the winning artist's show
+title — a candidate-shaped item with the title itself unconfirmed, not counted as firm.
+
+**piecetw** (Pièce) — 1 existing row (`片刻之靜：徐浩庭個展`, 2026.11.27–2026.12.06).
+**Reachable** (Instagram), cross-confirmed verbatim (title and both dates matched exactly).
+
+**pttspace** (PTT Space) — 0 existing rows. **Reachable** (Instagram). One new candidate,
+title and artist confirmed but dates not found in the portion of the caption read:
+`"Paintings at Rest"`, solo exhibition by Japanese artist Sawako Nasu (那須佐和子).
+
+**waleyart** (水谷藝術 Waley Art, Facebook page) — 1 existing row (`(我愛你是) 一輩子的事`,
+2026.11.07–2026.12.06). **Reachable**, but neither confirmed nor contradicted: the only
+post content surfaced was a press-mention item (a Japanese lifestyle magazine feature), not
+the exhibition itself.
+
+**99dac** (九十九度藝術中心) — 1 existing row (`2026陶瓷雙人展－林振龍、黃玉英`,
+2026.11.14–2026.12.19). **Reachable**, cross-confirmed verbatim for that title and dates.
+One more firm candidate on the same page, not yet recorded: `2026王忠龍創作個展`,
+2026.11.07–2026.12.26. A third item (`朴劭妍創作個展`) had already ended
+(2026.08.08–2026.11.30) and was correctly not treated as current.
+
+**weimingming** (未命名 WMM, Facebook page) — 0 existing rows. **Reachable**, but the most
+recent post's caption was truncated ("...さらに表示") before revealing dates or a clear
+exhibition/workshop distinction: `吉甌 攝影蛋白質｜進行中的研究`. Format and dates
+unconfirmed — not counted as a firm candidate.
+
+**fishart** (秋刀魚藝術中心) — 1 existing row (`索血・骼力彌達・心 To Mend A Horse`,
+2026.10.10–2026.12.12). **Reachable**, cross-confirmed: the venue's own "當期展覽" (current
+exhibitions) section lists the identical title (`【索血·骼力彌達·心】王愛眉個展 To Mend A
+Horse`); the existing row supplies the exact dates, which weren't shown at this pass's
+depth.
+
+**daxiagallery** — 1 existing row (`【內在樞紐】內在世界的交融與藝術的蛻變`,
+2026.12.03–2026.12.15). The seed's `source_url`
+(`https://cacc.sce.pccu.edu.tw/`) resolves to Chinese Culture University's continuing-
+education arts-course-catalog department homepage, with no visible link to any gallery
+space — a second wrong-depth seed-quality issue this pass (alongside `xinyingculture`
+above), and a more severe instance than `tnnua`'s pattern since the page reached isn't
+even topically about exhibitions. The existing row confirms a real, currently-running show
+exists; it just isn't reachable from this seed URL.
+
+### Eighth-pass summary
+
+- 25 venues in scope. All technically **reachable** except 2 **not attempted**
+  (`yingcai`, `space102` — both have empty `sources` arrays in the seed but already have
+  existing manual rows, the third and fourth instances of this pattern after
+  `wocultural`/`ontheroad` in pass five).
+- **2 wrong-depth seed-quality issues**: `xinyingculture` (seed points to the city cultural
+  bureau's general homepage; the actual venue page was found via a link and yielded rich
+  data) and `daxiagallery` (seed points to a university continuing-education course
+  catalog with no visible link to the actual gallery) — the same flavor as `tnnua` in pass
+  six, now with 3 total instances.
+- **9 new firm candidates with confirmed dates**, across 4 venues: `galeriepierre` (1),
+  `xinyingculture` (7, all at the corrected URL), `tyart` (1).
+- **3 more new candidates, title confirmed but dates/format unconfirmed**: `pttspace`,
+  `ocac` (title itself unconfirmed), and one additional item at `99dac` which turned out to
+  already have confirmed dates once checked, so moved to the firm count above (`99dac`'s
+  firm count is therefore 1 new + 1 cross-confirmed).
+- **2 more candidate-shaped items pending resolution** (ambiguous format, dates
+  untraceable at this depth): `weimingming`, and `guirenculture`'s second item.
+- **14 venues with at least one strong cross-confirmation** against existing rows:
+  `knowphotogallery`, `pu-artcenter`, `mezzoart`, `asirartmuseum`, `sangallery` (matched by
+  artist-name translation, not exact title), `guirenculture` (one of two items),
+  `tkcc`, `xinhuaarthall`, `tyart` (one of two items), `cksmh`, `gallery80a`, `piecetw`,
+  `99dac` (one of two items), `fishart`.
+- **1 scope question resolved rather than raised**: `cksmh`'s dorm-movement social-history
+  exhibition, which looked scope-ambiguous on first read, is confirmed by its existing row
+  to already be tracked as a legitimate exhibition; the toy-brand children's event shown
+  alongside it is not tracked, consistent with being correctly out of scope.
+- **3 venues reachable with no exhibition content surfaced, despite having an existing
+  current-show row** (neither confirming nor contradicting): `panyu` (page branded under
+  its parent construction company), `waleyart` (only a press-mention post visible),
+  and effectively `daxiagallery` (explained by the wrong-depth issue above).
+- **1 new account-type observation**: `knowphotogallery`'s most recent Instagram post was a
+  curated digest recommending other Taipei venues' exhibitions rather than its own —
+  informational for future passes on this account, not treated as new candidates since the
+  items belong to other venues.
+- Combined with the first seven passes: **171 venues checked total** across all eight
+  passes (out of 209 seeded), roughly **54 candidate titles raised** in total (several
+  pending date or title confirmation), 7 unreachable/blocked-access venues of three
+  distinct kinds (unchanged this pass), 4 single-stale-post seed-quality issues, 3
+  wrong-depth seed-quality issues (`tnnua`, `xinyingculture`, `daxiagallery`) plus 1
+  stale-but-live-page case plus 2 stale-homepage cases from pass seven plus 1 more this
+  pass (`mezzoart`'s homepage section), 1 identity-mismatch venue with a clarifying data
+  point, 11 open scope-adjacent questions, 1 likely-stale existing row, 1
+  location-attribution question, 1 region-mismatch note, 2 first-party no-show
+  confirmations, 1 unresolved discrepancy, 4 "not attempted, no seed source" venues with
+  existing manual data (`wocultural`, `ontheroad`, `yingcai`, `space102`). Still roughly 38
+  of the 209 seeded venues unsampled.
