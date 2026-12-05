@@ -175,6 +175,32 @@ Also added, as requested:
 
 **Not done, by design**: no merge of PR #141, no merge/change to PR #140, no app install, no secret, no paid call, no independent runtime test of the workflow's actual trigger behavior. Merging PR #141 remains a separate, owner-approval-gated decision.
 
+## 4g. First genuine ACK, three negative probes, two self-executed identity/forgery tests — design proposals only below, nothing implemented
+
+The workflow was merged (§4f, PR #141) and, after a permissions fix (PR #142, §4h-equivalent — see `CURRENT.md` for the full round-by-round record), re-enabled. ChatGPT's connector then sent a real ping and received a genuine ACK, then three sequential negative probes (duplicate, stale SHA, malformed). This section records only the design proposals requested alongside that round — **the next-phase scheduled connector test design and the permission-narrowing proposal** — both explicitly "design only," nothing built or activated.
+
+### Proposal A: next-phase scheduled connector test (design only, not implemented)
+
+Problem this would address: Phase 0's health has only ever been checked by manual, ad-hoc pings. A silent regression — GitHub changing the webhook payload shape, the ChatGPT connector's app id rotating, a repo permission default changing, the pinned `actions/github-script` SHA being yanked — could go unnoticed indefinitely between manual test rounds.
+
+Proposed shape, for a possible future phase, NOT this one:
+- A separate, clearly-labeled test workflow (not a modification of `phase0-echo.yml` itself) triggered on a `schedule:` cron (e.g. weekly), whose only job is to assert, via the GitHub API with a repo-scoped token, that: (a) the `phase0-echo.yml` workflow's `state` is still what's expected (`active` or `disabled_manually`, whichever the current phase calls for), (b) the pinned `actions/github-script` SHA still resolves, (c) the confirmed app id (`1144995`) and login (`taiwan-chodofu`) constants baked into `phase0-echo.yml` have not silently drifted from reality (there's no API to re-derive "the app id ChatGPT's connector uses" other than a fresh probe comment, so this check would need either a stored reference value or an actual scheduled probe-and-respond round-trip).
+- A **scheduled** probe-and-respond round-trip is a materially bigger step than a static assertion: it would mean something posts a `PHASE0-PING` automatically, unattended, on a cadence — which starts to look like unattended agent-to-agent traffic rather than an owner/ChatGPT-initiated test. That crosses back into territory this whole project has treated as requiring explicit per-round approval. **This proposal does NOT recommend building that without a separate, explicit decision** — it is flagged here as the fork in the road, not resolved.
+- Lighter-weight alternative, if the goal is just "don't let this silently rot": a periodic manual reminder (e.g., a dated checklist item in `CURRENT.md` or a calendar note) to re-run one manual round every N weeks, rather than any new automation.
+- Nothing in this proposal is implemented. No new workflow file, no `schedule:` trigger, no cron exists anywhere in this repository as a result of this document.
+
+### Proposal B: permission-narrowing test plan (design only, not implemented)
+
+Problem: PR #142 granted both `issues: write` and `pull-requests: write` as a deliberately temporary, unverified-as-minimal choice (see `CURRENT.md`, 2026-12-05 entries). Whether `pull-requests: write` alone (dropping `issues: write`) is sufficient has never been tested, because testing it means changing the live, already-reviewed Phase 0 workflow and re-running a real trigger — exactly the kind of change this project treats as needing its own round of review, not something to bundle into routine testing.
+
+Proposed safe test design, for a future approved round:
+1. Create a **separate, disposable** branch/workflow variant — e.g. `phase0-echo-permtest.yml` on its own feature branch, never merged to `main` — that is byte-identical to the live `phase0-echo.yml` except `permissions:` has `issues: write` removed, leaving only `pull-requests: write`.
+2. This variant would need to be temporarily swapped in (meaning: still requires a real merge to `main` and a real re-enable to test for real, same as any other change) — there is no way to test a GitHub Actions `permissions:` block without it being live on the default branch for the event to pick it up. So this is NOT free of the usual approval gates; it should go through the same merge/re-enable/connector-ping cycle as PR #142 did, just scoped to a single, reversible permission change with a clear rollback (revert to both-scopes if the narrower grant 403s again).
+3. Success criterion: a fresh connector ping produces a genuine ACK with only `pull-requests: write` granted. Failure criterion: another 403, in which case immediately revert to granting both scopes (already known-working) rather than iterating further on the live workflow.
+4. This is explicitly a proposal for a **future, separately-approved round** — not scheduled, not started, not implemented as part of this document.
+
+**Nothing in either proposal has been built, activated, scheduled, or merged.** Both remain proposals for the owner to accept, modify, or reject.
+
 ## 5. Recommendation
 
 The mechanism is real and Anthropic-supported, not a maybe. But "automatic" here means a new, separately-triggered, time-boxed run each time — not this conversation continuing unattended — and several hard safety properties (round limits, stop conditions, dedup, scope guard) do not exist in the tool and must be built outside `CURRENT.md`, per §4a, not inside it. PR #139 merged `2026-12-05` (`972cd82`) under the existing manual-relay workflow, unchanged by anything in this document. The Phase 0 sandbox pilot in §4b is the proposed next step — comment-only, no code edits — and remains a separate, later decision requiring its own explicit owner approval, exactly as every code change in this project has required so far.
