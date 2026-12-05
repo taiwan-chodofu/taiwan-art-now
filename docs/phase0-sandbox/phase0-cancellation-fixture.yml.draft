@@ -1,0 +1,56 @@
+# DRAFT — NOT ACTIVE. This file is intentionally named *.yml.draft and lives outside
+# .github/workflows/, so GitHub Actions cannot discover or run it. It is for review only.
+#
+# PURPOSE: the live Phase 0 echo workflow (.github/workflows/phase0-echo.yml) completes in
+# roughly 7 seconds end to end — far too fast to reliably catch a run "in progress" and cancel it
+# via the API, so the active-run-cancellation half of the Phase 0 kill switch has never been
+# exercised (only the disable-new-triggers half has). This fixture exists to test that mechanism
+# in complete isolation from the live mechanism, without changing its timing or behavior at all.
+#
+# ISOLATION, by construction:
+#   - Trigger is `workflow_dispatch` ONLY. It has no `issue_comment` trigger, no relationship to
+#     PR #140, and cannot be triggered by posting any comment anywhere. It can only start via an
+#     explicit, deliberate API/UI call naming this workflow specifically.
+#   - `permissions: {}` — zero permissions of any kind. It does not read or write issues, pull
+#     requests, or contents. It cannot post a comment, open a PR, or touch any other file.
+#   - The job does exactly one thing: sleep for a fixed duration, then exit. No API calls, no
+#     external services, no secrets, no Anthropic/Claude call of any kind.
+#   - This file does not modify, reference, or depend on `phase0-echo.yml` in any way. Testing
+#     cancellation here proves nothing is broken in GitHub's own cancel-run mechanism for this
+#     repo/account; it says nothing new about `phase0-echo.yml` itself, which is the point — no
+#     change to the live workflow's delay or logic was needed or made.
+#
+# ACTIVATION PROCESS (if ever approved — separate decision, not part of this draft): copy this
+# file to `.github/workflows/phase0-cancellation-fixture.yml` on its own dedicated PR, merge it
+# (same two-step merge-then-exercise pattern used for the echo workflow), then:
+#   1. Trigger it: `POST /repos/{owner}/{repo}/actions/workflows/phase0-cancellation-fixture.yml/dispatches`
+#      with `{"ref": "main"}`.
+#   2. Immediately poll `GET /repos/{owner}/{repo}/actions/runs?event=workflow_dispatch` for the
+#      new run's id, while its `status` is still `in_progress` or `queued`.
+#   3. Call `POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel`.
+#   4. Verify the run's final `status` is `completed` and `conclusion` is `cancelled`, and that
+#      its single job's own `conclusion` is also `cancelled` (not `success`, not `failure`) —
+#      this is the actual proof that an in-progress run in this repo/account CAN be cancelled via
+#      the API, separate from (and not dependent on) the live echo workflow ever running long
+#      enough to need it.
+#   5. After the test, this fixture should be disabled or removed — it has no ongoing purpose
+#      once the mechanism is confirmed once.
+#
+# Sleep duration chosen (60s) to leave a comfortable manual/API margin between "runner picked up
+# the job" and "job would finish on its own" — long enough that a deliberate cancel call lands
+# while the run is genuinely in progress, not racing its natural completion.
+
+name: phase0-cancellation-fixture-DRAFT-DO-NOT-ACTIVATE
+
+on:
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  sleep-for-cancellation-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sleep (this run is meant to be cancelled mid-flight, not to complete)
+        run: sleep 60
