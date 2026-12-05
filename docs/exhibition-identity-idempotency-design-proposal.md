@@ -1,11 +1,22 @@
 # Exhibition identity: idempotency, provenance, and fail-closed create design proposal
 
-Status: **PROPOSAL ONLY. Nothing in this document is implemented.** No code in this
-repository implements any of the mechanisms described below. Implementing any part of
-this requires its own separate, explicit owner approval, following the same gate this
-project has applied to every prior identity-pipeline change (see
-docs/exhibition-identity-cutover-gates.md and docs/ai-handoff/CURRENT.md). This document
-exists to scope that future approval request, not to request it.
+Status: **mechanism 1 (durable idempotency keys) and a cut-down form of mechanism 2's
+authorization check are now implemented, scratch-only, on owner approval** -- see
+`scripts/exhibition_identity_lifecycle.py` (`build_add_mutate()`'s `create_request_id`/
+`authorize_create` parameters, `IdempotencyConflictError`/`CreateNotAuthorizedError`/
+`CorruptIdempotencyRecordError`) and
+`tests/test_exhibition_identity_create_idempotency.py`. This closes this document's
+proposed acceptance tests 1 and 2 below. It still runs only against disposable scratch
+git repositories, same as every other identity-pipeline test in this project; still no
+write to the real `exhibition_identity_registry.json`, no route exposure, no flag, no
+old-cron change, no merge/deploy without separate owner approval. **Mechanism 2's full
+provenance metadata (which process/job/workflow run initiated a request; a stable
+triggering-source identifier) and mechanism 3 (fail-closed handling for a record that
+already exists but lost its `exhibition_id`) remain PROPOSAL ONLY, unimplemented** -- see
+`KnownGapsUnchangedByThisLayerTests.test_stripped_id_gap_is_unchanged_by_idempotency_layer_KNOWN_GAP`
+in the same test file, which confirms this increment does not close that gap. Implementing
+either of those requires its own separate, explicit owner approval, same as this increment
+required before it was built.
 
 ## Why this document exists
 
@@ -31,7 +42,13 @@ record previously had an ID and lost it" versus "this record never had one."
 
 ## Proposed mechanisms
 
-### 1. Durable idempotency keys for create requests
+### 1. Durable idempotency keys for create requests -- IMPLEMENTED (scratch-only)
+
+Actual implementation stores the mapping as two extra fields directly on the minted
+record (`create_request_id`, `create_request_fingerprint`) rather than a side-index file,
+so it is written atomically with the record by construction -- the same
+`save_snapshot()` call persists both or neither, with no separate commit or file that
+could exist out of sync with the record it describes.
 
 Each create request would carry a caller-supplied idempotency key (e.g. a UUID the
 caller generates once per logical request and reuses on every retry of that same
@@ -77,6 +94,9 @@ Rather than treating a missing `exhibition_id` as "new," the pipeline would:
   either confirm it as genuinely new or reattach the original `exhibition_id`.
 
 ## Proposed acceptance tests for this future design
+
+Tests 1 and 2 below are now IMPLEMENTED and passing against scratch repositories --
+see `RetryStackIdempotencyTests` in `tests/test_exhibition_identity_create_idempotency.py`.
 
 Any implementation of the above would need to pass, at minimum, the five original
 pilot scenarios plus the six additional cases already required for PR #138, plus the

@@ -1,0 +1,365 @@
+"""Scoped implementation of durable create idempotency + explicit create
+provenance on top of the EXISTING lifecycle writer (scripts/
+exhibition_identity_lifecycle.py's build_add_mutate()/add_exhibition()) --
+not a third mechanism. Scope and gate per ChatGPT's review of PR #138
+commit 7056bbc (GO to merge) and the follow-up proposal it approved, see
+docs/ai-handoff/CURRENT.md and
+docs/exhibition-identity-idempotency-design-proposal.md.
+
+Everything here runs against disposable bare-git scratch repositories
+created under tempfile.TemporaryDirectory() and destroyed afterward, or
+against bare in-memory record lists with no git/transaction() involved at
+all for the pure-mutate-closure tests -- never the real
+exhibition_identity_registry.json, never manual_exhibitions.json, never a
+real remote, never app.py's routes. No production write, no route
+registration, no flag activation, no old-cron change, no backfill.
+
+STILL SCRATCH-ONLY, STILL NOT A PRODUCTION DECISION: this closes two of
+the design proposal's three mechanisms (durable idempotency keys; a
+cut-down form of "authorization for genuinely new records" via the
+authorize_create flag) using the existing writer's own storage (the
+mapping lives as two extra fields directly on the record, written in the
+exact same save_snapshot() call as the record itself -- not a separate
+sidecar file, not a separate commit). It deliberately does NOT implement
+mechanism 3 (fail-closed handling for a record that already exists but
+lost its exhibition_id) and does NOT implement full external-provenance
+metadata (which process/job/workflow run initiated a request) -- both
+remain open, documented gaps; see
+test_stripped_id_gap_is_unchanged_by_idempotency_layer below and
+docs/exhibition-identity-idempotency-design-proposal.md section 2/3."""
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.exhibition_identity_commit_with_retry import attempt_with_retry
+from scripts.exhibition_identity_dry_run_pipeline import (
+    run_dry_run_create_idempotent_retry,
+    run_dry_run_same_request_concurrent_creation,
+)
+from scripts.exhibition_identity_lifecycle import (
+    CorruptIdempotencyRecordError,
+    CreateNotAuthorizedError,
+    IdempotencyConflictError,
+    add_exhibition,
+    build_add_mutate,
+)
+from scripts.exhibition_identity_snapshot import load_snapshot, save_snapshot
+from scripts.exhibition_public_url import public_path
+from tests.test_exhibition_identity_scratch_pilot import (
+    REAL_REGISTRY_PATH,
+    _REAL_REGISTRY_BYTES_AT_IMPORT,
+)
+
+_GIT_AVAILABLE = subprocess.run(["git", "--version"], capture_output=True).returncode == 0
+
+
+class _RealRegistryUntouchedMixin(unittest.TestCase):
+    """Same safety net as ScratchPilotTestCase in
+    test_exhibition_identity_scratch_pilot.py, repeated here (not
+    subclassed from there) so this file has no import-order coupling to
+    that module's test collection -- only to its plain helper/constants."""
+
+    def tearDown(self):
+        self.assertEqual(
+            REAL_REGISTRY_PATH.read_bytes(),
+            _REAL_REGISTRY_BYTES_AT_IMPORT,
+            "production exhibition_identity_registry.json was modified by a scratch-only test",
+        )
+
+
+class PureMutateClosureTests(_RealRegistryUntouchedMixin):
+    """No git, no transaction() -- build_add_mutate()'s closure is called
+    directly against plain in-memory record lists. Exercises the five
+    design decisions that don't need a real git retry to demonstrate:
+    idempotent replay, same-key/different-payload conflict, missing/
+    corrupt mapping fail-closed, authorization for a genuinely-new key,
+    and that the no-key path is completely unaffected."""
+
+    def test_no_create_request_id_mints_exactly_as_before(self):
+        """Everyday manual exhibition entry: omitting create_request_id
+        entirely must behave exactly as it did before this file existed --
+        no new required argument, no idempotency bookkeeping on the
+        record, no new failure mode."""
+        captured = {}
+        mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, captured)
+        records = mutate([])
+        self.assertEqual(len(records), 1)
+        self.assertNotIn("create_request_id", records[0])
+        self.assertNotIn("create_request_fingerprint", records[0])
+        self.assertEqual(captured["record"]["exhibition_id"], records[0]["exhibition_id"])
+
+    def test_unresolved_key_with_authorize_create_true_mints_and_stamps_record(self):
+        fields = {"museum": "m1", "title_zh": "展覽一"}
+        captured = {}
+        mutate = build_add_mutate(fields, captured, create_request_id="req-1", authorize_create=True)
+        records = mutate([])
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["create_request_id"], "req-1")
+        self.assertIsInstance(records[0]["create_request_fingerprint"], str)
+        self.assertTrue(records[0]["create_request_fingerprint"])
+
+    def test_unresolved_key_with_authorize_create_false_raises_not_minting(self):
+        """Design decision 6: authorization for genuinely new records. An
+        unresolved create_request_id must never, by itself, authorize a
+        mint -- the caller must explicitly assert authorize_create=True."""
+        fields = {"museum": "m1", "title_zh": "展覽一"}
+        mutate = build_add_mutate(fields, create_request_id="req-never-seen", authorize_create=False)
+        with self.assertRaises(CreateNotAuthorizedError):
+            mutate([])
+
+    def test_same_key_same_payload_is_idempotent_replay_no_duplicate(self):
+        """Design decision 4 (pure-closure half): a retried create with the
+        same key and same payload resolves to the existing record; no
+        second record is minted."""
+        fields = {"museum": "m1", "title_zh": "展覽一"}
+        first_mutate = build_add_mutate(fields, create_request_id="req-1")
+        records = first_mutate([])
+        original_id = records[0]["exhibition_id"]
+
+        captured_retry = {}
+        retry_mutate = build_add_mutate(dict(fields), captured_retry, create_request_id="req-1")
+        replayed = retry_mutate(records)
+
+        self.assertEqual(replayed, records, "idempotent replay must not mutate the record list at all")
+        self.assertEqual(captured_retry["record"]["exhibition_id"], original_id)
+
+    def test_same_key_different_payload_raises_conflict_not_silent_either_way(self):
+        """Design decision 3: same-key/different-payload conflict. Must be
+        detectable and explicit -- not a silent return of the old record,
+        not a silent new mint."""
+        first_mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽A"}, create_request_id="req-1")
+        records = first_mutate([])
+
+        conflicting_mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽B（不同內容）"}, create_request_id="req-1")
+        with self.assertRaises(IdempotencyConflictError):
+            conflicting_mutate(records)
+        # The attempted conflicting mutate must not have been applied as a
+        # side effect either -- mutate() only returns a new list, it never
+        # mutates its input, so re-checking the original `records` here is
+        # really asserting mutate() raised before constructing any result.
+        self.assertEqual(len(records), 1)
+
+    def test_missing_fingerprint_on_matching_record_fails_closed(self):
+        """Design decision 5: missing/corrupt mapping fail-closed. A record
+        that carries this create_request_id but no valid fingerprint field
+        must not be silently treated as "no prior request" (which would
+        mint a duplicate) nor as "an automatic match" (which would risk
+        resolving to the wrong record for the wrong reason)."""
+        corrupt_prior = {
+            "exhibition_id": "11111111-1111-4111-8111-111111111111",
+            "museum": "m1", "title_zh": "展覽一", "slugs": {"zh": "zhan-lan-yi"},
+            "create_request_id": "req-1",
+            # create_request_fingerprint deliberately absent.
+        }
+        mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([corrupt_prior])
+
+    def test_non_string_fingerprint_on_matching_record_fails_closed(self):
+        corrupt_prior = {
+            "exhibition_id": "11111111-1111-4111-8111-111111111111",
+            "museum": "m1", "title_zh": "展覽一", "slugs": {"zh": "zhan-lan-yi"},
+            "create_request_id": "req-1",
+            "create_request_fingerprint": 12345,
+        }
+        mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([corrupt_prior])
+
+    def test_duplicate_create_request_id_on_existing_records_fails_closed(self):
+        """A hand-corrupted or buggy registry with two records already
+        sharing one create_request_id must never be resolved by silently
+        picking either one."""
+        dupe_a = {
+            "exhibition_id": "11111111-1111-4111-8111-111111111111",
+            "museum": "m1", "title_zh": "展覽一", "slugs": {"zh": "a"},
+            "create_request_id": "req-1", "create_request_fingerprint": "x",
+        }
+        dupe_b = {
+            "exhibition_id": "22222222-2222-4222-8222-222222222222",
+            "museum": "m1", "title_zh": "展覽二", "slugs": {"zh": "b"},
+            "create_request_id": "req-1", "create_request_fingerprint": "x",
+        }
+        mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([dupe_a, dupe_b])
+
+    def test_add_exhibition_wrapper_exposes_the_same_kwargs(self):
+        """add_exhibition() (the simple, non-retry-stack entry point) must
+        offer the identical create_request_id/authorize_create contract,
+        since it is a thin wrapper around build_add_mutate() -- not a
+        second implementation."""
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "registry.json"
+            save_snapshot(path, [], initialize=True)
+            first = add_exhibition(path, {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
+            second = add_exhibition(path, {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
+            self.assertEqual(first["exhibition_id"], second["exhibition_id"])
+            after = load_snapshot(path)
+            self.assertEqual(len(after), 1, "second call must not have minted a duplicate")
+
+
+@unittest.skipUnless(_GIT_AVAILABLE, "git binary is required")
+class RetryStackIdempotencyTests(_RealRegistryUntouchedMixin):
+    """The two proposed acceptance tests the HOLD-fix review explicitly
+    called out as missing from the original scope, both driven through the
+    real attempt_with_retry() git stack against disposable scratch
+    repositories -- not just the pure-closure tests above."""
+
+    def test_retry_after_ambiguous_push_outcome_resolves_to_one_record(self):
+        """Proposed acceptance test 1. The first attempt_with_retry() push
+        genuinely lands on the remote but is reported to the client as
+        failed; the retry must resolve to the already-landed record
+        instead of minting a duplicate."""
+        with tempfile.TemporaryDirectory() as d:
+            report = run_dry_run_create_idempotent_retry(
+                {"museum": "m1", "title_zh": "曖昧推送"}, create_request_id="req-ambiguous-1", scratch_dir=d,
+            )
+        self.assertGreater(
+            report["attempts"], 1,
+            "the ambiguous-push injection should have forced attempt_with_retry() to retry",
+        )
+        self.assertEqual(report["final_count"], 1, "exactly one record, no duplicate from the ambiguous retry")
+        self.assertEqual(len(set(report["final_ids"])), 1)
+
+    def test_same_request_concurrent_creation_collapses_to_one_record(self):
+        """Proposed acceptance test 2. Two independent clones submit the
+        literal same create request (same create_request_id, same fields)
+        at the same time; both must resolve to the same single
+        exhibition_id, and the registry must contain exactly one record
+        for it -- stricter than run_dry_run_concurrent_race(), which only
+        proves two DIFFERENT mutations both land."""
+        with tempfile.TemporaryDirectory() as d:
+            report = run_dry_run_same_request_concurrent_creation(
+                {"museum": "m1", "title_zh": "同一請求並行"}, create_request_id="req-same-1", scratch_dir=d,
+            )
+        self.assertEqual(report["attempts_first"], 1, "first caller should land on its first attempt")
+        self.assertGreater(
+            report["attempts_second"], 1,
+            "second caller's push should have been rejected at least once by first's landed commit, "
+            "forcing a real retry that then discovers the idempotent match",
+        )
+        self.assertEqual(
+            report["exhibition_id_first"], report["exhibition_id_second"],
+            "both callers of the literal same create request must resolve to the SAME exhibition_id",
+        )
+        self.assertEqual(report["final_count"], 1, "exactly one record in the registry for this create_request_id")
+
+    def test_idempotency_mapping_survives_a_push_rejection_retry_for_a_different_key(self):
+        """Durable retention (design decision 4) also means: an EXISTING
+        idempotency mapping for one key must not be disturbed by an
+        unrelated create (different key) retrying past a push rejection.
+        Seeds one idempotent record (key A), then creates a second,
+        unrelated record (key B) through the same remote and confirms both
+        mappings -- and both exhibition_ids -- are intact afterward."""
+        with tempfile.TemporaryDirectory() as d:
+            scratch_dir = Path(d)
+            from scripts.exhibition_identity_dry_run_pipeline import _new_scratch_repo
+            registry, _run, bare, work = _new_scratch_repo(scratch_dir)
+            captured_a = {}
+            attempt_with_retry(
+                registry, build_add_mutate({"museum": "m1", "title_zh": "A"}, captured_a, create_request_id="req-A"),
+                "create A", run=_run,
+            )
+            captured_b = {}
+            attempt_with_retry(
+                registry, build_add_mutate({"museum": "m1", "title_zh": "B"}, captured_b, create_request_id="req-B"),
+                "create B", run=_run,
+            )
+            final = load_snapshot(registry)
+        self.assertEqual(len(final), 2)
+        by_request_id = {r["create_request_id"]: r["exhibition_id"] for r in final}
+        self.assertEqual(by_request_id["req-A"], captured_a["record"]["exhibition_id"])
+        self.assertEqual(by_request_id["req-B"], captured_b["record"]["exhibition_id"])
+
+
+@unittest.skipUnless(_GIT_AVAILABLE, "git binary is required")
+class PreservationOfExistingBehaviorTests(_RealRegistryUntouchedMixin):
+    """Design constraint "keep everyday manual exhibition entry simple" +
+    general regression coverage: records and call sites untouched by any
+    idempotent-create logic must behave exactly as PR #138 already proved,
+    and the existing no-key create path must still match PR #138's
+    Scenario1CreateBaselineTest exactly."""
+
+    def test_add_exhibition_without_create_request_id_matches_pre_existing_behavior(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "registry.json"
+            save_snapshot(path, [], initialize=True)
+            first = add_exhibition(path, {"museum": "m1", "title_zh": "展覽一"})
+            second = add_exhibition(path, {"museum": "m1", "title_zh": "展覽一"})
+        # No create_request_id supplied -- this is the pre-existing,
+        # unprotected behavior (PR #138's KNOWN_GAP #1), completely
+        # unaffected by this file's additions. Asserting it explicitly
+        # here (rather than only in test_exhibition_identity_scratch_pilot.py)
+        # proves the new, opt-in idempotency path does not accidentally
+        # change the default, no-key behavior.
+        self.assertNotEqual(first["exhibition_id"], second["exhibition_id"])
+
+    def test_edit_and_archive_unaffected_by_idempotency_fields(self):
+        """A record created with create_request_id set must still be
+        editable/archivable exactly as any other record -- the extra
+        create_request_id/create_request_fingerprint fields on it must not
+        interfere with build_change_mutate()'s identity lookup or the
+        slug-mutation-rejection invariant."""
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "registry.json"
+            save_snapshot(path, [], initialize=True)
+            created = add_exhibition(path, {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
+            identity = created["exhibition_id"]
+            url_before = public_path(created, "zh")
+
+            from scripts.exhibition_identity_lifecycle import edit_exhibition, archive_exhibition
+            edited = edit_exhibition(path, identity, {"title_zh": "展覽一（已編輯）"})
+            self.assertEqual(edited["exhibition_id"], identity)
+            self.assertEqual(public_path(edited, "zh"), url_before)
+            self.assertEqual(edited["create_request_id"], "req-1", "edit must not strip provenance fields")
+
+            archived = archive_exhibition(path, identity)
+            self.assertEqual(archived["identity_lifecycle"], "archived")
+            self.assertEqual(archived["exhibition_id"], identity)
+            self.assertEqual(archived["create_request_id"], "req-1")
+
+
+class KnownGapsUnchangedByThisLayerTests(_RealRegistryUntouchedMixin):
+    """Explicit, labeled confirmation that this scoped implementation does
+    NOT close the stripped-exhibition_id gap (design proposal mechanism 3,
+    explicitly out of scope for this increment) and does not claim to.
+    These are the same characterization-test discipline as PR #138's
+    AdditionalGapAndSafetyTests -- documenting current behavior, not
+    endorsing it."""
+
+    def test_stripped_id_gap_is_unchanged_by_idempotency_layer_KNOWN_GAP(self):
+        """A record created with create_request_id="req-1" that later has
+        its exhibition_id stripped (e.g. a source-data bug) and is
+        resubmitted WITHOUT the original create_request_id (the realistic
+        failure mode: a transform that drops exhibition_id typically does
+        not know or preserve the original request's idempotency key
+        either) is still silently re-minted as a new record with a new
+        identity -- exactly as PR #138's
+        test_accidental_id_removal_is_silently_reminted_KNOWN_GAP already
+        documented. This idempotency layer only ever activates when a
+        caller explicitly supplies create_request_id; it has no mechanism
+        for detecting "this content used to have an ID" on its own, by
+        design (see docs/exhibition-identity-idempotency-design-proposal.md
+        mechanism 3, which is explicitly a separate, unimplemented,
+        future increment)."""
+        original_mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
+        records = original_mutate([])
+        original_record = records[0]
+
+        stripped_fields = dict(original_record)
+        del stripped_fields["exhibition_id"]
+        del stripped_fields["create_request_id"]
+        del stripped_fields["create_request_fingerprint"]
+
+        resubmit_mutate = build_add_mutate(stripped_fields)  # no create_request_id -- the realistic bug case
+        records_after = resubmit_mutate(records)
+
+        self.assertEqual(len(records_after), 2, "GAP CONFIRMED: still silently re-minted as a second record")
+        ids = {r["exhibition_id"] for r in records_after}
+        self.assertEqual(len(ids), 2, "the two records still have two distinct, unrelated identities")
+
+
+if __name__ == "__main__":
+    unittest.main()
