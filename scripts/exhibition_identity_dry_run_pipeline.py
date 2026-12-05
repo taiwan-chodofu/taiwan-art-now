@@ -538,8 +538,8 @@ def run_dry_run_same_request_concurrent_creation(fields, *, create_request_id, s
 
 
 def run_dry_run_same_submission_concurrent_creation(
-    fields, *, create_request_id, submission_id, approval, creation_action_kind,
-    reviewer_allowlist, scratch_dir,
+    fields, *, create_request_id, creation_event_id, submission_id, approval,
+    creation_action_kind, reviewer_allowlist, scratch_dir,
 ):
     """Scenario: same-submission concurrent creation through the mechanism
     2a/2b evidence gate (scripts/exhibition_identity_creation_evidence.py's
@@ -580,8 +580,9 @@ def run_dry_run_same_submission_concurrent_creation(
 
     captured_first, captured_second = {}, {}
     mutate_kwargs = dict(
-        create_request_id=create_request_id, submission_id=submission_id,
-        approval=approval, creation_action_kind=creation_action_kind,
+        create_request_id=create_request_id, creation_event_id=creation_event_id,
+        submission_id=submission_id, approval=approval,
+        creation_action_kind=creation_action_kind,
         reviewer_allowlist=reviewer_allowlist,
     )
     result_first = attempt_with_retry(
@@ -613,7 +614,9 @@ def run_dry_run_same_submission_concurrent_creation(
 
 def run_dry_run_submission_bijection_race(
     fields_first, fields_second, *, create_request_id_first, create_request_id_second,
-    submission_id, approval, creation_action_kind, reviewer_allowlist, scratch_dir,
+    creation_event_id_first, creation_event_id_second,
+    submission_id, approval_first, approval_second, creation_action_kind,
+    reviewer_allowlist, scratch_dir,
 ):
     """Scenario: atomic bijection under real concurrency. Two independent
     clones submit DIFFERENT create requests (different create_request_id,
@@ -634,7 +637,16 @@ def run_dry_run_submission_bijection_race(
     treating it as a harness failure. The registry must end up containing
     EXACTLY "first"'s record and nothing from "second" -- zero identity
     action taken for the rejected conflict, verified against a fresh
-    clone, not either racing clone's own working tree."""
+    clone, not either racing clone's own working tree.
+
+    approval_first and approval_second are separate (not a single shared
+    approval) because each must now be bound (bound_create_request_id) to
+    its OWN create_request_id -- a single approval object cannot validly
+    bind to two different create_request_ids at once per PR #157's review.
+    This scenario's actual point is that the registry-level bijection scan,
+    not request-shape validation, is what catches "second"'s conflict --
+    each approval must independently pass its own caller's request-shape
+    checks for that to be true."""
     scratch_dir = Path(scratch_dir)
     bare = scratch_dir / "remote.git"
     subprocess.run(["git", "init", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
@@ -663,7 +675,8 @@ def run_dry_run_submission_bijection_race(
         registry_first,
         build_add_mutate_with_evidence(
             fields_first, captured=captured_first, create_request_id=create_request_id_first,
-            submission_id=submission_id, approval=approval,
+            creation_event_id=creation_event_id_first,
+            submission_id=submission_id, approval=approval_first,
             creation_action_kind=creation_action_kind, reviewer_allowlist=reviewer_allowlist,
         ),
         "first caller claims submission_id", run=run_first,
@@ -675,7 +688,8 @@ def run_dry_run_submission_bijection_race(
             registry_second,
             build_add_mutate_with_evidence(
                 fields_second, captured=captured_second, create_request_id=create_request_id_second,
-                submission_id=submission_id, approval=approval,
+                creation_event_id=creation_event_id_second,
+                submission_id=submission_id, approval=approval_second,
                 creation_action_kind=creation_action_kind, reviewer_allowlist=reviewer_allowlist,
             ),
             "second caller attempts to reuse the same submission_id", run=run_second,

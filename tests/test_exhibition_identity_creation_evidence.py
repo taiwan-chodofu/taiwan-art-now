@@ -19,7 +19,14 @@ composing mechanism 1's existing, already-reviewed create path
 scripts/exhibition_identity_creation_evidence.py's own module docstring.
 Mechanism 3 (fail-closed handling for a record that lost its
 exhibition_id) remains proposal-only, unimplemented -- see
-KnownGapsUnchangedByThisLayerTests below."""
+KnownGapsUnchangedByThisLayerTests below.
+
+REVIEW ROUND 2 (PR #157 HOLD): the TrustedApprovalEvidenceNegativeTests,
+FreezeBeforeValidationTests, DuplicateResolutionStalenessTests,
+MalformedRegistryEvidenceTests, and IssueReferenceCanonicalizationTests
+classes below are new, added to exercise exactly the gaps that review
+round named -- see scripts/exhibition_identity_creation_evidence.py's own
+module docstring for the full list of what changed and why."""
 import tempfile
 import unittest
 import uuid
@@ -31,12 +38,15 @@ from scripts.exhibition_identity_creation_evidence import (
     InvalidSubmissionIdError,
     REGISTRY_REPO,
     SelfApprovalActionError,
+    StaleDuplicateResolutionError,
     SubmissionBijectionConflictError,
     SubmissionEvidenceFingerprintMismatchError,
     SubmissionNotRepoScopedError,
     SUBMISSION_KIND_ALLOWLIST,
     UntrustedApprovalSourceError,
+    _registry_snapshot_hash,
     build_add_mutate_with_evidence,
+    canonicalize_submission_id,
     detect_resemblance,
     parse_submission_id,
     validate_trusted_approval,
@@ -59,28 +69,51 @@ FIELDS_B = {
 ALLOWLIST = frozenset({"owner"})
 
 
-def _trusted_approval(fields, *, approved_by="owner", authenticated_actor=None,
-                       actor_type="User", action_kind="pr_review_approval",
-                       fingerprint=None):
+def _trusted_approval(
+    fields, *, approved_by="owner", authenticated_actor=None, actor_type="User",
+    action_kind="pr_review_approval", fingerprint=None, event_id=None,
+    performed_via_app=None, decision="approve", policy_id="owner_v1",
+    submission_id="github_issue:1", repo=REGISTRY_REPO, create_request_id="req-1",
+):
     """Builds a well-formed, trusted approval record for `fields` unless a
-    caller overrides a field to deliberately break one check at a time."""
+    caller overrides a field to deliberately break one check at a time.
+    submission_id/repo/create_request_id here are the BOUND values this
+    approval claims to be valid for (bound_submission_id/bound_repo/
+    bound_create_request_id) -- a caller whose actual
+    build_add_mutate_with_evidence() call uses different values for any of
+    these three must override the matching keyword here too, or the new
+    binding check (PR #157's review) will reject it before reaching
+    whatever behavior the test actually means to exercise."""
     if authenticated_actor is None:
         authenticated_actor = approved_by
     if fingerprint is None:
         fingerprint = _fingerprint_fields(fields)
+    if event_id is None:
+        event_id = f"approval-event-for-{create_request_id}"
     return {
         "approved_by": approved_by,
         "authenticated_actor": authenticated_actor,
         "authenticated_actor_type": actor_type,
         "approval_action_kind": action_kind,
         "payload_fingerprint": fingerprint,
+        "event_id": event_id,
+        "performed_via_app": performed_via_app,
+        "decision": decision,
+        "policy_id": policy_id,
+        "bound_submission_id": submission_id,
+        "bound_repo": repo,
+        "bound_create_request_id": create_request_id,
     }
+
+
+_EXAMPLE_REFERENCE_FOR_KIND = {"github_issue": "123", "review_tool": "abc"}
 
 
 class SubmissionIdParsingTests(unittest.TestCase):
     def test_well_formed_ids_accepted_for_every_allowlisted_kind(self):
         for kind in SUBMISSION_KIND_ALLOWLIST:
-            self.assertEqual(parse_submission_id(f"{kind}:abc"), (kind, "abc"))
+            ref = _EXAMPLE_REFERENCE_FOR_KIND[kind]
+            self.assertEqual(parse_submission_id(f"{kind}:{ref}"), (kind, ref))
 
     def test_reference_may_contain_colons(self):
         self.assertEqual(
@@ -110,10 +143,58 @@ class SubmissionIdParsingTests(unittest.TestCase):
             parse_submission_id("github_issue:   ")
 
 
+class IssueReferenceCanonicalizationTests(unittest.TestCase):
+    """PR #157's review: "canonicalize issue references" -- two
+    different-looking submission_ids for the exact same real github_issue
+    must be recognized as identical, not merely as two well-formed-looking
+    but distinct strings that could straddle the submission_id<->
+    create_request_id bijection undetected."""
+
+    def test_hash_prefixed_and_bare_digit_references_canonicalize_identically(self):
+        self.assertEqual(parse_submission_id("github_issue:#151"), ("github_issue", "151"))
+        self.assertEqual(parse_submission_id("github_issue:151"), ("github_issue", "151"))
+        self.assertEqual(
+            canonicalize_submission_id("github_issue:#151"),
+            canonicalize_submission_id("github_issue:151"),
+        )
+
+    def test_non_numeric_github_issue_reference_rejected(self):
+        for bad_reference in ("https://github.com/x/y/issues/151", "abc", "#"):
+            with self.assertRaises(InvalidSubmissionIdError):
+                parse_submission_id(f"github_issue:{bad_reference}")
+
+    def test_review_tool_reference_is_not_canonicalized_or_restricted_to_digits(self):
+        """Canonicalization is specific to kind="github_issue" -- other
+        kinds' references stay opaque, unrestricted free text."""
+        self.assertEqual(parse_submission_id("review_tool:not-numeric-at-all"),
+                          ("review_tool", "not-numeric-at-all"))
+
+    def test_hash_prefixed_submission_collapses_with_bare_digit_binding(self):
+        """The actual bijection-relevant consequence: a second request using
+        the "#"-prefixed spelling for the SAME issue as an already-bound
+        bare-digit submission_id must resolve as a REPLAY of the same
+        binding, not a fresh, independent submission_id."""
+        first = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:151",
+            approval=_trusted_approval(FIELDS_A, submission_id="github_issue:151"),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )([])
+        second = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:#151",
+            approval=_trusted_approval(FIELDS_A, submission_id="github_issue:#151"),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )(first)
+        self.assertEqual(len(second), 1, "the two spellings must bind to the SAME record")
+        self.assertEqual(second[0]["submission_id"], "github_issue:151", "stored in canonical form")
+
+
 class TrustedApprovalValidationTests(unittest.TestCase):
     def test_well_formed_trusted_approval_passes(self):
         validate_trusted_approval(
             _trusted_approval(FIELDS_A), reviewer_allowlist=ALLOWLIST, fields=FIELDS_A,
+            submission_id="github_issue:1", repo=REGISTRY_REPO, create_request_id="req-1",
         )  # must not raise
 
     def test_bot_actor_never_trusted_even_if_name_is_allowlisted(self):
@@ -121,6 +202,7 @@ class TrustedApprovalValidationTests(unittest.TestCase):
             validate_trusted_approval(
                 _trusted_approval(FIELDS_A, actor_type="Bot"),
                 reviewer_allowlist=ALLOWLIST, fields=FIELDS_A,
+                submission_id="github_issue:1", repo=REGISTRY_REPO, create_request_id="req-1",
             )
 
     def test_self_reported_approver_must_match_authenticated_actor(self):
@@ -131,6 +213,7 @@ class TrustedApprovalValidationTests(unittest.TestCase):
             validate_trusted_approval(
                 _trusted_approval(FIELDS_A, approved_by="owner", authenticated_actor="impostor"),
                 reviewer_allowlist=ALLOWLIST, fields=FIELDS_A,
+                submission_id="github_issue:1", repo=REGISTRY_REPO, create_request_id="req-1",
             )
 
     def test_authenticated_actor_must_be_on_the_reviewer_allowlist(self):
@@ -138,6 +221,7 @@ class TrustedApprovalValidationTests(unittest.TestCase):
             validate_trusted_approval(
                 _trusted_approval(FIELDS_A, approved_by="random_commenter"),
                 reviewer_allowlist=ALLOWLIST, fields=FIELDS_A,
+                submission_id="github_issue:1", repo=REGISTRY_REPO, create_request_id="req-1",
             )
 
     def test_missing_or_non_string_identity_fields_rejected(self):
@@ -145,7 +229,10 @@ class TrustedApprovalValidationTests(unittest.TestCase):
             approval = _trusted_approval(FIELDS_A)
             approval[field] = None
             with self.assertRaises(UntrustedApprovalSourceError):
-                validate_trusted_approval(approval, reviewer_allowlist=ALLOWLIST, fields=FIELDS_A)
+                validate_trusted_approval(
+                    approval, reviewer_allowlist=ALLOWLIST, fields=FIELDS_A,
+                    submission_id="github_issue:1", repo=REGISTRY_REPO, create_request_id="req-1",
+                )
 
     def test_fingerprint_bound_to_exact_payload(self):
         """An approval fingerprinted against FIELDS_A must not validate
@@ -153,13 +240,94 @@ class TrustedApprovalValidationTests(unittest.TestCase):
         submission in the abstract."""
         approval = _trusted_approval(FIELDS_A)
         with self.assertRaises(SubmissionEvidenceFingerprintMismatchError):
-            validate_trusted_approval(approval, reviewer_allowlist=ALLOWLIST, fields=FIELDS_B)
+            validate_trusted_approval(
+                approval, reviewer_allowlist=ALLOWLIST, fields=FIELDS_B,
+                submission_id="github_issue:1", repo=REGISTRY_REPO, create_request_id="req-1",
+            )
 
     def test_even_one_changed_field_breaks_the_binding(self):
         changed = dict(FIELDS_A, title_en="Test Show (revised)")
         approval = _trusted_approval(FIELDS_A)  # fingerprinted against the ORIGINAL
         with self.assertRaises(SubmissionEvidenceFingerprintMismatchError):
-            validate_trusted_approval(approval, reviewer_allowlist=ALLOWLIST, fields=changed)
+            validate_trusted_approval(
+                approval, reviewer_allowlist=ALLOWLIST, fields=changed,
+                submission_id="github_issue:1", repo=REGISTRY_REPO, create_request_id="req-1",
+            )
+
+    def test_reviewer_allowlist_must_be_a_frozenset(self):
+        """PR #157's review: "caller-supplied dict/allowlist/repo default
+        are not authenticated provenance" -- a mutable set/list passed as
+        reviewer_allowlist is rejected as not a trusted, frozen policy
+        object, independent of whether its CONTENTS would otherwise pass."""
+        for not_frozen in ({"owner"}, ["owner"], ("owner",)):
+            with self.assertRaises(UntrustedApprovalSourceError):
+                validate_trusted_approval(
+                    _trusted_approval(FIELDS_A), reviewer_allowlist=not_frozen, fields=FIELDS_A,
+                    submission_id="github_issue:1", repo=REGISTRY_REPO, create_request_id="req-1",
+                )
+
+
+class TrustedApprovalEvidenceNegativeTests(unittest.TestCase):
+    """PR #157's review, the app-attribution / event-identity / explicit-
+    decision / known-policy / exact-binding gaps -- each exercised
+    individually against validate_trusted_approval() directly."""
+
+    def _call(self, approval, **overrides):
+        kwargs = dict(
+            reviewer_allowlist=ALLOWLIST, fields=FIELDS_A,
+            submission_id="github_issue:1", repo=REGISTRY_REPO, create_request_id="req-1",
+        )
+        kwargs.update(overrides)
+        return validate_trusted_approval(approval, **kwargs)
+
+    def test_performed_via_app_key_must_be_explicitly_present(self):
+        approval = _trusted_approval(FIELDS_A)
+        del approval["performed_via_app"]
+        with self.assertRaises(UntrustedApprovalSourceError):
+            self._call(approval)
+
+    def test_performed_via_app_non_none_rejected(self):
+        """GitHub reports authenticated_actor_type="User" even when a
+        connector/app posted on that user's behalf -- actor type alone
+        cannot distinguish a direct human action from an app-mediated one.
+        An approval whose own performed_via_app fact names any app is
+        rejected, regardless of actor_type="User"."""
+        approval = _trusted_approval(FIELDS_A, performed_via_app={"slug": "some-review-connector"})
+        with self.assertRaises(UntrustedApprovalSourceError):
+            self._call(approval)
+
+    def test_missing_event_id_rejected(self):
+        approval = _trusted_approval(FIELDS_A)
+        approval["event_id"] = ""
+        with self.assertRaises(UntrustedApprovalSourceError):
+            self._call(approval)
+
+    def test_unrecognized_policy_id_rejected(self):
+        approval = _trusted_approval(FIELDS_A, policy_id="some_future_policy")
+        with self.assertRaises(UntrustedApprovalSourceError):
+            self._call(approval)
+
+    def test_decision_must_be_the_literal_approve(self):
+        for bad_decision in (None, "", "APPROVE", "approved", "hold"):
+            approval = _trusted_approval(FIELDS_A, decision=bad_decision)
+            with self.assertRaises(UntrustedApprovalSourceError):
+                self._call(approval)
+
+    def test_approval_must_be_bound_to_this_exact_submission_id(self):
+        approval = _trusted_approval(FIELDS_A, submission_id="github_issue:999")
+        with self.assertRaises(UntrustedApprovalSourceError):
+            self._call(approval, submission_id="github_issue:1")
+
+    def test_approval_must_be_bound_to_this_exact_repo(self):
+        approval = _trusted_approval(FIELDS_A)
+        approval["bound_repo"] = "someone-else/other-repo"
+        with self.assertRaises(UntrustedApprovalSourceError):
+            self._call(approval)
+
+    def test_approval_must_be_bound_to_this_exact_create_request_id(self):
+        approval = _trusted_approval(FIELDS_A, create_request_id="req-999")
+        with self.assertRaises(UntrustedApprovalSourceError):
+            self._call(approval, create_request_id="req-1")
 
 
 class ResemblanceDetectionTests(unittest.TestCase):
@@ -168,25 +336,30 @@ class ResemblanceDetectionTests(unittest.TestCase):
     manual_exhibitions.json, per design doc section 2b point 5."""
 
     def test_no_match_against_empty_registry(self):
-        self.assertIsNone(detect_resemblance(FIELDS_A, []))
+        self.assertEqual(detect_resemblance(FIELDS_A, []), (None, frozenset()))
 
     def test_no_match_against_unrelated_record(self):
-        self.assertIsNone(detect_resemblance(FIELDS_A, [dict(FIELDS_B, exhibition_id="e1")]))
+        self.assertEqual(
+            detect_resemblance(FIELDS_A, [dict(FIELDS_B, exhibition_id="e1")]),
+            (None, frozenset()),
+        )
 
     def test_exact_legacy_key_match(self):
-        label = detect_resemblance(FIELDS_A, [dict(FIELDS_A, exhibition_id="e1")])
+        label, candidate_ids = detect_resemblance(FIELDS_A, [dict(FIELDS_A, exhibition_id="e1")])
         self.assertEqual(label, "exact_match_candidate")
+        self.assertEqual(candidate_ids, frozenset({"e1"}))
 
     def test_fuzzy_match_same_museum_similar_title_different_legacy_key(self):
         near_duplicate = dict(FIELDS_A, title_zh="測試展覽！", exhibition_id="e1")
-        label = detect_resemblance(FIELDS_A, [near_duplicate])
+        label, candidate_ids = detect_resemblance(FIELDS_A, [near_duplicate])
         self.assertEqual(label, "fuzzy_match_candidate")
+        self.assertEqual(candidate_ids, frozenset({"e1"}))
 
     def test_similar_title_at_a_different_museum_is_not_flagged(self):
         """Fuzzy match requires the SAME museum -- a similarly-titled show
         at a different venue is not resemblance, it's coincidence."""
         other_venue = dict(FIELDS_A, museum="some_other_museum", exhibition_id="e1")
-        self.assertIsNone(detect_resemblance(FIELDS_A, [other_venue]))
+        self.assertEqual(detect_resemblance(FIELDS_A, [other_venue]), (None, frozenset()))
 
     def test_detection_runs_even_when_row_already_has_a_submission_id(self):
         """Design doc section 2b point 1: detection runs for EVERY row,
@@ -196,8 +369,9 @@ class ResemblanceDetectionTests(unittest.TestCase):
         CreationEvidenceGateTests) must call it unconditionally, not skip
         it just because evidence happens to already be valid."""
         existing = dict(FIELDS_A, exhibition_id="e1", submission_id="github_issue:1")
-        label = detect_resemblance(FIELDS_A, [existing])
+        label, candidate_ids = detect_resemblance(FIELDS_A, [existing])
         self.assertEqual(label, "exact_match_candidate")
+        self.assertEqual(candidate_ids, frozenset({"e1"}))
 
 
 class CreationEvidenceGateTests(unittest.TestCase):
@@ -213,7 +387,8 @@ class CreationEvidenceGateTests(unittest.TestCase):
     def test_fresh_submission_mints_and_stamps_submission_id(self):
         captured = {}
         mutate = build_add_mutate_with_evidence(
-            FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
             reviewer_allowlist=ALLOWLIST, captured=captured,
         )
@@ -223,16 +398,37 @@ class CreationEvidenceGateTests(unittest.TestCase):
         self.assertEqual(records[0]["create_request_id"], "req-1")
         self.assertIs(captured["record"], records[0])
 
+    def test_approval_evidence_persisted_on_the_minted_record(self):
+        """PR #157's review: "persist approval evidence or immutable
+        reference" -- the full approval evidence, not merely
+        submission_id/repo, must be durably stamped on the minted record."""
+        captured = {}
+        approval = _trusted_approval(FIELDS_A, event_id="evt-xyz")
+        mutate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=approval,
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST, captured=captured,
+        )
+        records = mutate([])
+        evidence = records[0]["approval_evidence"]
+        self.assertEqual(evidence["event_id"], "evt-xyz")
+        self.assertEqual(evidence["authenticated_actor"], "owner")
+        self.assertEqual(evidence["decision"], "approve")
+        self.assertEqual(evidence["policy_id"], "owner_v1")
+        self.assertIsNone(evidence["performed_via_app"])
+
     def test_replay_of_same_submission_and_request_is_idempotent(self):
         captured1 = {}
         first = build_add_mutate_with_evidence(
-            FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
             reviewer_allowlist=ALLOWLIST, captured=captured1,
         )([])
         captured2 = {}
         second = build_add_mutate_with_evidence(
-            FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
             reviewer_allowlist=ALLOWLIST, captured=captured2,
         )(first)
@@ -241,13 +437,16 @@ class CreationEvidenceGateTests(unittest.TestCase):
 
     def test_bijection_conflict_same_submission_id_different_request(self):
         seeded = build_add_mutate_with_evidence(
-            FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
             reviewer_allowlist=ALLOWLIST,
         )([])
         conflicting = build_add_mutate_with_evidence(
-            FIELDS_B, create_request_id="req-2", submission_id="github_issue:1",
-            approval=_trusted_approval(FIELDS_B), creation_action_kind="issue_opened",
+            FIELDS_B, create_request_id="req-2", creation_event_id="event-create-2",
+            submission_id="github_issue:1",
+            approval=_trusted_approval(FIELDS_B, create_request_id="req-2"),
+            creation_action_kind="issue_opened",
             reviewer_allowlist=ALLOWLIST,
         )
         with self.assertRaises(SubmissionBijectionConflictError):
@@ -260,13 +459,16 @@ class CreationEvidenceGateTests(unittest.TestCase):
         a different submission_id presented for a create_request_id that
         already has a different, bound submission_id."""
         seeded = build_add_mutate_with_evidence(
-            FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
             reviewer_allowlist=ALLOWLIST,
         )([])
         conflicting = build_add_mutate_with_evidence(
-            FIELDS_A, create_request_id="req-1", submission_id="github_issue:999",
-            approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:999",
+            approval=_trusted_approval(FIELDS_A, submission_id="github_issue:999"),
+            creation_action_kind="issue_opened",
             reviewer_allowlist=ALLOWLIST,
         )
         with self.assertRaises(SubmissionBijectionConflictError):
@@ -280,14 +482,18 @@ class CreationEvidenceGateTests(unittest.TestCase):
         request's own submission_id/create_request_id."""
         corrupt_registry = [
             dict(FIELDS_A, exhibition_id="e1", create_request_id="req-X",
-                 create_request_fingerprint=_fingerprint_fields(FIELDS_A), submission_id="github_issue:1"),
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_A),
+                 submission_id="github_issue:1", repo=REGISTRY_REPO),
             dict(FIELDS_B, exhibition_id="e2", create_request_id="req-Y",
-                 create_request_fingerprint=_fingerprint_fields(FIELDS_B), submission_id="github_issue:1"),
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 submission_id="github_issue:1", repo=REGISTRY_REPO),
         ]
+        third_fields = {"museum": "clab", "title_zh": "third show", "title_en": "third", "dates": "x"}
         unrelated_request = build_add_mutate_with_evidence(
-            {"museum": "clab", "title_zh": "third show", "title_en": "third", "dates": "x"},
-            create_request_id="req-Z", submission_id="review_tool:zzz",
-            approval=_trusted_approval({"museum": "clab", "title_zh": "third show", "title_en": "third", "dates": "x"}),
+            third_fields,
+            create_request_id="req-Z", creation_event_id="event-create-Z",
+            submission_id="review_tool:zzz",
+            approval=_trusted_approval(third_fields, submission_id="review_tool:zzz", create_request_id="req-Z"),
             creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
         )
         with self.assertRaises(SubmissionBijectionConflictError):
@@ -297,7 +503,8 @@ class CreationEvidenceGateTests(unittest.TestCase):
         duplicate_fields = dict(FIELDS_A)
         seeded = [dict(FIELDS_A, exhibition_id="e1")]
         gate = build_add_mutate_with_evidence(
-            duplicate_fields, create_request_id="req-1", submission_id="github_issue:1",
+            duplicate_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=_trusted_approval(duplicate_fields), creation_action_kind="issue_opened",
             reviewer_allowlist=ALLOWLIST,
         )
@@ -308,10 +515,16 @@ class CreationEvidenceGateTests(unittest.TestCase):
     def test_confirmed_new_proceeds_despite_detection_flag(self):
         duplicate_fields = dict(FIELDS_A)
         seeded = [dict(FIELDS_A, exhibition_id="e1")]
+        resolution = {
+            "resolution": "confirmed_new",
+            "candidate_ids": frozenset({"e1"}),
+            "registry_snapshot_hash": _registry_snapshot_hash(seeded),
+        }
         gate = build_add_mutate_with_evidence(
-            duplicate_fields, create_request_id="req-1", submission_id="github_issue:1",
+            duplicate_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=_trusted_approval(duplicate_fields), creation_action_kind="issue_opened",
-            reviewer_allowlist=ALLOWLIST, duplicate_resolution="confirmed_new",
+            reviewer_allowlist=ALLOWLIST, duplicate_resolution=resolution,
         )
         result = gate(seeded)
         self.assertEqual(len(result), 2)
@@ -319,14 +532,46 @@ class CreationEvidenceGateTests(unittest.TestCase):
     def test_actually_duplicate_fails_closed_with_zero_identity_action(self):
         duplicate_fields = dict(FIELDS_A)
         seeded = [dict(FIELDS_A, exhibition_id="e1")]
+        resolution = {
+            "resolution": "actually_duplicate",
+            "candidate_ids": frozenset({"e1"}),
+            "registry_snapshot_hash": _registry_snapshot_hash(seeded),
+        }
         gate = build_add_mutate_with_evidence(
-            duplicate_fields, create_request_id="req-1", submission_id="github_issue:1",
+            duplicate_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=_trusted_approval(duplicate_fields), creation_action_kind="issue_opened",
-            reviewer_allowlist=ALLOWLIST, duplicate_resolution="actually_duplicate",
+            reviewer_allowlist=ALLOWLIST, duplicate_resolution=resolution,
         )
         with self.assertRaises(ConfirmedDuplicateRequiresReattachError):
             gate(seeded)
         self.assertEqual(len(seeded), 1, "must not mint a second identity for existing content")
+
+    def test_actually_duplicate_blocks_mint_even_when_fresh_detection_finds_nothing(self):
+        """The exact bug PR #157's review caught: the prior revision only
+        ever consulted duplicate_resolution's actually_duplicate branch
+        when detect_resemblance() currently found a match -- so a reviewer's
+        explicit "this is a duplicate" call would be silently bypassed the
+        moment live detection no longer agreed (resembling row deleted,
+        heuristic missed it, or a stale/forged resolution). This must still
+        raise and must still mint nothing, even against an EMPTY registry
+        where fresh detection trivially finds no candidates at all."""
+        fresh_fields = dict(FIELDS_A, title_zh="totally unrelated to anything in the registry")
+        seeded = []
+        resolution = {
+            "resolution": "actually_duplicate",
+            "candidate_ids": frozenset({"some-other-record-id"}),
+            "registry_snapshot_hash": _registry_snapshot_hash(seeded),
+        }
+        gate = build_add_mutate_with_evidence(
+            fresh_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(fresh_fields),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+            duplicate_resolution=resolution,
+        )
+        with self.assertRaises(ConfirmedDuplicateRequiresReattachError):
+            gate(seeded)
+        self.assertEqual(len(seeded), 0)
 
     def test_replay_never_re_triggers_detection(self):
         """A replay of an already-bound submission_id must stay idempotent
@@ -335,16 +580,24 @@ class CreationEvidenceGateTests(unittest.TestCase):
         for this exact submission."""
         duplicate_fields = dict(FIELDS_A)
         approval = _trusted_approval(duplicate_fields)
+        first_seed = [dict(FIELDS_A, exhibition_id="e1")]
+        resolution = {
+            "resolution": "confirmed_new",
+            "candidate_ids": frozenset({"e1"}),
+            "registry_snapshot_hash": _registry_snapshot_hash(first_seed),
+        }
         first = build_add_mutate_with_evidence(
-            duplicate_fields, create_request_id="req-1", submission_id="github_issue:1",
+            duplicate_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=approval, creation_action_kind="issue_opened",
-            reviewer_allowlist=ALLOWLIST, duplicate_resolution="confirmed_new",
-        )([dict(FIELDS_A, exhibition_id="e1")])
+            reviewer_allowlist=ALLOWLIST, duplicate_resolution=resolution,
+        )(first_seed)
         # Replay with NO duplicate_resolution this time -- must not raise,
         # even though detect_resemblance(duplicate_fields, first) would
         # still find an exact match against the pre-existing "e1" record.
         second = build_add_mutate_with_evidence(
-            duplicate_fields, create_request_id="req-1", submission_id="github_issue:1",
+            duplicate_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=approval, creation_action_kind="issue_opened",
             reviewer_allowlist=ALLOWLIST,
         )(first)
@@ -353,8 +606,24 @@ class CreationEvidenceGateTests(unittest.TestCase):
     def test_self_approval_action_kind_rejected_before_any_registry_read(self):
         with self.assertRaises(SelfApprovalActionError):
             build_add_mutate_with_evidence(
-                FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
-                approval=_trusted_approval(FIELDS_A, action_kind="issue_opened"),
+                FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+                submission_id="github_issue:1",
+                approval=_trusted_approval(FIELDS_A, action_kind="issue_opened", event_id="approval-distinct-event"),
+                creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+            )
+
+    def test_self_approval_rejected_when_event_ids_identical_despite_different_action_kind_strings(self):
+        """PR #157's review, the actual fix: two different, arbitrary
+        action-kind strings do not themselves prove two distinct approval
+        EVENTS. Here action_kind strings legitimately differ (would have
+        passed the old, kind-string-only check) but approval.event_id is
+        identical to creation_event_id -- this must still be rejected,
+        because event_id equality is the authoritative signal."""
+        with self.assertRaises(SelfApprovalActionError):
+            build_add_mutate_with_evidence(
+                FIELDS_A, create_request_id="req-1", creation_event_id="same-event-id",
+                submission_id="github_issue:1",
+                approval=_trusted_approval(FIELDS_A, action_kind="pr_review_approval", event_id="same-event-id"),
                 creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
             )
 
@@ -365,7 +634,8 @@ class CreationEvidenceGateTests(unittest.TestCase):
         build_add_mutate()'s own create_request_id/authorize_create checks."""
         with self.assertRaises(UntrustedApprovalSourceError):
             build_add_mutate_with_evidence(
-                FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
+                FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+                submission_id="github_issue:1",
                 approval=_trusted_approval(FIELDS_A, actor_type="Bot"),
                 creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
             )
@@ -373,7 +643,8 @@ class CreationEvidenceGateTests(unittest.TestCase):
     def test_invalid_submission_id_rejected_before_any_registry_read(self):
         with self.assertRaises(InvalidSubmissionIdError):
             build_add_mutate_with_evidence(
-                FIELDS_A, create_request_id="req-1", submission_id="not_a_real_kind:1",
+                FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+                submission_id="not_a_real_kind:1",
                 approval=_trusted_approval(FIELDS_A),
                 creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
             )
@@ -381,10 +652,177 @@ class CreationEvidenceGateTests(unittest.TestCase):
     def test_invalid_duplicate_resolution_value_rejected(self):
         with self.assertRaises(ValueError):
             build_add_mutate_with_evidence(
-                FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
+                FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+                submission_id="github_issue:1",
                 approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
                 reviewer_allowlist=ALLOWLIST, duplicate_resolution="yes_please",
             )
+
+
+class DuplicateResolutionShapeAndStalenessTests(unittest.TestCase):
+    """PR #157's review: "bind duplicate resolution to exact candidate IDs
+    and registry snapshot; invalidate stale approvals on concurrent
+    candidate changes"."""
+
+    def _resolution(self, **overrides):
+        base = {
+            "resolution": "confirmed_new",
+            "candidate_ids": frozenset({"e1"}),
+            "registry_snapshot_hash": "x" * 64,
+        }
+        base.update(overrides)
+        return base
+
+    def test_missing_candidate_ids_rejected(self):
+        with self.assertRaises(ValueError):
+            build_add_mutate_with_evidence(
+                FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+                submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+                creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+                duplicate_resolution=self._resolution(candidate_ids=None),
+            )
+
+    def test_empty_candidate_ids_rejected(self):
+        with self.assertRaises(ValueError):
+            build_add_mutate_with_evidence(
+                FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+                submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+                creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+                duplicate_resolution=self._resolution(candidate_ids=frozenset()),
+            )
+
+    def test_missing_registry_snapshot_hash_rejected(self):
+        with self.assertRaises(ValueError):
+            build_add_mutate_with_evidence(
+                FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+                submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+                creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+                duplicate_resolution=self._resolution(registry_snapshot_hash=""),
+            )
+
+    def test_stale_candidate_ids_mismatch_fails_closed(self):
+        """The reviewer's confirmed_new decision names a candidate_ids set
+        that does not match what fresh detection actually finds against the
+        records snapshot being written -- e.g. a second resembling row
+        appeared concurrently that the reviewer never saw."""
+        duplicate_fields = dict(FIELDS_A)
+        seeded = [dict(FIELDS_A, exhibition_id="e1"), dict(FIELDS_A, exhibition_id="e2")]
+        resolution = {
+            "resolution": "confirmed_new",
+            "candidate_ids": frozenset({"e1"}),  # stale: misses "e2"
+            "registry_snapshot_hash": _registry_snapshot_hash(seeded),
+        }
+        gate = build_add_mutate_with_evidence(
+            duplicate_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(duplicate_fields),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+            duplicate_resolution=resolution,
+        )
+        with self.assertRaises(StaleDuplicateResolutionError):
+            gate(seeded)
+        self.assertEqual(len(seeded), 2, "zero identity action taken for a stale decision")
+
+    def test_stale_registry_snapshot_hash_mismatch_fails_closed(self):
+        """Same candidate_ids as fresh detection would find, but the
+        registry_snapshot_hash itself no longer matches -- some OTHER part
+        of the registry moved since the reviewer decided, even though the
+        specific candidates under review did not."""
+        duplicate_fields = dict(FIELDS_A)
+        seeded = [dict(FIELDS_A, exhibition_id="e1")]
+        resolution = {
+            "resolution": "confirmed_new",
+            "candidate_ids": frozenset({"e1"}),
+            "registry_snapshot_hash": "0" * 64,  # deliberately wrong
+        }
+        gate = build_add_mutate_with_evidence(
+            duplicate_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(duplicate_fields),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+            duplicate_resolution=resolution,
+        )
+        with self.assertRaises(StaleDuplicateResolutionError):
+            gate(seeded)
+        self.assertEqual(len(seeded), 1)
+
+
+class FreezeBeforeValidationTests(unittest.TestCase):
+    """PR #157's review: "freeze fields before validation and closure to
+    prevent post-validation mutation"."""
+
+    def test_mutating_the_original_fields_dict_after_the_call_has_no_effect(self):
+        original_fields = dict(FIELDS_A)
+        captured = {}
+        mutate = build_add_mutate_with_evidence(
+            original_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(original_fields),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST, captured=captured,
+        )
+        # Mutate the caller's own dict AFTER the call, BEFORE the closure runs.
+        original_fields["title_en"] = "mutated after validation, before closure"
+        records = mutate([])
+        self.assertEqual(records[0]["title_en"], FIELDS_A["title_en"],
+                          "the closure must use the frozen copy taken at call time, "
+                          "not the caller's mutable original")
+
+    def test_mutating_the_original_approval_dict_after_the_call_has_no_effect(self):
+        approval = _trusted_approval(FIELDS_A)
+        mutate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=approval,
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        approval["event_id"] = "tampered-after-validation"
+        records = mutate([])
+        self.assertNotEqual(records[0]["approval_evidence"]["event_id"], "tampered-after-validation")
+
+
+class MalformedRegistryEvidenceTests(unittest.TestCase):
+    """PR #157's review: "validate orphan/null/malformed submission/repo
+    fields globally" -- a single corrupt/hand-edited record's own
+    submission_id or repo field, independent of any duplicated-VALUE
+    bijection conflict, must be caught by a whole-registry scan."""
+
+    def test_malformed_submission_id_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 submission_id="not_a_real_kind:1", repo=REGISTRY_REPO),
+        ]
+        gate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(SubmissionBijectionConflictError):
+            gate(corrupt_registry)
+
+    def test_missing_repo_on_an_existing_record_with_a_submission_id_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 submission_id="github_issue:2"),  # no repo key at all
+        ]
+        gate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(SubmissionNotRepoScopedError):
+            gate(corrupt_registry)
+
+    def test_mismatched_repo_on_an_existing_record_with_a_submission_id_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 submission_id="github_issue:2", repo="someone-else/other-repo"),
+        ]
+        gate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(SubmissionNotRepoScopedError):
+            gate(corrupt_registry)
 
 
 class RepoScopingTests(unittest.TestCase):
@@ -395,7 +833,8 @@ class RepoScopingTests(unittest.TestCase):
 
     def test_default_repo_matches_this_registry_and_is_stamped_on_the_record(self):
         records = build_add_mutate_with_evidence(
-            FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
             approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
             reviewer_allowlist=ALLOWLIST,
         )([])
@@ -404,7 +843,8 @@ class RepoScopingTests(unittest.TestCase):
     def test_evidence_from_a_different_repo_is_rejected(self):
         with self.assertRaises(SubmissionNotRepoScopedError):
             build_add_mutate_with_evidence(
-                FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
+                FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+                submission_id="github_issue:1",
                 approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
                 reviewer_allowlist=ALLOWLIST, repo="someone-else/other-repo",
             )
@@ -415,7 +855,8 @@ class RepoScopingTests(unittest.TestCase):
         must raise, not merely the closure it would have returned."""
         with self.assertRaises(SubmissionNotRepoScopedError):
             build_add_mutate_with_evidence(
-                FIELDS_A, create_request_id="req-1", submission_id="github_issue:1",
+                FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+                submission_id="github_issue:1",
                 approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
                 reviewer_allowlist=ALLOWLIST, repo="",
             )
@@ -470,7 +911,8 @@ class ConcurrentEvidenceGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch_dir:
             result = run_dry_run_same_submission_concurrent_creation(
                 FIELDS_A, create_request_id="req-concurrent-1",
-                submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+                creation_event_id="event-create-concurrent-1",
+                submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A, create_request_id="req-concurrent-1"),
                 creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
                 scratch_dir=scratch_dir,
             )
@@ -493,8 +935,11 @@ class ConcurrentEvidenceGateTests(unittest.TestCase):
                 FIELDS_A, FIELDS_B,
                 create_request_id_first="req-concurrent-first",
                 create_request_id_second="req-concurrent-second",
+                creation_event_id_first="event-create-concurrent-first",
+                creation_event_id_second="event-create-concurrent-second",
                 submission_id="github_issue:1",
-                approval=_trusted_approval(FIELDS_A),
+                approval_first=_trusted_approval(FIELDS_A, create_request_id="req-concurrent-first"),
+                approval_second=_trusted_approval(FIELDS_B, create_request_id="req-concurrent-second"),
                 creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
                 scratch_dir=scratch_dir,
             )
@@ -524,27 +969,35 @@ class KnownGapsUnchangedByThisLayerTests(unittest.TestCase):
         section for why: deciding whether that should ever be allowed is
         its own separate, future, owner-reviewed decision.
 
-        duplicate_resolution="confirmed_new" is supplied here only to get
-        PAST mechanism 2b's detection (identical content against the
-        legacy row would otherwise raise DuplicateResolutionRequiredError
-        first, which is a true and correct result in its own right, just
-        not the one this test characterizes) -- it is what exposes the
-        KNOWN GAP underneath: even once detection is satisfied, the inner
-        mechanism-1 delegate resolves this create_request_id via its own
-        fingerprint-matching replay (no mint, since content is identical),
-        and this module has no submission_id bound to that record to
-        validate against, so it refuses outright rather than treating the
-        absence as "nothing to check"."""
+        duplicate_resolution="confirmed_new" (bound to the pre-existing
+        record's own exhibition_id and the seeded registry's snapshot hash)
+        is supplied here only to get PAST mechanism 2b's detection
+        (identical content against the legacy row would otherwise raise
+        DuplicateResolutionRequiredError first, which is a true and correct
+        result in its own right, just not the one this test characterizes)
+        -- it is what exposes the KNOWN GAP underneath: even once detection
+        is satisfied, the inner mechanism-1 delegate resolves this
+        create_request_id via its own fingerprint-matching replay (no mint,
+        since content is identical), and this module has no submission_id
+        bound to that record to validate against, so it refuses outright
+        rather than treating the absence as "nothing to check"."""
         from scripts.exhibition_identity_lifecycle import build_add_mutate
         legacy_only = build_add_mutate(
             FIELDS_A, create_request_id="legacy-req-1", authorize_create=True,
         )([])
         self.assertNotIn("submission_id", legacy_only[0])
+        legacy_id = legacy_only[0]["exhibition_id"]
 
+        resolution = {
+            "resolution": "confirmed_new",
+            "candidate_ids": frozenset({legacy_id}),
+            "registry_snapshot_hash": _registry_snapshot_hash(legacy_only),
+        }
         gate = build_add_mutate_with_evidence(
-            FIELDS_A, create_request_id="legacy-req-1", submission_id="github_issue:1",
-            approval=_trusted_approval(FIELDS_A), creation_action_kind="issue_opened",
-            reviewer_allowlist=ALLOWLIST, duplicate_resolution="confirmed_new",
+            FIELDS_A, create_request_id="legacy-req-1", creation_event_id="event-create-legacy-1",
+            submission_id="github_issue:1",
+            approval=_trusted_approval(FIELDS_A, create_request_id="legacy-req-1"), creation_action_kind="issue_opened",
+            reviewer_allowlist=ALLOWLIST, duplicate_resolution=resolution,
         )
         with self.assertRaises(SubmissionBijectionConflictError):
             gate(legacy_only)
