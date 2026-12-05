@@ -134,8 +134,12 @@ carousel; exact window dates not visible from the homepage snippet, would need t
 exhibition's own subpage to confirm before adding.
 
 **clab** — 1 existing manual row (`繞一下：2026 CREATORS 年度展覽`, 2026.11.28–2026.12.20,
-confirmed matching). Plus one not yet in `manual_exhibitions.json`:
-- **New candidate**: `未來博物館學：亞非神經網絡`, **2026.09.17 – 2027.03.14**, same page.
+confirmed matching). Also shows `未來博物館學：亞非神經網絡` (2026.09.17 – 2027.03.14,
+same page) — **excluded, not a candidate**: independently re-verified 2026-12-06 that the
+page's own venue line for this activity reads "韓國釜山市立美術館 三樓第一展覽室" (Busan
+Museum of Art, South Korea), i.e. the exhibition is physically held outside Taiwan. See
+the non-Taiwan-venue exclusion note in the Tenth-pass summary later in this file for the
+fuller writeup and the general principle.
 
 **thecube** — 0 existing manual rows.
 - **New candidate**: `Sjana-i maw！去玩吧 / 盡情探索吧：Skadang X Kipatauw 的探索與共作`,
@@ -169,6 +173,11 @@ homepage. No new candidate.
   unconfirmed), `tfam`/`Typing…溝通的開始` (dates unconfirmed), `clab`/`未來博物館學：亞非神經
   網絡`, `thecube`/`Sjana-i maw！去玩吧／盡情探索吧：Skadang X Kipatauw 的探索與共作`. (That's
   5 titles, across 4 venues — `alien` and the other three each contributed one.)
+  **Correction, 2026-12-06**: `clab`/`未來博物館學：亞非神經網絡` was excluded after this
+  pass was written — its actual venue is Busan Museum of Art, South Korea, not Taiwan
+  (see the inline note on `clab` above and the Tenth-pass summary's exclusion writeup).
+  The real count of still-open Taiwan candidates from this pass is 4 titles across 3
+  venues.
 - 1 notable identity-durability finding (`ajian`'s seed URL now resolves to an unrelated
   venue) — direct evidence for the #154 caveat already on record, not a new theoretical
   concern.
@@ -1802,20 +1811,43 @@ discrepancy.
   leakage noted in passes seven and nine recurred again while reading `showartgallery`'s
   Facebook page (automated digest messages addressed to the project's own account). Not
   copied into either file, noted here only for transparency.
-- **All 209 seeded venues have now been sampled across ten passes.** Combined total:
-  **209 of 209 checked**, roughly **68 candidate titles raised** in total across all
-  passes (several pending date or title confirmation), 8 unreachable/blocked-access
+- **All 209 seeded venues have now received a disposition across ten passes** — every
+  one was triaged into exactly one of the outcome buckets below; this is a completeness
+  claim about *inventory disposition* (every seed venue was looked at and assigned an
+  outcome), not a claim that every venue was independently verified to the same depth
+  or that every source page was read to its full extent. Several outcomes below are
+  themselves explicitly "unconfirmed"/"pending subpage check"/"neither confirmed nor
+  contradicted" — those stay open questions, not settled facts, and are carried forward
+  as such rather than counted as verified. Combined total: **209 of 209 dispositioned**,
+  roughly **68 candidate titles raised** in total across all passes (several pending
+  date or title confirmation — see the candidate review table in
+  `docs/discovery/source-sample-evidence-153-candidates.md` for the per-title status),
+  8 unreachable/blocked-access
   venues of three distinct kinds, 5 single-stale-post seed-quality issues, 4 wrong-depth
   seed-quality issues, 1 stale-but-live-page case, 3 stale-homepage cases, 1
   identity-mismatch venue with a clarifying data point, 1 new duplicate-venue-id question
   (`ssairport`/`songshanairportgallery`), 1 new shared/misattributed-source-url issue
   (`nowcoffee`/`wakaoplot`), 14 open scope-adjacent questions total, 1 likely-stale
-  existing row, 1 location-attribution question, 1 region-mismatch note, 5 first-party
+  existing row, 1 non-Taiwan-venue exclusion (`clab`'s `未來博物館學：亞非神經網絡` — see
+  below), 1 location-attribution question, 1 region-mismatch note, 5 first-party
   no-show confirmations, 2 unresolved discrepancies, 6 clean "not attempted, no seed
   source" venues with existing manual data plus 1 special duplicate-venue case, 7
   "existing row not surfaced at depth visited" venues (now 8 counting `nowcoffee`). No
-  venue in the 209-seed list remains unsampled; all further #153 work from here is
+  venue in the 209-seed list remains un-dispositioned; all further #153 work from here is
   resolution of the accumulated questions, not further sampling.
+
+- **Exclusion, independently re-verified 2026-12-06**: `clab`'s candidate
+  `未來博物館學：亞非神經網絡` (2026.09.17 – 2027.03.14, first raised in the "New
+  candidate" list above) is **excluded from this project's candidate pool**. `clab`'s
+  own page (`https://clab.org.tw/whats-on`) lists this activity, but its own venue line
+  directly beneath the title reads "韓國釜山市立美術館 三樓第一展覽室" (Busan Museum of
+  Art, South Korea, 3rd floor, 1st exhibition room) — the exhibition is physically held
+  in South Korea, not at `clab`'s Taipei site or anywhere else in Taiwan. This project
+  tracks Taiwan exhibitions by their actual physical venue, not by which Taiwan
+  organization promotes or co-organizes an activity held elsewhere (the same principle
+  already applied to `2026聯邦藝術巡迴展`, excluded earlier in this file as off-venue).
+  `clab`'s own existing row (`繞一下：2026 CREATORS 年度展覽`, confirmed matching, held at
+  `clab` itself) is unaffected.
 
 ## Follow-up resolutions (2 of several pending items, `checked_date` 2026-12-05/06)
 
