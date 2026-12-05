@@ -1,8 +1,12 @@
 # #153 — Stratified public-source sample: evidence log
 
 **Update, same day, second pass (19 more venues checked, `checked_date` 2026-12-05):**
-see "## Second pass" near the end of this file for that round's table and findings. The
-sections below this line are the original first-pass write-up, unchanged.
+see "## Second pass" near the end of this file for that round's table and findings.
+
+**Update, same day, third pass (20 more venues checked, `checked_date` 2026-12-05):**
+see "## Third pass" at the end of this file for that round's table and findings.
+
+The sections below this line are the original first-pass write-up, unchanged.
 
 Scope: a first stratified sample of venues from `docs/discovery/source-inventory-seed.json`
 (the baseline accepted in #154, with the caveat that its `source_id`s are seed-stable only,
@@ -287,3 +291,167 @@ contradicts the existing row.
 - Combined with the first pass: **33 venues checked total**, **14 new candidate titles**
   found across 8 venues, 2 blocked-access venues (`woodworklab`, `hengshan`), 1
   identity-mismatch venue (`ajian`). Still roughly 120+ of the ~155 seeded venues unsampled.
+
+## Third pass (20 venues, `checked_date` 2026-12-05)
+
+Prioritized the remaining entirely-unsampled small regions (Yilan, Pingtung, Penghu,
+Taitung, Hualien_Taitung, Miaoli) plus further Taoyuan/Hsinchu/Taichung/New
+Taipei/Tainan/Kaohsiung/Taipei coverage. Same rules held: blocked access recorded as
+`blocked`, never as "no show"; candidate evidence only, never merged with #102/#150's
+approval evidence; nothing written to `manual_exhibitions.json`. For a few venues this
+pass the on-page text was read only at summary depth (not opened down to individual
+post/subpage level) — those are marked explicitly below as unconfirmed rather than
+guessed at.
+
+| venue_id | region | category | platform | access_status |
+|---|---|---|---|---|
+| lym | yilan | public | web | reachable (scope question — natural history/archaeology) |
+| pingtung | pingtung | public | web | reachable |
+| honggenshen-penghu | penghu | — | web | **blocked** (connection timeout) |
+| ttam | taitung | public | web | reachable (closed for renovation through 2027-04-09) |
+| chishangbarn | hualien_taitung | alternative | web | reachable |
+| miaobeiac | miaoli | — | web | **blocked** (connection timeout) |
+| typl | taoyuan | public | web | reachable (library, scope question) |
+| yinart | taoyuan | commercial | web/facebook | reachable (titles seen, not confirmed) |
+| nhclac | hsinchu | public | web | reachable |
+| onestation | hsinchu | alternative | facebook | reachable |
+| asiamoma | taichung | private | web | reachable |
+| daxiangart | taichung | commercial | web | reachable (not read in enough depth to confirm/contradict existing row) |
+| nhrm | new_taipei | public | web | reachable (scope question — human-rights history) |
+| banqiao435 | new_taipei | alternative | web | reachable |
+| nmth | tainan | public | web | reachable (scope question — history, not read in depth) |
+| soulangh | tainan | public | web | reachable |
+| pier2 | kaohsiung | public | web | reachable (titles seen, not read in enough depth to confirm/contradict) |
+| khcc | kaohsiung | public | web | reachable (general bureau site, no venue-specific content extracted) |
+| ncpi | taipei | public | web | reachable |
+| lightbox | taipei | alternative | web | reachable (no dated "current exhibition" section found) |
+
+### Per-venue findings vs. `manual_exhibitions.json`
+
+**lym** (蘭陽博物館) — 1 existing row (`再現漢本 — 國定Blihun漢本考古遺址主題展`,
+2026/04/16–2026/12/29, a long-running archaeology exhibit). Content is natural-
+history/archaeology focused. **Scope question, not resolved**: does this venue belong in
+a visual-art exhibition registry? Not treated as a new candidate.
+
+**pingtung** (屏東美術館) — 2 existing rows (`大湧崁岸（Tuā-íng Khàm Huān）`,
+`就在前方．我那依山依水的客家`, both confirmed present on the page). The page also showed
+three further titles not yet in `manual_exhibitions.json` — **七龍珠 英雄崛起-屏東**,
+**版同造化：陳國展特展**, **臺灣原創IP冒險特展：秘境嘉年華** — but exact window dates for
+these three were not captured at the depth this pass read the page; flagging as
+candidates needing a follow-up visit to confirm dates before any submission-checklist
+work, not asserting firm dates here.
+
+**honggenshen-penghu** — **blocked**, connection timeout. Not retried, not bypassed. No
+candidate obtainable.
+
+**ttam** (台東美術館) — 0 existing rows. Page states the museum is closed for renovation
+through 2027-04-09. No candidate possible while closed; this is itself useful context
+(explains why `manual_exhibitions.json` has nothing for this venue).
+
+**chishangbarn** (池上穀倉藝術館) — 1 existing row (`我們 台灣`, 2026.08.15–2026.12.13).
+The venue's own page shows this same show **extended through 2027/2/28** — the existing
+manual row's end date (2026.12.13) appears stale. Flagging for a date-correction review,
+not auto-correcting here (this file is evidence only).
+
+**miaobeiac** — **blocked**, connection timeout. Not retried, not bypassed. No candidate
+obtainable.
+
+**typl** (桃園市立図書館) — 0 existing rows. This is a public library, not a gallery or
+museum. **Scope question, not resolved**: likely outside this project's scope entirely;
+not treated as a candidate.
+
+**yinart** (印象畫廊) — 1 existing row (`存在 江明哲個展`, 2026.11.11–2026.12.06). Two
+titles were visible on the page this pass, but neither the titles nor any dates were
+captured precisely enough to say whether they confirm, update, or add to the existing
+row. Neither confirmed nor contradicted this pass — would need a follow-up visit.
+
+**nhclac** (新竹generic/新竹縣customs — 新竹縣文化局美術館) — 1 existing row
+(`【（住）在山裡看山】林瑋詩個展`, 2026.12.02–2026.12.27, confirmed verbatim). Plus one
+title not yet in `manual_exhibitions.json`:
+- **New candidate**: `「星空–天目熒星品牌創作展」`, same window **2026-12-02 – 2026-12-27**
+  (shown alongside the confirmed show on the same page).
+
+**onestation** (驛前鐵道藝術網絡) — 0 existing rows.
+- **New candidate**: `風動有時－周伸芳個展` — exact window dates not captured at the depth
+  this pass read the page; needs a follow-up visit before any submission-checklist work.
+
+**asiamoma** (亞洲大學現代美術館) — 1 existing row (`炎之花果：栁美和・三島律惠`,
+2026.11.26–2027.05.09) confirmed verbatim via the page's own listing. No new candidate.
+
+**daxiangart** — 1 existing row (`刻痕與聚光燈——李足新的微觀記憶劇場`,
+2026.11.14–2027.01.30). Not independently confirmed or contradicted this pass (page was
+not read down to a level that surfaced this title).
+
+**nhrm** (國家人權博物館·景美紀念園區) — 1 existing row (a permanent exhibit,
+`白色恐怖景美紀念園區 常設展`, 2024/01/01–2026/12/31). Content is human-rights/history
+focused. **Scope question, not resolved**: same category of question as `lym`/`nmth` —
+flagged, not decided. No new candidate treated as such.
+
+**banqiao435** (435藝術聚落) — 1 existing row
+(`435藝術聚落年度聯展「在這裡，我們ING｜2026 初始設定」`, 2026.08.28–2027.02.14) confirmed
+(page's own title `435藝術聚落年度聯展「在這裡，我們ING」` matches, abbreviated). Several
+other titles appeared on the page without clear dates attached; not treated as
+candidates without confirmed windows.
+
+**nmth** (國立臺灣歷史博物館) — 0 existing rows (aside from items already scoped as
+non-art). Content is history-museum programming; not read in enough depth this pass to
+extract specific titles. **Scope question, not resolved**: likely outside project scope,
+same category as `lym`/`nhrm`.
+
+**soulangh** (蕭壠文化園區) — 4 existing rows, **all confirmed verbatim** on the page,
+with matching titles and dates: `在已然與未然之間`, `歇 PAUSE`, `沿線定位`,
+`奧地利藝術交流展｜ECHOES《鹽在其中》`. Strong cross-confirmation of existing data
+accuracy; no new candidate.
+
+**pier2** (駁二藝術特區) — 0 existing rows. Three art-relevant titles were visible on the
+page, but none were read down to the level needed to extract exact titles/dates with
+confidence. Not treated as candidates this pass; flagged for a follow-up visit that reads
+individual listings rather than the summary view.
+
+**khcc** (高雄市文化局, general bureau page) — reached, but the page is a general bureau
+hub rather than a specific venue's exhibition page; no venue-specific content was
+extracted. Same category of finding as pass two's Hsinchu bureau page — a possible
+seed-coverage gap rather than a mismatch, not resolved here.
+
+**ncpi** (國家攝影文化中心, or related — confirmed via title match) — 2 existing rows
+(`時尚流聲：穿在身上的語言`, 2026.10.27–2027.03.10; `時尚流聲：身上的風景`,
+2026.11.11–2027.03.14). The page's own listing (`時尚流聲：穿在身上的語言`, noted as opened
+2026-11-12) confirms the first of these two. No new candidate.
+
+**lightbox** (社團法人新聞不死 Lightbox攝影圖書室, or similar newsroom-adjacent space) — 0
+existing rows. Page content was "What We Do" / newsroom-programming text; no dated
+"current exhibition" section was visible at this depth. Not a "no show" conclusion — just
+nothing surfaced at this check's depth.
+
+### Third-pass summary
+
+- 20 venues attempted, 2 **blocked** (`honggenshen-penghu`, `miaobeiac` — both connection
+  timeouts, neither retried nor bypassed), 18 reachable-and-read (though several at only
+  summary depth — see individual notes above for which ones are genuinely unconfirmed
+  rather than checked-and-empty).
+- **3 new candidates with reasonably firm identification** across 2 venues:
+  `nhclac`/`「星空–天目熒星品牌創作展」` (dated), `onestation`/`風動有時－周伸芳個展` (dates
+  not yet confirmed), plus `pingtung`'s three titles (七龍珠 英雄崛起-屏東, 版同造化：陳國展
+  特展, 臺灣原創IP冒險特展：秘境嘉年華 — dates not yet confirmed). None of these should move
+  to the submission checklist until a follow-up visit confirms exact dates.
+- **1 likely stale existing row found**: `chishangbarn`/`我們 台灣` — the venue's own page
+  shows the show extended to 2027/2/28, but the existing manual row still shows
+  2026.12.13 as the end date. Flagged for a date-correction review, not corrected in this
+  evidence-only file.
+- **4 scope questions raised this pass, not resolved**: `lym` (natural history/
+  archaeology), `nhrm` (human-rights history), `nmth` (general history), `typl` (public
+  library) — all reachable and genuine, but arguably outside this project's visual-art
+  exhibition scope. Combined with pass two's `fuzhong15` and Hsinchu bureau-coverage
+  question, that's 6 open scope questions awaiting a human decision.
+- **2 inconclusive venues flagged for a follow-up (not blocked, not confirmed empty)**:
+  `pier2` (3 titles seen but not read to extraction depth) and `yinart` (2 titles seen but
+  not read to extraction depth).
+- Strong cross-confirmations this pass: `soulangh` (4/4 existing rows matched verbatim),
+  `asiamoma`, `banqiao435`, `ncpi` (partial), `nhclac` (partial), `pingtung` (partial).
+- Combined with the first two passes: **53 venues checked total** across all three
+  passes, **~17 new candidate titles raised** (14 from passes 1–2, plus this pass's
+  partially-confirmed additions — exact count depends on follow-up date confirmation for
+  `pingtung`/`onestation`), 4 blocked-access venues total (`woodworklab`, `hengshan`,
+  `honggenshen-penghu`, `miaobeiac`), 1 identity-mismatch venue (`ajian`), 6 open scope
+  questions, 1 likely-stale existing row (`chishangbarn`). Still roughly 100+ of the ~155
+  seeded venues unsampled.
