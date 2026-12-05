@@ -24,6 +24,10 @@ see "## Eighth pass" at the end of this file for that round's table and findings
 **Update, same day, ninth pass (25 venues, `checked_date` 2026-12-05/06):**
 see "## Ninth pass" at the end of this file for that round's table and findings.
 
+**Update, same day, tenth and final pass (17 venues, `checked_date` 2026-12-05/06,
+all 209 seeded venues now sampled):** see "## Tenth pass" at the end of this file for
+that round's table and findings.
+
 The sections below this line are the original first-pass write-up, unchanged.
 
 Scope: a first stratified sample of venues from `docs/discovery/source-inventory-seed.json`
@@ -1671,3 +1675,144 @@ candidate pending that call.
   "existing row not surfaced at depth visited" venues. Roughly 13 of the 209 seeded venues
   remain unsampled (exact list to be re-derived at the start of a tenth pass, per the
   methodology note above).
+
+## Tenth pass (17 venues, `checked_date` 2026-12-05/06, all 209 seeded venues now sampled)
+
+Final batch, re-derived fresh via the same regex-based detection against this file
+(confirmed to give a count consistent with direct arithmetic this time: 192 checked
+before this pass, 17 remaining, 192+17=209). Batch: showartgallery, poma, ruomu,
+shape-art, insian, linartprojects, neverland, mengjiao, nccu-art, ssairport, wakaoplot,
+nowcoffee, tongli, inriver, acmeplusart, dactw, artjulia.
+
+**showartgallery** (Show Art Gallery 三宅一秀藝術中心) — 1 existing row (`周成樑、蕭北辰
+雙人展`, 2026.11.14–2026.12.14). **Reachable** (Facebook). Cross-confirmed: a post about
+a visiting delegation mentioned the exhibition is still running, dated within the same
+window, and tagged both artists' names (`#周成樑 #蕭北辰`), matching the existing row.
+
+**poma** (POMA, Instagram) — 1 existing row (`觀看的懸置：化石風景 林希羽個展`,
+2026.11.19–2026.12.20). **Reachable**, cross-confirmed verbatim: the bio explicitly states
+the current exhibition, `觀看的懸置：化石風景 / Suspending the Gaze: Fossil Landscapes`,
+`Nov 19 - Dec 20 2026`, matching exactly (the existing row supplies the artist's name).
+
+**ruomu** (若木藝廊 Ruomu Gallery) — 0 existing rows. **Reachable**, confirmed no current
+show: the dedicated exhibitions page lists every show (including the most recent,
+Oct 17–Nov 29, 2026) under a "PAST" heading only, with nothing newer — a genuine gap
+between exhibitions, consistent with 0 rows.
+
+**shape-art** (SHAPE ART) — 1 existing row (`【常新—創作之後】`, 2026.10.10–2026.12.26,
+currently running). **Blocked**: Cloudflare anti-bot challenge (HTTP 403, "Attention
+Required"), the same flavor as other anti-bot-blocked venues in earlier passes. Neither
+confirmed nor contradicted; the existing row is the only evidence a current show exists.
+
+**insian** (印象畫廊 InSian Gallery) — 0 existing rows. **Reachable**. One new candidate,
+dates incomplete: `主體的追尋與療癒—楊元寧個展《擁抱黑暗，喚醒光芒》`, start date
+`2026-10-17` shown on the homepage, no end date found at this depth (no dedicated
+exhibitions-listing page link found).
+
+**linartprojects** (潮時藝術 LIN ART PROJECTS, Instagram) — 0 existing rows. **Reachable**.
+Most recent exhibition found (`崔永嬿｜小獸漫步`, Taipei Art Week joint opening, ended
+2026.11.14) is already over; no newer show found, consistent with 0 rows.
+
+**mengjiao** (孟焦畫坊) — 0 existing rows. **Reachable**. The most recent past show
+(`天空〜一期一会・愛之器〜張義明陶展`, 2026.11.17–11.29) has already ended; one new
+upcoming candidate with full dates found on the homepage banner: `丹青磅礡見禪意~2026
+陳明貴書畫展`, 2026.12.16–2026.12.31 — consistent with 0 current rows (a genuine gap).
+
+**nccu-art** (政治大學藝文中心) — 1 existing row (`【遲滯】倪灝個展`,
+2026.09.23–2026.12.23). **Reachable**, cross-confirmed: the dedicated exhibition pages
+(intro essay + opening-event page) name the same artist (`倪灝` / Ni Hao) and the same
+opening date (`2026.09.23`), though no overall title or end date was visible at this
+pass's depth — the existing row supplies both.
+
+**ssairport** (松山機場 / airport art space) — 1 existing row (`療癒停靠站`,
+2026.11.01–2027.01.31). **Not attempted**: empty `sources` array in the seed. **Notable
+data-integrity question**: this is the *same* title and *same* dates as the existing row
+found under `songshanairportgallery` in pass nine — strong evidence the seed may contain
+two `venue_id`s (`ssairport` and `songshanairportgallery`) for what is actually the same
+physical venue (Taipei Songshan Airport's art space). Flagged for a human decision on
+whether these should be merged; not resolved here.
+
+**wakaoplot** (外口 WAKAO PLOT, via `nowstudio.tw` on Instagram) — 1 existing row (`成為
+皇民之前－李佳泓個展`, 2026.11.15–2027.01.15). **Reachable**. The account's bio names the
+umbrella program (`外口 WAKAO PLOT 城內街區藝文計畫`) and shows a currently running item
+dated `11.15-01.15` — the same date range as the existing row, cross-confirmed by date
+match even though the bio uses the program name rather than this edition's specific
+exhibition title.
+
+**nowcoffee** — 1 existing row (`What We Had to Lose 我們失去而活著`,
+2026.11.09–2027.01.03). The seed's `source_url` for `nowcoffee` is identical to
+`wakaoplot`'s (same `nowstudio.tw` Instagram account), but that account's visible content
+at this depth only referenced the `wakaoplot`/`外口` program above, not this title —
+**existing row not surfaced at the depth visited, and a likely seed-quality issue**
+(shared/misattributed source URL between two distinct venue_ids), not a contradiction.
+
+**tongli** (通利福 or similar — not independently confirmed) — 1 existing row (`【Mökillä
+– 走進芬蘭的森林小木屋】Emmi Jormalainen 插畫展`, 2026.12.02–2026.12.13). **Not
+attempted**: empty `sources` array, same pattern as `wocultural`/`ontheroad`/`yingcai`/
+`space102`. Existing manual data already covers a current show.
+
+**inriver** — 1 existing row (`蔽・隱現 洪郁喜｜陳廷彰聯展`, 2026.11.07–2026.12.09).
+**Not attempted**: empty `sources` array, same pattern as above. Existing manual data
+already covers a current show.
+
+**acmeplusart** (Acme+Art 極美美學藝術) — 1 existing row (`【後視鏡】REARVIEW MIRROR`,
+2026.12.03–2027.01.03). **Reachable** (artemperor.tw tidbit), cross-confirmed verbatim
+including exact dates.
+
+**dactw** (台灣數位藝術中心) — 1 existing row (`【意識之間】`, 2026.11.30–2026.12.24).
+**Reachable** (artemperor.tw tidbit), cross-confirmed verbatim including exact dates.
+
+**artjulia** (ART & JULIA / 千活藝術中心) — 1 existing row (`【留美旅法畫家 李萬全個展】
+畫隨心走`, 2026.12.12–2026.12.27, not yet started as of the check date). **Reachable**,
+but the homepage and dedicated exhibition page both still feature a *different*, earlier
+show (`楊慶忠 油畫個展`, Ching-Chung Yang, no dates visible) — not a contradiction, since
+the tracked show's start date (12/12) is still days away at the check date; the site
+simply hasn't been updated to the upcoming show yet. A page-staleness note, not a
+discrepancy.
+
+### Tenth-pass summary
+
+- **2 new candidates**, one with an incomplete date (no end date) and one with full
+  dates: `insian` (`主體的追尋與療癒—楊元寧個展《擁抱黑暗，喚醒光芒》`, start
+  2026-10-17 only) and `mengjiao` (`丹青磅礡見禪意~2026陳明貴書畫展`,
+  2026.12.16–2026.12.31, upcoming).
+- **7 venues with at least one strong cross-confirmation**: `showartgallery`, `poma`,
+  `neverland`, `nccu-art`, `wakaoplot` (by date match, program name vs. specific title),
+  `acmeplusart`, `dactw`.
+- **1 genuine current gap confirmed** (0 rows, no current show found, consistent):
+  `ruomu`, `linartprojects`.
+- **1 blocked venue with an existing current-show row** (neither confirmed nor
+  contradicted): `shape-art` (Cloudflare anti-bot challenge).
+- **1 new data-integrity question, the most notable finding of this pass**: `ssairport`
+  and `songshanairportgallery` (pass nine) carry the *same* exhibition title and dates —
+  likely the same physical venue tracked under two separate seed `venue_id`s. Flagged for
+  a human merge decision.
+- **1 new seed-quality issue**: `nowcoffee`'s seed `source_url` is identical to
+  `wakaoplot`'s, but the shared account's visible content only matches `wakaoplot`'s
+  program, not `nowcoffee`'s distinct tracked exhibition — likely a misattributed or
+  simply unposted source.
+- **1 page-staleness note, not a contradiction**: `artjulia`'s site still features its
+  outgoing show rather than the tracked upcoming one (which hadn't started yet as of the
+  check date).
+- **3 more "not attempted, no seed source" venues with existing manual data**: `tongli`,
+  `inriver`, and `ssairport` (counted separately above for its duplicate-venue flag) —
+  bringing this pattern's running total to 6 clean instances (`wocultural`, `ontheroad`,
+  `yingcai`, `space102`, `tongli`, `inriver`) plus `ssairport` as a 7th, special case.
+- **An incidental privacy note, not a #153 finding**: the same Messenger chat-panel
+  leakage noted in passes seven and nine recurred again while reading `showartgallery`'s
+  Facebook page (automated digest messages addressed to the project's own account). Not
+  copied into either file, noted here only for transparency.
+- **All 209 seeded venues have now been sampled across ten passes.** Combined total:
+  **209 of 209 checked**, roughly **68 candidate titles raised** in total across all
+  passes (several pending date or title confirmation), 8 unreachable/blocked-access
+  venues of three distinct kinds, 5 single-stale-post seed-quality issues, 4 wrong-depth
+  seed-quality issues, 1 stale-but-live-page case, 3 stale-homepage cases, 1
+  identity-mismatch venue with a clarifying data point, 1 new duplicate-venue-id question
+  (`ssairport`/`songshanairportgallery`), 1 new shared/misattributed-source-url issue
+  (`nowcoffee`/`wakaoplot`), 14 open scope-adjacent questions total, 1 likely-stale
+  existing row, 1 location-attribution question, 1 region-mismatch note, 5 first-party
+  no-show confirmations, 2 unresolved discrepancies, 6 clean "not attempted, no seed
+  source" venues with existing manual data plus 1 special duplicate-venue case, 7
+  "existing row not surfaced at depth visited" venues (now 8 counting `nowcoffee`). No
+  venue in the 209-seed list remains unsampled; all further #153 work from here is
+  resolution of the accumulated questions, not further sampling.
