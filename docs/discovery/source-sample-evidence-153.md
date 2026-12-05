@@ -15,6 +15,9 @@ see "## Fifth pass" at the end of this file for that round's table and findings.
 **Update, same day, sixth pass (23 venues, `checked_date` 2026-12-05):**
 see "## Sixth pass" at the end of this file for that round's table and findings.
 
+**Update, same day, seventh pass (25 venues, `checked_date` 2026-12-05):**
+see "## Seventh pass" at the end of this file for that round's table and findings.
+
 The sections below this line are the original first-pass write-up, unchanged.
 
 Scope: a first stratified sample of venues from `docs/discovery/source-inventory-seed.json`
@@ -1026,3 +1029,222 @@ bypassed. Neither confirmed nor contradicted.
   1 likely-stale existing row, 1 location-attribution question, 1 region-mismatch note, 1
   first-party no-show confirmation, 1 unresolved discrepancy. Still roughly 88 of the 209
   seeded venues unsampled.
+
+## Seventh pass (25 venues, `checked_date` 2026-12-05)
+
+Batch selected from the remaining Taipei pool (the largest unsampled regional group):
+fubon, huashan, songshan, projectfulfill, yiriarts, montue, donnaart, 1839cg, chinigallery,
+maisonacme, ntnuart, yuanru, redgold, mindset, dynasty, simpleobject, soka_taipei, hakkapark,
+doublesquare, nunufineart, eslite, artemin, winsing, nmh, yistar.
+
+**fubon** (富邦美術館) — 2 existing rows (`富邦典藏展-共鳴：光、愛與色彩的交響`,
+`富邦典藏展-常玉`, both 2025.12.24–2026.12.31). **Reachable.** Both existing rows
+cross-confirmed verbatim on the homepage. One new firm candidate not yet recorded:
+`現代藝術百年：莫內到馬諦斯─托雷多美術館珍藏展 II`, 2026.12.12–2027.04.13.
+
+**huashan** (華山1914文化創意產業園區) — 1 existing row (`看不見的刻度`,
+2026.10.30–2027.01.12). **Reachable**, cross-confirmed verbatim. This venue is a large
+multi-tenant cultural park hosting dozens of simultaneous events (markets, cafes, music
+festivals) alongside genuine art exhibitions. Candidate-looking items also seen, not yet
+recorded: `《與幾米頭碰頭》全境式沉浸互動展` (2026.12.24–2027.02.14), `San-X Universe
+Happiness to You` (2026.12.18–2027.04.06), `膽大黨 Animation Works展`
+(2026.12.25–2027.04.06). **New scope question**: does a multi-tenant creative park belong
+in this registry at all, and if so, on what basis do some sub-events count as
+"exhibitions" and others (markets, festivals) not?
+
+**songshan** (松山文創園區) — 1 existing row (`松山文創園區藝術窗框計畫—海潮如息：水、土地與我們`,
+2026.11.06–2027.01.03). **Reachable**, but the existing row's title was not surfaced at the
+depth viewed — neither confirmed nor contradicted. Two different borderline candidates seen
+instead: `松菸夜光花園 光影展 THE LUMINOUS GARDEN` (2026.01.20–2027.01.01), `毛孩藝術生活節
+FURever Art Festival` (2026.08.20–2026.12.21). Same multi-tenant-park scope question as
+`huashan` applies.
+
+**projectfulfill** (就在藝術空間 Project Fulfill Art Space) — 0 existing rows.
+**Reachable.** One new firm candidate: `信封、紙毯與線 Envelopes, a Paper Blanket and
+Thread — 李凱真個展`, 2026.12.05–2027.01.23.
+
+**yiriarts** (藝境畫廊) — 3 existing rows (吳家昀「海的存有」, 劉邁克「緩慢前行」,
+林國瑋「甜夜」, all 2026.11.07–2026.12.19). **Reachable**, all 3 cross-confirmed verbatim
+with identical dates. One new firm candidate not yet recorded: `MENILIK PERNIK`（雙個展）,
+2026.11.21–2026.12.27.
+
+**montue** (北師美術館) — 1 existing row (`共流：台灣與金澤的工藝交流，與金澤工藝協議會的百年對話`,
+2026.11.14–2027.02.21). **Reachable**, but the "當期展覽" (current) page showed no
+content at all (a near-empty page plus an odd, out-of-place "seguidores brasileiros"
+string in the footer area — noted as a possible stray/spam artifact, not investigated
+further). The exhibition itself was found instead on the "預告展覽" (upcoming) sub-page,
+where its title was only present as text baked into a banner image
+(`暫代官網直式主圖` — "temporary official-site portrait main image") and not extractable
+as text; the existing row's title/dates independently confirm and fill in what the image
+could not. Worth noting: per the existing row's dates the exhibition should already be
+current (started 2026.11.14), yet the venue's own "current" page still shows it as empty
+and the "upcoming" page still frames it as forthcoming — a venue-side page-staleness note,
+not a contradiction of the existing data.
+
+**donnaart** (多納藝術) — 1 existing row (`【風景正在發生-台灣藝術家五人聯展】`,
+2026.10.21–2026.12.27). **Reachable**, but neither confirmed nor contradicted: the
+homepage's "近期展覽" (recent exhibitions) list only showed items as old as
+`散步時間∣陳盈帆個展`, which ended 2026-09-29 — over two months stale — and did not
+surface the existing row's title at all. Flagging as a homepage-depth gap requiring a
+follow-up visit to a dedicated exhibitions sub-page, not as a contradiction.
+
+**1839cg** (1839當代藝廊) — 1 existing row (`【在語言之前，身體已然感知】《a priori: 真月洋子
+Yoko MAZUKI 攝影展》`, 2026.11.28–2026.12.31). **Reachable**, cross-confirmed verbatim via
+the dedicated "當期展覽" article page.
+
+**chinigallery** (采泥藝術) — 2 existing rows (`台北之星 藝映璀璨——霍剛 × 李光裕`,
+2026.10.24–2027.02.28; `童真之眼：霍剛與兒童美術——霍剛個展`, 2026.10.17–2026.12.13).
+**Reachable**, both cross-confirmed verbatim. Two more firm candidates seen on the same
+page, not yet recorded: `一身丘壑—李光裕創作研究展 I` (2026.12.19–2027.02.14), `《霍剛：世界於形》
+1954至2024年作品` (2026.11.21–2027.02.21).
+
+**maisonacme** (圓山別邸 MAISON ACME) — 0 existing rows. **Reachable**, but no current
+exhibition title or dates surfaced on the page visited; an "EXHIBHITION" link routed to a
+general journal/blog listing rather than a dated exhibition page. Not pursued further at
+this pass's depth — neither a candidate nor a confirmed no-show.
+
+**ntnuart** (師大美術館 NTNU Art Museum) — 1 existing row (`時光逆旅：文物修護的美學與實踐`,
+2024/07/01–2026/12/31). **Reachable**, cross-confirmed by title-translation match (the
+venue's English-language "Current Exhibit" page lists `Time Reversed: The Aesthetics and
+Practice of Cultural Heritage Conservation`, matching the existing row's Chinese title).
+One new candidate also listed on the same page, not yet recorded and with dates
+unconfirmed at this pass's depth: `Symbiotic Splendor – Art Encounters Across Japan and
+Taiwan`.
+
+**yuanru** (元如藝術空間 Yuan Ru Gallery) — 0 existing rows. **Reachable.** One new firm
+candidate: `Mirror · Neurons — An Exhibition of Contemporary Taiwanese Artists`,
+2026.12.05–2027.02.28.
+
+**redgold** (赤粒藝術) — 0 existing rows. **Reachable.** One new firm candidate (matches
+the artist/artwork list already visible on the homepage): `【一鯨落萬物生：蕭珮宜個展】A Whale
+Falls, And All Things Thrive`, 2026.11.14–2026.12.27.
+
+**mindset** (安卓藝術) — 2 existing rows (`【「NOVAK – Object, Memory and Space」劉致宏】`,
+`【「繪畫之重」薩維里奧．托諾利】`, both 2026.11.28–2027.01.08). **Reachable**, both
+cross-confirmed verbatim. A third item seen on the same page, `傅饒：啟示——色彩的狂想`
+(2026.12.10–2027.02.28), is explicitly stated on the page itself to be held at a venue in
+Shenzhen (深圳海上世界文化藝術中心 UCCN HALL), not at this Taipei space — an off-venue item,
+not treated as a candidate for this seed entry.
+
+**dynasty** (朝代畫廊 Dynasty Gallery) — 0 existing rows. **Reachable**, but no current
+exhibition: the two items shown on the homepage (`ART TAIPEI 2026`, ended 2026-11-02;
+`夏日特調2026 Summer Sips 2026`, ended 2026-10-24) have both already ended — a stale
+homepage, consistent with the `donnaart`/`g333` pattern from earlier passes rather than a
+confirmed no-show.
+
+**simpleobject** (純Object) — 1 existing row (`日常之中：王美雲、翁清賢 陶．畫展`,
+2026.11.26–2026.12.13). **Reachable** (Facebook page), cross-confirmed verbatim via the
+most recent post.
+
+**soka_taipei** (索卡藝術・台北) — 1 existing row (`下一章`, 2026.10.24–2026.12.05, i.e.
+ending right around this pass's check date). **Reachable** (Facebook page), but neither
+confirmed nor contradicted: the only recent post visible was a one-day gallery-closure
+notice for election day, with no exhibition title mentioned. Flagging the existing row's
+near-term end date for the standing archive-sweep process rather than as a new finding.
+(Note, not evidence: this page's Messenger chat panel showed unrelated notifications
+addressed to this project's own account; that content is private session state, not venue
+data, and is deliberately excluded from this evidence file.)
+
+**hakkapark** (臺北市客家文化主題公園, Facebook page) — 0 existing rows. **Reachable**, but
+the only recent post was for a seed-exchange/organic-farmers'-market event
+(`2026種子生活節`) — a market, not a visual-art exhibition, correctly out of scope per the
+existing content-scope rules. No candidate raised.
+
+**doublesquare** (双方藝廊) — 1 existing row (`思惟之形：雕塑聯展`, 2026.10.10–2026.12.05).
+**Reachable**, but the page rendered as a near-empty language-selection splash with no
+exhibition content at either the `/en` or root URL — neither confirmed nor contradicted,
+an access/rendering-depth limitation rather than a block.
+
+**nunufineart** (路由藝術 Nunu Fine Art, Taipei branch) — 0 existing rows. **Reachable.**
+The dedicated Taipei "Exhibitions" page has explicit "Current Exhibition" / "Upcoming
+Exhibition" / "Past Exhibitions" headers but no title or image content under either of the
+first two — a first-party "no current show" confirmation, the second such case across all
+seven passes (after `yiyun` in pass six).
+
+**eslite** (誠品畫廊) — 1 existing row (`王玫玲個展「關鍵字—延續」`, 2026.10.17–2026.12.12).
+**Reachable**, cross-confirmed verbatim. Several other items on the same page are
+explicitly labelled as being at the gallery's Beijing branch (誠品畫廊北京) rather than this
+Taipei seed entry, and were excluded as off-venue, the same pattern as `mindset`'s Shenzhen
+item above.
+
+**artemin** (Artemin Gallery) — 0 existing rows. **Reachable.** Two new candidates, both
+with confirmed opening dates but no stated end dates at this pass's depth: `觀看的見證
+Witness Of Seeing`（伏流物件藝術傢俱展）, opening 2026.11.28; `That'll Hold`（Jan Vallverdú
+個展）, opening 2026.10.17.
+
+**winsing** (文心藝所 Winsing Art Place, Facebook page) — 1 existing row (`Matthew Barney
+個展`, 2026.10.31–2027.03.01). **Reachable**, indirectly cross-confirmed: the most recent
+post referenced an in-house workshop sharing session tagged `#馬修巴尼 #matthewbarney`,
+consistent with the existing row, though the post itself did not restate a formal
+exhibition title or dates.
+
+**nmh** (國立歷史博物館) — 2 existing rows (`異想物語—館藏動物圖樣的沉浸旅程`,
+2026.10.08–2027.03.21; `隱身到現身──史博典藏的她們`, 2026.10.16–2027.01.17). **Reachable**,
+both cross-confirmed verbatim via the dedicated "當期展覽" page. Two more items on the same
+page, not yet recorded: `共釀臺灣味-島嶼酒文化特展` (2026.12.04–2027.03.01, brand new, only
+2 days old at check time) and `菩提心起—國立歷史博物館典藏佛像特展` (2026.08.22–2027.02.28,
+explicitly held off-site at 佛光山佛陀紀念館, not at this museum's own building — an
+off-venue item by the same logic as `mindset`/`eslite` above). A permanent/ongoing space
+(`在這裡，與大家相遇—常設展`) and a children's co-learning space were excluded as
+non-temporary.
+
+**yistar** (藝星藝術中心) — 2 existing rows (`兩個世界 盧俊翰2026個展`,
+2026.10.16–2026.12.20; `【浮光拾景｜蘇頤涵＆陳佑朋雙個展】`, 2026.12.02–2027.03.15). The
+seed source for this venue is a single artemperor.tw tidbits post
+(`https://artemperor.tw/tidbits/20029`) describing a solo show
+(`【欣媛 逸馬：黃志超創作中的女性心境與男性情懷】2026 黃志超個展`) that ran 2026.06.12–2026.08.09
+— already ended four months ago. This is a clean confirmation of the seed-quality pattern
+already seen three times (`yitobia`, `yao`, `852art`): the seed points to one specific
+past post rather than a live listing, and the venue's actual current programming (per the
+existing rows, both current/upcoming as of this check) is completely different from what
+the seed source shows. A guessed alternate Facebook URL for this venue did not resolve to
+a valid page and was not pursued further, consistent with not inventing new sources
+outside the seed.
+
+### Seventh-pass summary
+
+- 25 venues in scope, all **reachable** (no blocked/unreachable venues this pass — a
+  change from every prior pass, which each had at least one blocked or unreachable site).
+- **7 firmly new candidates with confirmed dates**, across 6 venues: `fubon` (1),
+  `projectfulfill` (1), `yiriarts` (1), `chinigallery` (2), `yuanru` (1), `redgold` (1).
+- **3 new candidates pending date confirmation or with partial dates**: `ntnuart`
+  (`Symbiotic Splendor`, no dates seen), `artemin` (2, opening dates only, no end dates).
+- **Several additional candidate-looking items at `huashan`/`songshan`** not counted above
+  pending resolution of the new multi-tenant-park scope question below.
+- **9 strong verbatim cross-confirmations**: `fubon` (2), `huashan` (1), `1839cg` (1),
+  `chinigallery` (2), `simpleobject` (1), `eslite` (1), `nmh` (2) — matched existing rows
+  exactly on title and dates.
+- **2 indirect/partial confirmations**: `ntnuart` (title-translation match only),
+  `winsing` (hashtag match only, no restated title/dates).
+- **2 first-party "no current show" confirmations**: `nunufineart` (explicit empty
+  Current/Upcoming headers) — the second such case after `yiyun` in pass six.
+- **2 stale-homepage cases** (most recent listed item already ended, no current show
+  surfaced): `donnaart` (~2 months stale), `dynasty` (~1 month stale).
+- **1 new scope question**: do large multi-tenant cultural parks (`huashan`, `songshan`)
+  belong in this registry at all, and if so, on what basis do specific sub-events count as
+  "exhibitions" versus markets, festivals, or other pop-ups? This is distinct from the
+  existing `artweekchiayi` festival-format question raised in pass four.
+- **1 fourth instance of the single-stale-post seed-quality issue**: `yistar`, joining
+  `yitobia`, `yao`, `852art` from earlier passes — same pattern, seed points to one
+  specific ended post rather than a live listing.
+- **1 venue-side page-staleness note** (not a data contradiction): `montue`'s own "current"
+  and "upcoming" pages both under-represent an exhibition that, per the existing manual
+  row, should already be running.
+- **2 access/rendering-depth limitations, neither confirming nor contradicting**:
+  `maisonacme`, `doublesquare` (near-empty pages at the depth visited).
+- **1 near-term-expiry note for the standing archive process**: `soka_taipei`'s existing
+  row ends right around this pass's check date; no new finding, just a flag.
+- A private/unrelated Messenger notification panel appeared on several Facebook-hosted
+  venue pages this pass (`soka_taipei`, `hakkapark`, `winsing`) — session state belonging
+  to this project's own account, not venue content, and deliberately excluded from this
+  evidence file throughout.
+- Combined with the first six passes: **146 venues checked total** across all seven passes
+  (out of 209 seeded), roughly **42 candidate titles raised** in total (several pending
+  date confirmation), 7 unreachable/blocked-access venues of three distinct kinds (unchanged
+  this pass), 4 single-stale-post seed-quality issues (`yitobia`, `yao`, `852art`, `yistar`)
+  plus 1 wrong-depth seed-quality issue plus 1 stale-but-live-page case (`g333`) plus 2 more
+  stale-homepage cases this pass (`donnaart`, `dynasty`), 1 identity-mismatch venue with a
+  clarifying data point, 11 open scope-adjacent questions (10 plus this pass's
+  multi-tenant-park question), 1 likely-stale existing row, 1 location-attribution question,
+  1 region-mismatch note, 2 first-party no-show confirmations, 1 unresolved discrepancy
+  (`aki`, pass six). Still roughly 63 of the 209 seeded venues unsampled.
