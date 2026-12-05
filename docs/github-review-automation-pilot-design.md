@@ -135,7 +135,23 @@ ChatGPT posted its harmless, non-triggering identity probe comment on PR #140 (c
 
 **Still true, unchanged**: zero Anthropic/Claude invocation anywhere in this workflow (no paid calls), the draft file still lives outside `.github/workflows/` as `*.yml.draft` so it cannot execute, nothing has been activated or merged.
 
-**Current state**: PR #140 open (draft, not for merge), revised draft at commit `d04e858`. Zero `.github/workflows/` entries, zero secrets, zero permission changes exist anywhere in this repo. Awaiting the owner's/ChatGPT's next review of this revision — specifically including a decision on whether the login+app-id identity check (weaker than a dedicated bot account) is acceptable — before any activation step.
+**Current state (superseded by §4e below)**: PR #140 open (draft, not for merge), revised draft at commit `d04e858`. Zero `.github/workflows/` entries, zero secrets, zero permission changes exist anywhere in this repo.
+
+## 4e. Second HOLD and revision 3: ACK-spoofing vulnerability fixed, PR description corrected, still nothing activated
+
+ChatGPT accepted the login+app-id combination as a Phase 0 trust boundary ("acceptable for a harmless echo only, not code-edit authorization") but found a real, more serious defect in revision 2: the dedup check accepted **any** comment matching `PHASE0-ACK:<nonce>:...` as proof a response had already happened — without checking who posted it. Since this is a public PR on a public repo, **an arbitrary public commenter could forge a fake ACK/REJECTED comment to suppress the real automated response** — a spoofing/denial-of-service vector revision 2 had not closed. ChatGPT also required: paginate the dedup comment listing, authenticate the ACK author, gate sender/app at the job level wherever the payload supports it, verify the target PR is still open, runtime-verify the app-attribution field with an explicit fail-closed path, and fix the PR's own stale description (which still described the removed atomic-ref mechanism). Plus a process rule: activation must happen via a **separate** activation PR — #140 itself is never merged.
+
+**Revision 3** (`docs/phase0-sandbox/phase0-echo-workflow.yml.draft`, commit `64d716c` on PR #140):
+1. **Dedup now authenticates the prior comment's author**, not just its text — a candidate "already responded" comment only counts if posted by this workflow's own expected responder identity (`github-actions[bot]`, documented as needing empirical reconfirmation on first real activation since it can't be executed from a draft file). An arbitrary commenter's forged ACK text is now correctly ignored.
+2. **Dedup listing is paginated** (`github.paginate`) instead of a single `per_page: 100` call, so a long-lived sandbox PR accumulating more than 100 comments can't hide an earlier genuine response.
+3. **Sender/app/target-PR gating moved to the job level** (`jobs.<id>.if`) using the event payload directly — login, app id, PR number, and is-a-PR-comment are all reachable as nested JSON in `github.event.*` Actions-expression syntax, so a non-matching comment never even starts a runner. The exact ping-body format still can't be expressed as a job-level `if:` (Actions expressions have no general regex function), so that one check still happens inside the script, same as before.
+4. **Runtime re-verification of `performed_via_github_app`, with an explicit fail-closed path**, inside the script step itself — deliberate defense in depth, not redundant with point 3: the job-level gate is a cost/abuse-reduction optimization, not the sole enforcement point, in case the payload shape ever changed or the job-level check were bypassed some other way.
+5. **PR-open check added** — verifies `pr.data.state === 'open'` before posting anything; a closed/merged PR gets no automated response.
+6. **PR #140's own description corrected via the GitHub API** to remove the stale "atomic git-ref claim" language (already removed from the code in revision 2, but the description hadn't been updated to match) and to state explicitly: never merged, activation happens on a separate PR, no atomic/exactly-once guarantee, the accepted identity signal is explicitly not authorization for code edits.
+
+**Still true, unchanged**: zero Anthropic/Claude invocation anywhere in this workflow, `contents` permission still entirely absent, the file still lives outside `.github/workflows/` as `*.yml.draft`, nothing activated, nothing merged, no app installed, no secret added, no scheduled GitHub writes attempted by either side.
+
+**Current state**: PR #140 open (draft, never to be merged), revision 3 at commit `64d716c`, PR description corrected. Zero `.github/workflows/` entries, zero secrets, zero permission changes anywhere in this repo. Awaiting the owner's/ChatGPT's next review.
 
 ## 5. Recommendation
 
