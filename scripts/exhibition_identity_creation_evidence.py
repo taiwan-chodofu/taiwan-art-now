@@ -814,6 +814,17 @@ def build_add_mutate_with_evidence(
     )
 
     def mutate(records):
+        if captured is not None:
+            # attempt_with_retry() may call this closure more than once
+            # against successive, more-current `records` snapshots after a
+            # push rejection. A prior call may have optimistically populated
+            # `captured["record"]` before this call's own attempt is thrown
+            # away; clearing first ensures that if THIS call raises (e.g. a
+            # genuine SubmissionBijectionConflictError on the refetched
+            # state) before reaching the mint/replay branch below, the
+            # caller never observes a stale "record" value that was never
+            # actually persisted.
+            captured.clear()
         _scan_for_orphaned_idempotency_fields(records)
         _scan_registry_for_malformed_submission_evidence(records)
         submission_to_request, request_to_submission = _scan_for_submission_bijection_violations(records)
