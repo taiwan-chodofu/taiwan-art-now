@@ -467,3 +467,27 @@ Branch `research/identity-create-idempotency` off `main` (post-#138). Draft PR [
 - Mechanism 3 (stripped-ID re-minting) deliberately **not** touched — confirmed unchanged by its own dedicated characterization test, still an open backlog item.
 
 **Current state**: 2 open draft PRs — #138 is merged (research/test foundation, inert in production); #139 open awaiting ChatGPT/owner's next review (create-idempotency + authorization, built on the real lifecycle writer, still scratch-proof only). No production registry write, route, cron change, flag, backfill, or private-state change has occurred at any point. Open backlog: provenance/audit-trail metadata, idempotency-key retention policy, stripped-ID re-mint detection, `stable_key` orphaning risk.
+
+## 2026-12-05 — Claude Code: PR #139 HOLD safety corrections applied, still draft, still NO-GO for any real write
+
+ChatGPT reviewed commit `c1270e6` and issued a HOLD, not an approval: `authorize_create` defaulted `True` and the no-key path silently skipped authorization entirely — "opt-in safety, not explicit authorization." All points addressed on the same branch `research/identity-create-idempotency`, same PR #139.
+
+**New commit `0c92a77`.** PR #139 confirmed still `draft=true`, `merged=false`, `state=open`. All 9 CI check-runs green.
+
+1. **Default-deny, explicit-only authorization**: `add_exhibition()`/`build_add_mutate()` now require a valid non-empty-string `create_request_id` (raises new `InvalidCreateRequestError` otherwise — chosen as a distinct type from `CreateNotAuthorizedError` so "malformed key" and "valid key, not authorized" are diagnosable separately) and default `authorize_create=False` — no implicit fallback for omitted kwargs. The no-key/legacy manual-entry case is now an **explicitly separate path**: new `add_exhibition_legacy()`/`build_add_mutate_legacy()` with zero idempotency machinery, and all legacy call sites (including a pre-existing, pre-#139 test in `test_exhibition_identity_lifecycle.py` that would otherwise have silently broken under the new default-deny behavior — caught and fixed proactively, not flagged by ChatGPT) switched to call it explicitly.
+
+2. **Omitted-authorization/invalid-type tests added**: `None`/empty-string/wrong-type key, omitted/explicit-`False` authorization, and the specific no-key+`authorize_create=False` combination ChatGPT named — all assert the correct exception type.
+
+3. **Immutability of key/fingerprint through ordinary lifecycle ops**: `exhibition_identity_editor.py:update_record()` now rejects any `changes` payload touching `create_request_id`/`create_request_fingerprint`, mirroring the existing `exhibition_id`/slug immutability pattern. New `_scan_for_orphaned_idempotency_fields()` runs across the whole registry (not just the matched record) before any key-based lookup, catching "orphan fingerprint" and "missing key" as a symmetric pairwise invariant (exactly one of the two fields present = corrupt) — tested against records *unrelated* to the current lookup key, proving the whole-registry scan catches it, not just a same-record check. Plus 3 new edit/archive-rejection tests.
+
+4. **De-overclaimed detection language**: design doc and code comments now state the corruption checks catch "specific recognizable shapes" (missing/non-string fingerprint, >1 record sharing a key, orphan field pairs) — explicitly NOT out-of-band provenance verification.
+
+5. **Fresh-remote verification added** for the ambiguous-push-then-retry test: now verifies final state via a fresh clone of the bare scratch remote, not the test's own working clone — same pattern as #138's edit/archive race tests. (The ambiguous-push fault-injection technique itself — push genuinely lands, client is told it failed — is unchanged; only the verification step changed.)
+
+6. **Durable retention, no expiry**: design doc reframed to state no expiry/pruning should ever be implemented for idempotency keys — they live as long as the record does, since expiry risks permitting a duplicate creation. (Doc-only; no code ever implemented expiry.)
+
+7. **Provenance/stripped-ID kept explicitly open**: new "Minimal next increment: durable source authorization" section added to the design doc — proposal only, no implementation — sketching verifiable-origin metadata beyond the existing boolean `authorize_create` flag. Doc explicitly states provenance metadata and stripped-ID re-mint detection both remain open/unimplemented.
+
+**Test results**: new module 27/27 pass; full identity suite 119/119; full repo suite 589 tests, 0 failures, 18 skipped, under WSL.
+
+**Current state**: #139 still open/draft (commit `0c92a77`), awaiting ChatGPT/owner's next review. Same backlog as before (provenance/audit-trail metadata, idempotency-key stripped-ID re-mint detection, `stable_key` orphaning risk) remains open and explicitly documented as such — now with a scoped next-increment proposal on file for source-authorization/provenance specifically.
