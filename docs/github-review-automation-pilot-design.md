@@ -115,7 +115,27 @@ The owner approved starting Phase 0 *preparation* specifically — not activatio
 
 **CI note**: PR #140's own CI checks were still running at the time of this report (docs-only change touching no application code) — not gating, since this PR is a standing sandbox artifact never intended to merge.
 
-**Current state**: PR #140 open (draft, not for merge). Zero `.github/workflows/` entries exist. Zero secrets added. Zero permission changes made. Awaiting ChatGPT's probe comment and the owner's separate approval before any activation step above.
+**Current state (superseded by §4d below)**: PR #140 open (draft, not for merge). Zero `.github/workflows/` entries exist. Zero secrets added. Zero permission changes made.
+
+## 4d. HOLD and revision: identity evidence + the `contents:write` contradiction fixed, still nothing activated
+
+ChatGPT posted its harmless, non-triggering identity probe comment on PR #140 (comment id `7430326934`) and then HELD activation of the §4c draft, flagging a real defect: the draft's "atomic claim" step called `git.createRef`, which requires `contents: write` — directly contradicting the same workflow's declared `contents: read` and the "no code-edit access" constraint. ChatGPT required: do not elevate `contents`; either simplify to a read-only transport test with serialized, explicitly-non-atomic comment-based dedup, or design a separate restricted state store. Plus several smaller required fixes.
+
+**Identity evidence (confirmed via the GitHub API, not assumed)**: the probe comment arrived under GitHub login `taiwan-chodofu` — **the repo owner's own account** — with `author_association: OWNER`, and `performed_via_github_app` populated with the `chatgpt-codex-connector` GitHub App (app id `1144995`, owned by the `openai` org). This is a materially important finding: **a comment from ChatGPT's connector is indistinguishable from the human owner typing a comment if only `user.login` is checked** — they are literally the same GitHub identity. The only actual discriminating signal is the `performed_via_github_app` field. This is weaker than a dedicated bot account would have given, and is flagged explicitly — not quietly assumed safe — for the owner to accept or reject before any activation.
+
+**Revision 2 of the draft** (`docs/phase0-sandbox/phase0-echo-workflow.yml.draft`, commit `d04e858` on PR #140), fixing every point ChatGPT raised:
+1. **Dropped the `git.createRef` atomic claim entirely** — chose the "simplify to read-only transport test" option rather than building a separate state store. Permissions reduced to `pull-requests: read` + `issues: write` only, no `contents` entry at all.
+2. **Serialized, best-effort, explicitly-non-atomic comment-based dedup**: before responding, lists existing PR comments and checks for a prior `PHASE0-ACK:<nonce>:`/`PHASE0-REJECTED:<nonce>:` for the same nonce. A dedicated "KNOWN GAP" comment block in the workflow file documents the exact crash window (between the dedup check and the comment-post) and why it's accepted for a side-effect-free transport test rather than fixed here.
+3. **Job gated to the exact sandbox PR #140** (hardcoded literal, not a variable lookup — job-level `if:` conditions can't read the `env` context in GitHub Actions) — any comment anywhere else is ignored before any other logic runs.
+4. **Sender authorization now requires both** `user.login === "taiwan-chodofu"` **and** `performed_via_github_app.id === "1144995"` — directly addressing the identity finding above. Anything not matching (wrong PR, wrong identity, malformed body, or already-acked nonce) now gets **zero response of any kind** — fully silent ignore, not even a REJECTED comment — to minimize interaction surface with untrusted commenters.
+5. **`timeout-minutes: 5`** added at the job level.
+6. **`actions/github-script` pinned to its real v7-tag commit SHA** (`f28e40c7f34bde8b3046d885e986cb6290c5673b`, looked up live via the GitHub API, not guessed), not the mutable `@v7` tag.
+7. **Real API failures no longer conflated with "duplicate found"**: the dedup list-call's own errors (rate limit, network, auth) now propagate and fail the job loudly; only an actual matching comment in the returned list is treated as a duplicate.
+8. **Head-SHA recheck moved to immediately before the ACK/REJECTED post**, in the same step, minimizing the race window between "observed head" and "responded."
+
+**Still true, unchanged**: zero Anthropic/Claude invocation anywhere in this workflow (no paid calls), the draft file still lives outside `.github/workflows/` as `*.yml.draft` so it cannot execute, nothing has been activated or merged.
+
+**Current state**: PR #140 open (draft, not for merge), revised draft at commit `d04e858`. Zero `.github/workflows/` entries, zero secrets, zero permission changes exist anywhere in this repo. Awaiting the owner's/ChatGPT's next review of this revision — specifically including a decision on whether the login+app-id identity check (weaker than a dedicated bot account) is acceptable — before any activation step.
 
 ## 5. Recommendation
 
