@@ -527,3 +527,19 @@ ChatGPT asked (forwarded by the owner) for a read-only assessment of whether the
 **Recommendation**: finish PR #139 under the current unchanged manual-relay workflow first; treat enabling any part of this design as a fully separate, later decision requiring its own explicit owner approval, same as every PR in this project so far.
 
 **Current state**: no installation, no secret, no workflow file, no permission change has occurred. #139 remains the active, unchanged work item under the existing manual relay.
+
+## 2026-12-05 — Claude Code: PR #139 third focused HOLD fixed (membership check, regex fullmatch, fixture fingerprints), still draft, still NO-GO for any real write
+
+ChatGPT's third review of `9682327` named two small residual validation bugs: the orphan-field presence check used `dict.get(...) is not None`, which treats an explicitly-`null` field as absent rather than present-but-invalid; and the SHA256-shape regex used `match()` with a `$` anchor, which Python allows to match just before a trailing newline, letting a malformed fingerprint with a trailing `\n` pass. Both fixed on the same branch `research/identity-create-idempotency`, same PR #139, no scope expansion.
+
+**New commit `df6a6d9`.** PR #139 confirmed still `draft=true`, `merged=false`, `state=open`. All 9 CI check-runs green.
+
+1. **Membership-based presence**: `_scan_for_orphaned_idempotency_fields()` now checks `"create_request_id" in record` / `"create_request_fingerprint" in record` instead of `.get(...) is not None` — an explicitly-null field is now correctly treated as present-but-invalid. `_is_well_formed_key()`/`_is_well_formed_fingerprint()` were confirmed to already reject `None` via their `isinstance(value, str)` guard, no change needed there.
+2. **`fullmatch` instead of `match`**: `_is_well_formed_fingerprint()` now uses `fullmatch()` on the SHA256-hex pattern — empirically verified in Python that `match()` on `'a'*64 + '\n'` incorrectly returned a match while `fullmatch()` correctly rejects it.
+3. **Fixture fix**: the two duplicate-key-detection test fixtures using the placeholder fingerprint `"x"` were replaced with a real 64-char SHA256 hex digest, so those tests now actually exercise duplicate-key detection rather than tripping the unrelated malformed-fingerprint check first.
+
+**6 new focused regression tests** (`ThirdHoldFixTests`): explicit-null key, explicit-null fingerprint, both explicitly null, a control proving true absence is still legitimately no-metadata, trailing-newline-fingerprint rejection, and a clean-fingerprint control.
+
+**Test results**: new module 46/46; full repo suite 608 tests (602 prior + 6 new), 0 failures, 18 skipped, under WSL.
+
+**Current state**: #139 still open/draft (commit `df6a6d9`), awaiting ChatGPT/owner's next review — this is the third consecutive narrow HOLD-and-fix cycle on this PR, each addressing specific named defects rather than new scope. Same backlog as before (provenance/audit-trail metadata, stripped-ID re-mint detection, `stable_key` orphaning risk) remains open.
