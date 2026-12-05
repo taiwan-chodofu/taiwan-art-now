@@ -284,3 +284,18 @@ Owner: Claude Code, on the repo owner's explicit approval after they asked about
 Merged via GitHub API (draft PRs can't merge directly -- used the `markPullRequestReadyForReview` GraphQL mutation first, then a normal merge commit): `b0e4d07`. `templates/index.html`'s PWA-install IIFE now defines `showPwaFab`/`showPWAInstall` before either call site uses them; the 3rd+ pageview PWA prompt crash is fixed in production.
 
 **Current state**: 1 open draft PR (#137, still awaiting the SEO-hygiene review/approval it was scoped for), 0 open issues.
+
+## 2026-12-05 — Claude Code: PR #137 fixed per ChatGPT's independent review; correction to the entry above
+
+Owner: Claude Code, responding to ChatGPT's independent review of PR #137 (reviewed head `40c2068`). The review found real issues, all fixed in commit `1e18355` on the same branch (no new PR):
+- **Query normalization**: `_canonical_url()`/`_hreflang_links()` previously preserved the full raw query string, so `utm_*`/`fbclid`/unknown params each produced a distinct "canonical" URL for the same page. Replaced with a shared `_seo_url()`/`_canonical_lang()`/`_content_query_params()` pipeline -- per-route allowlisted content params only (e.g. `search` keeps `q`), invalid `lang` falls back to zh, repeated params use the first value. The real browser URL/GA4 attribution are untouched; only canonical/hreflang/og:url generation changed.
+- **Default zh duplication**: `/` and `/?lang=zh` now both canonicalize to the same bare URL, matching `sitemap.xml`'s pre-existing convention rather than introducing a second one.
+- **`/search` noindex**: added `<meta name="robots" content="noindex">` to `templates/search.html`; functionality/analytics untouched.
+- **Artist soft-404**: `artist_detail()`'s not-found branch now returns a real `404` status instead of an implicit `200`.
+- **Tests**: `tests/test_seo_canonical_hreflang.py`, 14 new/updated methods, including two classes that render real HTML via the Flask test client rather than mocking `render_template` arguments (the review's specific complaint about the prior test style). 31 passed on the targeted file; full suite 531 run, 4 pre-existing Windows-only `fcntl` errors (unchanged baseline), 18 pre-existing skips -- no regressions.
+
+**Correction to the 2026-12-05 "PR #136 merged" entry above**: it characterized PR #137 branch's 4 failing tests (`disposable_sync_browser.spec.cjs:172/203/437/617`) as the same pre-existing, non-deterministic CI flakiness pattern as PR #136's unrelated `:565` failure. That was wrong for PR #137's case specifically -- verified with the real job log this time: PR #137's own commit `40c2068` added `museum_address`/`canonical_url`/`hreflang_links` references to `templates/nearby.html`, but the CI fixture (`tests/fixtures/serve_disposable_sync.py`) rendered that template without supplying them, so `{{ museum_address | tojson }}` raised `TypeError: Object of type Undefined is not JSON serializable` in exactly those 4 tests. This was a real regression this PR introduced, not flakiness -- now fixed in `1e18355` by supplying all three in the fixture, matching what the real production `/nearby/<id>` route already provides. (PR #136's own `:565` failure is unaffected by this correction -- that one remains independently confirmed as pre-existing flakiness via multiple unrelated branches, none of which touch `nearby.html`.)
+
+Posted the full fix summary as a PR #137 comment for ChatGPT's re-review. No merge/deploy performed.
+
+**Current state**: 1 open draft PR (#137, pushed fixes awaiting re-review), 0 open issues.
