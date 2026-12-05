@@ -4,14 +4,21 @@
 # two-separate-approvals pattern already used for the echo workflow (merge, then re-enable/use).
 # Opening this PR does not itself activate or dispatch anything.
 #
-# Reviewed content is byte-identical in logic to the already-reviewed draft at
+# Reviewed content matches the already-reviewed draft at
 # `docs/phase0-sandbox/phase0-cancellation-fixture.yml.draft` (revision with the precision
 # corrections from commit `6e2edcd` on PR #143: exact workflow id/ref, confirm the job is
 # actually `in_progress` — not merely `queued` — before calling cancel, and a required cleanup
-# step). Only the file's location and the "DRAFT-DO-NOT-ACTIVATE" name suffix change here, the
-# same way `phase0-echo.yml`'s activation PR dropped its own draft suffix — the merge gate (and,
-# for this fixture specifically, a SEPARATE dispatch-approval gate) is what controls activation,
-# not the file's name.
+# step), PLUS one addition made directly on this activation PR per review feedback: a required
+# `nonce` dispatch input and a `run-name:` that embeds it, so the exact run a dispatch produced
+# can be identified by matching its `display_title` against the nonce used at dispatch time,
+# rather than inferred as "whatever run is most recent." This is the same nonce-correlation
+# pattern already used for every ping/ACK in this project (see `phase0-echo.yml`), applied here
+# for the same reason: never assume identity from recency. Everything else — the isolated
+# `workflow_dispatch`-only trigger, `permissions: {}`, the single sleep step and its logic — is
+# unchanged from the reviewed draft. Only the file's location and the "DRAFT-DO-NOT-ACTIVATE"
+# name suffix otherwise change here, the same way `phase0-echo.yml`'s activation PR dropped its
+# own draft suffix — the merge gate (and, for this fixture specifically, a SEPARATE
+# dispatch-approval gate) is what controls activation, not the file's name.
 #
 # PURPOSE: the live Phase 0 echo workflow (`.github/workflows/phase0-echo.yml`) completes in
 # roughly 7 seconds end to end — far too fast to reliably catch a run "in progress" and cancel it
@@ -40,18 +47,26 @@
 #      this workflow's own numeric `id` (from
 #      `GET /repos/{owner}/{repo}/actions/workflows/phase0-cancellation-fixture.yml`) and the
 #      exact `ref` (branch/SHA) the dispatch will target. Record both verbatim in that round's
-#      `docs/ai-handoff/CURRENT.md` entry — never just "the fixture" or "main".
+#      `docs/ai-handoff/CURRENT.md` entry — never just "the fixture" or "main". Also generate a
+#      fresh, unique `nonce` string for this dispatch (same nonce pattern already used for every
+#      ping/ACK in this project) and record it too.
 #   2. Trigger it: `POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches`
-#      with `{"ref": "<exact ref recorded in step 1>"}`.
-#   3. Poll `GET /repos/{owner}/{repo}/actions/runs?event=workflow_dispatch` for the new run's
-#      exact numeric `id` (record it), then poll
-#      `GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs` directly on THAT run id.
+#      with `{"ref": "<exact ref recorded in step 1>", "inputs": {"nonce": "<the nonce from step 1>"}}`.
+#   3. Poll `GET /repos/{owner}/{repo}/actions/runs?event=workflow_dispatch` for a run whose
+#      `display_title` (set by this workflow's `run-name:`) contains the EXACT nonce from step 1
+#      — never assume the numerically most-recent run is the right one, since a stray manual
+#      dispatch or a race with another test could produce more than one candidate. Record that
+#      run's exact numeric `id`, then poll `GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs`
+#      directly on THAT run id.
 #   4. Do not call cancel while the job's own status is merely `queued` — a queued-but-not-started
 #      cancel proves nothing about interrupting live work (the same `queued`-vs-`in_progress`
 #      distinction already learned from the stale-SHA concurrency-cancellation false start
 #      earlier in this project; see `CURRENT.md`). Keep polling step 3 until the job's `status`
-#      is actually `in_progress` (its `started_at` is set) before proceeding.
-#   5. Only once `in_progress` is confirmed, call
+#      is actually `in_progress` (its `started_at` is set), AND until the job's own `steps[]`
+#      array shows the "Sleep (this run is meant to be cancelled mid-flight...)" step itself at
+#      `status: in_progress` — confirming the specific sleep step is running, not just that the
+#      job has started (e.g. still inside an earlier setup/checkout phase), before proceeding.
+#   5. Only once that step-level `in_progress` is confirmed, call
 #      `POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel`, using the exact run id recorded
 #      in step 3 — never a guessed or assumed-most-recent id.
 #   6. Verify the run's final `status` is `completed` and `conclusion` is `cancelled`, and that
@@ -68,7 +83,14 @@
 name: phase0-cancellation-fixture
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      nonce:
+        description: "Dispatch-correlation nonce (freeform string), required so the exact run this dispatch produced can be identified by name, not inferred as 'most recent'"
+        required: true
+        type: string
+
+run-name: "phase0-cancellation-fixture: ${{ inputs.nonce }}"
 
 permissions: {}
 
