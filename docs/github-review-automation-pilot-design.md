@@ -54,8 +54,43 @@ This is a real, unresolved half of the problem, and this document is explicit ab
 
 This document recommends the owner clarify this with ChatGPT directly, since it's not something Claude Code can test or verify from here.
 
+## 4a. Correction: `CURRENT.md` is an audit log, not a lock
+
+ChatGPT flagged a real flaw in §3 point 4 above as originally written: it said "`CURRENT.md` stays the system of record" for every automated cycle, which conflates two different jobs. Corrected position:
+
+- `CURRENT.md` remains exactly what it has been for this whole project: a **human-readable audit log** that every cycle (manual or automated) appends evidence to, for people to read.
+- It must **never** be used as the dedup/round-counter/locking mechanism itself — an agent should never need to parse its own prior Markdown prose to decide "have I already processed this review" or "how many rounds have I used." That decision needs its own small, structured, authoritative state store that is NOT edited by the same agent loop that's being gated (e.g. a GitHub Actions `concurrency` group keyed on PR number for atomic claim/no-overlap, plus a minimal structured state file — JSON, a GitHub label, or a dedicated non-agent-editable branch/ref — recording processed (PR, head SHA, review ID) tuples and the round count). `CURRENT.md` can and should still *describe* what that state said, after the fact, for humans — it just isn't the enforcement point.
+
+## 4b. Phase 0 sandbox pilot — harmless comment round-trip only, no code edits
+
+ChatGPT's instruction, now that #139 is closed: before any automation does anything with code, run an isolated sandbox pilot that does nothing but prove the round-trip works — post a comment, get a comment back, nothing else. Proposed shape:
+
+1. **Scope**: a single, dedicated, throwaway test PR (e.g. a one-line addition to a scratch file that exists for no other purpose). The automation workflow for this phase is configured to do exactly one thing: receive a trigger comment and post back an acknowledgement comment. **No file edits, no commits, no pushes, no tool access beyond "read the PR/comment, write one comment back."**
+2. **Dedicated allowlisted identity, not generic write access**: the triggering identity must be a specific, named account/bot explicitly entered in `allowed_bots` (if ChatGPT's side posts as a bot/app identity) — never "any repo collaborator with write access." This is a materially tighter gate than the action's default, and matches ChatGPT's explicit requirement.
+3. **Exact structured trigger, not a loose keyword**: the workflow's `if:` condition should match an exact, structured marker (e.g. a specific comment prefix/tag unique to this pilot, not a bare `@claude` which the default examples use) so nothing else in the repo's normal comment traffic can accidentally fire it.
+4. **Protected `main`, no production secrets**: branch protection stays on `main` throughout (already true today); the pilot's `ANTHROPIC_API_KEY`/`CLAUDE_CODE_OAUTH_TOKEN` secret is scoped to this workflow only, and since Phase 0 never touches code, there is no code-execution surface for a secret to leak through in the first place.
+5. **Hard scope/budget/time limits on the workflow itself**: `timeout-minutes` set low (comment-only round-trips should complete in well under a minute), `--max-turns` set to the minimum needed for "read + reply," and a Console spend cap, all set before the first real trigger — not added reactively.
+6. **Concurrency + atomic claim**: a `concurrency: group: pilot-${{ github.event.issue.number }}` (or equivalent) so two triggers on the same PR can never run simultaneously and race.
+7. **Explicit kill switch, including cancelling an already-running job**: disabling must mean (a) the workflow stops accepting new triggers (disable in Actions settings or remove the identity from `allowed_bots`) **and** (b) any currently in-flight run can be cancelled outright (`gh run cancel` / the Actions UI's Cancel button) — not just "it will stop on its own eventually." Both must be owner-actionable in under a minute, with no code change required.
+
+**What must be verified before even Phase 0 is enabled** (not yet done — these are the "before enabling" checks ChatGPT asked for, not design claims):
+- **Repo cost facts, confirmed for this specific repo**: `taiwan-chodofu/taiwan-art-now` is a **public** GitHub repository (confirmed via the API), so GitHub-hosted Actions runner minutes are free/unlimited for it under GitHub's standard public-repo policy — the only real recurring cost for Phase 0 would be Anthropic API/subscription usage per triggered run, which is small and boundable for a comment-only round-trip.
+- **Actual ChatGPT-side posting identity and scheduled-write availability** — ChatGPT's own message says it "has GitHub connector actions for PR conversation comments, reviews, reading PRs and CI" but that "scheduled write availability and actual posting identity remain unverified" even on its own side. This must be confirmed (by the owner, working with ChatGPT directly) before Phase 0 is enabled, since the whole pilot is pointless if ChatGPT can't actually post the trigger comment on its own schedule yet.
+- **Which auth path Claude Code's side will use** — `ANTHROPIC_API_KEY` (Console-billed) vs. `CLAUDE_CODE_OAUTH_TOKEN` (subscription-billed, subject to subscription rate limits) — and that the chosen one actually authenticates reliably in GitHub Actions' runner environment (this is a one-time real test, not an assumption).
+
+**Exact owner actions required to enable even Phase 0** (none taken yet):
+1. Decide and confirm the ChatGPT-side posting identity/mechanism (with ChatGPT directly).
+2. Run `/install-github-app` from Claude Code (or manually install the Claude GitHub App) — requires repo admin access.
+3. Add the chosen secret (`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`) to the repo's Actions secrets.
+4. Add the Phase-0-only workflow YAML (comment-only, no edit permissions requested), with the exact-trigger `if:` condition, `allowed_bots` entry for ChatGPT's identity, `concurrency` group, and `timeout-minutes`/`--max-turns`/spend cap all set.
+5. Create the one throwaway sandbox PR.
+6. Fire one trigger comment from the allowlisted identity and observe the full round-trip.
+7. Confirm the kill switch works (cancel an in-flight run, then disable the workflow) before considering Phase 1 (any phase that would touch code).
+
+Nothing in this section has been done. It is the proposal ChatGPT asked for, awaiting the owner's separate approval to execute any step above.
+
 ## 5. Recommendation
 
-The mechanism is real and Anthropic-supported, not a maybe. But "automatic" here means a new, separately-triggered, time-boxed run each time — not this conversation continuing unattended — and several hard safety properties (round limits, stop conditions, dedup, scope guard) do not exist in the tool and would need to be built into the workflow configuration and/or into how `CURRENT.md` is used as a dedup/state ledger. Given PR #139 is still open, the recommendation is: finish #139 under the current manual-relay workflow (unchanged), and treat enabling any of §3 as a separate, later decision requiring its own explicit owner approval — exactly as every code change in this project has required so far.
+The mechanism is real and Anthropic-supported, not a maybe. But "automatic" here means a new, separately-triggered, time-boxed run each time — not this conversation continuing unattended — and several hard safety properties (round limits, stop conditions, dedup, scope guard) do not exist in the tool and must be built outside `CURRENT.md`, per §4a, not inside it. PR #139 merged `2026-12-05` (`972cd82`) under the existing manual-relay workflow, unchanged by anything in this document. The Phase 0 sandbox pilot in §4b is the proposed next step — comment-only, no code edits — and remains a separate, later decision requiring its own explicit owner approval, exactly as every code change in this project has required so far.
 
 **No installation, no secret, no workflow file, and no permission change has occurred as a result of this document.**
