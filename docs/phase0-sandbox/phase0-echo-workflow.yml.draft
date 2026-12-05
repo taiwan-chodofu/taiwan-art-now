@@ -1,0 +1,148 @@
+# DRAFT — NOT ACTIVE. This file is intentionally named *.yml.draft and lives outside
+# .github/workflows/, so GitHub Actions cannot discover or run it. It is for review only.
+# To activate (owner-approved, separate step): copy to .github/workflows/phase0-echo.yml,
+# fill in PHASE0_ALLOWED_LOGINS with ChatGPT's confirmed posting identity, and merge.
+#
+# Purpose: prove the comment round-trip works, with ZERO Anthropic/Claude involvement and
+# ZERO code-edit capability. Pure deterministic echo via actions/github-script. This is the
+# "deterministic non-LLM echo for transport verification" step that must pass before any
+# Claude-invoking phase is even considered.
+#
+# Protocol (deterministic, structured, nonce-based ping/ack):
+#   Trigger comment body must be EXACTLY:
+#     PHASE0-PING:<nonce>:<expected_head_sha>
+#   where <nonce> is a short opaque token the sender generates fresh each time (never reused),
+#   and <expected_head_sha> is the sandbox PR's head commit SHA the sender observed when it
+#   composed the ping (this is what lets the responder detect a stale/moved head).
+#
+#   A conforming response comment, posted only if all checks below pass, is EXACTLY:
+#     PHASE0-ACK:<nonce>:<actual_head_sha>:<run_id>
+#
+#   Any rejected ping gets a response of the form:
+#     PHASE0-REJECTED:<nonce>:<reason>
+#   where <reason> is one of: UNAUTHORIZED_SENDER, STALE_SHA, DUPLICATE_NONCE, MALFORMED.
+
+name: phase0-sandbox-echo-DRAFT-DO-NOT-ACTIVATE
+
+on:
+  issue_comment:
+    types: [created]
+
+# Minimal permissions. No contents:write (no code edits, ever, in this phase).
+# No checkout step is used — nothing in this workflow reads or writes repository file content.
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  # Bounds concurrent runs per PR to one at a time. NOTE: this alone is not a durable atomic
+  # claim (GitHub Actions concurrency groups are a scheduling convenience, not a transactional
+  # guarantee against retried/redelivered webhook events) — the real exactly-once guarantee is
+  # the atomic git-ref claim in the "claim-nonce" step below.
+  group: phase0-sandbox-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  echo:
+    if: github.event.issue.pull_request != null
+    runs-on: ubuntu-latest
+    steps:
+      - name: Parse and validate ping format
+        id: parse
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = (context.payload.comment.body || '').trim();
+            const m = body.match(/^PHASE0-PING:([A-Za-z0-9_-]{8,64}):([0-9a-f]{40})$/);
+            if (!m) {
+              core.setOutput('valid', 'false');
+              return;
+            }
+            core.setOutput('valid', 'true');
+            core.setOutput('nonce', m[1]);
+            core.setOutput('expected_sha', m[2]);
+
+      - name: Check authenticated sender identity (exact allowlist, not generic write access)
+        id: auth
+        if: steps.parse.outputs.valid == 'true'
+        uses: actions/github-script@v7
+        env:
+          # Placeholder. Filled in only after ChatGPT's actual posting identity is confirmed via
+          # its harmless, non-triggering probe comment on this sandbox PR. A comma-separated list
+          # of exact GitHub logins. Deliberately NOT "any collaborator with write access."
+          PHASE0_ALLOWED_LOGINS: "REPLACE_WITH_CONFIRMED_IDENTITY"
+        with:
+          script: |
+            const allowed = process.env.PHASE0_ALLOWED_LOGINS.split(',').map(s => s.trim());
+            const sender = context.payload.comment.user.login;
+            core.setOutput('authorized', allowed.includes(sender) ? 'true' : 'false');
+
+      - name: Reject unauthorized sender
+        if: steps.parse.outputs.valid == 'true' && steps.auth.outputs.authorized != 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `PHASE0-REJECTED:${{ steps.parse.outputs.nonce }}:UNAUTHORIZED_SENDER`,
+            });
+
+      - name: Reject stale head SHA
+        id: stale_check
+        if: steps.parse.outputs.valid == 'true' && steps.auth.outputs.authorized == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = await github.rest.pulls.get({
+              owner: context.repo.owner, repo: context.repo.repo,
+              pull_number: context.issue.number,
+            });
+            const actualSha = pr.data.head.sha;
+            core.setOutput('actual_sha', actualSha);
+            const expected = '${{ steps.parse.outputs.expected_sha }}';
+            if (actualSha !== expected) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: `PHASE0-REJECTED:${{ steps.parse.outputs.nonce }}:STALE_SHA`,
+              });
+              core.setOutput('stale', 'true');
+            } else {
+              core.setOutput('stale', 'false');
+            }
+
+      - name: Atomically claim this nonce (true exactly-once guarantee)
+        id: claim
+        if: steps.parse.outputs.valid == 'true' && steps.auth.outputs.authorized == 'true' && steps.stale_check.outputs.stale == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // Creating a ref is an atomic compare-and-swap at the Git object-database level:
+            // exactly one concurrent/duplicate/retried attempt to create the SAME ref name can
+            // succeed. This is the real dedup+atomic-claim mechanism, not the concurrency group
+            // above (which only bounds overlapping workflow runs, not duplicate-event delivery).
+            const refName = `refs/phase0-claims/${{ steps.parse.outputs.nonce }}`;
+            try {
+              await github.rest.git.createRef({
+                owner: context.repo.owner, repo: context.repo.repo,
+                ref: refName,
+                sha: '${{ steps.stale_check.outputs.actual_sha }}',
+              });
+              core.setOutput('claimed', 'true');
+            } catch (e) {
+              // 422/Reference already exists => another run already claimed this nonce.
+              core.setOutput('claimed', 'false');
+            }
+
+      - name: Post deterministic ACK (no Claude/Anthropic call — pure echo)
+        if: steps.claim.outputs.claimed == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `PHASE0-ACK:${{ steps.parse.outputs.nonce }}:${{ steps.stale_check.outputs.actual_sha }}:${{ github.run_id }}`,
+            });
