@@ -158,8 +158,13 @@ def serve(cert, key):
                         "dates": "2026", "detail_url": "/exhibition?key=" + key,
                         "days_left": None, "days_until_start": None}
                        for key in keys]
+        # nearby.html's JSON-LD block (PR #137) needs museum_address and
+        # canonical_url/hreflang_links -- feed real values here instead of
+        # leaving them Undefined, since Undefined fails {{ ... | tojson }}
+        # (unlike plain {{ var }} interpolation, which just prints empty).
         return render_template("nearby.html", current_lang="zh", museum_name="Synthetic Origin",
-                               nearby=[{"name": "Synthetic Museum", "distance_km": 1,
+                               museum_address="Synthetic Address", canonical_url="/actual-nearby",
+                               hreflang_links=[], nearby=[{"name": "Synthetic Museum", "distance_km": 1,
                                         "exhibitions": exhibitions}])
 
     @app.get("/actual-detail")
