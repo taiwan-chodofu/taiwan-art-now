@@ -203,6 +203,33 @@ Proposed safe test design, for a future approved round:
 
 **Nothing in either proposal has been built, activated, scheduled, or merged.** Both remain proposals for the owner to accept, modify, or reject.
 
+## 4h. Cancellation-fixture activation plan refined (PR #143 updated, still draft/unmerged)
+
+PR #143's inert draft fixture (`docs/phase0-sandbox/phase0-cancellation-fixture.yml.draft`, §4g) was reviewed; the activation procedure in its header comment was revised in place (commit `6e2edcd`, same open draft PR, not merged) to require, before any future approved activation:
+- Resolving and recording the workflow's exact numeric `id` and the exact dispatch `ref` — not just the file name — before triggering anything.
+- Polling the specific run's own `id` (never an assumed "most recent" run) until its job status is actually `in_progress` (`started_at` set), not merely `queued`, before calling cancel — `queued`-vs-`in_progress` is the same distinction this project already learned the hard way from the stale-SHA concurrency-cancellation false start (see `CURRENT.md`).
+- An explicit, required cleanup step: disable and remove the fixture after the test, not "optional."
+
+This is a documentation refinement of an already-not-merged draft, not an activation. PR #143 remains open, draft, unmerged.
+
+## 4i. Anthropic subscription + unattended CI authentication — verified from official docs, not assumed
+
+The owner asked (zero-incremental-cost priority) whether an existing Anthropic/Claude subscription supports unattended CLI/GitHub Actions use, as a research question only — no API keys, secrets, paid calls, or activation. Findings below are quoted/paraphrased directly from Anthropic's current official product documentation (`code.claude.com/docs/en/github-actions` and `.../costs`, fetched 2026-12-05), not from memory or inference, and explicitly separated from this project's own analysis:
+
+**Verified, from official docs:**
+- Anthropic documents and supports, as a first-class path, authenticating the official `anthropics/claude-code-action` GitHub Action with `CLAUDE_CODE_OAUTH_TOKEN` — "an OAuth token that authenticates with your Claude subscription, available on Pro, Max, Ultra, Team, and Enterprise plans," generated locally by running `claude setup-token`.
+- Docs state explicitly: "If you authenticate with an OAuth token, runs use your Claude subscription instead of API billing" — i.e. no separate per-call API charge, as long as the subscriber has the token.
+- On Pro/Max/Ultra, Claude Code usage (including, by extension, CI runs authenticated this way) draws from a seat/plan usage allowance on a rolling 5-hour + weekly window, shared with Claude chat/Cowork — not an unlimited free pool, and not literally "zero cost" in the sense of no resource consumption; it consumes the subscriber's own existing allowance rather than adding a new billed line item.
+- The token is tied to the individual subscriber who ran `setup-token`, not the organization/repo — docs: "an OAuth token is tied to the subscription of the person who ran `claude setup-token`."
+- This mechanism requires installing Anthropic's own **Claude GitHub App** (`github.com/apps/claude`), which (per docs) requests a broad permission set by default — Contents RW, Issues RW, Pull requests RW, Actions RW, Administration R, Checks RW, Discussions RW, Workflows RW, and more — or, as an explicitly documented alternative, a narrower **custom** GitHub App limited to Contents/Issues/Pull requests only, built by following `anthropics/claude-code-action`'s own setup guide.
+- Either way, the OAuth token (or, for the paid alternative, an `ANTHROPIC_API_KEY`) must be stored as a GitHub Actions repository secret — docs explicitly warn: "Never commit API keys or OAuth tokens directly to your repository. Always store them as GitHub Secrets."
+- No wording on either fetched page states or implies that unattended/CI/automated use of a subscription is against terms or disallowed — the docs affirmatively document and recommend it. (This research did not separately fetch Anthropic's consumer Terms of Service/legal text itself — only this product-documentation path — so "no restriction found" is bounded to what these two pages say, not a claim about the ToS document.)
+
+**This project's own analysis (not from the docs, stated separately so it isn't mistaken for Anthropic's own claim):**
+- The officially-supported path is a fundamentally heavier mechanism than anything in Phase 0 today: Phase 0's echo workflow uses only the ambient `GITHUB_TOKEN` (no new app, no new secret) to post one plain-text comment. The Anthropic-documented path requires installing a new GitHub App (official or custom) **and** adding a new repository secret (OAuth token or API key) — both of which conflict with this project's running constraints so far ("no secrets added anywhere," "no app installed").
+- There is no officially-documented third option that is simultaneously (a) zero new line-item cost, (b) no new secret, and (c) no new app install. Achieving "zero incremental cost" in Anthropic's own documented sense (OAuth token against an existing subscription's allowance) still requires accepting (b) and (c).
+- No action taken on this finding: no API key, no OAuth token, no app installation, no secret, no workflow change. This section reports the research only, for the owner's/ChatGPT's own decision on whether adopting this path is ever wanted for a future phase.
+
 ## 5. Recommendation
 
 The mechanism is real and Anthropic-supported, not a maybe. But "automatic" here means a new, separately-triggered, time-boxed run each time — not this conversation continuing unattended — and several hard safety properties (round limits, stop conditions, dedup, scope guard) do not exist in the tool and must be built outside `CURRENT.md`, per §4a, not inside it. PR #139 merged `2026-12-05` (`972cd82`) under the existing manual-relay workflow, unchanged by anything in this document. The Phase 0 sandbox pilot in §4b is the proposed next step — comment-only, no code edits — and remains a separate, later decision requiring its own explicit owner approval, exactly as every code change in this project has required so far.
