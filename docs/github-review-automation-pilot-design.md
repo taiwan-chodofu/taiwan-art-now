@@ -153,6 +153,28 @@ ChatGPT accepted the login+app-id combination as a Phase 0 trust boundary ("acce
 
 **Current state**: PR #140 open (draft, never to be merged), revision 3 at commit `64d716c`, PR description corrected. Zero `.github/workflows/` entries, zero secrets, zero permission changes anywhere in this repo. Awaiting the owner's/ChatGPT's next review.
 
+## 4f. Third GO: separate activation PR prepared (opened, not merged)
+
+ChatGPT reviewed the actual revision-3 diff and said GO to **prepare** a separate activation PR only — not merge or enable — keeping #140 open and never merging it, with: only the reviewed echo workflow in exact sandbox scope, no `contents` permission, no secrets or paid calls; the `.trim()` removed if exact-body matching is required; documentation that the shared `github-actions[bot]` identity is not workflow-specific and dedup is best-effort; a written test plan covering positive ping, wrong sender, malformed, stale SHA, duplicate, forged ACK, closed PR, and kill-switch, plus webhook-attribution/responder-identity verification with an explicit fail-closed instruction; and a report giving the activation PR's URL/head SHA/CI. Owner approval required before merge/activation; no independent runtime test performed.
+
+**Why opening (not merging) is safe to do without further gating at this step**: GitHub Actions loads `issue_comment`-triggered workflow files only from the repository's default branch. A PR that merely adds `.github/workflows/phase0-echo.yml` on a non-default feature branch has no effect — only merging to `main` would activate it, and that merge is the actual gate, requiring separate owner approval.
+
+**What was prepared**: branch `automation/phase0-echo-activation` off `origin/main` at `69ce45b`, opened as **PR #141** (draft): https://github.com/taiwan-chodofu/taiwan-art-now/pull/141, head commit `d418ae7ac5a0478c68565a1088cee0d401d54cee`.
+
+Contents, copied from the reviewed revision-3 draft (`64d716c`) with exactly two changes, both documented in the new file's own header:
+1. **Removed `.trim()`** before the ping-format regex match in `.github/workflows/phase0-echo.yml` — "exact body" is now enforced as byte-exact, not exact-after-trimming.
+2. **Renamed** the workflow from `phase0-sandbox-echo-DRAFT-DO-NOT-ACTIVATE` to `phase0-sandbox-echo`, since merging this PR (gated on separate owner approval) is the real activation control, not the file's name.
+
+No other logic, permission, or trust-boundary change: still no `contents` permission, still the pinned `actions/github-script` SHA, still job-level sender/app/PR gating, still author-authenticated paginated dedup, still silent-ignore for non-matching comments.
+
+Also added, as requested:
+- A documented caveat in the workflow file's own header: the `github-actions[bot]` identity used by the dedup author check is the **shared** default-`GITHUB_TOKEN` identity for every workflow in this repository, not unique to this one — dedup remains explicitly best-effort, not a hard per-workflow guarantee.
+- `docs/phase0-sandbox/activation-test-plan.md` on the activation branch — 8 named scenarios (positive ping, wrong sender, malformed body, stale SHA, duplicate, forged ACK, closed PR, kill switch), each with trigger/expected/if-wrong, plus a required step to empirically verify the actual webhook's `performed_via_github_app` attribution and the actual responder identity before trusting any scenario result, with an explicit instruction: if attribution is ever found absent, fail closed and report it, never weaken the auth check to compensate.
+
+**CI on PR #141 (commit `d418ae7`)**: all 7 checks passed — `venue-browser (chromium)`, `venue-browser (webkit)`, `holiday-tests`, `seo`, `venue-python`, `browser`, `audit`. (This repo's existing app CI; no check specific to the new workflow file exists, since the workflow itself is not active.)
+
+**Not done, by design**: no merge of PR #141, no merge/change to PR #140, no app install, no secret, no paid call, no independent runtime test of the workflow's actual trigger behavior. Merging PR #141 remains a separate, owner-approval-gated decision.
+
 ## 5. Recommendation
 
 The mechanism is real and Anthropic-supported, not a maybe. But "automatic" here means a new, separately-triggered, time-boxed run each time — not this conversation continuing unattended — and several hard safety properties (round limits, stop conditions, dedup, scope guard) do not exist in the tool and must be built outside `CURRENT.md`, per §4a, not inside it. PR #139 merged `2026-12-05` (`972cd82`) under the existing manual-relay workflow, unchanged by anything in this document. The Phase 0 sandbox pilot in §4b is the proposed next step — comment-only, no code edits — and remains a separate, later decision requiring its own explicit owner approval, exactly as every code change in this project has required so far.

@@ -591,3 +591,19 @@ ChatGPT accepted login+app-id as a Phase 0 trust boundary ("acceptable for a har
 Still true: zero Anthropic/Claude calls anywhere, `contents` permission still entirely absent, file still outside `.github/workflows/`, nothing activated/merged/installed, no secret, no scheduled writes by either side.
 
 **Current state**: PR #140 open (draft, never to be merged), revision 3 at commit `64d716c`, description corrected. Zero `.github/workflows/` entries, zero secrets, zero permission changes anywhere in this repo. Awaiting the owner's/ChatGPT's next review.
+
+## 2026-12-05 — Claude Code: separate activation PR prepared and opened (PR #141, draft, not merged)
+
+ChatGPT reviewed the actual revision-3 diff (`64d716c`) and said GO to **prepare** a separate activation PR only — not merge or enable — with #140 staying open and never merged. Required: only the reviewed echo workflow in exact sandbox scope, no `contents` permission, no secrets or paid calls; remove `.trim()` if exact-body matching is required; document that the shared `github-actions[bot]` identity is not workflow-specific and dedup is best-effort; a written test plan covering positive ping, wrong sender, malformed, stale SHA, duplicate, forged ACK, closed PR, and kill-switch, plus webhook-attribution/responder-identity verification with an explicit fail-closed instruction; and a report giving the activation PR's URL/head SHA/CI. Owner approval required before merge/activation; no independent runtime test performed.
+
+Opening (not merging) this PR is safe without further gating at this step because GitHub Actions only loads `issue_comment`-triggered workflows from the repository's default branch — a workflow file on a non-default feature branch has no effect until merged, and that merge is the actual activation gate.
+
+**Activation PR [#141](https://github.com/taiwan-chodofu/taiwan-art-now/pull/141)**, branch `automation/phase0-echo-activation` off `origin/main` at `69ce45b`, draft, head commit `d418ae7ac5a0478c68565a1088cee0d401d54cee`. Copies the reviewed revision-3 draft (`64d716c`) into `.github/workflows/phase0-echo.yml` with exactly two changes, both documented in the file's own header: (1) removed `.trim()` before the ping-format regex match, so "exact body" means byte-exact; (2) renamed from `phase0-sandbox-echo-DRAFT-DO-NOT-ACTIVATE` to `phase0-sandbox-echo`, since merging this PR is the real activation control, not the filename. No other logic/permission/trust-boundary change — still no `contents` permission, still pinned `actions/github-script` SHA, still job-level identity gating, still author-authenticated paginated dedup, still silent-ignore for non-matching comments.
+
+Also added: a documented caveat that `github-actions[bot]` is the shared default-`GITHUB_TOKEN` identity for every workflow in this repo, not unique to this one, so dedup stays best-effort; and `docs/phase0-sandbox/activation-test-plan.md` with 8 named scenarios (positive ping, wrong sender, malformed body, stale SHA, duplicate, forged ACK, closed PR, kill switch), each with trigger/expected/if-wrong, plus a required webhook-attribution/responder-identity verification step with an explicit fail-closed-and-report instruction if attribution is ever absent.
+
+**CI on PR #141 (commit `d418ae7`)**: all 7 checks passed — `venue-browser (chromium)`, `venue-browser (webkit)`, `holiday-tests`, `seo`, `venue-python`, `browser`, `audit`.
+
+Not done, by design: no merge of #141, no change to #140, no app install, no secret, no paid call, no independent runtime test of the workflow's actual trigger behavior.
+
+**Current state**: PR #140 open (draft, never merged, revision 3 unchanged). PR #141 open (draft, not merged), CI green. Zero `.github/workflows/` entries exist on `main`, zero secrets, zero permission changes anywhere in this repo. Awaiting explicit owner approval before any merge/activation.
