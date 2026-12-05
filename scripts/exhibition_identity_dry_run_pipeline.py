@@ -16,7 +16,9 @@ import subprocess
 from pathlib import Path
 from scripts.exhibition_identity_bootstrap import bootstrap
 from scripts.exhibition_identity_commit_with_retry import attempt_with_retry
-from scripts.exhibition_identity_lifecycle import build_add_mutate, build_change_mutate
+from scripts.exhibition_identity_lifecycle import (
+    build_add_mutate, build_add_mutate_legacy, build_change_mutate,
+)
 from scripts.exhibition_identity_migration import sitemap_candidates
 from scripts.exhibition_identity_snapshot import load_snapshot, save_snapshot
 
@@ -200,15 +202,20 @@ def run_dry_run_concurrent_race(fields_a, fields_b, *, scratch_dir):
     registry_a, run_a, work_a = _clone("work_a")
     registry_b, run_b, work_b = _clone("work_b")
 
-    # build_add_mutate() is the same mutation logic add_exhibition() uses
-    # internally (scripts/exhibition_identity_lifecycle.py) -- reused here
-    # rather than re-implemented, so this and run_dry_run_edit()/
-    # run_dry_run_archive() all drive the identical mutate(records)->records
-    # contract through attempt_with_retry().
-    result_b = attempt_with_retry(registry_b, build_add_mutate(fields_b), "add B", run=run_b)
+    # build_add_mutate_legacy() is the same mutation logic
+    # add_exhibition_legacy() uses internally
+    # (scripts/exhibition_identity_lifecycle.py) -- reused here rather than
+    # re-implemented, so this and run_dry_run_edit()/run_dry_run_archive()
+    # all drive the identical mutate(records)->records contract through
+    # attempt_with_retry(). This scenario races two DIFFERENT, unrelated
+    # creates (no shared create_request_id), so it uses the legacy
+    # no-idempotency path -- see
+    # run_dry_run_same_request_concurrent_creation() for the stricter
+    # same-request case that exercises the safe create path instead.
+    result_b = attempt_with_retry(registry_b, build_add_mutate_legacy(fields_b), "add B", run=run_b)
     # Writer A still has the pre-B remote state cached locally; its first
     # attempt will build on stale `previous` and its push will be rejected.
-    result_a = attempt_with_retry(registry_a, build_add_mutate(fields_a), "add A", run=run_a)
+    result_a = attempt_with_retry(registry_a, build_add_mutate_legacy(fields_a), "add A", run=run_a)
 
     run_a(["git", "fetch"], check=True)
     run_a(["git", "reset", "--hard", "@{u}"], check=True)
@@ -412,16 +419,32 @@ def run_dry_run_create_idempotent_retry(fields, *, create_request_id, scratch_di
     re-runs the SAME create_request_id-bearing mutate closure from
     build_add_mutate(). That closure must recognize its own already-landed
     record (same create_request_id, matching fingerprint) and resolve to
-    it instead of minting a duplicate. Returns attempts > 1 and exactly
+    it instead of minting a duplicate. authorize_create=True is passed
+    explicitly here: this call IS the genuinely-new-record case (no prior
+    record exists for this key before the test runs), so the safe create
+    path's default-deny would otherwise refuse the very first attempt --
+    this is not a bypass of the authorization check, it is the one call in
+    this scenario where minting is actually intended. Returns attempts > 1
+    and, verified against a FRESH CLONE of final remote state (not the
+    working tree attempt_with_retry() happened to leave behind), exactly
     one record for this create_request_id."""
     registry, _run, bare, work = _new_scratch_repo(scratch_dir)
     ambiguous_run = _ambiguous_push_once(_run)
     captured = {}
     result = attempt_with_retry(
-        registry, build_add_mutate(fields, captured, create_request_id=create_request_id),
+        registry,
+        build_add_mutate(fields, captured, create_request_id=create_request_id, authorize_create=True),
         "idempotent create under ambiguous push", run=ambiguous_run,
     )
-    final = load_snapshot(registry)
+
+    # Fresh-remote verification: clone the bare remote again, independent
+    # of `registry` (which is _new_scratch_repo()'s own working clone and
+    # could in principle diverge from what was actually pushed). Mirrors
+    # _seed_two_and_race()'s "work_verify" clone technique.
+    verify_dir = Path(scratch_dir) / "work_verify_ambiguous"
+    subprocess.run(["git", "clone", str(bare), str(verify_dir)], check=True, capture_output=True)
+    final = load_snapshot(verify_dir / "registry.json")
+
     return {
         "attempts": result["attempts"],
         "final_count": len(final),
@@ -473,10 +496,15 @@ def run_dry_run_same_request_concurrent_creation(fields, *, create_request_id, s
     registry_first, run_first, work_first = _clone("work_first")
     registry_second, run_second, work_second = _clone("work_second")
 
+    # authorize_create=True: both callers believe they may be the one
+    # minting a genuinely new record for this key (neither has observed
+    # the other's result yet) -- this is the intended, legitimate
+    # new-record case the safe path's default-deny exists to gate, not a
+    # bypass of it.
     captured_first, captured_second = {}, {}
     result_first = attempt_with_retry(
         registry_first,
-        build_add_mutate(fields, captured_first, create_request_id=create_request_id),
+        build_add_mutate(fields, captured_first, create_request_id=create_request_id, authorize_create=True),
         "first caller create", run=run_first,
     )
     # "second" still has the pre-"first" remote state cached locally; its
@@ -485,7 +513,7 @@ def run_dry_run_same_request_concurrent_creation(fields, *, create_request_id, s
     # create_request_id and resolves to it instead of minting a duplicate.
     result_second = attempt_with_retry(
         registry_second,
-        build_add_mutate(fields, captured_second, create_request_id=create_request_id),
+        build_add_mutate(fields, captured_second, create_request_id=create_request_id, authorize_create=True),
         "second caller create", run=run_second,
     )
 

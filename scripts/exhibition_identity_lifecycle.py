@@ -10,6 +10,18 @@ from scripts.exhibition_identity_bootstrap import bootstrap
 from scripts.exhibition_identity_editor import update_record
 
 
+class InvalidCreateRequestError(ValueError):
+    """Raised by the safe create path (build_add_mutate()/add_exhibition())
+    when create_request_id is not a non-empty string -- None, an empty
+    string, or any non-string type (int, list, ...). This path has no
+    implicit/legacy fallback: omitting the key, or passing something that
+    isn't a valid key, is a required-argument violation, not a signal to
+    silently behave like the old no-idempotency code path. Callers that
+    want the pre-idempotency manual-entry behavior must call
+    add_exhibition_legacy()/build_add_mutate_legacy() explicitly instead --
+    see those functions' docstrings."""
+
+
 class IdempotencyConflictError(ValueError):
     """Raised when a create request's create_request_id already maps to an
     existing record whose creation payload fingerprint differs from this
@@ -21,23 +33,39 @@ class IdempotencyConflictError(ValueError):
 
 class CreateNotAuthorizedError(ValueError):
     """Raised when a create request's create_request_id does not resolve to
-    any existing record AND the caller passed authorize_create=False. An
-    absent/unresolved idempotency mapping must never, by itself, authorize
-    minting a new record -- this generalizes the same principle PR #138's
-    Scenario5AmbiguousIdentityTest established for a missing exhibition_id
-    on an existing row ("missing ID alone must never authorize minting")
-    to the request-identity case: missing MAPPING alone must never
-    authorize minting either. The caller must explicitly assert
-    authorize_create=True to mint when no prior record for this key exists."""
+    any existing record AND the caller did not pass authorize_create=True
+    explicitly. An absent/unresolved idempotency mapping must never, by
+    itself, authorize minting a new record -- this generalizes the same
+    principle PR #138's Scenario5AmbiguousIdentityTest established for a
+    missing exhibition_id on an existing row ("missing ID alone must never
+    authorize minting") to the request-identity case: missing MAPPING alone
+    must never authorize minting either.
+
+    authorize_create defaults to False (changed from an earlier, incorrect
+    default of True that let authorization be skipped by omission -- opt-in
+    safety is not explicit authorization). The caller must pass
+    authorize_create=True explicitly, every time it actually intends to
+    mint a genuinely new record."""
 
 
 class CorruptIdempotencyRecordError(ValueError):
-    """Raised when a record matching this create_request_id exists but its
-    stored fingerprint is missing, not a string, or more than one record
-    claims the same create_request_id. Fail closed rather than silently
-    treating a corrupt/ambiguous mapping as "no prior request" (which would
-    risk minting a duplicate) or as "an automatic match" (which would risk
-    resolving to the wrong record)."""
+    """Raised when the registry's create_request_id/create_request_fingerprint
+    bookkeeping cannot be trusted enough to resolve safely: a record whose
+    stored fingerprint is missing or not a string, more than one record
+    claiming the same create_request_id, or any record carrying exactly one
+    of the two fields (an "orphaned" key or fingerprint -- see
+    _scan_for_orphaned_idempotency_fields()). Fail closed rather than
+    silently treating a corrupt/ambiguous mapping as "no prior request"
+    (which would risk minting a duplicate) or as "an automatic match"
+    (which would risk resolving to the wrong record).
+
+    This detects specific, structurally-recognizable corruption shapes. It
+    is NOT independent, out-of-band provenance verification and cannot
+    detect corruption that happens to still look internally consistent
+    (e.g. a fingerprint that was recomputed to match tampered fields, or a
+    key/fingerprint pair copied verbatim onto the wrong record). Treat a
+    clean pass through this check as "no corruption of the shapes this
+    function knows how to recognize," not as a general correctness proof."""
 
 
 def _fingerprint_fields(fields):
@@ -51,12 +79,65 @@ def _fingerprint_fields(fields):
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def add_exhibition(path, fields, *, create_request_id=None, authorize_create=True):
+def _is_valid_fingerprint(value):
+    return isinstance(value, str) and bool(value)
+
+
+def _scan_for_orphaned_idempotency_fields(records):
+    """Fail-closed integrity scan across the WHOLE records list (not just
+    whatever record happens to match the current lookup key -- an orphaned
+    field living under a DIFFERENT key would never be found by the
+    key-based match at all, so that match-scoped check alone cannot catch
+    this). create_request_id and create_request_fingerprint must be both
+    present-and-valid or both absent on every record; any record with
+    exactly one of the pair is corrupt by construction, since the safe
+    create path only ever writes both together in the same save_snapshot()
+    call. Called unconditionally by build_add_mutate()'s closure, since
+    that path always requires a create_request_id and must not resolve
+    against a registry it cannot trust."""
+    for record in records:
+        key = record.get("create_request_id")
+        fingerprint = record.get("create_request_fingerprint")
+        has_key = _is_valid_fingerprint(key)
+        has_fingerprint = _is_valid_fingerprint(fingerprint)
+        if has_key != has_fingerprint:
+            raise CorruptIdempotencyRecordError(
+                f"record {record.get('exhibition_id')!r} has an orphaned idempotency "
+                f"field -- create_request_id={key!r}, create_request_fingerprint="
+                f"{fingerprint!r}: exactly one of the pair is a valid non-empty "
+                "string, which the safe create path never produces on its own"
+            )
+
+
+def add_exhibition(path, fields, *, create_request_id=None, authorize_create=False):
+    """Safe create path. Requires create_request_id to be a non-empty
+    string (raises InvalidCreateRequestError otherwise, including when
+    omitted/None/empty/wrong-typed) and defaults to denying authorization
+    to mint a genuinely new record (authorize_create defaults to False;
+    see CreateNotAuthorizedError). For the pre-idempotency manual-entry
+    behavior, call add_exhibition_legacy() instead -- see its docstring."""
     captured = {}
     transaction(path, build_add_mutate(
         fields, captured, create_request_id=create_request_id, authorize_create=authorize_create,
     ))
     return captured["record"]
+
+
+def add_exhibition_legacy(path, fields):
+    """Pre-idempotency manual-entry path: mints an exhibition from `fields`
+    unconditionally, with no idempotency bookkeeping and no authorization
+    check at all -- calling this function IS the authorization, exactly as
+    add_exhibition() behaved before create_request_id/authorize_create
+    existed. This is the explicit, intentional entry point for the common,
+    simple case (everyday manual exhibition entry): a caller must choose
+    this function BY NAME. There is no way to reach this behavior through
+    add_exhibition()/build_add_mutate() by merely omitting their optional
+    keyword arguments -- those now always require a valid create_request_id
+    and always default-deny authorization for an unresolved key."""
+    captured = {}
+    transaction(path, build_add_mutate_legacy(fields, captured))
+    return captured["record"]
+
 
 def edit_exhibition(path, identity, changes):
     if "identity_lifecycle" in changes:
@@ -71,9 +152,31 @@ def _change(path, identity, changes):
     transaction(path, build_change_mutate(identity, changes, captured))
     return captured["record"]
 
-def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize_create=True):
+
+def build_add_mutate_legacy(fields, captured=None):
+    """Mutate closure for the legacy (pre-idempotency) add path -- the
+    unconditional-mint logic add_exhibition_legacy() uses, with no
+    create_request_id/authorize_create concept at all. Exposed separately
+    (same rationale as build_add_mutate()'s own docstring) so a caller
+    needing the git-retry stack (attempt_with_retry) can drive this path
+    too, without nesting two transaction() locks."""
+    if captured is None:
+        captured = {}
+
+    def mutate(records):
+        new, rejected = bootstrap([fields])
+        if rejected or len(new) != 1:
+            raise ValueError("Invalid new exhibition")
+        record = new[0]
+        record["identity_lifecycle"] = "active"
+        captured["record"] = record
+        return records + [record]
+    return mutate
+
+
+def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize_create=False):
     """Returns a transaction()-compatible mutate(records)->records closure
-    implementing "add one exhibition" -- the exact same mutation logic
+    implementing the SAFE create path -- the exact same mutation logic
     add_exhibition() uses internally. Exposed as its own function (rather
     than only inlined inside add_exhibition) so a caller that needs the
     git-commit/push/retry stack
@@ -85,16 +188,35 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
     (or idempotently-resolved) record is written into captured["record"]
     once the closure runs.
 
-    Everyday manual exhibition entry is unaffected: calling this (or
-    add_exhibition()) with no create_request_id, as every existing caller
-    still does, skips the idempotency block entirely and mints exactly as
-    it always has -- no new required argument, no new failure mode for
-    the simple case.
+    THIS PATH REQUIRES EXPLICIT AUTHORIZATION, DEFAULT DENY. An earlier
+    version of this function let create_request_id=None silently skip all
+    idempotency/authorization logic and mint unconditionally -- that was
+    opt-in safety (safe only if the caller remembered to pass a key), not
+    explicit authorization. It is fixed as follows:
+      - create_request_id must be a non-empty string. None, "", or any
+        non-string value (an int, a list, ...) raises
+        InvalidCreateRequestError immediately, at build_add_mutate() call
+        time (before any transaction()/lock is even taken) -- there is no
+        implicit fallback to the old no-key behavior. Everyday manual
+        exhibition entry that wants that behavior must call
+        add_exhibition_legacy()/build_add_mutate_legacy() explicitly
+        instead; it is a completely separate function with zero
+        idempotency/authorization machinery, not reachable by omitting
+        keyword arguments here.
+      - authorize_create defaults to False. A create request whose key does
+        not resolve to any existing record is REFUSED (CreateNotAuthorizedError)
+        unless the caller explicitly passes authorize_create=True. This
+        applies even when create_request_id is also missing/invalid --
+        "no key" alone no longer bypasses the authorization check the way
+        it used to; key validation happens first and raises
+        InvalidCreateRequestError, so the no-key + authorize_create=False
+        combination is denied for being an invalid key, not silently
+        treated as "nothing to authorize."
 
-    create_request_id (optional, caller-supplied, never derived from
-    `fields`): an opaque token identifying "this logical create request",
-    reused by the caller on every retry of what it considers the SAME
-    request. Deliberately NOT content-based -- two legitimately different
+    create_request_id (caller-supplied, never derived from `fields`): an
+    opaque token identifying "this logical create request", reused by the
+    caller on every retry of what it considers the SAME request.
+    Deliberately NOT content-based -- two legitimately different
     exhibitions can share identical title/dates at the same venue (the
     live registry's duplicate-UUID audit confirmed this happens), so
     content can never be used to infer "this is the same request". The
@@ -106,88 +228,103 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
     that can persist one without the other, and the existing
     transaction()/save_snapshot() "cannot remove identities" invariant
     already covers it too, since the mapping cannot outlive the record it
-    is a field of.
+    is a field of. These two fields are immutable once set: update_record()
+    (scripts/exhibition_identity_editor.py) refuses any edit payload that
+    touches either field, the same way it already refuses to touch
+    exhibition_id or mutate stored slugs.
 
-    When create_request_id is supplied, mutate(records) resolves it
-    against every existing record's own create_request_id field before
-    ever calling bootstrap():
+    mutate(records) always runs _scan_for_orphaned_idempotency_fields()
+    first, across the WHOLE records list -- not just whatever happens to
+    match create_request_id -- then resolves create_request_id against
+    every existing record's own create_request_id field before ever
+    calling bootstrap():
       - No record carries this create_request_id yet:
-          - authorize_create=True (the default): mint a new record exactly
-            as the no-key path does, then stamp it with create_request_id
-            and a fingerprint of `fields` for future retries to match
-            against.
-          - authorize_create=False: raise CreateNotAuthorizedError. An
-            unresolved create_request_id must never, by itself, authorize
-            minting -- see CreateNotAuthorizedError's docstring.
+          - authorize_create=True: mint a new record exactly as the legacy
+            path does, then stamp it with create_request_id and a
+            fingerprint of `fields` for future retries to match against.
+          - authorize_create=False (the default): raise
+            CreateNotAuthorizedError. See that class's docstring.
       - Exactly one record carries this create_request_id:
           - Its stored fingerprint is missing or not a string: raise
-            CorruptIdempotencyRecordError (fail closed; never guess).
+            CorruptIdempotencyRecordError (fail closed; never guess). In
+            practice this is already caught by the orphan scan above, but
+            kept here too as defense-in-depth on the specific matched
+            record.
           - Its stored fingerprint matches fingerprint(fields): this is an
             idempotent replay of the same request (including one where the
             caller never observed the first attempt's actual outcome, e.g.
             an ambiguous/lost push response) -- resolve to the existing
-            record, mint nothing, return `records` unchanged.
+            record, mint nothing, return `records` unchanged. authorize_create
+            is irrelevant here: nothing new is being minted.
           - Its stored fingerprint differs: raise IdempotencyConflictError
             -- the caller is reusing a key for a different logical request.
       - More than one record carries this create_request_id: raise
         CorruptIdempotencyRecordError. This should be unreachable if every
         caller of this function goes through the fail-closed paths above,
         but a corrupt/hand-edited registry must never be silently resolved
-        by picking one arbitrarily.
-
-    authorize_create is unused when create_request_id is None -- there is
-    nothing to authorize against; the no-key path's existing "calling this
-    function at all is the authorization" semantics (unchanged, see the
-    everyday-manual-entry note above) still apply."""
+        by picking one arbitrarily."""
     if captured is None:
         captured = {}
+    if not isinstance(create_request_id, str) or not create_request_id:
+        raise InvalidCreateRequestError(
+            f"create_request_id must be a non-empty string on the safe create "
+            f"path, got {create_request_id!r}. Use add_exhibition_legacy()/"
+            "build_add_mutate_legacy() for the pre-idempotency manual-entry "
+            "path instead -- it has no create_request_id/authorize_create "
+            "concept at all."
+        )
 
     def mutate(records):
-        if create_request_id is not None:
-            matches = [r for r in records if r.get("create_request_id") == create_request_id]
-            if len(matches) > 1:
+        _scan_for_orphaned_idempotency_fields(records)
+        matches = [r for r in records if r.get("create_request_id") == create_request_id]
+        if len(matches) > 1:
+            raise CorruptIdempotencyRecordError(
+                f"multiple records share create_request_id={create_request_id!r}"
+            )
+        if matches:
+            prior = matches[0]
+            prior_fingerprint = prior.get("create_request_fingerprint")
+            if not _is_valid_fingerprint(prior_fingerprint):
                 raise CorruptIdempotencyRecordError(
-                    f"multiple records share create_request_id={create_request_id!r}"
+                    f"record for create_request_id={create_request_id!r} has no valid "
+                    "create_request_fingerprint -- cannot safely resolve this retry"
                 )
-            if matches:
-                prior = matches[0]
-                prior_fingerprint = prior.get("create_request_fingerprint")
-                if not isinstance(prior_fingerprint, str) or not prior_fingerprint:
-                    raise CorruptIdempotencyRecordError(
-                        f"record for create_request_id={create_request_id!r} has no valid "
-                        "create_request_fingerprint -- cannot safely resolve this retry"
-                    )
-                if prior_fingerprint != _fingerprint_fields(fields):
-                    raise IdempotencyConflictError(
-                        f"create_request_id={create_request_id!r} was already used for a "
-                        "different create payload"
-                    )
-                captured["record"] = deepcopy(prior)
-                return records
-            if not authorize_create:
-                raise CreateNotAuthorizedError(
-                    f"create_request_id={create_request_id!r} has no existing record and "
-                    "authorize_create=False -- refusing to mint"
+            if prior_fingerprint != _fingerprint_fields(fields):
+                raise IdempotencyConflictError(
+                    f"create_request_id={create_request_id!r} was already used for a "
+                    "different create payload"
                 )
+            captured["record"] = deepcopy(prior)
+            return records
+        if not authorize_create:
+            raise CreateNotAuthorizedError(
+                f"create_request_id={create_request_id!r} has no existing record and "
+                "authorize_create was not explicitly True -- refusing to mint"
+            )
         new, rejected = bootstrap([fields])
         if rejected or len(new) != 1:
             raise ValueError("Invalid new exhibition")
         record = new[0]
         record["identity_lifecycle"] = "active"
-        if create_request_id is not None:
-            record["create_request_id"] = create_request_id
-            record["create_request_fingerprint"] = _fingerprint_fields(fields)
+        record["create_request_id"] = create_request_id
+        record["create_request_fingerprint"] = _fingerprint_fields(fields)
         captured["record"] = record
         return records + [record]
     return mutate
 
 def build_change_mutate(identity, changes, captured=None):
-    """Same purpose as build_add_mutate(), for the edit/archive case (both
-    are a field-level change keyed by exhibition_id) -- the exact same
-    mutation logic edit_exhibition()/archive_exhibition() use internally
-    via _change(), exposed so a caller can drive it through
-    attempt_with_retry() instead of _change()'s local-only transaction()
-    call."""
+    """Same purpose as build_add_mutate()/build_add_mutate_legacy(), for the
+    edit/archive case (both are a field-level change keyed by
+    exhibition_id) -- the exact same mutation logic
+    edit_exhibition()/archive_exhibition() use internally via _change(),
+    exposed so a caller can drive it through attempt_with_retry() instead
+    of _change()'s local-only transaction() call. update_record()
+    (scripts/exhibition_identity_editor.py) is the single shared
+    implementation both this function and _change() funnel through, and it
+    refuses any `changes` payload that touches create_request_id or
+    create_request_fingerprint -- those fields are immutable once the
+    create path sets them, the same way exhibition_id and stored slugs
+    already are."""
     if captured is None:
         captured = {}
     def mutate(records):

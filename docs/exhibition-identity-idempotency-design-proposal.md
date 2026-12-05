@@ -4,15 +4,42 @@ Status: **mechanism 1 (durable idempotency keys) and a cut-down form of mechanis
 authorization check are now implemented, scratch-only, on owner approval** -- see
 `scripts/exhibition_identity_lifecycle.py` (`build_add_mutate()`'s `create_request_id`/
 `authorize_create` parameters, `IdempotencyConflictError`/`CreateNotAuthorizedError`/
-`CorruptIdempotencyRecordError`) and
+`CorruptIdempotencyRecordError`/`InvalidCreateRequestError`) and
 `tests/test_exhibition_identity_create_idempotency.py`. This closes this document's
 proposed acceptance tests 1 and 2 below. It still runs only against disposable scratch
 git repositories, same as every other identity-pipeline test in this project; still no
 write to the real `exhibition_identity_registry.json`, no route exposure, no flag, no
-old-cron change, no merge/deploy without separate owner approval. **Mechanism 2's full
-provenance metadata (which process/job/workflow run initiated a request; a stable
-triggering-source identifier) and mechanism 3 (fail-closed handling for a record that
-already exists but lost its `exhibition_id`) remain PROPOSAL ONLY, unimplemented** -- see
+old-cron change, no merge/deploy without separate owner approval.
+
+**HOLD-fix correction (ChatGPT review of commit c1270e6):** the first implementation let
+`authorize_create` default to `True` and let an omitted/`None` `create_request_id` skip
+the entire authorization check -- opt-in safety, not explicit authorization. Both are
+fixed: the safe create path (`build_add_mutate()`/`add_exhibition()`) now requires a
+valid, non-empty-string `create_request_id` (raises `InvalidCreateRequestError`
+otherwise -- no implicit fallback) and defaults `authorize_create` to `False` (default
+deny). The pre-idempotency, no-key manual-entry behavior is preserved only through an
+explicitly separate pair of functions, `add_exhibition_legacy()`/
+`build_add_mutate_legacy()`, which a caller must choose by name -- it is not reachable by
+omitting the safe path's optional keyword arguments. `create_request_id`/
+`create_request_fingerprint` are also now immutable once set: `update_record()`
+(`scripts/exhibition_identity_editor.py`) rejects any edit payload that touches either
+field, the same way it already rejects touching `exhibition_id` or stored `slugs`. A
+whole-registry orphan scan (`_scan_for_orphaned_idempotency_fields()`) now also catches a
+record carrying exactly one of the two fields, even when that record is unrelated to the
+`create_request_id` currently being resolved.
+
+**What this detection is, and is not:** the corruption checks above catch specific,
+structurally-recognizable shapes (missing/non-string fingerprint, more than one record
+sharing a key, an orphaned key or fingerprint). This is **not** independent, out-of-band
+provenance verification, and cannot detect corruption that happens to still look
+internally consistent (e.g. a fingerprint recomputed to match tampered fields, or a
+valid-looking key/fingerprint pair copied onto the wrong record). See "Minimal next
+increment: durable source authorization" below for what closing that gap would require.
+
+**Mechanism 2's full provenance metadata (which process/job/workflow run initiated a
+request; a stable triggering-source identifier) and mechanism 3 (fail-closed handling
+for a record that already exists but lost its `exhibition_id`) remain PROPOSAL ONLY,
+unimplemented** -- see
 `KnownGapsUnchangedByThisLayerTests.test_stripped_id_gap_is_unchanged_by_idempotency_layer_KNOWN_GAP`
 in the same test file, which confirms this increment does not close that gap. Implementing
 either of those requires its own separate, explicit owner approval, same as this increment
@@ -61,9 +88,22 @@ duplicate-UUID audit already confirmed happens in practice).
 - A second create carrying the same idempotency key would return the existing
   `exhibition_id` instead of minting a new one, regardless of whether the first
   attempt's result was ever observed by the caller.
-- Idempotency keys would need their own retention/expiry policy (unbounded growth risk)
-  and their own corruption/loss handling (if the side-index is lost, the system must
-  fail closed to "ambiguous, do not create" rather than silently minting).
+- **Retention: durable for the lifetime of the record, never expired.** An earlier draft
+  of this document framed idempotency-key expiry/pruning as an open mitigation for
+  unbounded growth risk. Per the HOLD-fix review: durable retention for the full
+  lifetime of the identity record is preferred over any expiry policy, because expiry
+  reintroduces exactly the hazard idempotency exists to prevent -- a key that "expires"
+  and is then reused (intentionally or by a retrying caller that waited too long) can
+  mint a duplicate for what the caller still considers the same logical request. The
+  implemented version reflects this: `create_request_id`/`create_request_fingerprint`
+  are stored as ordinary fields on the record itself, so they live exactly as long as
+  the record does -- there is no separate TTL, no pruning job, and none should be added.
+  Unbounded growth is two short string fields per record, not a side-index that grows
+  independently of the registry; this is an accepted, bounded cost, not an open risk to
+  mitigate later.
+- Corruption/loss handling (if the mapping is lost or inconsistent, the system must fail
+  closed to "ambiguous, do not create" rather than silently minting) -- implemented, see
+  `CorruptIdempotencyRecordError` and the HOLD-fix correction above.
 
 ### 2. Explicit create authorization and provenance
 
@@ -130,6 +170,36 @@ Additional cases any implementation should cover, mirroring PR #138's existing r
   identity action" (no `create_record`, `update_record`, or `transaction()` call),
   matching `Scenario5AmbiguousIdentityTest`'s existing invariant for the sibling
   missing-ID-content-matching case.
+
+## Minimal next increment: durable source authorization (PROPOSAL ONLY -- not implemented)
+
+`authorize_create=True` (implemented) answers "did the caller assert this create is
+intentional?" It does **not** answer "can we verify *where* or *who* this request
+actually came from?" -- it is a boolean the caller controls entirely; nothing checks that
+the caller is who or what it claims to be. This gap is explicitly still open, same as
+mechanism 3 below. A minimal next increment, smaller than full mechanism 2, could be:
+
+- A caller-supplied, structured `source` field alongside `create_request_id` -- e.g.
+  `{"kind": "manual_submission_review" | "ci_backfill" | ..., "reference": "<stable
+  identifier of the triggering document, e.g. a GitHub Issue number or
+  manual_exhibitions.json row index>"}` -- stored on the record next to
+  `create_request_id`/`create_request_fingerprint`, with the same immutability
+  protection.
+- At minimum, this would require the field to be present and structurally valid (fail
+  closed if missing/malformed) before authorizing a mint -- a straightforward extension
+  of the existing default-deny pattern, no new mechanism.
+- Full mechanism 2 (verifiable/signed provenance, not just a self-reported `source`
+  field with no verification) is a materially larger increment and is NOT what this
+  minimal proposal covers; it would need its own separate design and approval.
+- This minimal increment does not, by itself, close mechanism 3 (stripped-ID
+  re-minting): a `source` field only describes a genuinely-new create's origin, it does
+  not help detect whether a "new" create is actually a disguised re-submission of a
+  record that already existed and lost its `exhibition_id`. Mechanism 3's `pending_review`
+  design above remains the proposed answer to that, still unimplemented.
+
+**This section is a proposal only.** No code implementing it is included in this PR or
+any prior one. Provenance metadata and stripped-ID re-mint detection both remain fully
+open; nothing in this increment should be read as having solved either.
 
 ## Explicitly out of scope for this document
 

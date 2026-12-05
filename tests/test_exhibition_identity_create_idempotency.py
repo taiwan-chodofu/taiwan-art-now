@@ -26,7 +26,25 @@ lost its exhibition_id) and does NOT implement full external-provenance
 metadata (which process/job/workflow run initiated a request) -- both
 remain open, documented gaps; see
 test_stripped_id_gap_is_unchanged_by_idempotency_layer below and
-docs/exhibition-identity-idempotency-design-proposal.md section 2/3."""
+docs/exhibition-identity-idempotency-design-proposal.md section 2/3.
+
+HOLD-fix (ChatGPT review of commit c1270e6): authorize_create defaulted to
+True and an omitted/None create_request_id skipped authorization
+entirely -- opt-in safety, not explicit authorization. Fixed: the safe
+path now requires a valid non-empty-string create_request_id
+(InvalidCreateRequestError otherwise) and defaults authorize_create to
+False; the pre-idempotency no-key behavior moved to an explicitly
+separate pair of functions, add_exhibition_legacy()/
+build_add_mutate_legacy(), not reachable by omitting this path's kwargs.
+Also added: create_request_id/create_request_fingerprint immutability
+through edit/archive (update_record() now rejects any changes payload
+touching either field); a whole-registry orphan-field scan that catches
+a record with exactly one of the two fields even when unrelated to the
+key being resolved; and fresh-remote verification for the ambiguous-push
+scenario (scripts/exhibition_identity_dry_run_pipeline.py's
+run_dry_run_create_idempotent_retry() now clones the bare remote again
+after attempt_with_retry() returns, rather than trusting its own working
+clone)."""
 import subprocess
 import tempfile
 import unittest
@@ -41,8 +59,11 @@ from scripts.exhibition_identity_lifecycle import (
     CorruptIdempotencyRecordError,
     CreateNotAuthorizedError,
     IdempotencyConflictError,
+    InvalidCreateRequestError,
     add_exhibition,
+    add_exhibition_legacy,
     build_add_mutate,
+    build_add_mutate_legacy,
 )
 from scripts.exhibition_identity_snapshot import load_snapshot, save_snapshot
 from scripts.exhibition_public_url import public_path
@@ -76,18 +97,69 @@ class PureMutateClosureTests(_RealRegistryUntouchedMixin):
     corrupt mapping fail-closed, authorization for a genuinely-new key,
     and that the no-key path is completely unaffected."""
 
-    def test_no_create_request_id_mints_exactly_as_before(self):
-        """Everyday manual exhibition entry: omitting create_request_id
-        entirely must behave exactly as it did before this file existed --
-        no new required argument, no idempotency bookkeeping on the
-        record, no new failure mode."""
+    def test_no_create_request_id_mints_exactly_as_before_on_the_legacy_path(self):
+        """Everyday manual exhibition entry: the EXPLICITLY SEPARATE legacy
+        path (build_add_mutate_legacy()/add_exhibition_legacy()) behaves
+        exactly as the original no-idempotency code always did -- no
+        idempotency bookkeeping on the record, no new failure mode. This
+        is a different function from build_add_mutate() now (see the HOLD
+        fix: the safe path no longer has an implicit no-key fallback)."""
         captured = {}
-        mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, captured)
+        mutate = build_add_mutate_legacy({"museum": "m1", "title_zh": "展覽一"}, captured)
         records = mutate([])
         self.assertEqual(len(records), 1)
         self.assertNotIn("create_request_id", records[0])
         self.assertNotIn("create_request_fingerprint", records[0])
         self.assertEqual(captured["record"]["exhibition_id"], records[0]["exhibition_id"])
+
+    def test_safe_path_rejects_omitted_create_request_id_default_deny(self):
+        """HOLD fix: the safe path (build_add_mutate()) must not silently
+        behave like the legacy path when create_request_id is omitted --
+        that was "opt-in safety, not explicit authorization" per the
+        review. Omitting it now raises, it does not mint."""
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate({"museum": "m1", "title_zh": "展覽一"})
+
+    def test_safe_path_rejects_none_create_request_id(self):
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id=None)
+
+    def test_safe_path_rejects_empty_string_create_request_id(self):
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="")
+
+    def test_safe_path_rejects_non_string_create_request_id_int(self):
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id=12345)
+
+    def test_safe_path_rejects_non_string_create_request_id_list(self):
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id=["req-1"])
+
+    def test_authorize_create_omitted_now_defaults_to_false_and_is_rejected(self):
+        """HOLD fix: authorize_create used to default to True (opt-in
+        safety). It now defaults to False -- omitting it on a genuinely
+        new key must raise, not mint."""
+        mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-omitted-auth")
+        with self.assertRaises(CreateNotAuthorizedError):
+            mutate([])
+
+    def test_authorize_create_explicit_false_with_valid_key_is_rejected(self):
+        mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-explicit-false", authorize_create=False,
+        )
+        with self.assertRaises(CreateNotAuthorizedError):
+            mutate([])
+
+    def test_no_key_and_authorize_create_false_is_rejected_for_invalid_key_not_silently_ignored(self):
+        """The exact combination the HOLD review called out by name: under
+        the old code, create_request_id=None made the entire idempotency
+        block (including the authorize_create check) a no-op, so "no key +
+        authorize_create=False" silently minted anyway. It must now be
+        denied -- and denied for being an invalid key (InvalidCreateRequestError),
+        not treated as "nothing to authorize, so there's nothing to deny"."""
+        with self.assertRaises(InvalidCreateRequestError):
+            build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id=None, authorize_create=False)
 
     def test_unresolved_key_with_authorize_create_true_mints_and_stamps_record(self):
         fields = {"museum": "m1", "title_zh": "展覽一"}
@@ -113,10 +185,14 @@ class PureMutateClosureTests(_RealRegistryUntouchedMixin):
         same key and same payload resolves to the existing record; no
         second record is minted."""
         fields = {"museum": "m1", "title_zh": "展覽一"}
-        first_mutate = build_add_mutate(fields, create_request_id="req-1")
+        first_mutate = build_add_mutate(fields, create_request_id="req-1", authorize_create=True)
         records = first_mutate([])
         original_id = records[0]["exhibition_id"]
 
+        # The retry deliberately omits authorize_create (uses the new
+        # default False): a replay that resolves to an EXISTING record
+        # must succeed regardless, since nothing new is being minted --
+        # authorize_create only gates the "no match found" mint branch.
         captured_retry = {}
         retry_mutate = build_add_mutate(dict(fields), captured_retry, create_request_id="req-1")
         replayed = retry_mutate(records)
@@ -128,9 +204,13 @@ class PureMutateClosureTests(_RealRegistryUntouchedMixin):
         """Design decision 3: same-key/different-payload conflict. Must be
         detectable and explicit -- not a silent return of the old record,
         not a silent new mint."""
-        first_mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽A"}, create_request_id="req-1")
+        first_mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽A"}, create_request_id="req-1", authorize_create=True)
         records = first_mutate([])
 
+        # No authorize_create here either: a same-key/different-payload
+        # conflict must be detected and raised regardless of the second
+        # caller's authorize_create value -- it is a conflict, not a mint
+        # decision.
         conflicting_mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽B（不同內容）"}, create_request_id="req-1")
         with self.assertRaises(IdempotencyConflictError):
             conflicting_mutate(records)
@@ -185,6 +265,41 @@ class PureMutateClosureTests(_RealRegistryUntouchedMixin):
         with self.assertRaises(CorruptIdempotencyRecordError):
             mutate([dupe_a, dupe_b])
 
+    def test_orphan_fingerprint_without_key_fails_closed_even_for_an_unrelated_lookup(self):
+        """HOLD fix: an "orphan fingerprint" (create_request_fingerprint
+        present, create_request_id missing/None) on some OTHER record must
+        be caught by the whole-registry scan even when the current
+        create_request_id being resolved is a completely different key --
+        a match-scoped check alone would never see this record at all,
+        since it never matches create_request_id=="req-current"."""
+        orphan_fingerprint_record = {
+            "exhibition_id": "33333333-3333-4333-8333-333333333333",
+            "museum": "m1", "title_zh": "展覽三", "slugs": {"zh": "c"},
+            "create_request_fingerprint": "orphaned-fingerprint-with-no-key",
+            # create_request_id deliberately absent.
+        }
+        mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-current", authorize_create=True,
+        )
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([orphan_fingerprint_record])
+
+    def test_orphan_key_without_fingerprint_fails_closed_even_for_an_unrelated_lookup(self):
+        """Mirror case: create_request_id present and valid, but
+        create_request_fingerprint missing entirely (not merely invalid),
+        on a record unrelated to the key currently being resolved."""
+        orphan_key_record = {
+            "exhibition_id": "44444444-4444-4444-8444-444444444444",
+            "museum": "m1", "title_zh": "展覽四", "slugs": {"zh": "d"},
+            "create_request_id": "req-some-other-key",
+            # create_request_fingerprint deliberately absent.
+        }
+        mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-current", authorize_create=True,
+        )
+        with self.assertRaises(CorruptIdempotencyRecordError):
+            mutate([orphan_key_record])
+
     def test_add_exhibition_wrapper_exposes_the_same_kwargs(self):
         """add_exhibition() (the simple, non-retry-stack entry point) must
         offer the identical create_request_id/authorize_create contract,
@@ -193,7 +308,12 @@ class PureMutateClosureTests(_RealRegistryUntouchedMixin):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "registry.json"
             save_snapshot(path, [], initialize=True)
-            first = add_exhibition(path, {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
+            first = add_exhibition(
+                path, {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1", authorize_create=True,
+            )
+            # Second call deliberately omits authorize_create (defaults
+            # False): replaying an already-resolved key must succeed
+            # regardless, since it mints nothing new.
             second = add_exhibition(path, {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
             self.assertEqual(first["exhibition_id"], second["exhibition_id"])
             after = load_snapshot(path)
@@ -259,12 +379,14 @@ class RetryStackIdempotencyTests(_RealRegistryUntouchedMixin):
             registry, _run, bare, work = _new_scratch_repo(scratch_dir)
             captured_a = {}
             attempt_with_retry(
-                registry, build_add_mutate({"museum": "m1", "title_zh": "A"}, captured_a, create_request_id="req-A"),
+                registry,
+                build_add_mutate({"museum": "m1", "title_zh": "A"}, captured_a, create_request_id="req-A", authorize_create=True),
                 "create A", run=_run,
             )
             captured_b = {}
             attempt_with_retry(
-                registry, build_add_mutate({"museum": "m1", "title_zh": "B"}, captured_b, create_request_id="req-B"),
+                registry,
+                build_add_mutate({"museum": "m1", "title_zh": "B"}, captured_b, create_request_id="req-B", authorize_create=True),
                 "create B", run=_run,
             )
             final = load_snapshot(registry)
@@ -282,18 +404,17 @@ class PreservationOfExistingBehaviorTests(_RealRegistryUntouchedMixin):
     and the existing no-key create path must still match PR #138's
     Scenario1CreateBaselineTest exactly."""
 
-    def test_add_exhibition_without_create_request_id_matches_pre_existing_behavior(self):
+    def test_add_exhibition_legacy_without_create_request_id_matches_pre_existing_behavior(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "registry.json"
             save_snapshot(path, [], initialize=True)
-            first = add_exhibition(path, {"museum": "m1", "title_zh": "展覽一"})
-            second = add_exhibition(path, {"museum": "m1", "title_zh": "展覽一"})
-        # No create_request_id supplied -- this is the pre-existing,
-        # unprotected behavior (PR #138's KNOWN_GAP #1), completely
-        # unaffected by this file's additions. Asserting it explicitly
-        # here (rather than only in test_exhibition_identity_scratch_pilot.py)
-        # proves the new, opt-in idempotency path does not accidentally
-        # change the default, no-key behavior.
+            first = add_exhibition_legacy(path, {"museum": "m1", "title_zh": "展覽一"})
+            second = add_exhibition_legacy(path, {"museum": "m1", "title_zh": "展覽一"})
+        # add_exhibition_legacy(): the pre-existing, unprotected behavior
+        # (PR #138's KNOWN_GAP #1), completely unaffected by this file's
+        # additions. add_exhibition() itself no longer has a no-key mode
+        # at all (HOLD fix) -- this explicitly-separate legacy entry point
+        # is what preserves the old behavior.
         self.assertNotEqual(first["exhibition_id"], second["exhibition_id"])
 
     def test_edit_and_archive_unaffected_by_idempotency_fields(self):
@@ -305,7 +426,9 @@ class PreservationOfExistingBehaviorTests(_RealRegistryUntouchedMixin):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "registry.json"
             save_snapshot(path, [], initialize=True)
-            created = add_exhibition(path, {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
+            created = add_exhibition(
+                path, {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1", authorize_create=True,
+            )
             identity = created["exhibition_id"]
             url_before = public_path(created, "zh")
 
@@ -314,11 +437,58 @@ class PreservationOfExistingBehaviorTests(_RealRegistryUntouchedMixin):
             self.assertEqual(edited["exhibition_id"], identity)
             self.assertEqual(public_path(edited, "zh"), url_before)
             self.assertEqual(edited["create_request_id"], "req-1", "edit must not strip provenance fields")
+            self.assertEqual(
+                edited["create_request_fingerprint"], created["create_request_fingerprint"],
+                "edit must not alter the stored fingerprint either",
+            )
 
             archived = archive_exhibition(path, identity)
             self.assertEqual(archived["identity_lifecycle"], "archived")
             self.assertEqual(archived["exhibition_id"], identity)
             self.assertEqual(archived["create_request_id"], "req-1")
+            self.assertEqual(archived["create_request_fingerprint"], created["create_request_fingerprint"])
+
+    def test_edit_cannot_strip_create_request_id_via_changes_payload(self):
+        """HOLD fix: "ensure request key/fingerprint cannot be edited or
+        stripped by ordinary lifecycle updates" -- an edit payload that
+        explicitly tries to touch create_request_id must be rejected, the
+        same way exhibition_id and slugs already are, not silently
+        applied."""
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "registry.json"
+            save_snapshot(path, [], initialize=True)
+            created = add_exhibition(
+                path, {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1", authorize_create=True,
+            )
+            identity = created["exhibition_id"]
+
+            from scripts.exhibition_identity_lifecycle import edit_exhibition
+            with self.assertRaises(ValueError):
+                edit_exhibition(path, identity, {"create_request_id": "req-stripped-or-replaced"})
+            with self.assertRaises(ValueError):
+                edit_exhibition(path, identity, {"create_request_fingerprint": "tampered"})
+            # Even a no-op "change" to the exact same value must be
+            # rejected -- these fields must never appear in a `changes`
+            # payload at all, by design.
+            with self.assertRaises(ValueError):
+                edit_exhibition(path, identity, {"create_request_id": created["create_request_id"]})
+
+    def test_archive_cannot_strip_create_request_id_via_changes_payload(self):
+        """build_change_mutate()/update_record() is the single shared
+        implementation archive_exhibition() funnels through too -- confirm
+        the same protection applies there (archive_exhibition() itself
+        only ever passes {"identity_lifecycle": "archived"}, so this test
+        exercises update_record() directly, the way a hypothetical future
+        caller of build_change_mutate() might try to combine archive with
+        an idempotency-field change in one call)."""
+        from scripts.exhibition_identity_editor import update_record
+        original = {
+            "exhibition_id": "55555555-5555-4555-8555-555555555555",
+            "museum": "m1", "title_zh": "展覽五", "slugs": {"zh": "e"},
+            "create_request_id": "req-1", "create_request_fingerprint": "fp-1",
+        }
+        with self.assertRaises(ValueError):
+            update_record(original, {"identity_lifecycle": "archived", "create_request_id": "req-2"})
 
 
 class KnownGapsUnchangedByThisLayerTests(_RealRegistryUntouchedMixin):
@@ -344,7 +514,9 @@ class KnownGapsUnchangedByThisLayerTests(_RealRegistryUntouchedMixin):
         design (see docs/exhibition-identity-idempotency-design-proposal.md
         mechanism 3, which is explicitly a separate, unimplemented,
         future increment)."""
-        original_mutate = build_add_mutate({"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1")
+        original_mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽一"}, create_request_id="req-1", authorize_create=True,
+        )
         records = original_mutate([])
         original_record = records[0]
 
@@ -353,7 +525,14 @@ class KnownGapsUnchangedByThisLayerTests(_RealRegistryUntouchedMixin):
         del stripped_fields["create_request_id"]
         del stripped_fields["create_request_fingerprint"]
 
-        resubmit_mutate = build_add_mutate(stripped_fields)  # no create_request_id -- the realistic bug case
+        # Resubmitted via the LEGACY path, not build_add_mutate() with a
+        # key: this is the realistic failure mode -- a transform that
+        # drops exhibition_id typically has no idea the original record
+        # ever had a create_request_id either, so it would call the
+        # ordinary/legacy create path, which (correctly, by its own
+        # design) has no mechanism for detecting "this content used to
+        # have an ID."
+        resubmit_mutate = build_add_mutate_legacy(stripped_fields)
         records_after = resubmit_mutate(records)
 
         self.assertEqual(len(records_after), 2, "GAP CONFIRMED: still silently re-minted as a second record")
