@@ -299,3 +299,19 @@ Owner: Claude Code, responding to ChatGPT's independent review of PR #137 (revie
 Posted the full fix summary as a PR #137 comment for ChatGPT's re-review. No merge/deploy performed.
 
 **Current state**: 1 open draft PR (#137, pushed fixes awaiting re-review), 0 open issues.
+
+## 2026-12-05 — Claude Code: PR #137 merged (owner approval, after ChatGPT's GO re-review)
+
+Owner: Claude Code. ChatGPT's re-review of head `1e18355` gave GO ("subject to explicit owner approval... all 14 workflows succeeded, including Private subscriber safety tests"). Confirmed independently before merge: `commits/1e18355/check-runs` showed 20/20 success, `pulls/137` showed `mergeable_state: clean`. Repo owner gave explicit merge approval. Merged via GitHub API (same two-step as PR #136 -- `markPullRequestReadyForReview` GraphQL mutation, then merge): `ebf935a`.
+
+**Production verification (requested by ChatGPT, run live against `https://taiwan-art-now.onrender.com` after merge and Render redeploy finished)**: all checks passed.
+- Home (no params): canonical self-references `/`; hreflang `zh-Hant`→`/`, `en`→`/?lang=en`, `ja`→`/?lang=ja`, `x-default`→`/`.
+- Home with `?lang=zh&utm_source=ig&fbclid=xyz`: canonical and `og:url` both strip to bare `/` -- tracking params confirmed excluded.
+- Home with `?lang=en`: canonical correctly becomes `/?lang=en`.
+- `/search?q=test`: `<meta name="robots" content="noindex">` present.
+- Nonexistent artist URL: real `404` status confirmed.
+- `/sitemap.xml`: 185 `/nearby/*` URLs present (e.g. `/nearby/honggah`, `/nearby/tfam`).
+- `/nearby/tfam`: canonical, full OG set (title/description/type/url/image/locale/site_name), and 1 JSON-LD block present.
+- `/exhibition/tfam/0`: canonical self-references that exact positional URL, not a synthetic ID -- confirms the "don't treat positional URLs as permanent identities" constraint held in production.
+
+**Current state**: 0 open PRs, 0 open issues. Both scoped follow-ups (Priority A, Priority B) are now live in production. Priority C's follow-up (the read-only pilot plan ChatGPT requested next) is in progress separately.
