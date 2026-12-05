@@ -1816,3 +1816,25 @@ discrepancy.
   "existing row not surfaced at depth visited" venues (now 8 counting `nowcoffee`). No
   venue in the 209-seed list remains unsampled; all further #153 work from here is
   resolution of the accumulated questions, not further sampling.
+
+## Follow-up resolutions (2 of several pending items, `checked_date` 2026-12-05/06)
+
+Two small, mechanical follow-ups from the "pending" list (not scope judgment calls):
+
+**aki** (AKI Gallery) — recheck of the pass-six discrepancy. The existing row's show
+(`【Beneath the Human】北川宏人、中澤瑞季`, 2026.12.05–2027.01.30) was flagged in pass six
+as "stated to open today" with no matching show visible on the venue's own site at that
+time. Today (the check date) **is** that stated opening date, and the venue's own
+Exhibitions listing **still** shows nothing newer than `她與她` (ended 2026.11.14) and
+`ART TAIPEI 2026` (29 Oct–2 Nov 2026) — no trace of the new show, even on its stated
+opening day itself. This upgrades the finding from "page may simply be lagging" to "the
+show is absent from the venue's own site on its own stated opening date" — still not
+enough to call it wrong (the gallery may post later in the day, or the date could be
+off), but a stronger discrepancy than previously recorded.
+
+**carp** (鯉魚Carp Gallery) — resolved. The pass-five ambiguity (today's post title
+`「他遲鈍，也不聰明」'He's slow and not smart'` looked possibly like a separate show) is
+resolved by reading the full post: it is a short poem, and the post's own details block
+explicitly names `展出藝術家 Artist: 李傑 Lee Kit`, `展出日期 Date: 2026.11.07–12.20`,
+matching the existing row exactly. **Verbatim cross-confirmation**, not a new candidate —
+the quoted lines are part of the work's poetic framing, not a sub-title.
