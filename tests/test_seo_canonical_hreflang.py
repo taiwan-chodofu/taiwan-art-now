@@ -306,7 +306,16 @@ class RealRenderedMetadataTest(unittest.TestCase):
     template bug that drops or mis-renders a tag would actually be caught."""
 
     def test_index_canonical_strips_tracking_params_in_real_html(self):
+        # "/" resolves fetch_all_exhibitions via app.py's own module-level
+        # `from scraper import fetch_all_exhibitions` binding, so patching
+        # scraper.fetch_all_exhibitions alone is a no-op here -- it never
+        # intercepts the call and this test was silently falling through to
+        # the real scraper against real manual_exhibitions.json (see #148).
+        # Patch webapp.fetch_all_exhibitions (the effective target); keep the
+        # scraper.-level patch too as defense if this route's import style
+        # ever changes back.
         with patch.object(webapp, "_load_master", return_value={"museums": [], "regions": {}, "categories": {}}), \
+             patch.object(webapp, "fetch_all_exhibitions", return_value=[]), \
              patch("scraper.fetch_all_exhibitions", return_value=[]):
             html = webapp.app.test_client().get("/?utm_source=newsletter&fbclid=abc123").get_data(as_text=True)
         self.assertIn('<link rel="canonical" href="https://taiwan-art-now.onrender.com/">', html)
@@ -347,7 +356,11 @@ class RealRenderedMetadataTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
 
     def test_discover_hreflang_reciprocity_in_real_html(self):
+        # Same ineffective-mock issue as test_index_canonical_strips_tracking_params_in_real_html
+        # above: "/discover" also uses app.py's module-level-bound
+        # fetch_all_exhibitions reference, not a live lookup on scraper (#148).
         with patch.object(webapp, "_load_master", return_value={"museums": [], "regions": {}, "categories": {}}), \
+             patch.object(webapp, "fetch_all_exhibitions", return_value=[]), \
              patch("scraper.fetch_all_exhibitions", return_value=[]):
             html = webapp.app.test_client().get("/discover?lang=en&utm_source=x").get_data(as_text=True)
         self.assertIn('hreflang="zh-Hant" href="https://taiwan-art-now.onrender.com/discover"', html)
