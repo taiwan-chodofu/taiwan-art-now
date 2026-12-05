@@ -16,6 +16,28 @@ explicitly-labeled exception: it deliberately imports app.py's
 _stable_key() for side-by-side *comparison* against the public identity,
 to document a pre-existing divergence. That comparison is not part of the
 identity pipeline and calls no Flask route.
+
+HOLD-fix follow-up (ChatGPT review of commit 84ad7f1): run_dry_run_edit()
+and run_dry_run_archive() in scripts/exhibition_identity_dry_run_pipeline.py
+now go through attempt_with_retry() (the same retry-wrapped commit stack
+run_dry_run() always used) instead of a bare edit_exhibition()/
+archive_exhibition()-then-commit_and_push() call. Scenario2EditTest and
+Scenario3ArchiveTest below each gained a
+test_*_survives_concurrent_push_rejection_and_preserves_both_changes test
+that forces a real non-fast-forward push rejection via a competing writer
+and verifies the exact id->record mapping and immutable public paths
+against a FRESH clone of the final remote state, not local state/counts.
+The before/after public_path() comparison in both new tests reads the
+"before" value from the pipeline's own returned seeded_record_a/
+seeded_record_b, never from a second, independent bootstrap() call:
+KNOWN_GAP #1 below means a second bootstrap() of "the same" input mints
+a different exhibition_id, which would silently compare two unrelated
+records.
+See also AdditionalGapAndSafetyTests' docstring (characterization-test
+labeling) and ScratchOnlyAmbiguousIdentityResolver's docstring (test-only
+harness vs. production driver distinction), and
+docs/exhibition-identity-idempotency-design-proposal.md (a separate,
+unimplemented design proposal for the two KNOWN_GAP cases below).
 """
 import ast
 import json
@@ -30,8 +52,10 @@ from scripts.exhibition_identity_commit_with_retry import attempt_with_retry
 from scripts.exhibition_identity_dry_run_pipeline import (
     run_dry_run,
     run_dry_run_archive,
+    run_dry_run_archive_concurrent_race,
     run_dry_run_concurrent_race,
     run_dry_run_edit,
+    run_dry_run_edit_concurrent_race,
 )
 from scripts.exhibition_identity_editor import create_record
 from scripts.exhibition_identity_snapshot import load_snapshot, save_snapshot
@@ -63,21 +87,6 @@ def assert_id_set_equal(testcase, before, after, *, added=(), removed=()):
         return set(records)
     expected = (ids(before) | set(added)) - set(removed)
     testcase.assertEqual(ids(after), expected)
-
-
-def _mutate_add(fields):
-    """Test-only glue mirroring exhibition_identity_lifecycle.add_exhibition's
-    closure, re-declared here because add_exhibition calls transaction()
-    directly and offers no retry-compatible mutate(records)->records hook
-    that attempt_with_retry's git-commit/push/retry loop can drive."""
-    def mutate(records):
-        new, rejected = bootstrap([fields])
-        if rejected or len(new) != 1:
-            raise ValueError("Invalid new exhibition")
-        record = new[0]
-        record["identity_lifecycle"] = "active"
-        return records + [record]
-    return mutate
 
 
 class ScratchPilotTestCase(unittest.TestCase):
@@ -142,6 +151,51 @@ class Scenario2EditTest(ScratchPilotTestCase):
             after = load_snapshot(path)
             self.assertEqual(public_path(after[0], "zh"), url_before)
 
+    def test_edit_survives_concurrent_push_rejection_and_preserves_both_changes(self):
+        """HOLD-fix: run_dry_run_edit() above only exercises the happy
+        path (no competing writer). This test forces a real non-fast-
+        forward push rejection on the edit under test -- a second,
+        independent clone edits a DIFFERENT record (B) and lands first --
+        then asserts, against a FRESH clone of the final remote (not
+        either racing clone's working tree): (1) the edit under test
+        (record A) actually retried (attempts > 1, not just "the code
+        path exists"); (2) record A's edit and record B's competing edit
+        BOTH survived -- no lost update; (3) exact id->record mapping,
+        not counts: A's title_zh is the edited value, B's title_zh is the
+        competitor's value; (4) immutable public paths for both A and B
+        are exactly what bootstrap() minted, unchanged by either edit."""
+        records_a = {"museum": "m1", "title_zh": "展覽A", "dates": "2026.01.01 – 2026.02.01"}
+        records_b = {"museum": "m1", "title_zh": "展覽B", "dates": "2026.03.01 – 2026.04.01"}
+
+        with tempfile.TemporaryDirectory() as d:
+            report = run_dry_run_edit_concurrent_race(
+                records_a, records_b,
+                new_title_a="展覽A（已編輯）", competitor_title_b="展覽B（競爭者）",
+                scratch_dir=d,
+            )
+
+        # "Before" values come from the pipeline's own seeded records, not
+        # a second bootstrap() call -- see module docstring's KNOWN_GAP #1 note.
+        url_a_before = public_path(report["seeded_record_a"], "zh")
+        url_b_before = public_path(report["seeded_record_b"], "zh")
+
+        self.assertEqual(report["competitor_attempts"], 1, "competitor (B) should land on its first attempt")
+        self.assertGreater(
+            report["racer_attempts"], 1,
+            "editor (A) push should have been rejected at least once by B's landed commit, forcing a real retry",
+        )
+        final = report["final_by_id"]
+        self.assertEqual(set(final.keys()), {report["identity_a"], report["identity_b"]},
+                          "no lost update and no spurious extra record")
+        record_a_final = final[report["identity_a"]]
+        record_b_final = final[report["identity_b"]]
+        self.assertEqual(record_a_final["title_zh"], "展覽A（已編輯）", "editor's own change must have landed")
+        self.assertEqual(record_b_final["title_zh"], "展覽B（競爭者）", "competitor's change must have survived too")
+        self.assertEqual(public_path(record_a_final, "zh"), url_a_before,
+                          "A's public path must be unchanged by a title-only edit")
+        self.assertEqual(public_path(record_b_final, "zh"), url_b_before,
+                          "B's public path must be unchanged by A's edit landing on top of it")
+
 
 @unittest.skipUnless(_GIT_AVAILABLE, "git binary is required")
 class Scenario3ArchiveTest(ScratchPilotTestCase):
@@ -156,6 +210,49 @@ class Scenario3ArchiveTest(ScratchPilotTestCase):
         self.assertEqual(report["archive_commit_status"], "pushed")
         self.assertEqual(report["identity_lifecycle"], "archived")
         assert_id_set_equal(self, report["before_ids"], report["after_ids"])
+
+    def test_archive_survives_concurrent_push_rejection_and_preserves_both_changes(self):
+        """HOLD-fix: same shape as
+        Scenario2EditTest.test_edit_survives_concurrent_push_rejection_and_preserves_both_changes,
+        for archive instead of edit. Forces a real non-fast-forward push
+        rejection on the archive under test (record A) by racing it
+        against a competing edit to a DIFFERENT record (B) that lands
+        first, then asserts against a FRESH clone of the final remote:
+        the retry actually fired, both A's archive and B's competing edit
+        survived, A's identity_lifecycle is exactly "archived" with its
+        exhibition_id and public path unchanged, and B is untouched by
+        A's archive beyond the competitor's own edit."""
+        records_a = {"museum": "m1", "title_zh": "展覽A", "dates": "2026.01.01 – 2026.02.01"}
+        records_b = {"museum": "m1", "title_zh": "展覽B", "dates": "2026.03.01 – 2026.04.01"}
+
+        with tempfile.TemporaryDirectory() as d:
+            report = run_dry_run_archive_concurrent_race(
+                records_a, records_b,
+                competitor_title_b="展覽B（競爭者）",
+                scratch_dir=d,
+            )
+
+        # "Before" values come from the pipeline's own seeded records, not
+        # a second bootstrap() call -- see module docstring's KNOWN_GAP #1 note.
+        url_a_before = public_path(report["seeded_record_a"], "zh")
+        url_b_before = public_path(report["seeded_record_b"], "zh")
+
+        self.assertEqual(report["competitor_attempts"], 1, "competitor (B) should land on its first attempt")
+        self.assertGreater(
+            report["racer_attempts"], 1,
+            "archiver (A) push should have been rejected at least once by B's landed commit, forcing a real retry",
+        )
+        final = report["final_by_id"]
+        self.assertEqual(set(final.keys()), {report["identity_a"], report["identity_b"]},
+                          "no lost update and no spurious extra record")
+        record_a_final = final[report["identity_a"]]
+        record_b_final = final[report["identity_b"]]
+        self.assertEqual(record_a_final["identity_lifecycle"], "archived", "archiver's own change must have landed")
+        self.assertEqual(record_b_final["title_zh"], "展覽B（競爭者）", "competitor's change must have survived too")
+        self.assertEqual(public_path(record_a_final, "zh"), url_a_before,
+                          "A's public path must be unchanged by being archived")
+        self.assertEqual(public_path(record_b_final, "zh"), url_b_before,
+                          "B's public path must be unchanged by A's archive landing on top of it")
 
 
 @unittest.skipUnless(_GIT_AVAILABLE, "git binary is required")
@@ -184,22 +281,39 @@ class Scenario4ConcurrentRaceTest(ScratchPilotTestCase):
 
 
 class ScratchOnlyAmbiguousIdentityResolver:
-    """Scratch-only, test-only. No production edit-detection driver exists
-    yet that re-identifies a source row lacking exhibition_id against the
-    registry; this is a minimal stand-in written purely to test the
-    fail-closed design decision, modeled on
-    scripts/exhibition_identity_migration.py:resolve_legacy()'s existing
-    pattern (ambiguous or unverified evidence -> unresolved, never a
-    guess). It is intentionally NOT promoted into scripts/ -- doing so is
-    exactly the "glue code" this pilot is scoped to test the *idea* of,
-    not to ship.
+    """TEST-ONLY HARNESS. THIS IS NOT A PRODUCTION DRIVER, AND NO SUCH
+    DRIVER EXISTS ANYWHERE IN scripts/. Nothing here authorizes building
+    one; promoting this class (or anything like it) out of tests/ would
+    require its own separate, explicit owner approval.
 
-    Rule: a missing/invalid exhibition_id is NEVER, by itself, sufficient
-    to authorize either (a) silently matching an existing identity by
-    title/dates, or (b) silently minting a new one. Every such row goes to
-    pending_review with zero identity action taken, regardless of how
-    confidently its title/dates appear to match zero, one, or many
-    existing records."""
+    What this class is: a minimal, throwaway stand-in that exists only so
+    Scenario5AmbiguousIdentityTest below can exercise one specific design
+    IDEA -- that a source row missing exhibition_id must never be
+    silently content-matched (by title/dates) to an existing record, and
+    must never be silently re-minted as new, either. There is no code in
+    scripts/ that performs this decision today for a missing-ID row; this
+    class is test scaffolding for that gap, not a test of real code.
+
+    What this class is explicitly NOT: it is NOT
+    scripts/exhibition_identity_migration.py:resolve_legacy(), and this
+    test does not call resolve_legacy() or exercise its code path at all.
+    resolve_legacy() solves a different problem with different inputs --
+    it resolves a legacy URL path to an exhibition_id from a set of
+    evidence rows that already carry `verified` and `source` fields, and
+    is already covered by its OWN real, non-scratch, non-stand-in test
+    coverage in tests/test_exhibition_identity_migration.py. This class
+    only borrows resolve_legacy()'s general fail-closed SHAPE (ambiguous
+    or unverified input -> unresolved/pending, never a guess) as design
+    inspiration for a sibling problem (missing-ID content matching) that
+    resolve_legacy() was never built to solve and that this pilot does
+    not implement for production use.
+
+    Rule under test (an idea, not shipped code): a missing/invalid
+    exhibition_id is NEVER, by itself, sufficient to authorize either (a)
+    silently matching an existing identity by title/dates, or (b)
+    silently minting a new one. Every such row goes to pending_review
+    with zero identity action taken, regardless of how confidently its
+    title/dates appear to match zero, one, or many existing records."""
 
     def resolve(self, row, registry_records):
         identity = row.get("exhibition_id")
@@ -211,9 +325,15 @@ class ScratchOnlyAmbiguousIdentityResolver:
 
 
 class Scenario5AmbiguousIdentityTest(unittest.TestCase):
-    """Scenario 5: ambiguous identity. No git/transaction involved on
-    purpose -- "zero identity action taken" means nothing here ever calls
-    create_record, update_record, or transaction()."""
+    """Scenario 5: ambiguous identity. Exercises ScratchOnlyAmbiguousIdentityResolver
+    (see its docstring above for the explicit test-only-harness-vs-
+    production-driver distinction -- this test does NOT call, and is not
+    a substitute for, scripts/exhibition_identity_migration.py:
+    resolve_legacy(), which solves a different problem and has its own
+    real coverage in tests/test_exhibition_identity_migration.py). No
+    git/transaction involved on purpose -- "zero identity action taken"
+    means nothing here ever calls create_record, update_record, or
+    transaction()."""
 
     def setUp(self):
         self.resolver = ScratchOnlyAmbiguousIdentityResolver()
@@ -268,7 +388,22 @@ class Scenario5AmbiguousIdentityTest(unittest.TestCase):
 
 class AdditionalGapAndSafetyTests(ScratchPilotTestCase):
     """The six additional required test cases from the pilot's acceptance
-    gates, each its own test, not folded into the five scenarios above."""
+    gates, each its own test, not folded into the five scenarios above.
+
+    LABELING NOTE on the two tests suffixed _KNOWN_GAP below (repeated-
+    create idempotency, accidental-ID-removal re-minting): these are
+    CHARACTERIZATION TESTS OF KNOWN, CURRENT, UNFIXED FAILURES in the
+    pipeline -- they document and pin down exactly how the pipeline
+    misbehaves today. They are explicitly NOT passed production safety
+    gates, NOT evidence that these cases are safe to allow in production,
+    and NOT a fix. If either test's assertion ever starts failing, that
+    means someone fixed the underlying gap -- at which point the test
+    itself (not the pipeline) needs to be rewritten to assert the new,
+    correct behavior, and this note should move with it. A scoped design
+    for an actual fix (durable idempotency keys, create authorization/
+    provenance, fail-closed missing-ID handling) is proposed separately
+    in docs/exhibition-identity-idempotency-design-proposal.md -- that
+    document is a proposal only and nothing in it is implemented here."""
 
     # -- (1) Repeated create requests: KNOWN GAP, not a fix -----------------
     def test_repeated_identical_create_is_not_idempotent_KNOWN_GAP(self):

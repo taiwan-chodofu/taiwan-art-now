@@ -16,8 +16,7 @@ import subprocess
 from pathlib import Path
 from scripts.exhibition_identity_bootstrap import bootstrap
 from scripts.exhibition_identity_commit_with_retry import attempt_with_retry
-from scripts.exhibition_identity_git_commit import commit_and_push
-from scripts.exhibition_identity_lifecycle import add_exhibition, archive_exhibition, edit_exhibition
+from scripts.exhibition_identity_lifecycle import build_add_mutate, build_change_mutate
 from scripts.exhibition_identity_migration import sitemap_candidates
 from scripts.exhibition_identity_snapshot import load_snapshot, save_snapshot
 
@@ -74,12 +73,23 @@ def run_dry_run(records, *, scratch_dir):
 
 def run_dry_run_edit(records, *, scratch_dir):
     """Scenario: edit. Seeds one or more records (same as run_dry_run), then
-    edits a mutable field (title_zh) on the first one through
-    exhibition_identity_lifecycle.edit_exhibition and commits that change.
-    Same throwaway-repo discipline as run_dry_run(); still no production
-    write. edit_exhibition only takes the local-file transaction lock --
-    it never touches git -- so this still has to call commit_and_push
-    itself afterward, exactly as a real caller of edit_exhibition would."""
+    edits a mutable field (title_zh) on the first one, driven through the
+    SAME retry-wrapped commit stack as run_dry_run() -- attempt_with_retry()
+    -> transaction() -> commit_and_push() -- not a bare
+    edit_exhibition()-then-commit_and_push() call. This matters because
+    edit_exhibition() takes only the local-file transaction() lock and
+    never touches git; a caller that bolted commit_and_push() on afterward
+    (as this function used to) would skip attempt_with_retry()'s re-fetch-
+    and-rerun behavior entirely on a push rejection. build_change_mutate()
+    from exhibition_identity_lifecycle is the exact same mutation logic
+    edit_exhibition() calls internally -- not a reimplementation -- just
+    exposed so attempt_with_retry() can drive it directly instead of
+    through edit_exhibition()'s own transaction() call (nesting two
+    transaction() calls on the same lock file would deadlock). Same
+    throwaway-repo discipline as run_dry_run(); still no production write.
+    See tests/test_exhibition_identity_scratch_pilot.py's
+    test_edit_survives_concurrent_push_rejection for the forced-rejection
+    case this now makes possible to test."""
     bootstrapped, rejected = bootstrap(records)
     registry, _run, bare, work = _new_scratch_repo(scratch_dir)
 
@@ -89,8 +99,12 @@ def run_dry_run_edit(records, *, scratch_dir):
     target = before[0]
     identity = target["exhibition_id"]
     new_title = (target.get("title_zh") or "") + " (edited)"
-    edited = edit_exhibition(registry, identity, {"title_zh": new_title})
-    edit_commit = commit_and_push(registry, "dry run edit", run=_run)
+    captured = {}
+    edit_commit = attempt_with_retry(
+        registry, build_change_mutate(identity, {"title_zh": new_title}, captured),
+        "dry run edit", run=_run,
+    )
+    edited = captured["record"]
     after = load_snapshot(registry)
 
     return {
@@ -98,6 +112,7 @@ def run_dry_run_edit(records, *, scratch_dir):
         "rejected_indices": rejected,
         "seed_commit_status": seed_result["status"],
         "edit_commit_status": edit_commit["status"],
+        "edit_commit_attempts": edit_commit["attempts"],
         "exhibition_id": identity,
         "edited_title_zh": edited.get("title_zh"),
         "before_ids": sorted(r["exhibition_id"] for r in before),
@@ -109,9 +124,14 @@ def run_dry_run_edit(records, *, scratch_dir):
 
 
 def run_dry_run_archive(records, *, scratch_dir):
-    """Scenario: archive. Seeds records, then archives the first one through
-    exhibition_identity_lifecycle.archive_exhibition. Same throwaway-repo
-    discipline as run_dry_run(); still no production write."""
+    """Scenario: archive. Seeds records, then archives the first one,
+    driven through the SAME retry-wrapped commit stack as run_dry_run()
+    and run_dry_run_edit() -- attempt_with_retry() -> transaction() ->
+    commit_and_push() -- not a bare archive_exhibition()-then-
+    commit_and_push() call (see run_dry_run_edit()'s docstring for why
+    that matters). build_change_mutate() is the exact same mutation logic
+    archive_exhibition() calls internally. Same throwaway-repo discipline
+    as run_dry_run(); still no production write."""
     bootstrapped, rejected = bootstrap(records)
     registry, _run, bare, work = _new_scratch_repo(scratch_dir)
 
@@ -120,8 +140,12 @@ def run_dry_run_archive(records, *, scratch_dir):
     before = load_snapshot(registry)
     target = before[0]
     identity = target["exhibition_id"]
-    archived = archive_exhibition(registry, identity)
-    archive_commit = commit_and_push(registry, "dry run archive", run=_run)
+    captured = {}
+    archive_commit = attempt_with_retry(
+        registry, build_change_mutate(identity, {"identity_lifecycle": "archived"}, captured),
+        "dry run archive", run=_run,
+    )
+    archived = captured["record"]
     after = load_snapshot(registry)
 
     return {
@@ -129,6 +153,7 @@ def run_dry_run_archive(records, *, scratch_dir):
         "rejected_indices": rejected,
         "seed_commit_status": seed_result["status"],
         "archive_commit_status": archive_commit["status"],
+        "archive_commit_attempts": archive_commit["attempts"],
         "exhibition_id": identity,
         "identity_lifecycle": archived.get("identity_lifecycle"),
         "before_ids": sorted(r["exhibition_id"] for r in before),
@@ -175,20 +200,15 @@ def run_dry_run_concurrent_race(fields_a, fields_b, *, scratch_dir):
     registry_a, run_a, work_a = _clone("work_a")
     registry_b, run_b, work_b = _clone("work_b")
 
-    def _mutate_add(fields):
-        def mutate(records):
-            new, rejected = bootstrap([fields])
-            if rejected or len(new) != 1:
-                raise ValueError("Invalid new exhibition")
-            record = new[0]
-            record["identity_lifecycle"] = "active"
-            return records + [record]
-        return mutate
-
-    result_b = attempt_with_retry(registry_b, _mutate_add(fields_b), "add B", run=run_b)
+    # build_add_mutate() is the same mutation logic add_exhibition() uses
+    # internally (scripts/exhibition_identity_lifecycle.py) -- reused here
+    # rather than re-implemented, so this and run_dry_run_edit()/
+    # run_dry_run_archive() all drive the identical mutate(records)->records
+    # contract through attempt_with_retry().
+    result_b = attempt_with_retry(registry_b, build_add_mutate(fields_b), "add B", run=run_b)
     # Writer A still has the pre-B remote state cached locally; its first
     # attempt will build on stale `previous` and its push will be rejected.
-    result_a = attempt_with_retry(registry_a, _mutate_add(fields_a), "add A", run=run_a)
+    result_a = attempt_with_retry(registry_a, build_add_mutate(fields_a), "add A", run=run_a)
 
     run_a(["git", "fetch"], check=True)
     run_a(["git", "reset", "--hard", "@{u}"], check=True)
@@ -203,6 +223,143 @@ def run_dry_run_concurrent_race(fields_a, fields_b, *, scratch_dir):
         "scratch_remote": str(bare),
         "production_write": False,
     }
+
+
+def _seed_two_and_race(seed_fields_a, seed_fields_b, competitor_mutate, racer_mutate,
+                        competitor_message, racer_message, *, scratch_dir):
+    """Shared plumbing for run_dry_run_edit_concurrent_race() and
+    run_dry_run_archive_concurrent_race(): seeds two records (A, B) via
+    attempt_with_retry(), then races two independent clones -- "competitor"
+    (a mutation to record B) lands and pushes to completion first;
+    "racer" (a mutation to record A, the one actually under test) was
+    cloned before competitor's push landed, so its first push is rejected
+    by the now-stale remote and attempt_with_retry() must re-fetch, reset
+    to the new tip, and re-apply its mutation on top of competitor's
+    already-landed change. Returns identities plus the FINAL REMOTE state
+    read from a brand-new, independent clone made after both mutations
+    have landed -- not the working tree of either racing clone -- so
+    callers assert against what is actually on the remote, not an
+    in-memory view that might happen to agree with it."""
+    scratch_dir = Path(scratch_dir)
+    bare = scratch_dir / "remote.git"
+    subprocess.run(["git", "init", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
+
+    def _clone(name):
+        work = scratch_dir / name
+        subprocess.run(["git", "clone", str(bare), str(work)], check=True, capture_output=True)
+        registry = work / "registry.json"
+
+        def _run(args, check=False):
+            return subprocess.run(args, cwd=work, check=check, capture_output=True, text=True)
+        return registry, _run, work
+
+    registry_seed, run_seed, work_seed = _clone("work_seed")
+    bootstrapped, rejected = bootstrap([seed_fields_a, seed_fields_b])
+    if rejected:
+        raise ValueError(f"seed rows rejected: {rejected}")
+    save_snapshot(registry_seed, [], initialize=True)
+    run_seed(["git", "add", "registry.json"], check=True)
+    run_seed(["git", "-c", "user.name=dry-run", "-c", "user.email=dry-run@example.invalid",
+              "commit", "-m", "seed"], check=True)
+    run_seed(["git", "push", "-u", "origin", "main"], check=True)
+    attempt_with_retry(registry_seed, lambda _previous: bootstrapped, "seed A and B", run=run_seed)
+    identity_a = bootstrapped[0]["exhibition_id"]
+    identity_b = bootstrapped[1]["exhibition_id"]
+
+    # Both workers clone AFTER the seed exists, but BEFORE either
+    # mutation lands -- same discipline as run_dry_run_concurrent_race().
+    registry_racer, run_racer, work_racer = _clone("work_racer")
+    registry_competitor, run_competitor, work_competitor = _clone("work_competitor")
+
+    competitor_result = attempt_with_retry(
+        registry_competitor, competitor_mutate(identity_b), competitor_message, run=run_competitor,
+    )
+    # racer's clone still has the pre-competitor remote state cached
+    # locally; its first attempt builds on stale `previous` and its push
+    # is rejected, forcing the real retry-and-rerun path.
+    racer_result = attempt_with_retry(
+        registry_racer, racer_mutate(identity_a), racer_message, run=run_racer,
+    )
+
+    # Verify against a FRESH clone made after both mutations landed, not
+    # the working tree of either racing clone.
+    registry_verify, _run_verify, work_verify = _clone("work_verify")
+    final = load_snapshot(registry_verify)
+    final_by_id = {r["exhibition_id"]: r for r in final}
+
+    return {
+        "identity_a": identity_a,
+        "identity_b": identity_b,
+        # The exact as-seeded records, keyed by the SAME identities the
+        # pipeline actually minted and used below -- callers must compare
+        # pre/post public_path() against these, not against a second,
+        # independent bootstrap() call: bootstrap() mints a fresh uuid4()
+        # on every call (see AdditionalGapAndSafetyTests' KNOWN_GAP #1),
+        # so "the same input fields" bootstrapped twice yields two
+        # different exhibition_ids and a naive before/after comparison
+        # would silently compare two unrelated records.
+        "seeded_record_a": bootstrapped[0],
+        "seeded_record_b": bootstrapped[1],
+        "competitor_attempts": competitor_result["attempts"],
+        "racer_attempts": racer_result["attempts"],
+        "final_by_id": final_by_id,
+        "final_ids": sorted(final_by_id.keys()),
+        "scratch_remote": str(bare),
+        "production_write": False,
+    }
+
+
+def run_dry_run_edit_concurrent_race(seed_fields_a, seed_fields_b, *, new_title_a, competitor_title_b, scratch_dir):
+    """Scenario: edit survives a concurrent push rejection. Seeds two
+    records (A, B); a competing writer edits B's title and lands first;
+    the writer under test edits A's title through attempt_with_retry() +
+    build_change_mutate() -- the exact mutation logic edit_exhibition()
+    uses internally -- and must retry past the resulting push rejection.
+    Both A's edit and B's competing edit must survive in the final,
+    independently-re-cloned remote state; untouched fields (exhibition_id,
+    slugs/public path) for both records must be exactly as seeded."""
+    captured_a, captured_b = {}, {}
+
+    def competitor_mutate(identity_b):
+        return build_change_mutate(identity_b, {"title_zh": competitor_title_b}, captured_b)
+
+    def racer_mutate(identity_a):
+        return build_change_mutate(identity_a, {"title_zh": new_title_a}, captured_a)
+
+    result = _seed_two_and_race(
+        seed_fields_a, seed_fields_b, competitor_mutate, racer_mutate,
+        "competitor edit B", "racer edit A", scratch_dir=scratch_dir,
+    )
+    result["edited_title_a"] = captured_a.get("record", {}).get("title_zh")
+    result["edited_title_b"] = captured_b.get("record", {}).get("title_zh")
+    return result
+
+
+def run_dry_run_archive_concurrent_race(seed_fields_a, seed_fields_b, *, competitor_title_b, scratch_dir):
+    """Scenario: archive survives a concurrent push rejection. Seeds two
+    records (A, B); a competing writer edits B's title and lands first;
+    the writer under test archives A through attempt_with_retry() +
+    build_change_mutate() -- the exact mutation logic archive_exhibition()
+    uses internally -- and must retry past the resulting push rejection.
+    Both A's archive and B's competing edit must survive in the final,
+    independently-re-cloned remote state; A's exhibition_id and public
+    path must be unchanged by being archived, and B must be untouched by
+    A's archive."""
+    captured_a, captured_b = {}, {}
+
+    def competitor_mutate(identity_b):
+        return build_change_mutate(identity_b, {"title_zh": competitor_title_b}, captured_b)
+
+    def racer_mutate(identity_a):
+        return build_change_mutate(identity_a, {"identity_lifecycle": "archived"}, captured_a)
+
+    result = _seed_two_and_race(
+        seed_fields_a, seed_fields_b, competitor_mutate, racer_mutate,
+        "competitor edit B", "racer archive A", scratch_dir=scratch_dir,
+    )
+    result["archived_lifecycle_a"] = captured_a.get("record", {}).get("identity_lifecycle")
+    result["edited_title_b"] = captured_b.get("record", {}).get("title_zh")
+    return result
 
 
 def main():
