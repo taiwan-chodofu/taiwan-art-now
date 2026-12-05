@@ -315,6 +315,21 @@ With the owner's explicit approval in hand (merge #144, run the cancellation tes
 
 **Status: local-CLI pilot not executed this round.** This is the first time §4l's design was checked against a real environment rather than only reasoned about, and it correctly stopped the pilot rather than silently degrading into an unreviewed or mis-routed invocation.
 
+## 4n. Personal-device Claude Code installation/login checklist (checklist only — not performed on any device this round)
+
+Per explicit instruction: never run this personal project's automation using enterprise Bedrock or employer credentials/resources, and keep the local pilot (§4l) blocked until a genuinely personal environment exists. This section is a checklist for setting up Claude Code on such an environment — written as a checklist only; no device has been touched, no install attempted, no login performed, as part of this round.
+
+1. **Device scope.** Must be the owner's own personal computer, not an employer-managed, employer-issued, or employer-network/MDM-joined machine, and not requiring any corporate VPN or enterprise SSO integration for this tool specifically.
+2. **Install via the official, public method** for that OS (e.g. the official `@anthropic-ai/claude-code` npm package or official installer) — not via any internal/enterprise package channel or mirror.
+3. **Confirm a clean credential/env state before login**: none of `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`, `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` set anywhere in that device's shell/profile/startup files. A fresh personal device should have none of these by default — confirm rather than assume.
+4. **Run `/login`** (or start `claude` interactively, which prompts it) and authenticate with the owner's own personal claude.ai account — the one whose usage-credits spend limit was already confirmed disabled this round. This creates a new, independent `.credentials.json` under that device's own `~/.claude`. **Nothing is copied** from this (enterprise) session or any other machine — a fresh OAuth login only.
+5. **Verify post-login state, read-only**: `claude --version` does not report an ASBX or other enterprise/internal build tag; the credential file exists at the default location; none of the step-3 variables are set.
+6. **Do not configure any enterprise setting, managed-policy file, or organization profile** on this device for this purpose.
+7. **Do not create any new GitHub secret, API key, or Anthropic Console key** as part of this setup — login is the subscription OAuth flow only, nothing else.
+8. **Stop at login verification.** Wiring this device into any scheduled task, wrapper script, or GitHub Actions config is a separate, later decision requiring its own explicit approval (§4l's design), only once a personal environment is confirmed actually available for it.
+
+**Status: checklist only.** No device has been touched, no install attempted, no login performed, as part of this round. This exists so that if/when the owner provisions a genuinely personal environment, the local pilot has a concrete, already-reviewed setup procedure rather than needing one invented under time pressure.
+
 ## 5. Recommendation
 
 The mechanism is real and Anthropic-supported, not a maybe. But "automatic" here means a new, separately-triggered, time-boxed run each time — not this conversation continuing unattended — and several hard safety properties (round limits, stop conditions, dedup, scope guard) do not exist in the tool and must be built outside `CURRENT.md`, per §4a, not inside it. PR #139 merged `2026-12-05` (`972cd82`) under the existing manual-relay workflow, unchanged by anything in this document. The Phase 0 sandbox pilot in §4b is the proposed next step — comment-only, no code edits — and remains a separate, later decision requiring its own explicit owner approval, exactly as every code change in this project has required so far.
