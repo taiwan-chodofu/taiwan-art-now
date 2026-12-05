@@ -1,5 +1,9 @@
 # #153 — Stratified public-source sample: evidence log
 
+**Update, same day, second pass (19 more venues checked, `checked_date` 2026-12-05):**
+see "## Second pass" near the end of this file for that round's table and findings. The
+sections below this line are the original first-pass write-up, unchanged.
+
 Scope: a first stratified sample of venues from `docs/discovery/source-inventory-seed.json`
 (the baseline accepted in #154, with the caveat that its `source_id`s are seed-stable only,
 not durable source identities — see `docs/ai-handoff/CURRENT.md`'s #154 follow-up entry).
@@ -157,3 +161,129 @@ notifications already sent to the owner). That content is unrelated to venue evi
 not used as a source for anything in this file. Flagging only so the owner can close that
 panel if the overlap in future captures is unwanted — this is the owner's own account talking
 to the owner's own bot, not a third-party leak.
+
+## Second pass (19 venues, `checked_date` 2026-12-05)
+
+Broadened stratification into regions the first pass hadn't touched: Taichung, New Taipei,
+Hsinchu, Taoyuan, Hualien, Nantou, Keelung, plus a few more Kaohsiung/Taipei venues. Same
+rules apply: blocked access is never read as "no show"; this stays candidate evidence only,
+separate from #102/#150's approval evidence; nothing was added to `manual_exhibitions.json`.
+
+| venue_id | region | category | platform | evidence_url | access_status |
+|---|---|---|---|---|---|
+| ntmofa | taichung | public | web | https://www.ntmofa.gov.tw | reachable (homepage carousel not captured in text; no candidate extracted this pass) |
+| tcma | taichung | public | web | https://www.tcam.museum | reachable |
+| glitch | taichung | alternative | facebook | https://www.facebook.com/profile.php?id=61556692779891 | reachable (latest post ambiguous — reading-festival tie-in, not clearly an exhibition) |
+| ntcart | new_taipei | public | web | https://ntcart.museum | reachable |
+| fuzhong15 | new_taipei | alternative | web | https://www.fuzhong15.ntpc.gov.tw | reachable (content is almost entirely film-screening programming; likely outside this project's visual-art exhibition scope) |
+| sssart | new_taipei | alternative | facebook | https://www.facebook.com/ssspacespace | reachable |
+| tnam | tainan | public | web | https://www.tnam.museum | reachable (homepage exhibition carousel not captured in text; existing 3 manual rows neither confirmed nor contradicted this pass) |
+| art182 | tainan | alternative | facebook | https://www.facebook.com/182artspace | reachable (latest post is a cover-photo change only; no candidate) |
+| nmtl | tainan | public | web | https://www.nmtl.gov.tw | reachable (literature museum; content is predominantly literary, not visual-art, exhibitions — likely outside project scope) |
+| hcfam (via culture bureau) | hsinchu | public | web | https://culture.hccg.gov.tw | reachable |
+| onestation | hsinchu | alternative | facebook | (not reached this pass — time-boxed out of the batch) | not checked |
+| hengshan (tmofa) | taoyuan | public | web | https://tmofa.tycg.gov.tw | **blocked** (Anti-DDoS Flood Protection, HTTP 428 — not bypassed, per standing rule) |
+| slyartspace | taoyuan | alternative | instagram | (not reached this pass — time-boxed out of the batch) | not checked |
+| hcam | hualien | public | web | https://www.hccc.gov.tw | reachable |
+| ctwm | nantou | public | web | https://www.ctwm.org.tw | reachable |
+| zhengbin | keelung | private | web | https://zhengbinart.com | reachable (content is local-community art-tourism programming; no dated exhibition title found) |
+| orogeny | kaohsiung | alternative | facebook | https://www.facebook.com/orogeny.art | reachable (only past-dated show found, already ended as of today) |
+| moca | taipei | public | web | https://www.moca.taipei | reachable |
+| ponding | taipei | alternative | instagram | https://www.instagram.com/pondingspace/ | reachable (bio/highlights only; no dated post read this pass) |
+
+### Per-venue findings vs. `manual_exhibitions.json`
+
+**ntmofa** — 2 existing rows, neither confirmed nor contradicted (homepage's exhibition
+carousel didn't render into plain text this pass).
+
+**tcma** — 2 existing rows (`真鍋大度個展「關係時態」`, `越南移民花園計畫－無界花園`) both
+confirmed verbatim on the homepage. Plus two titles not yet in `manual_exhibitions.json`:
+- **New candidate**: `蠍子與青蛙：國巨基金會典藏展`, **2026.11.20 – 2027.04.04**
+- **New candidate**: `妹島和世＋西沢立衛／SANAA展「環境與建築」`, **2027.01.30 – 2027.05.09**
+
+**glitch** — 2 existing rows (`archives_doom_2026`, `瑪魯個展《天國這樣也好》`, both already
+past their window as of today). Latest post (2026-12-04) ties into a city-wide reading
+festival; too ambiguous to tell whether it's this space's own exhibition or just a
+cross-promotion. Not treated as a candidate.
+
+**ntcart** — 4 existing rows, all confirmed verbatim on the homepage. Plus four titles not yet
+in `manual_exhibitions.json`:
+- **New candidate**: `2026 套圈圈：藝術共感行動`, **2026-11-28 – 2027-03-21**
+- **New candidate**: `無主之歌──在廢墟與體系之間`, **2026-12-19 – 2027-03-21** (upcoming — starts after today)
+- **New candidate**: `凝眸宇宙——林克恭的藝術與生活`, **2026-10-17 – 2027-02-14**
+- **New candidate**: `畫外拓徑：李梅樹．楊三郎．李石樵`, **2026-10-17 – 2027-02-14**
+
+(The homepage also listed several already-ended shows not in `manual_exhibitions.json` —
+`冥王星在天蠍座`, `民間／攝影`, `「擺渡：回望民間」新美典藏展`, `棉線與石頭` — all past their
+window as of today, so no action needed on any of them.)
+
+**fuzhong15** — 0 existing rows. Reachable, but content is almost entirely documentary-film
+screening programs; the two permanent exhibits mentioned (`常設展─影像魔方`,
+`常設展─角色Action！片廠見習中`) weren't dated/titled clearly enough to treat as exhibition
+candidates this pass. Flagging the scope question (does this venue belong in an art-exhibition
+registry at all?) rather than guessing.
+
+**sssart** — 1 existing row (`脆弱筆記`, 2026.12.06) — confirmed: the venue's own post gives
+full artist names (Genevieve Leong, 陳可軒/Ke-Hsuan Chen), opening 12/6 2pm, with guided tour
+3pm same day, bilingual description. Cross-confirms the existing manual entry with richer
+detail; no new candidate.
+
+**tnam** — 3 existing rows, neither confirmed nor contradicted (homepage's exhibition section
+didn't render into plain text this pass; news headlines shown were stale, from June 2026).
+
+**art182** — 0 existing rows, no candidate found (latest post is a cover-photo change only).
+
+**nmtl** — 1 existing row (a permanent exhibit). Homepage lists many literature-focused shows
+(`字遊，自在：旅行文學展`, `文學之路`, etc.) — none clearly a visual-art exhibition matching
+this project's scope; not treated as candidates.
+
+**hcfam** (reached via the Hsinchu City Culture Bureau's general site, not a dedicated museum
+URL) — 1 existing row (`靈魂的回聲：慈悲的符號`, 2026.11.10–2027.01.24) confirmed verbatim
+(the bureau page's "展期至2027/4/4" line is a different show, unclear which venue it belongs
+to from this page alone — not treated as a candidate without a clearer venue attribution).
+The bureau page also listed `241藝術空間`/`SS藝術空間` shows (`《合相：Becoming Forest》戴嘉瑩
+攝影個展`, `「百花燈影」蕭在淦百歲紀念特展`) — these belong to a venue not covered by this
+seed's `hcfam` entry, so not recorded as `hcfam` candidates; flagging only that this seed ID
+may not cover all of Hsinchu's venues on this shared bureau page.
+
+**hengshan** (桃園市美術館, `tmofa.tycg.gov.tw`) — **blocked**: Anti-DDoS Flood Protection
+page, HTTP 428. Not retried, not bypassed. Recorded as blocked, not as "no exhibition."
+
+**hcam** — 0 existing rows (reached via the Hualien County Culture Bureau's site, the same
+domain the seed recorded).
+- **New candidate**: `2026花蓮國際石雕藝術季主題特展《化生 Co-Becoming》`, **2026-10-31 – 2027-01-24**
+
+**ctwm** — 1 existing row (`「禪心．鄉情」李轂摩、蔡友、林隆達、林榮森四家書畫聯展`,
+2026.12.29–2027.02.28) — confirmed: the "New" badge on the homepage matches this already-
+registered upcoming show. No new candidate.
+
+**zhengbin** — 0 existing rows, no exhibition candidate found (content is local-community
+art-tourism programming: escape-room game, walking tours, group visits — no dated exhibition
+title).
+
+**orogeny** — 0 existing rows. Only show found (`《不動的變動》— 林明玉創作展`, opened
+10/1, a "3 days left" post dated 11/12) has already ended as of today (2026-12-05). Not a
+current/upcoming candidate.
+
+**moca** — 1 existing row (`美術館之後`, 2026.09.19–2026.12.31, confirmed verbatim). Plus two
+titles not yet in `manual_exhibitions.json`:
+- **New candidate**: `成為志工的現場` (MoCA Studio), **2026-11-28 – 2026-12-31**
+- **New candidate**: `2026關渡國際動畫節X台北當代藝術館─藝術串聯計劃` (MoCA Video),
+  **2026-11-14 – 2026-12-13**
+
+**ponding** — 1 existing row (`煩惱？萬歲！：紅林個展`, 2026.12.12–2027.01.10). Only bio and
+highlight-reel titles were read this pass (no dated post opened); neither confirms nor
+contradicts the existing row.
+
+### Second-pass summary
+
+- 19 venues attempted, 2 not reached (time-boxed out: `onestation`, `slyartspace`), 1
+  **blocked** (`hengshan`, Anti-DDoS), 16 reachable-and-read.
+- **9 new candidates** found across 4 venues not yet in `manual_exhibitions.json`: `tcma` (2),
+  `ntcart` (4), `hcam` (1), `moca` (2).
+- 2 scope questions raised, not resolved: `fuzhong15` (predominantly film screenings — does it
+  belong in this registry at all?) and the Hsinchu culture-bureau page (covers at least one
+  venue, `241藝術空間`/`SS藝術空間`, that this seed's `hcfam` entry doesn't represent).
+- Combined with the first pass: **33 venues checked total**, **14 new candidate titles**
+  found across 8 venues, 2 blocked-access venues (`woodworklab`, `hengshan`), 1
+  identity-mismatch venue (`ajian`). Still roughly 120+ of the ~155 seeded venues unsampled.
