@@ -179,6 +179,95 @@ Rather than treating a missing `exhibition_id` as "new," the pipeline would:
 - Require a human or a verified-evidence resolver (not current-ordinal inference) to
   either confirm it as genuinely new or reattach the original `exhibition_id`.
 
+### 2a. Durable creation evidence as the sole create gate (PROPOSAL ONLY, 2026-12-05, no code, no backfill)
+
+A first draft of this section (now superseded, kept out of this file's history only
+via normal git history, not restated here) made a mistake flagged on review: it
+treated "no legacy-key match found against the registry" as sufficient, on its own,
+to authorize a create. That is backwards. **Absence of a match is not evidence of
+newness** -- it only means detection (2b below) found nothing suspicious; it says
+nothing about whether the submission is genuine, verified, or authorized. The
+corrected design separates these two questions completely and gives detection zero
+authority over the create decision:
+
+1. **The only thing that may authorize a create is independent, durable creation
+   evidence**, extending mechanism 1's already-implemented `create_request_id` /
+   `create_request_fingerprint` rather than introducing a parallel, weaker channel:
+   - An **immutable submission ID**, assigned once, at the moment a human reviewer
+     verifies a specific submission (e.g. a GitHub Issue number, or a dedicated review
+     ticket ID minted by the review tool itself) -- never derived from the row's own
+     content (`museum`/`title`/`dates`), because those are exactly the mutable fields
+     an ordinary edit changes. A legacy key is a *detection* signal (2b), never an
+     *identity* key.
+   - A **verified human approval record bound to the exact payload**: the approval
+     must carry a content fingerprint (e.g. a SHA-256 of the canonicalized row) of
+     precisely what was approved. If the row's content differs from that fingerprint
+     at create time -- even by one field -- the binding is broken and the create must
+     fail closed, not proceed on a stale approval for different content.
+   - Both fields travel with the record, immutable once set, same protection class
+     `exhibition_identity_editor.py:update_record()` already gives `slugs`.
+2. **No match and a match are evaluated identically by the create gate**: neither
+   detection outcome (2b) grants or denies a create by itself. A row with a verified,
+   payload-bound submission ID is eligible for create *regardless* of whether
+   detection also flagged it as resembling an existing record -- detection's only job
+   in that case is to attach a warning to the human review step, not to block or wave
+   through the create automatically either way.
+3. **Ambiguous or missing evidence fails closed, unconditionally.** No submission ID,
+   no approval record, a fingerprint mismatch, or a corrupt/unreadable evidence
+   record all route to the same `pending_review` state mechanism 3 already defines --
+   never a silent create, never a silent reject, never an inferred approval.
+4. **This proposal does not backfill, and must never be used to backfill.** It governs
+   only new submissions arriving through this gate going forward. It creates no
+   mechanism, script, or code path to retroactively assign `exhibition_id` to any of
+   the currently-unidentified rows already in `manual_exhibitions.json` (177 at last
+   count, reconfirmed 2026-12-05) -- that is backfill, explicitly out of scope for
+   this design, and remains its own separate, future, explicitly-reviewed decision if
+   ever proposed at all.
+5. This is still **not** signed/cryptographic provenance (full mechanism 2's
+   verifiable/signed origin remains its own larger, separate proposal); it is a
+   structured, fail-closed-*validated*, payload-bound human approval record, stored
+   immutably -- stronger than a self-reported `source` field, weaker than cryptographic
+   signing.
+
+### 2b. Stripped-ID / resemblance detection -- informational only, never a create gate (PROPOSAL ONLY, 2026-12-05, no code)
+
+Renamed and demoted from an earlier draft's "3a," per the correction above: this
+mechanism exists only to flag a row for a human reviewer's attention, never to decide
+anything about create eligibility on its own (see 2a.2).
+
+1. For every row lacking a verified submission ID (2a), compute two comparisons
+   against the registry, surfaced to the human reviewer, never consumed
+   automatically:
+   - **Exact legacy-key match**: `(museum, title_zh or title_en, dates)` equals an
+     existing registered record's own stored legacy key exactly -- the same key
+     `sync_exhibition_identity_registry.py` and `archive_expired.py` already use for
+     dedup. Labeled for the reviewer as `"exact_match_candidate"` -- a hint that this
+     might be a stripped-ID resubmission, not a determination that it is one.
+   - **Fuzzy content match**: same `museum`, overlapping date range, and a title
+     similarity above a conservative fixed threshold against some registry record
+     with a *different* legacy key -- labeled `"fuzzy_match_candidate"`. Catches the
+     case where a stripped ID coincided with a hand-edited title/dates.
+2. Neither label authorizes, denies, or auto-attaches anything. A fuzzy match is never
+   auto-reattached or auto-merged (issue #102's own "no fuzzy auto-merge" requirement),
+   and -- per the 2a correction -- neither is an exact match: the *only* path to a
+   mint is 2a's independent creation evidence, which a human reviewer supplies
+   deliberately, informed by (but not bound by) whatever this detection step surfaces.
+3. Proposed scratch characterization (not implemented this round, no code in this PR):
+   a pure function `(candidate_row, registry_legacy_index, registry_fuzzy_index) ->
+   label`, tested only against toy in-memory fixtures (mirroring
+   `test_stable_key_orphaning_scratch.py`'s pattern), never reading or writing
+   `exhibition_identity_registry.json` or `manual_exhibitions.json`, and never wired
+   into any writer. Building and wiring this, and 2a's evidence gate, is explicitly
+   separate, future, owner-reviewed work -- this section proposes algorithms, not an
+   implementation.
+
+**Neither 2a nor 2b mints, writes, modifies, or backfills any real identity record.
+Both are proposals only, added at the explicit request of issue #102's follow-up
+instruction; no code accompanies either in this change. 2a is a correction of an
+earlier draft of this same section flagged on review -- that earlier framing (no
+match implies eligible for create) must not be reintroduced in any future
+implementation of this design.**
+
 ## Proposed acceptance tests for this future design
 
 Tests 1 and 2 below are now IMPLEMENTED and passing against scratch repositories --
