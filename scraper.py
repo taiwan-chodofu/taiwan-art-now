@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 CACHE_FILE = os.path.join(os.path.dirname(__file__), "cache.json")
 CACHE_TTL_HOURS = 6
+MANUAL_FILE = os.path.join(os.path.dirname(__file__), "manual_exhibitions.json")
 
 _bg_lock = threading.Lock()
 _bg_running = False
@@ -1898,7 +1899,7 @@ def _run_validation(exhibitions):
             issues.append(f"[MISSING TITLE] {museum}: '{title[:30]}'")
 
     # Check 5: スクレイプ結果と手動データの差異検出
-    manual_path = os.path.join(os.path.dirname(__file__), "manual_exhibitions.json")
+    manual_path = MANUAL_FILE
     if os.path.exists(manual_path):
         try:
             with open(manual_path, "r", encoding="utf-8") as f:
@@ -2026,7 +2027,7 @@ def _enrich_exhibitions(exhibitions, max_to_fetch=5):
 
 def _load_all_manual():
     """manual_exhibitions.json の全エントリを返す。exhibition_details.jsonからdescriptionも取り込む。"""
-    fb_path = os.path.join(os.path.dirname(__file__), "manual_exhibitions.json")
+    fb_path = MANUAL_FILE
     details_path = os.path.join(os.path.dirname(__file__), "exhibition_details.json")
     if not os.path.exists(fb_path):
         return []
@@ -2069,7 +2070,7 @@ def _load_all_manual():
 
 def _load_fb_json(museum_id):
     """manual_exhibitions.jsonから該当施設のデータを読む。date_start/date_endをdates文字列に変換。"""
-    fb_path = os.path.join(os.path.dirname(__file__), "manual_exhibitions.json")
+    fb_path = MANUAL_FILE
     if not os.path.exists(fb_path):
         return []
     try:
@@ -2571,7 +2572,7 @@ def _archive_exhibitions(expired):
 
 def _remove_expired_from_manual(expired):
     """manual_exhibitions.jsonから、期限切れになったエントリを削除する。"""
-    manual_path = os.path.join(os.path.dirname(__file__), "manual_exhibitions.json")
+    manual_path = MANUAL_FILE
     if not os.path.exists(manual_path):
         return
     expired_keys = {
