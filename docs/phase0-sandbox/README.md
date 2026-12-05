@@ -40,8 +40,26 @@ and use a read-mostly design with best-effort, explicitly-non-atomic comment-bas
 timeout, a pinned action SHA, separating real API failures from "duplicate found," and rechecking
 the head SHA as late as possible). Full rationale is in the workflow file's own header comment.
 
+## Revision 3 (2026-12-05)
+
+ChatGPT found a real vulnerability in revision 2: the dedup check accepted ANY comment matching
+`PHASE0-ACK:<nonce>:...` as proof a response already happened, without checking who posted it —
+so an arbitrary public commenter on this public PR could forge a fake ACK to suppress the real
+one. Fixed by authenticating the author of any candidate prior response (must come from this
+workflow's own responder identity, `github-actions[bot]`), paginating the dedup comment listing,
+moving sender/app/target-PR gating to the job level where the payload supports it (so a
+non-matching comment never even starts a runner), re-verifying app attribution at runtime with
+an explicit fail-closed path, and checking the PR is still open before responding. Full rationale
+is in the workflow file's own header comment.
+
+**Process going forward**: this PR (#140) is never merged, by design — it stays a standing
+scratch target forever. Activating the workflow later (if ever approved) means copying the
+draft file into `.github/workflows/` on a **separate**, dedicated activation PR, not merging
+this one.
+
 ## Status
 
-Sandbox / preparation only. Not for merge. Still NOT activated — the draft file remains outside
-`.github/workflows/`. See `docs/ai-handoff/CURRENT.md` for the current handoff state and
+Sandbox / preparation only. Not for merge, ever. Still NOT activated — the draft file remains
+outside `.github/workflows/`. No app installed, no secret added, no paid call made. See
+`docs/ai-handoff/CURRENT.md` for the current handoff state and
 `docs/github-review-automation-pilot-design.md` for the full design.
