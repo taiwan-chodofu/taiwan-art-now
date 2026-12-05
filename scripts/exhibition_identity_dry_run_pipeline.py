@@ -19,6 +19,9 @@ from scripts.exhibition_identity_commit_with_retry import attempt_with_retry
 from scripts.exhibition_identity_lifecycle import (
     build_add_mutate, build_add_mutate_legacy, build_change_mutate,
 )
+from scripts.exhibition_identity_creation_evidence import (
+    SubmissionBijectionConflictError, build_add_mutate_with_evidence,
+)
 from scripts.exhibition_identity_migration import sitemap_candidates
 from scripts.exhibition_identity_snapshot import load_snapshot, save_snapshot
 
@@ -527,6 +530,182 @@ def run_dry_run_same_request_concurrent_creation(fields, *, create_request_id, s
         "attempts_second": result_second["attempts"],
         "exhibition_id_first": captured_first["record"]["exhibition_id"],
         "exhibition_id_second": captured_second["record"]["exhibition_id"],
+        "final_count": len(final),
+        "final_ids": sorted(r["exhibition_id"] for r in final),
+        "scratch_remote": str(bare),
+        "production_write": False,
+    }
+
+
+def run_dry_run_same_submission_concurrent_creation(
+    fields, *, create_request_id, creation_event_id, submission_id, approval,
+    creation_action_kind, reviewer_allowlist, scratch_dir,
+):
+    """Scenario: same-submission concurrent creation through the mechanism
+    2a/2b evidence gate (scripts/exhibition_identity_creation_evidence.py's
+    build_add_mutate_with_evidence()) -- the evidence-gated analogue of
+    run_dry_run_same_request_concurrent_creation() above. Two independent
+    clones submit the literal same evidence-backed request (identical
+    create_request_id, submission_id, and fields) at the same time. Writer
+    "first" lands first; writer "second" was cloned before "first"'s push
+    landed, so its own first push is genuinely rejected -- on retry it must
+    recognize the bijection as already satisfied by itself (same
+    submission_id -> same create_request_id) and resolve to "first"'s
+    exhibition_id via mechanism 1's own fingerprint-matching replay, rather
+    than raising a bijection conflict or minting a duplicate. Both callers
+    must end up pointing at the SAME single record; the registry must
+    contain exactly one, and it must carry the bound submission_id."""
+    scratch_dir = Path(scratch_dir)
+    bare = scratch_dir / "remote.git"
+    subprocess.run(["git", "init", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
+
+    def _clone(name):
+        work = scratch_dir / name
+        subprocess.run(["git", "clone", str(bare), str(work)], check=True, capture_output=True)
+        registry = work / "registry.json"
+
+        def _run(args, check=False):
+            return subprocess.run(args, cwd=work, check=check, capture_output=True, text=True)
+        return registry, _run, work
+
+    registry_seed, run_seed, work_seed = _clone("work_seed")
+    save_snapshot(registry_seed, [], initialize=True)
+    run_seed(["git", "add", "registry.json"], check=True)
+    run_seed(["git", "-c", "user.name=dry-run", "-c", "user.email=dry-run@example.invalid",
+              "commit", "-m", "seed"], check=True)
+    run_seed(["git", "push", "-u", "origin", "main"], check=True)
+
+    registry_first, run_first, work_first = _clone("work_first")
+    registry_second, run_second, work_second = _clone("work_second")
+
+    captured_first, captured_second = {}, {}
+    mutate_kwargs = dict(
+        create_request_id=create_request_id, creation_event_id=creation_event_id,
+        submission_id=submission_id, approval=approval,
+        creation_action_kind=creation_action_kind,
+        reviewer_allowlist=reviewer_allowlist,
+    )
+    result_first = attempt_with_retry(
+        registry_first,
+        build_add_mutate_with_evidence(fields, captured=captured_first, **mutate_kwargs),
+        "first caller evidence-gated create", run=run_first,
+    )
+    result_second = attempt_with_retry(
+        registry_second,
+        build_add_mutate_with_evidence(fields, captured=captured_second, **mutate_kwargs),
+        "second caller evidence-gated create", run=run_second,
+    )
+
+    registry_verify, _run_verify, work_verify = _clone("work_verify")
+    final = load_snapshot(registry_verify)
+
+    return {
+        "attempts_first": result_first["attempts"],
+        "attempts_second": result_second["attempts"],
+        "exhibition_id_first": captured_first["record"]["exhibition_id"],
+        "exhibition_id_second": captured_second["record"]["exhibition_id"],
+        "final_count": len(final),
+        "final_ids": sorted(r["exhibition_id"] for r in final),
+        "final_submission_ids": sorted(r.get("submission_id") for r in final),
+        "scratch_remote": str(bare),
+        "production_write": False,
+    }
+
+
+def run_dry_run_submission_bijection_race(
+    fields_first, fields_second, *, create_request_id_first, create_request_id_second,
+    creation_event_id_first, creation_event_id_second,
+    submission_id, approval_first, approval_second, creation_action_kind,
+    reviewer_allowlist, scratch_dir,
+):
+    """Scenario: atomic bijection under real concurrency. Two independent
+    clones submit DIFFERENT create requests (different create_request_id,
+    different fields) that both claim the SAME submission_id -- a genuine
+    attempted reuse of one piece of creation evidence for two different
+    mutations, design doc section 2a point 6's "Conflict" case, exercised
+    under the same push-rejection-then-retry race every other concurrent
+    scenario in this module uses. Writer "first" lands first and mints,
+    binding submission_id to create_request_id_first. Writer "second" was
+    cloned before "first"'s push landed; its own first push is genuinely
+    rejected, forcing a real retry -- on retry it must see "first"'s
+    already-landed binding and raise SubmissionBijectionConflictError, not
+    silently mint a second record or silently overwrite the binding.
+    attempt_with_retry() itself does not catch this (it is not a push
+    rejection -- it is this module's own mutate() closure raising on a
+    valid, re-fetched snapshot), so this function expects "second"'s call
+    to attempt_with_retry() to raise, and captures that outcome rather than
+    treating it as a harness failure. The registry must end up containing
+    EXACTLY "first"'s record and nothing from "second" -- zero identity
+    action taken for the rejected conflict, verified against a fresh
+    clone, not either racing clone's own working tree.
+
+    approval_first and approval_second are separate (not a single shared
+    approval) because each must now be bound (bound_create_request_id) to
+    its OWN create_request_id -- a single approval object cannot validly
+    bind to two different create_request_ids at once per PR #157's review.
+    This scenario's actual point is that the registry-level bijection scan,
+    not request-shape validation, is what catches "second"'s conflict --
+    each approval must independently pass its own caller's request-shape
+    checks for that to be true."""
+    scratch_dir = Path(scratch_dir)
+    bare = scratch_dir / "remote.git"
+    subprocess.run(["git", "init", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
+
+    def _clone(name):
+        work = scratch_dir / name
+        subprocess.run(["git", "clone", str(bare), str(work)], check=True, capture_output=True)
+        registry = work / "registry.json"
+
+        def _run(args, check=False):
+            return subprocess.run(args, cwd=work, check=check, capture_output=True, text=True)
+        return registry, _run, work
+
+    registry_seed, run_seed, work_seed = _clone("work_seed")
+    save_snapshot(registry_seed, [], initialize=True)
+    run_seed(["git", "add", "registry.json"], check=True)
+    run_seed(["git", "-c", "user.name=dry-run", "-c", "user.email=dry-run@example.invalid",
+              "commit", "-m", "seed"], check=True)
+    run_seed(["git", "push", "-u", "origin", "main"], check=True)
+
+    registry_first, run_first, work_first = _clone("work_first")
+    registry_second, run_second, work_second = _clone("work_second")
+
+    captured_first, captured_second = {}, {}
+    result_first = attempt_with_retry(
+        registry_first,
+        build_add_mutate_with_evidence(
+            fields_first, captured=captured_first, create_request_id=create_request_id_first,
+            creation_event_id=creation_event_id_first,
+            submission_id=submission_id, approval=approval_first,
+            creation_action_kind=creation_action_kind, reviewer_allowlist=reviewer_allowlist,
+        ),
+        "first caller claims submission_id", run=run_first,
+    )
+
+    conflict_error = None
+    try:
+        attempt_with_retry(
+            registry_second,
+            build_add_mutate_with_evidence(
+                fields_second, captured=captured_second, create_request_id=create_request_id_second,
+                creation_event_id=creation_event_id_second,
+                submission_id=submission_id, approval=approval_second,
+                creation_action_kind=creation_action_kind, reviewer_allowlist=reviewer_allowlist,
+            ),
+            "second caller attempts to reuse the same submission_id", run=run_second,
+        )
+    except SubmissionBijectionConflictError as exc:
+        conflict_error = str(exc)
+
+    registry_verify, _run_verify, work_verify = _clone("work_verify")
+    final = load_snapshot(registry_verify)
+
+    return {
+        "attempts_first": result_first["attempts"],
+        "exhibition_id_first": captured_first["record"]["exhibition_id"],
+        "second_raised_bijection_conflict": conflict_error is not None,
+        "second_conflict_message": conflict_error,
+        "second_captured_record": captured_second.get("record"),
         "final_count": len(final),
         "final_ids": sorted(r["exhibition_id"] for r in final),
         "scratch_remote": str(bare),

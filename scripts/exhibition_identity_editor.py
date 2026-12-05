@@ -13,7 +13,14 @@ def create_record(fields, reserved_ids):
     record["exhibition_id"] = identity
     return record
 
-_IMMUTABLE_IDEMPOTENCY_FIELDS = ("create_request_id", "create_request_fingerprint")
+_IMMUTABLE_IDEMPOTENCY_FIELDS = (
+    "create_request_id", "create_request_fingerprint",
+    # mechanism 2a (scratch-only, see
+    # scripts/exhibition_identity_creation_evidence.py): the durable
+    # creation-evidence binding is immutable once set, same protection
+    # class as the two fields above.
+    "submission_id", "repo",
+)
 
 def update_record(original, changes):
     identity = original.get("exhibition_id")
