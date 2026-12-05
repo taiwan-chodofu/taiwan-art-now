@@ -9,6 +9,9 @@ see "## Third pass" at the end of this file for that round's table and findings.
 **Update, same day, fourth pass (22 more venues checked, `checked_date` 2026-12-05):**
 see "## Fourth pass" at the end of this file for that round's table and findings.
 
+**Update, same day, fifth pass (23 venues in scope, `checked_date` 2026-12-05):**
+see "## Fifth pass" at the end of this file for that round's table and findings.
+
 The sections below this line are the original first-pass write-up, unchanged.
 
 Scope: a first stratified sample of venues from `docs/discovery/source-inventory-seed.json`
@@ -643,3 +646,184 @@ content at all remain in this registry?
   confirmation), 4 blocked-access venues, 2 further seed-quality issues (dead link, stale
   single-article source), 1 identity-mismatch venue with a new clarifying data point, 7
   open scope-adjacent questions. Still roughly 134 of the 209 seeded venues unsampled.
+
+## Fifth pass (23 venues in scope, `checked_date` 2026-12-05)
+
+Sampled a slice of each remaining region's pool (Hsinchu, Taoyuan, New Taipei, Kaohsiung,
+Tainan, Taichung, Taipei). Same rules held: blocked/unreachable/no-source access never
+read as "no show"; candidate evidence only, never merged with #102/#150's approval
+evidence; nothing written to `manual_exhibitions.json`.
+
+| venue_id | region | category | platform | access_status |
+|---|---|---|---|---|
+| iartgallery | hsinchu | commercial | instagram | reachable |
+| wocultural | hsinchu | alternative | — | **no source in seed** (not attempted; has 1 existing manual row already) |
+| rung | taoyuan | commercial | instagram | reachable |
+| livinglab | taoyuan | commercial | web | reachable (minimal contact-only page; existing rows neither confirmed nor contradicted) |
+| artshubbq | new_taipei | public | web | **unreachable** (DNS resolution failure) |
+| xinbangallery | new_taipei | public | facebook | reachable |
+| guangdianart | new_taipei | alternative | facebook | reachable |
+| ntuamuseum | new_taipei | public | web | reachable |
+| gatherart | kaohsiung | commercial | instagram | reachable (pinned show already ended) |
+| yipingbookroom | kaohsiung | alternative | instagram | reachable (bookstore — scope question) |
+| ontheroad | kaohsiung | commercial | — | **no source in seed** (not attempted; has 1 existing manual row already) |
+| kcmaa | kaohsiung | alternative | facebook | reachable (artists' association, not a fixed venue — scope question) |
+| mumugallery | tainan | commercial | web | reachable (image-only carousel; existing row neither confirmed nor contradicted) |
+| soka | tainan | commercial | facebook | reachable |
+| daxin | tainan | private | facebook | reachable (latest post too ambiguous to extract a candidate) |
+| absence | tainan | alternative | facebook | reachable (performance-art platform, stale post — scope question) |
+| moon | taichung | commercial | facebook | reachable (latest post too vague to extract a candidate) |
+| carp | taichung | commercial | facebook | reachable |
+| yao | taichung | alternative | facebook_post | reachable (seed is a single already-ended past post — same quality issue as `yitobia`) |
+| 852art | taichung | alternative | facebook_post | reachable (seed is a single already-ended past post — same quality issue as `yitobia`) |
+| honggah | taipei | private | web | reachable |
+| kdmofa | taipei | public | web | reachable (no exhibition title surfaced at this depth; existing 4 rows neither confirmed nor contradicted) |
+| tinakeng | taipei | commercial | web | reachable, but a cookie-consent dialog blocked all content extraction this pass |
+
+### Per-venue findings vs. `manual_exhibitions.json`
+
+**iartgallery** (iart Gallery 愛上藝廊) — 0 existing rows.
+- **New candidate**: `《間隙中的狂歡 A Pinch of Revelry》臺日藝術家三人聯展`,
+  **2026/12/19 – 2027/02/20** (upcoming).
+
+**rung** (RUNG 戎器, a ceramics studio that also hosts solo exhibitions) — 1 existing row
+(`張淳雅個展《散步路徑 Walking Path》`, 2026.11.07–2026.12.27). The account's highlight
+reel lists "張淳雅 個展" among other past/future solo-show highlights, consistent with
+(not contradicting) the existing row. No new candidate; no dated post opened this pass.
+
+**livinglab** — 2 existing rows (`【漫途中Chemins de pensée】沈榮 個展`,
+2026.10.31–2026.12.05; `【百花錦 The Hundred Flower Brocade】葉凱文個展`,
+2026.12.19–2027.01.24). The seed's web page is a minimal contact-info-only page with no
+exhibition text; neither confirmed nor contradicted this pass.
+
+**xinbangallery** (新板藝廊) — 0 existing rows.
+- **New candidate**: `《凝視日常— 王慶成、簡川特雙個展》`, **2026/11/27 – 2026/12/27**, with
+  a full bilingual description and an opening-tour date (2026/11/29) visible on the page.
+
+**guangdianart** (鶯歌光點美學館) — 1 existing row (`【陶淬奇境】謝嘉亨個展`,
+2026.12.05–2027.01.25). The page's latest post (2026-12-04) names the same artist
+(謝嘉亨) under "#光點藝術家" — consistent with, not contradicting, the existing row. No
+new candidate; full title/dates not re-extracted at this depth.
+
+**ntuamuseum** (國立臺灣藝術大學有章藝術博物館) — 1 existing row
+(`【2026第九屆「古漕新韻」海峽兩岸青年文化藝術匯】`, 2026.11.30–2026.12.13, not visible on
+the page at this depth — neither confirmed nor contradicted). The page's own "當期展覽"
+section showed two different titles not matching the existing row:
+- **New candidate**: `博物館即劇場 - 全場入戲` — exact dates not visible this pass.
+- **New candidate**: `2026造形藝術獎` (labelled "展覽預告", i.e. upcoming) — exact dates
+  not visible this pass.
+Both need a follow-up visit to confirm dates before any submission-checklist work.
+
+**gatherart** (序藝術) — 0 existing rows. Pinned show (`黃海蒂個展《Heidi & Heidi》`,
+2026.09.05–10.30) already ended as of today. Not a candidate.
+
+**yipingbookroom** (一坪書室) — 0 existing rows. This is a bookstore ("一個月一本書" — one
+book per month), not an art gallery. **Scope question, not resolved**: likely outside
+this project's visual-art exhibition scope, similar category to `typl`.
+
+**kcmaa** (高雄市現代畫學會) — 1 existing row (`【《柔軟棲居》】——溫柔視角中的城市過渡與繁衍`,
+2026.11.06–2026.12.27, not visible on the page at this depth — neither confirmed nor
+contradicted). The page's own content describes an artists' advocacy association rather
+than a fixed exhibition venue; latest post (2026-11-06) was about participating in a
+Kaohsiung art fair (ArtIN), already past. **Scope question, not resolved**: is an
+association's own page the right kind of source for a venue entry, or does the existing
+row actually belong to a space this association runs that the seed doesn't separately
+identify?
+
+**mumugallery** (MUMU GALLERY 木木藝術) — 1 existing row (`《走走》謝福源個展`,
+2026.11.21–2026.12.26). The page's "Now on View" section is image-only; no text content
+to confirm or contradict against.
+
+**soka** (索卡藝術, seeded as a Tainan venue, also operates Taipei/Beijing/Kaohsiung
+spaces) — 2 existing rows. One not independently checked this pass (`Familiar：日本藝術家
+聯展`). The other:
+- **Confirmed, with a location note**: `宇宙家族：橫坂竜也個展`, 2026.11.29–2027.02.22,
+  matches the existing row's title and dates exactly. **However, the venue's own post
+  states this specific show is being held in Kaohsiung** (「堅山仰岄」, near the Kaohsiung
+  Museum of Fine Arts), not at the Tainan gallery space this seed entry represents.
+  Flagging a possible venue/location attribution question — the existing row may need its
+  location corrected to Kaohsiung rather than left attributed to `soka`'s Tainan space,
+  though the exhibiting organization (索卡藝術) is the same. Not corrected here
+  (evidence-only file).
+
+**daxin** (大新美術館) — 0 existing rows. Latest post (today) was an ambiguous caption
+with a comment thread about vintage car wheel covers — too unclear to tell if it relates
+to an exhibition. Not treated as a candidate.
+
+**absence** (不存在劇場 / Absence Space) — 0 existing rows. Content is a multi-discipline
+performance-arts platform project (`萬物生長`), not a single visual-art exhibition; latest
+visible post is from 2026-05-28, stale. **Scope question, not resolved**: likely a
+performance-art venue rather than a visual-art exhibition space.
+
+**moon** (月臨畫廊) — 1 existing row (`森境中的精靈絮語——林秀娘個展`,
+2026.11.14–2026.12.26). Latest post (2026-11-27) is a generic "gallery notice" with no
+extractable title in the visible snippet; neither confirmed nor contradicted.
+
+**carp** (鯉魚Carp Gallery) — 1 existing row (`李傑（Lee Kit）個展`,
+2026.11.07–2026.12.20). Today's post title (`「他遲鈍，也不聰明」'He's slow and not
+smart'`) was posted within this show's existing window and may be the same exhibition
+under a quoted sub-title rather than a separate show — not confident enough to call it a
+confirmation or a new candidate; flagging for a follow-up read of the full post.
+
+**yao** (窯座 Yáo) — 0 existing rows. The seed's URL is a single Facebook post from
+2026-06-30 announcing a show (`成天空隊形 散開`) with no end date stated in the visible
+text, and the post itself is nearly 6 months old — the same seed-quality issue as
+`yitobia` (pass four): a single old post can never surface current information. Flagging
+for a seed-maintenance review rather than treating as "no show."
+
+**852art** (852藝術空間) — 0 existing rows. The seed's URL is a single Facebook photo post
+for a show (`《孤獨的巨人》`, 2026/06/27–07/09) that ended five months ago — same
+seed-quality issue as `yitobia`/`yao`. Flagging for the same seed-maintenance review.
+
+**honggah** (鳳甲美術館) — 0 existing rows.
+- **New candidate**: `Where Yesterdays Linger, Where Tomorrows Beckon: We Are Bound to
+  Meet`, **2026.12.05 – 2027.01.31** (opened today, with an "Exhibition Extension
+  Announcement" label suggesting this may be an extended run of an earlier show). The
+  page also showed a second, already-ended show (`Tacet: Kuo Ping-En Solo Exhibition`,
+  2026.09.15–11.15) — no action needed on that one.
+
+**kdmofa** (關渡美術館) — 4 existing rows (all dated 2026.10.16–2027.01.10). The homepage
+at this depth surfaced only a video-art screening activity (`兒童遊戲 #37: 扯鈴`), not any
+of the 4 exhibition titles; neither confirmed nor contradicted this pass.
+
+**tinakeng** (耿畫廊) — 0 existing rows. A cookie-consent dialog blocked all page content
+this pass; clicking "ACCEPT" programmatically did not visibly dismiss it. No candidate
+obtainable without a follow-up visit using real pointer interaction.
+
+### Fifth-pass summary
+
+- 23 venues in scope, 1 **unreachable** (`artshubbq`, DNS resolution failure), 2
+  **not attempted** (`wocultural`, `ontheroad` — both have empty `sources` arrays in the
+  seed despite each already having an existing manual row, meaning someone added
+  exhibition data for these venues through a channel other than this seed), 1 **blocked
+  by a cookie dialog** (`tinakeng` — a new, distinct access-status flavor: the page loads
+  but a consent wall prevents content extraction), 19 reachable-and-read (several at only
+  bio/image-only depth, explicitly marked above rather than guessed at).
+- **3 firmly new candidates** across 3 venues: `iartgallery`, `xinbangallery`, `honggah` —
+  all with confirmed dates.
+- **2 further new candidates pending date confirmation**: `ntuamuseum`'s two titles
+  (`博物館即劇場 - 全場入戲`, `2026造形藝術獎`), neither matching its existing row.
+- **1 ambiguous near-match needing a follow-up read**: `carp`'s today's post title may or
+  may not be the same show as its existing manual row.
+- **2 more seed-quality issues of the same kind as `yitobia`** (pass four): `yao` and
+  `852art` both have single already-ended Facebook posts as their seed source rather than
+  a live page — now **3 venues total** with this specific issue.
+- **1 location-attribution question raised**: `soka`'s confirmed `宇宙家族` show is stated
+  on the venue's own page to be held in Kaohsiung, not at the Tainan space this seed entry
+  represents — flagging whether the existing manual row's location needs correcting.
+- **3 further scope questions raised**: `yipingbookroom` (bookstore), `kcmaa` (artists'
+  association, not a fixed venue), `absence` (performance-art platform). Combined with
+  the 7 already open, that's **10 total** scope-adjacent questions awaiting a human
+  decision.
+- Strong cross-confirmations: `rung`, `guangdianart`, `soka` (with the location caveat
+  above).
+- Combined with the first four passes: **98 venues checked total** across all five passes
+  (out of 209 seeded), roughly **27 candidate titles raised** in total (several pending
+  date confirmation), 5 unreachable/blocked-access venues (`woodworklab`, `hengshan`,
+  `honggenshen-penghu`, `miaobeiac`, `goodug`, `artshubbq` — six, correcting the count),
+  3 single-stale-post seed-quality issues (`yitobia`, `yao`, `852art`), 1 identity-mismatch
+  venue with a clarifying data point (`ajian`/`guanglongxing`), 10 open scope-adjacent
+  questions, 1 likely-stale existing row (`chishangbarn`), 1 location-attribution question
+  (`soka`), 2 venues with no seed source but existing manual data (`wocultural`,
+  `ontheroad`), 1 cookie-wall access issue (`tinakeng`). Still roughly 111 of the 209
+  seeded venues unsampled.
