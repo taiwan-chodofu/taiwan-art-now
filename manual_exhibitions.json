@@ -1716,6 +1716,18 @@
           "note_en": "",
           "note_ja": "",
           "source_url": "https://www.facebook.com/events/1464742292528914/"
+        },
+        {
+          "type": "talk",
+          "date": "2026/12/09",
+          "time": "19:00",
+          "title_zh": "藝術家座談",
+          "title_en": "Artist Talk",
+          "title_ja": "アーティストトーク",
+          "artists": [
+            "賴志盛 Lai Chih-Sheng",
+            "蘇育賢 Su Yu-Hsien"
+          ]
         }
       ]
     },
@@ -4191,6 +4203,41 @@
         }
       ],
       "added_at": "2026-12-06T22:25:00+09:00",
+      "status": "upcoming"
+    },
+    {
+      "museum": "sssart",
+      "title_zh": "脆弱筆記",
+      "title_en": "notes on feebleness",
+      "title_ja": "",
+      "dates": "2026.12.06 – ",
+      "location": "ss space space（新北市八里區中華路二段199號）",
+      "link": "https://www.facebook.com/ssspacespace/posts/pfbid0KS4raQmgEL9CrXdRXADTzqZdfx9h439FKLSf8Yd1Ur8ixc9rb1KJVkanXwKwquFXl",
+      "description": "新加坡藝術家Genevieve Leong與旅居德國臺灣藝術家陳可軒的雙人聯展，橫跨現成物組裝、繪畫、雕塑、文字創作與現地裝置。12月6日下午2點開幕，下午3點兩位藝術家現場導覽。",
+      "description_en": "A duo exhibition by Singaporean artist Genevieve Leong and Germany-based Taiwanese artist Ke-Hsuan Chen, spanning found-object assemblage, painting, sculpture, text-based works, and site-specific installation. Opens Dec 6 at 2pm, with an artist-led tour at 3pm.",
+      "description_ja": "シンガポールの藝術家Genevieve Leongとドイツ在住の台灣藝術家陳可軒（Ke-Hsuan Chen）による二人展。レディメイドのアセンブラージュ、絵画、彫刻、テキスト作品、現地インスタレーションにわたる。12月6日14時開幕、15時に両藝術家によるツアー。",
+      "artists": [
+        "Genevieve Leong",
+        "陳可軒 Ke-Hsuan Chen"
+      ],
+      "added_at": "2026-12-06T22:55:00+09:00",
+      "status": "current"
+    },
+    {
+      "museum": "piecetw",
+      "title_zh": "倒進牛奶的啤酒｜陳品禾個展",
+      "title_en": "Beer Poured into Milk — Chen Pin-Ho Solo Exhibition",
+      "title_ja": "",
+      "dates": "2026.12.09 – 2026.12.20",
+      "location": "Pièce",
+      "link": "https://www.instagram.com/piece.tw/p/DgeGp8Ck3dr/",
+      "description": "陳品禾個展「倒進牛奶的啤酒」。以油畫描繪牛奶盒、鋁罐、衛生紙包裝等日常包裝上的圖像，將摺痕、反光與倒影當作敘事方法。週三至週日14:00–20:00開放（週一、週二休館，12/11週五延長至18:30）。",
+      "description_en": "Solo exhibition by Chen Pin-Ho. Oil paintings depicting the printed imagery on everyday packaging — milk cartons, aluminum cans, tissue wrapping — using folds, reflections and inversions as a narrative device. Open Wed–Sun 14:00–20:00 (closed Mon/Tue; Fri Dec 11 extended to 18:30).",
+      "description_ja": "陳品禾の個展「牛乳に注がれたビール」。牛乳パック、アルミ缶、ティッシュの包装紙に印刷された図像を油絵で描き、折り目や反射、映り込みを語りの手法として用いる。水〜日14:00–20:00開館（月火休、12/11金は18:30まで延長）。",
+      "artists": [
+        "陳品禾"
+      ],
+      "added_at": "2026-12-06T22:55:00+09:00",
       "status": "upcoming"
     }
   ]
