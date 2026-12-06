@@ -4142,6 +4142,56 @@
         "翁清賢"
       ],
       "added_at": "2026-12-04T22:50:00+09:00"
+    },
+    {
+      "museum": "art182",
+      "title_zh": "得獎的是....  傅琬婷個展",
+      "title_en": "And the Winner Is... Fu Wan-Ting Solo Exhibition",
+      "title_ja": "受賞者は.... 傅琬婷個展",
+      "dates": "2026.12.10 – 2027.01.18",
+      "location": "182artspace（台南市中西區新美街182號）",
+      "link": "https://www.facebook.com/182artspace",
+      "description": "藝術家傅琬婷個展「得獎的是....」，於182artspace展出。",
+      "description_en": "A solo exhibition by artist Fu Wan-Ting, \"And the Winner Is...\", presented at 182artspace.",
+      "description_ja": "藝術家傅琬婷による個展「受賞者は....」。182artspaceにて開催。",
+      "artists": [
+        "傅琬婷 Fu Wan-Ting"
+      ],
+      "added_at": "2026-12-06T22:25:00+09:00",
+      "status": "upcoming"
+    },
+    {
+      "museum": "absence",
+      "title_zh": "括號的《均一性》",
+      "title_en": "the uniformity of parentheses",
+      "title_ja": "括弧の《均一性》",
+      "dates": "2026.12.11",
+      "location": "不存在劇場（台南市北區正覺街33巷14號）",
+      "link": "https://www.instagram.com/absence_space0810/p/DgaSzAoT_0u/",
+      "description": "環境音、台灣茶、慢慢沖泡與分享茶的夜晚。現場展出urbaneleo、cci.225、_ieealammi_累積的作品，並搭配o7i7o0o的影像呈現。",
+      "description_en": "An evening of ambient sound, Taiwanese tea, and the slow ritual of preparing and sharing it, alongside works by urbaneleo, cci.225 and _ieealammi_, with visuals by o7i7o0o.",
+      "description_ja": "環境音と台湾茶、ゆっくりとお茶を淹れて分かち合う夜。urbaneleo、cci.225、_ieealammi_の作品を展示し、o7i7o0oによる映像を合わせて上映。",
+      "artists": [
+        "urbaneleo",
+        "cci.225",
+        "_ieealammi_"
+      ],
+      "curator": "",
+      "type": "performance",
+      "events": [
+        {
+          "date": "2026/12/11",
+          "time": "19:00",
+          "title_zh": "括號的《均一性》",
+          "title_en": "the uniformity of parentheses",
+          "title_ja": "括弧の《均一性》",
+          "type": "performance",
+          "note_zh": "19:00 – open end、建議樂捐200元起，自由樂捐",
+          "source_url": "https://www.instagram.com/absence_space0810/p/DgaSzAoT_0u/"
+        }
+      ],
+      "added_at": "2026-12-06T22:25:00+09:00",
+      "status": "upcoming"
     }
   ]
 }
