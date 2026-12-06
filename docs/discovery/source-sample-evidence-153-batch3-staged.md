@@ -18,8 +18,17 @@ candidates** (Group C's other 2 rows, `tcma` ×2, were already verified in Batch
 `ntcart` ×2, `huashan` ×3, `chinigallery` ×2, `ntm` ×3, `iartgallery` ×1, `moolah` ×1, `asiaart`
 ×1, `yuanru` ×1, `alien` ×1, `fubon` ×1, `tmofa_kids` ×1.
 
-Result: **13 accepted/staged**, **2 flagged** (master-data or venue-creation question, not staged
-as clean), **2 rejected** (confirmed venue mismatch).
+Result: **13 accepted/staged**, **3 flagged** (master-data or venue-creation question, not staged
+as clean), **1 rejected** (confirmed venue mismatch).
+
+> **Correction (2026-12-06, post-normalization review):** `tmofa_kids` (candidate #17) was
+> originally filed under "REJECTED — confirmed venue mismatch" below, but its own write-up never
+> claimed a venue mismatch for the candidate itself — it confirmed the candidate's venue
+> attribution was correct and blamed a separate, pre-existing `museums_master.json` data bug. That
+> is a master-data question, not a venue mismatch, so it has been moved into the FLAGGED section
+> below (renumbered as item 16; `chinigallery`'s genuine venue-mismatch rejection is now item 17).
+> No field content was changed, only section placement and numbering. The totals below have been
+> corrected to match.
 
 ---
 
@@ -367,7 +376,7 @@ Staged shape:
 
 ---
 
-## FLAGGED — master-data or venue-creation question, not staged as clean (2)
+## FLAGGED — master-data or venue-creation question, not staged as clean (3)
 
 ### 14. `ntm` — 時代的訊號：傳播技術與民主的攪動
 
@@ -399,22 +408,7 @@ Staged shape:
   the promoting/co-curating institution is not the physical venue. Would need a new venue record
   (region: yilan) created first. Flagged for a human decision, `museums_master.json` not touched.
 
----
-
-## REJECTED — confirmed venue mismatch (2)
-
-### 16. `chinigallery` — 《霍剛：世界於形》1954至2024年作品
-
-- **Dates confirmed live**: 21 Nov 2026 – 21 Feb 2027 (matches candidate table).
-- **Venue mismatch — out of Taiwan entirely**: the detail page states 地點｜**亞洲協會香港中心**
-  (Asia Society Hong Kong Center), 地址｜**香港金鐘正義道9號**. CHINI Gallery (Taipei) is the
-  promoting/organizing gallery for this retrospective, but the exhibition itself is physically
-  held in Hong Kong, not at CHINI Gallery's own Taipei space.
-- **Rejected** — not a Taiwan venue at all, independent of any `museums_master.json` gap; this is
-  a straightforward out-of-project-scope exclusion, the same class as the `clab`/Busan finding but
-  with the destination outside Taiwan rather than merely a different Taiwan city.
-
-### 17. `tmofa_kids` — 巴魯巴的謎題
+### 16. `tmofa_kids` — 巴魯巴的謎題
 
 - **Dates confirmed live**: 2026/12/23 – 2027/05/23 (matches candidate table exactly). The
   exhibition's own listing page explicitly tags it **桃園市兒童美術館** (Taoyuan Children's Museum
@@ -438,13 +432,28 @@ Staged shape:
 
 ---
 
+## REJECTED — confirmed venue mismatch (1)
+
+### 17. `chinigallery` — 《霍剛：世界於形》1954至2024年作品
+
+- **Dates confirmed live**: 21 Nov 2026 – 21 Feb 2027 (matches candidate table).
+- **Venue mismatch — out of Taiwan entirely**: the detail page states 地點｜**亞洲協會香港中心**
+  (Asia Society Hong Kong Center), 地址｜**香港金鐘正義道9號**. CHINI Gallery (Taipei) is the
+  promoting/organizing gallery for this retrospective, but the exhibition itself is physically
+  held in Hong Kong, not at CHINI Gallery's own Taipei space.
+- **Rejected** — not a Taiwan venue at all, independent of any `museums_master.json` gap; this is
+  a straightforward out-of-project-scope exclusion, the same class as the `clab`/Busan finding but
+  with the destination outside Taiwan rather than merely a different Taiwan city.
+
+---
+
 ## Totals and running tally across Batch 1 + Batch 2 + Batch 3
 
 - Batch 1: 11 candidates, all accepted/staged, 0 rejected.
 - Batch 2: 18 candidates — 7 accepted/staged, 5 flagged, 6 rejected.
-- Batch 3: 17 candidates — 13 accepted/staged, 2 flagged, 2 rejected.
-- Combined: 46 of the master table's candidates processed (31 staged/accepted, 7 flagged,
-  8 rejected).
+- Batch 3: 17 candidates — 13 accepted/staged, 3 flagged, 1 rejected.
+- Combined: 46 of the master table's candidates processed (31 staged/accepted, 8 flagged,
+  7 rejected).
 - **Group A (30 rows) and Group B (11 rows) are now fully accounted for.** Group C is fully
   accounted for (2 `tcma` titles verified in Batch 1 + 6 in this batch = 8).
 - **25 candidates remain** for a future Batch 4+, all in **Group D** (dates incomplete/

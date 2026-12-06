@@ -13,20 +13,22 @@
 | # | Venue | Title (zh) | Disposition |
 |---|-------|-----------|-------------|
 | 1 | ffffff | 《壁癌像狗》鄒享想個展 | ✅ Accepted |
-| 2 | pingtung | 七龍珠 英雄崛起-屏東 | ✅ Accepted |
+| 2 | pingtung | 七龍珠 英雄崛起-屏東 | ❌ Rejected (commercial-IP scope recheck, see below) |
 | 3 | pingtung | 版同造化：陳國展特展 | ✅ Accepted |
-| 4 | pingtung | 臺灣原創IP冒險特展：秘境嘉年華 | ✅ Accepted |
+| 4 | pingtung | 臺灣原創IP冒險特展：秘境嘉年華 | 🚩 Flagged (commercial-IP scope recheck, see below) |
 | 5 | onestation | 風動有時－周伸芳個展 | ✅ Accepted |
 | 6 | chiayi | 手捧圓月半導體：lololol、eteam雙個展 | 🚩 Flagged (site outage) |
 | 7 | chiayi | 觀物視野—從物產至風景的生成 | 🚩 Flagged (site outage) |
 | 8 | chiayi | 《鬧熱滾滾咱的城市》2026校園藝術扎根計畫成果展 | 🚩 Flagged (site outage) |
-| 9 | nwac | 《世紀首登：聖母峰1953》VR沉浸大展 | ✅ Accepted |
+| 9 | nwac | 《世紀首登：聖母峰1953》VR沉浸大展 | ✅ Accepted (scope recheck confirms) |
 | 10 | ntuamuseum | 博物館即劇場 - 全場入戲 | ✅ Accepted |
 | 11 | ntuamuseum | 2026造形藝術獎 | ❌ Rejected (already ended) |
 | 12 | chiwen | Ship in a Bottle | ❌ Rejected (dates unconfirmable) |
 | 13 | chiwen | War Drumming | ❌ Rejected (dates unconfirmable) |
 
-**7 accepted, 3 flagged, 3 rejected.**
+**Original: 7 accepted, 3 flagged, 3 rejected. Corrected (2026-12-06, post-normalization
+commercial-IP/VR scope recheck): 5 accepted, 4 flagged, 4 rejected** — see the correction notes on
+items #2, #4, and #9 below.
 
 ---
 
@@ -56,7 +58,23 @@
 
 ---
 
-## 2. pingtung — 七龍珠 英雄崛起-屏東 — ✅ ACCEPTED
+## 2. pingtung — 七龍珠 英雄崛起-屏東 — ❌ CORRECTED TO REJECTED (commercial-IP scope recheck, 2026-12-06)
+
+> **Correction superseding the original "✅ Accepted" disposition below.** Re-navigated live to the
+> detail page (`https://www.cultural.pthg.gov.tw/pt1936/News_Content.aspx?n=8E5540CA059309A8&s=9ACCD9D26F281EBC`)
+> to apply the standing content-scope test (in scope if the public views individual artists'/
+> creators' work; out of scope if it is fundamentally a commercial trade fair, dealer market, or
+> product-licensing/promotional event — see `[[taiwan-art-content-scope]]`). The page's own text
+> states this is organized by Pingtung County Government under license from **東映動畫 (Toei
+> Animation)** — "真人大小的角色展示" (life-size licensed-character statues of Goku, Vegeta, Frieza,
+> Cell, etc.), themed photo-op zones, an interactive "collect the Dragon Balls" web-app tie-in
+> with exclusive gift giveaways, and tickets sold through commercial platforms (Klook/KKday/ibon)
+> with presale/regular tiers. No individual artist or creator's original work is exhibited — this
+> is a licensed-character fan-experience/promotional attraction, the same category the standing
+> scope test excludes. **Decided outright, not flagged**: this is a clear-cut case, not an
+> ambiguous one — rejected.
+>
+> Original (now superseded) write-up follows for record-keeping:
 
 - **Source**: https://www.cultural.pthg.gov.tw/pt1936/Default.aspx (official site)
 - **Dates confirmed**: 2026-12-30 – 2027-04-11
@@ -104,7 +122,23 @@
 
 ---
 
-## 4. pingtung — 臺灣原創IP冒險特展：秘境嘉年華 — ✅ ACCEPTED
+## 4. pingtung — 臺灣原創IP冒險特展：秘境嘉年華 — 🚩 CORRECTED TO FLAGGED (commercial-IP scope recheck, 2026-12-06)
+
+> **Correction superseding the original "✅ Accepted" disposition below.** Re-navigated live to the
+> detail page (`https://www.cultural.pthg.gov.tw/pt1936/News_Content.aspx?n=8E5540CA059309A8&s=F8F6B8A427ECD9E1`)
+> to apply the same scope test as item #2 above. Unlike #2, this is genuinely ambiguous, not
+> clear-cut: the page frames it as an original Taiwan-grown IP ("臺灣原創IP角色"), not a licensed
+> foreign franchise, blended with "數位科技藝術" (digital technology art) in an immersive fantasy
+> narrative ("秘境嘉年華") — a format with real precedent among already-accepted immersive/digital
+> art exhibitions in this project. But no individual artist, designer, or studio is named anywhere
+> on the page, admission is bundled free with the venue's ordinary permanent-exhibition ticket
+> (not sold as its own standalone paid show), and the character-carnival framing leans toward a
+> family-attraction promotional format rather than a credited artwork. Both readings are
+> defensible. **Flagged for the owner's own decision, not decided here** — this is exactly the
+> kind of case the standing discipline says not to resolve unilaterally (same category as `tpac`'s
+> "綜合" tag question).
+>
+> Original (now superseded) write-up follows for record-keeping:
 
 - **Source**: https://www.cultural.pthg.gov.tw/pt1936/Default.aspx (official site)
 - **Dates confirmed**: 2026-12-30 – 2027-09-12
@@ -167,7 +201,19 @@
 
 ---
 
-## 9. nwac — 《世紀首登：聖母峰1953》VR沉浸大展 — ✅ ACCEPTED
+## 9. nwac — 《世紀首登：聖母峰1953》VR沉浸大展 — ✅ ACCEPTED (commercial-IP/VR scope recheck confirms, 2026-12-06)
+
+> **Scope recheck confirmation, no change to disposition.** Re-navigated live to the detail page
+> (`https://www.nwac.org.tw/tw/everest`) to apply the standing content-scope test. This is an
+> immersive VR artwork created by the identified French creative studio **Small Creative**,
+> officially selected for the 2026 Venice Film Festival's immersive-content competition, and
+> previously shown at the Kaohsiung Film Festival (sold out, box-office #1). It is paid-admission
+> (ticketed via 年代售票系統) and merchandised with a small giveaway token, but that alone doesn't
+> make it out of scope — most special loan/ticketed exhibitions already in this project work the
+> same way. There is no brand licensing or product tie-in; it is a credited artistic/documentary
+> work about a historical event, paired with a companion photography exhibition by a named
+> photographer (李安峰/Tony Lee). This is a clear-cut case: **decided outright as in scope**, same
+> category as other accepted immersive/digital-art exhibitions in the project, not flagged.
 
 - **Source**: https://www.nwac.org.tw (official site)
 - **Dates confirmed**: 2026-11-21 – 2027-02-14
