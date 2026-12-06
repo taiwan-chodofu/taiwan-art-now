@@ -36,7 +36,9 @@ from scripts.exhibition_identity_creation_evidence import (
     ApprovalEventReuseError,
     ConfirmedDuplicateRequiresReattachError,
     CreateReplayEvidenceMismatchError,
+    CrossPathRegistryConflictError,
     DuplicateResolutionRequiredError,
+    MalformedCreationEvidenceError,
     InvalidSubmissionIdError,
     REGISTRY_REPO,
     SelfApprovalActionError,
@@ -1558,6 +1560,167 @@ class CrossPathSubmissionReuseTests(unittest.TestCase):
         )
         with self.assertRaises(SubmissionBijectionConflictError):
             reusing(after_reattach)
+
+
+class CrossPathRegistryConflictTests(unittest.TestCase):
+    """Round 5 final-check review: "reject already-persisted cross-path
+    event/submission conflicts globally" -- a conflict that already exists
+    purely between two pre-existing records (one create-path, one
+    reattach-path) must be rejected even when the CURRENT call's own ids
+    never touch either of them. Every scenario here hand-constructs the
+    conflicting pair directly into the `records` list (no legitimate
+    writer call can itself produce this state -- see
+    MalformedRegistryEvidenceTests above for the identical,
+    established pattern for a different kind of pre-existing corruption)."""
+
+    def test_event_id_shared_between_a_preexisting_create_and_a_preexisting_reattach_is_rejected(self):
+        create_side_record = dict(
+            FIELDS_A, exhibition_id="e-create-1", create_request_id="req-create-1",
+            create_request_fingerprint=_fingerprint_fields(FIELDS_A),
+            submission_id="github_issue:100", repo=REGISTRY_REPO,
+            creation_evidence={"creation_event_id": "create-evt-100", "creation_action_kind": "issue_opened"},
+            approval_evidence={"event_id": "shared-evt-collision"},
+        )
+        reattach_side_record = dict(
+            FIELDS_B, exhibition_id="e-reattach-1",
+            reattachment_evidence=[{
+                "submission_id": "github_issue:200", "repo": REGISTRY_REPO,
+                "creation_evidence": {"creation_event_id": "shared-evt-collision"},
+                "approval_evidence": {"event_id": "reattach-approval-evt-200"},
+            }],
+        )
+        unrelated_gate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-unrelated", creation_event_id="create-evt-unrelated",
+            submission_id="github_issue:999",
+            approval=_trusted_approval(
+                FIELDS_A, submission_id="github_issue:999", create_request_id="req-unrelated",
+            ),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(CrossPathRegistryConflictError):
+            unrelated_gate([create_side_record, reattach_side_record])
+
+    def test_same_conflict_is_also_rejected_from_the_reattach_entry_point(self):
+        create_side_record = dict(
+            FIELDS_A, exhibition_id="e-create-2", create_request_id="req-create-2",
+            create_request_fingerprint=_fingerprint_fields(FIELDS_A),
+            submission_id="github_issue:101", repo=REGISTRY_REPO,
+            creation_evidence={"creation_event_id": "create-evt-101", "creation_action_kind": "issue_opened"},
+            approval_evidence={"event_id": "shared-evt-collision-2"},
+        )
+        reattach_side_record = dict(
+            FIELDS_B, exhibition_id="e-reattach-2",
+            reattachment_evidence=[{
+                "submission_id": "github_issue:201", "repo": REGISTRY_REPO,
+                "creation_evidence": {"creation_event_id": "shared-evt-collision-2"},
+                "approval_evidence": {"event_id": "reattach-approval-evt-201"},
+            }],
+        )
+        unrelated_reattach = build_reattach_mutate(
+            FIELDS_A, target_exhibition_id="e-reattach-2", submission_id="github_issue:999",
+            approval={
+                "approved_by": "owner", "authenticated_actor": "owner",
+                "authenticated_actor_type": "User",
+                "approval_action_kind": "reattach_review_approval",
+                "payload_fingerprint": _fingerprint_fields(FIELDS_A),
+                "event_id": "reattach-approval-evt-unrelated",
+                "performed_via_app": None, "decision": "approve", "policy_id": "owner_v1",
+                "bound_submission_id": "github_issue:999", "bound_repo": REGISTRY_REPO,
+                "bound_create_request_id": None, "bound_target_exhibition_id": "e-reattach-2",
+                "verified_candidate_ids": frozenset({"e-reattach-2"}),
+                "verified_registry_snapshot_hash": _registry_snapshot_hash(
+                    [create_side_record, reattach_side_record]
+                ),
+            },
+            creation_event_id="create-evt-unrelated", creation_action_kind="issue_opened",
+            reviewer_allowlist=ALLOWLIST, candidate_ids=frozenset({"e-reattach-2"}),
+            registry_snapshot_hash=_registry_snapshot_hash([create_side_record, reattach_side_record]),
+        )
+        with self.assertRaises(CrossPathRegistryConflictError):
+            unrelated_reattach([create_side_record, reattach_side_record])
+
+    def test_submission_id_shared_between_a_preexisting_create_and_a_preexisting_reattach_is_rejected(self):
+        create_side_record = dict(
+            FIELDS_A, exhibition_id="e-create-3", create_request_id="req-create-3",
+            create_request_fingerprint=_fingerprint_fields(FIELDS_A),
+            submission_id="github_issue:300", repo=REGISTRY_REPO,
+            creation_evidence={"creation_event_id": "create-evt-300", "creation_action_kind": "issue_opened"},
+            approval_evidence={"event_id": "approval-evt-300"},
+        )
+        reattach_side_record = dict(
+            FIELDS_B, exhibition_id="e-reattach-3",
+            reattachment_evidence=[{
+                # same submission_id as the create record above -- event ids
+                # are deliberately all distinct, isolating the submission-only
+                # branch of the global check from the event-id branch.
+                "submission_id": "github_issue:300", "repo": REGISTRY_REPO,
+                "creation_evidence": {"creation_event_id": "create-evt-301"},
+                "approval_evidence": {"event_id": "reattach-approval-evt-301"},
+            }],
+        )
+        unrelated_gate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-unrelated-3", creation_event_id="create-evt-unrelated-3",
+            submission_id="github_issue:998",
+            approval=_trusted_approval(
+                FIELDS_A, submission_id="github_issue:998", create_request_id="req-unrelated-3",
+            ),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(CrossPathRegistryConflictError):
+            unrelated_gate([create_side_record, reattach_side_record])
+
+
+class MalformedCreationEvidenceShapeTests(unittest.TestCase):
+    """Round 5 final-check review: "validate remaining persisted evidence
+    fields" -- _scan_for_approval_event_id_reuse() previously let a
+    malformed-but-present creation_event_id/approval.event_id on an
+    EXISTING record silently pass through as if it were well-formed,
+    unlike scan_reattachment_events()'s equivalent reattach-side check."""
+
+    def test_non_string_approval_event_id_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 creation_evidence={"creation_event_id": "evt-ok"},
+                 approval_evidence={"event_id": 12345}),
+        ]
+        gate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(MalformedCreationEvidenceError):
+            gate(corrupt_registry)
+
+    def test_empty_string_creation_event_id_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 creation_evidence={"creation_event_id": ""},
+                 approval_evidence={"event_id": "evt-ok"}),
+        ]
+        gate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(MalformedCreationEvidenceError):
+            gate(corrupt_registry)
+
+    def test_non_dict_approval_evidence_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 creation_evidence={"creation_event_id": "evt-ok"},
+                 approval_evidence="not-a-dict"),
+        ]
+        gate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(MalformedCreationEvidenceError):
+            gate(corrupt_registry)
 
 
 class CreationAndDuplicateResolutionEvidencePersistedTests(unittest.TestCase):

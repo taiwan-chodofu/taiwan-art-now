@@ -147,6 +147,7 @@ from scripts.exhibition_identity_creation_evidence import (
     UnverifiedEventRetrievalError,
     _fingerprint_fields,
     _registry_snapshot_hash,
+    _reject_existing_cross_path_conflicts,
     _scan_for_approval_event_id_reuse,
     _scan_for_submission_bijection_violations,
     canonicalize_submission_id,
@@ -601,6 +602,25 @@ def build_reattach_mutate(
         # build_add_mutate_with_evidence() via the same shared leaf scan.
         approval_event_scan = _scan_for_approval_event_id_reuse(records)
         event_to_request = approval_event_scan["event_to_request"]
+        create_submission_to_request, _create_request_to_submission = (
+            _scan_for_submission_bijection_violations(records)
+        )
+
+        # Global cross-path conflict check (round 5 final check: "reject
+        # already-persisted cross-path event/submission conflicts
+        # globally") -- runs unconditionally, independent of this call's
+        # own ids. Mirrors the identical call inside
+        # build_add_mutate_with_evidence()'s mutate(); see
+        # _reject_existing_cross_path_conflicts()'s own docstring and
+        # CrossPathRegistryConflictError's for why this is a distinct
+        # check from the reactive ones immediately below.
+        _reject_existing_cross_path_conflicts(
+            create_event_to_request=event_to_request,
+            create_submission_to_request=create_submission_to_request,
+            reattach_event_to_submission=event_to_submission,
+            reattach_submission_to_target=submission_to_target,
+        )
+
         if creation_event_id in event_to_request:
             raise ReattachmentEvidenceReuseError(
                 f"creation_event_id={creation_event_id!r} is already bound, "
@@ -621,9 +641,8 @@ def build_reattach_mutate(
         # by a CREATE must never also be reattachable; the reverse direction
         # is enforced symmetrically inside build_add_mutate_with_evidence()
         # via scan_reattachment_events()'s own "submission_to_target" map.
-        create_submission_to_request, _create_request_to_submission = (
-            _scan_for_submission_bijection_violations(records)
-        )
+        # (create_submission_to_request was already computed above, for the
+        # global cross-path conflict check -- reused here, not recomputed.)
         if submission_id in create_submission_to_request:
             raise SubmissionBijectionConflictError(
                 f"submission_id={submission_id!r} is already bound, in the "

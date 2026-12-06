@@ -321,6 +321,25 @@ class SubmissionBijectionConflictError(ValueError):
     human must determine whether this is a genuine attempted reuse")."""
 
 
+class MalformedCreationEvidenceError(ValueError):
+    """Round 5 final-check review: "validate remaining persisted evidence
+    fields" -- _scan_for_approval_event_id_reuse() previously extracted
+    creation_evidence.creation_event_id / approval_evidence.event_id with
+    `.get()` and treated anything other than None (including a malformed,
+    non-string, or empty-string value sitting on an otherwise-present
+    evidence block) the same as a well-formed id, silently passing it
+    through to every uniqueness check downstream. This is the exact
+    asymmetry scripts.exhibition_identity_reattachment_scan's own
+    scan_reattachment_events() does NOT have for the reattach path (it
+    already requires `isinstance(..., str) and truthy` for both event ids,
+    raising MalformedReattachmentEvidenceError otherwise) -- the create
+    path's whole-registry scan must hold persisted evidence to the same
+    shape rigor as the reattach path's, since _reject_existing_cross_path_conflicts()
+    now compares the two paths' maps directly against each other and a
+    malformed-but-silently-accepted id on one side could otherwise produce
+    a false-negative there too."""
+
+
 class ApprovalEventReuseError(ValueError):
     """Round 3 review ("prevent event reuse across requests"): raised when
     either creation_event_id or approval.event_id for THIS request already
@@ -408,6 +427,61 @@ class CreateReplayEvidenceMismatchError(ValueError):
     caller/transport bug silently mutating evidence between calls. Either
     way this must fail closed rather than silently keep whichever version
     happened to land first."""
+
+
+class CrossPathRegistryConflictError(ValueError):
+    """Round 5 final-check review: "reject already-persisted cross-path
+    event/submission conflicts globally" -- every cross-path check added in
+    earlier rounds (ApprovalEventReuseError's reattach-vs-create branches,
+    SubmissionBijectionConflictError's reattach-vs-create branch, and their
+    mirrors in build_reattach_mutate()) only ever compares THIS call's own
+    creation_event_id/approval.event_id/submission_id against the other
+    path's maps. None of them notice a cross-path conflict that already
+    exists purely between two PRE-EXISTING records -- one create, one
+    reattach -- that this call's own ids never touch. No legitimate writer
+    can produce that state (every writer already runs the reactive checks
+    above against both paths' maps before persisting), but a corrupt or
+    hand-edited registry must never be silently trusted just because the
+    current call's own values happen not to collide with it. Raised by
+    _reject_existing_cross_path_conflicts(), which both mutate() closures
+    call unconditionally -- on every call, regardless of what this call's
+    own ids are -- right after computing all four maps."""
+
+
+def _reject_existing_cross_path_conflicts(
+    *, create_event_to_request, create_submission_to_request,
+    reattach_event_to_submission, reattach_submission_to_target,
+):
+    """Whole-registry scan with NO dependency on the current call's own
+    ids: compares the create path's own maps against the reattach path's
+    own maps and raises CrossPathRegistryConflictError if the registry's
+    EXISTING data already has any event_id or submission_id bound by both
+    paths at once. Called unconditionally by both
+    build_add_mutate_with_evidence()'s and build_reattach_mutate()'s
+    mutate() closures, in addition to (not instead of) each closure's own
+    reactive checks of its own new ids against the other path's maps."""
+    shared_events = create_event_to_request.keys() & reattach_event_to_submission.keys()
+    if shared_events:
+        event_id = sorted(shared_events)[0]
+        raise CrossPathRegistryConflictError(
+            f"event_id={event_id!r} is already bound, in the registry, as "
+            f"creation/approval evidence for create_request_id="
+            f"{create_event_to_request[event_id]!r} AND as reattachment "
+            f"evidence for submission_id={reattach_event_to_submission[event_id]!r} "
+            "-- this conflict already exists in the persisted registry, "
+            "independent of the current request's own ids"
+        )
+    shared_submissions = create_submission_to_request.keys() & reattach_submission_to_target.keys()
+    if shared_submissions:
+        submission_id = sorted(shared_submissions)[0]
+        raise CrossPathRegistryConflictError(
+            f"submission_id={submission_id!r} is already bound, in the "
+            f"registry, to create_request_id="
+            f"{create_submission_to_request[submission_id]!r} AND to a "
+            f"reattachment onto {reattach_submission_to_target[submission_id]!r} "
+            "-- this conflict already exists in the persisted registry, "
+            "independent of the current request's own ids"
+        )
 
 
 def validate_trusted_approval(approval, *, reviewer_allowlist, fields,
@@ -897,15 +971,39 @@ def _scan_for_approval_event_id_reuse(records):
         if create_request_id is None:
             continue
         creation_evidence = record.get("creation_evidence")
+        if creation_evidence is not None and not isinstance(creation_evidence, dict):
+            raise MalformedCreationEvidenceError(
+                f"record with create_request_id={create_request_id!r} has a "
+                f"non-dict creation_evidence field: {creation_evidence!r}"
+            )
         approval_evidence = record.get("approval_evidence")
+        if approval_evidence is not None and not isinstance(approval_evidence, dict):
+            raise MalformedCreationEvidenceError(
+                f"record with create_request_id={create_request_id!r} has a "
+                f"non-dict approval_evidence field: {approval_evidence!r}"
+            )
         creation_event_id = (
             creation_evidence.get("creation_event_id")
             if isinstance(creation_evidence, dict) else None
         )
+        if creation_event_id is not None and (
+            not isinstance(creation_event_id, str) or not creation_event_id
+        ):
+            raise MalformedCreationEvidenceError(
+                f"record with create_request_id={create_request_id!r} has a "
+                f"malformed creation_evidence.creation_event_id: {creation_event_id!r}"
+            )
         approval_event_id = (
             approval_evidence.get("event_id")
             if isinstance(approval_evidence, dict) else None
         )
+        if approval_event_id is not None and (
+            not isinstance(approval_event_id, str) or not approval_event_id
+        ):
+            raise MalformedCreationEvidenceError(
+                f"record with create_request_id={create_request_id!r} has a "
+                f"malformed approval_evidence.event_id: {approval_event_id!r}"
+            )
         for event_id, role in ((creation_event_id, "creation"), (approval_event_id, "approval")):
             if event_id is None:
                 continue
@@ -1272,6 +1370,21 @@ def build_add_mutate_with_evidence(
         # build_reattach_mutate() via this same leaf scan.
         reattach_events = scan_reattachment_events(records, expected_repo=repo)
         event_to_submission = reattach_events["event_to_submission"]
+
+        # Global cross-path conflict check (round 5 final check: "reject
+        # already-persisted cross-path event/submission conflicts
+        # globally") -- runs unconditionally, independent of this call's
+        # own ids, catching a conflict that already exists purely between
+        # two pre-existing records. See _reject_existing_cross_path_conflicts()'s
+        # own docstring and CrossPathRegistryConflictError's for why this is
+        # a distinct check from the reactive ones immediately below.
+        _reject_existing_cross_path_conflicts(
+            create_event_to_request=event_to_request,
+            create_submission_to_request=submission_to_request,
+            reattach_event_to_submission=event_to_submission,
+            reattach_submission_to_target=reattach_events["submission_to_target"],
+        )
+
         if creation_event_id in event_to_submission:
             raise ApprovalEventReuseError(
                 f"creation_event_id={creation_event_id!r} is already bound, in "
