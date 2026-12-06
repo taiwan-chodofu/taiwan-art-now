@@ -4304,6 +4304,38 @@
       "curator": "尹子丹",
       "added_at": "2026-12-06T23:30:00+09:00",
       "status": "upcoming"
+    },
+    {
+      "museum": "zitdim",
+      "title_zh": "Ingeborg Blom Andersskog 駐村開放工作室",
+      "title_en": "Ingeborg Blom Andersskog — Artist Residency Open Studio",
+      "title_ja": "イングボルグ・ブロム・アンデルスコグ アーティスト・レジデンシー オープンスタジオ",
+      "dates": "2026.12.05 – 2026.12.12",
+      "location": "節點藝術空間 Zit-Dim Art Space（台南市中西區南美里永福路二段84號3樓）",
+      "link": "https://www.facebook.com/Zit.Dim.Art.space/posts/pfbid0FRZNavwVjHvjya9h99yntgRyiZDHN63JwdBTmSuwWeV94k867sGYT34UyNYk6r3Vl",
+      "description": "挪威藝術家Ingeborg Blom Andersskog自11月起於節點藝術空間駐村，以紙張為主要媒材，讓紙與身體、建築空間在三樓日復一日展開對話。無獨立展覽標題，以開放工作室形式呈現駐村成果。週五至週一13:00–19:00開放。",
+      "description_en": "Norwegian artist Ingeborg Blom Andersskog has been in residency at Zit-Dim Art Space since November, working with paper to foster an evolving dialogue between material, body, and the 3F architecture. Presented as an open studio rather than a separately titled exhibition. Open Fri–Mon 13:00–19:00.",
+      "description_ja": "ノルウェーの藝術家イングボルグ・ブロム・アンデルスコグは11月より節點藝術空間に滞在制作中。紙を主な素材とし、紙と身体、三階の建築空間との対話を日々展開する。独立した展覧会タイトルはなく、オープンスタジオ形式で滞在制作の成果を提示する。金〜月13:00–19:00開館。",
+      "artists": [
+        "Ingeborg Blom Andersskog"
+      ],
+      "added_at": "2026-12-06T23:40:00+09:00",
+      "status": "current"
+    },
+    {
+      "museum": "ocac",
+      "title_zh": "你知道這感覺有多好嗎？",
+      "title_en": "Do you know how good it feels?",
+      "title_ja": "この感覚がどれだけ良いか、あなたは知っていますか？",
+      "dates": "2026.12.06 – 2026.12.13",
+      "location": "打開-當代藝術工作站 Open Contemporary Art Center",
+      "link": "https://www.facebook.com/opencontemporary/posts/pfbid0JYdTGxHpy5mn6yYYwQY5yMXhAf58EPvq2mnxQWvccqMH3VqLa7GEMgMjPN3K93oxl",
+      "description": "《ART'S FINEST 超級藝術總動員》節目最終獎項個展，由《ART'S FINEST》與打開-當代藝術工作站共同策劃呈現。七天極限創作後優勝的藝術家姓名於貼文發布當下尚未公開，將於展覽期間首度公開展出新作。閉幕派對12/13。",
+      "description_en": "The grand-prize solo exhibition for the competition show \"ART'S FINEST\", co-presented with OCAC. The winning artist's name was not yet disclosed at the time of the announcement post — their new work premieres during the exhibition. Closing party Dec 13.",
+      "description_ja": "競技番組「ART'S FINEST」の最終賞として開催される個展。打開-當代藝術工作站との共同企劃。発表時点で優勝藝術家の名前は未公開で、会期中に新作が初公開される。クロージングパーティーは12/13。",
+      "artists": [],
+      "added_at": "2026-12-06T23:40:00+09:00",
+      "status": "current"
     }
   ]
 }
