@@ -334,10 +334,19 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
     create_request_id (caller-supplied, never derived from `fields`): an
     opaque token identifying "this logical create request", reused by the
     caller on every retry of what it considers the SAME request.
-    Deliberately NOT content-based -- two legitimately different
-    exhibitions can share identical title/dates at the same venue (the
-    live registry's duplicate-UUID audit confirmed this happens), so
-    content can never be used to infer "this is the same request". The
+    Deliberately NOT content-based. (Correction, 2026-12-05: an earlier
+    version of this docstring claimed the live registry's duplicate-UUID
+    audit "confirmed" two legitimately different exhibitions share
+    identical title/dates "in practice" -- that audit actually found the
+    opposite, zero such duplicates across 155 entries; see
+    docs/exhibition-identity-idempotency-design-proposal.md's mechanism-1
+    section for the corrected citation.) The real reason content can never
+    be used to infer "this is the same request" is simpler and doesn't
+    depend on any observed duplicate: an ordinary edit to an already-minted
+    record's title or dates would change a content-derived key, breaking
+    the mapping between a retry and its original attempt -- true
+    regardless of whether duplicate content has ever actually occurred.
+    The
     mapping from create_request_id to the resulting exhibition_id is
     stored directly on the minted record itself (as create_request_id and
     create_request_fingerprint fields), not in a separate sidecar file or
