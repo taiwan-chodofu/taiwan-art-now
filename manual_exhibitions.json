@@ -3878,7 +3878,17 @@
       "description": "潮汐來去之間，海灣始終處於流動與變化之中。「潮間湧動」以海灣作為隱喻，思考藝術創作與個人、地方及社會環境之間的關係。2026 Free Open Day 徵件展以「海灣中的承浪與造浪」為題，邀請不同領域的創作者與團隊，從自身經驗出發，透過多元媒材、跨域實踐與創作形式，回應當代生活、地方文化與社會議題。",
       "description_en": "Between the ebb and flow of tides, the bay is always in flux. \"Intertidal Surge\" uses the bay as a metaphor to reflect on the relationship between artistic creation and the individual, place, and social environment. The 2026 Free Open Day open-call exhibition, themed \"Riding and Making Waves in the Bay,\" invites creators and teams from different fields to respond to contemporary life, local culture, and social issues through diverse media and cross-disciplinary practice.",
       "description_ja": "潮の満ち引きの間、湾は常に流動し変化し続けている。「潮間湧動」は湾を隠喩として、芸術創作と個人・地域・社会環境との関係を考える。2026 Free Open Day 公募展は「湾における波を受けること・波を起こすこと」をテーマに、異なる分野の創作者やチームを招き、多様なメディアと分野横断的な実践を通じて、現代の生活・地域文化・社会的課題に応答する。",
-      "added_at": "2026-12-04T19:06:29.560789+09:00"
+      "added_at": "2026-12-04T19:06:29.560789+09:00",
+      "events": [
+        {
+          "type": "talk",
+          "date": "2026/12/12",
+          "time": "14:00",
+          "title_zh": "七個藝術短講",
+          "title_en": "Seven Short Art Talks",
+          "title_ja": "七つのアート・ショートトーク"
+        }
+      ]
     },
     {
       "museum": "1839cg",
