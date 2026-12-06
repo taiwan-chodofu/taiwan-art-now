@@ -4249,6 +4249,61 @@
       ],
       "added_at": "2026-12-06T22:55:00+09:00",
       "status": "upcoming"
+    },
+    {
+      "museum": "ffffff",
+      "title_zh": "《 壁癌像狗 》鄒享想個展",
+      "title_en": "Peeling Paint Looks Like a Dog — Tsou Hsiang-Hsiang Solo Exhibition",
+      "title_ja": "",
+      "dates": "2026.12.01 – 2026.12.28",
+      "location": "正白#ffffff（高雄市鹽埕區新樂街215號）",
+      "link": "https://www.facebook.com/ffffffblank/posts/pfbid0nChyujqYrmc59FgBsqr8viZVhPC7Bq1ULZneE6QgFarKhPfxwFD2xp5aJtLqozLjl",
+      "description": "鄒享想個展「壁癌像狗」。藝術家回憶老家飯廳牆面一處脫落成特定形狀的壁癌，某次談天中脫口而出「壁癌像狗」，將兒時昏沉綿長的記憶濃縮成清晰輪廓。24小時開放。",
+      "description_en": "Solo exhibition by Tsou Hsiang-Hsiang. Drawing on a childhood memory of a patch of peeling wall paint shaped like a dog in the family dining room, the artist compresses a hazy, drawn-out childhood image into a clear outline. Open 24 hours.",
+      "description_ja": "鄒享想の個展「壁癌像狗」。実家の食堂の壁に浮いていた、犬の形に見える剥落した壁のカビについての記憶から、ぼんやりと長く続く幼少期の印象を明確な輪郭へと凝縮する。24時間開放。",
+      "artists": [
+        "鄒享想 Tsou Hsiang-Hsiang"
+      ],
+      "added_at": "2026-12-06T23:30:00+09:00",
+      "status": "current"
+    },
+    {
+      "museum": "moolah",
+      "title_zh": "踅｜PURSUIT",
+      "title_en": "Pursuit",
+      "title_ja": "",
+      "dates": "2026.12.12 – 2027.02.21",
+      "location": "The Moolah 暮拉多元藝術空間（台南市中西區國華街三段15號）",
+      "link": "https://www.facebook.com/themoolahart",
+      "description": "彼得·巴蘭個展「踅｜PURSUIT」，於The Moolah展出。同期並有「2026 ART-WAVES 藝術造浪」計畫（2026.12.12–12.20）。",
+      "description_en": "Solo exhibition \"Pursuit\" by Peter Baran, presented at The Moolah. Running alongside the \"2026 ART-WAVES\" initiative (2026.12.12–12.20).",
+      "description_ja": "ペーター・バランの個展「踅｜PURSUIT」。The Moolahにて開催。同時期に「2026 ART-WAVES 藝術造浪」プロジェクト（2026.12.12–12.20）も実施。",
+      "artists": [
+        "彼得·巴蘭 Peter Baran"
+      ],
+      "added_at": "2026-12-06T23:30:00+09:00",
+      "status": "upcoming"
+    },
+    {
+      "museum": "852art",
+      "title_zh": "止止",
+      "title_en": "",
+      "title_ja": "",
+      "dates": "2026.12.12 – 2026.12.24",
+      "location": "852藝術空間（台中市龍井區藝術街38巷11號）",
+      "link": "https://www.facebook.com/permalink.php?story_fbid=pfbid02cgkyBU9XHhxkmjAgXwBaw2x15PMrx4v6B719emt2j9JKc7bepqELAXm7caELBLtPl&id=61574023807656",
+      "description": "策展人尹子丹，藝術家張致中、邱雍晉、黃萱、蔡襄君(Sage Mox)。延續《數位齊物論》對當代主體性的追問，援引莊子「止止」與《法華經》語境，探討技術擴張下人對世界的認識與主體存在方式的關係。每週三至日開放，平日13:00–19:00、週末12:00–19:00。",
+      "description_en": "Curated by Yin Zi-Dan, with artists Zhang Zhi-Zhong, Qiu Yong-Jin, Huang Xuan, and Sage Mox. A continuation of \"Digital Qi Wu Lun\"'s inquiry into contemporary subjectivity, drawing on the Zhuangzi and the Lotus Sutra to probe how expanding technology reshapes human understanding of the world and the self. Open Wed–Sun, 13:00–19:00 weekdays / 12:00–19:00 weekends.",
+      "description_ja": "策展人：尹子丹。藝術家：張致中、邱雍晉、黃萱、蔡襄君（Sage Mox）。『數位齊物論』の当代主体性への問いを継承し、荘子と法華経の文脈を援用しながら、技術の拡張のもとで世界への理解と主体の存在様式がどう変化するかを探る。水〜日開館、平日13:00–19:00、週末12:00–19:00。",
+      "artists": [
+        "張致中",
+        "邱雍晉",
+        "黃萱",
+        "蔡襄君 Sage Mox"
+      ],
+      "curator": "尹子丹",
+      "added_at": "2026-12-06T23:30:00+09:00",
+      "status": "upcoming"
     }
   ]
 }
