@@ -33,6 +33,7 @@ import uuid
 from pathlib import Path
 
 from scripts.exhibition_identity_creation_evidence import (
+    ApprovalEventReuseError,
     ConfirmedDuplicateRequiresReattachError,
     DuplicateResolutionRequiredError,
     InvalidSubmissionIdError,
@@ -43,12 +44,15 @@ from scripts.exhibition_identity_creation_evidence import (
     SubmissionEvidenceFingerprintMismatchError,
     SubmissionNotRepoScopedError,
     SUBMISSION_KIND_ALLOWLIST,
+    UnverifiedEventRetrievalError,
     UntrustedApprovalSourceError,
     _registry_snapshot_hash,
     build_add_mutate_with_evidence,
     canonicalize_submission_id,
     detect_resemblance,
+    ingest_verified_approval_event,
     parse_submission_id,
+    retrieve_verified_event,
     validate_trusted_approval,
 )
 from scripts.exhibition_identity_dry_run_pipeline import (
@@ -188,6 +192,45 @@ class IssueReferenceCanonicalizationTests(unittest.TestCase):
         )(first)
         self.assertEqual(len(second), 1, "the two spellings must bind to the SAME record")
         self.assertEqual(second[0]["submission_id"], "github_issue:151", "stored in canonical form")
+
+    def test_leading_zeros_canonicalize_to_the_same_bare_digits(self):
+        """Round 3 review: canonicalization stripped a leading '#' but not
+        leading zeros -- "007" and "7" previously canonicalized to two
+        different-looking reference strings for the exact same real issue."""
+        self.assertEqual(parse_submission_id("github_issue:007"), ("github_issue", "7"))
+        self.assertEqual(parse_submission_id("github_issue:#007"), ("github_issue", "7"))
+        self.assertEqual(
+            canonicalize_submission_id("github_issue:007"),
+            canonicalize_submission_id("github_issue:7"),
+        )
+
+    def test_leading_zero_submission_collapses_with_bare_digit_binding(self):
+        """The actual bijection-relevant consequence, mirroring
+        test_hash_prefixed_submission_collapses_with_bare_digit_binding:
+        a second request spelled with leading zeros must resolve as a
+        REPLAY of the same binding as an already-bound bare-digit
+        submission_id for the same real issue, not a fresh, independent one."""
+        first = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:7",
+            approval=_trusted_approval(FIELDS_A, submission_id="github_issue:7"),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )([])
+        second = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:007",
+            approval=_trusted_approval(FIELDS_A, submission_id="github_issue:007"),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )(first)
+        self.assertEqual(len(second), 1, "the two spellings must bind to the SAME record")
+        self.assertEqual(second[0]["submission_id"], "github_issue:7", "stored in canonical form")
+
+    def test_issue_number_zero_rejected(self):
+        """GitHub issue numbers are always positive (1-based) -- a reference
+        that canonicalizes to 0 is never a valid real issue."""
+        for bad in ("0", "00", "#0", "#00"):
+            with self.assertRaises(InvalidSubmissionIdError):
+                parse_submission_id(f"github_issue:{bad}")
 
 
 class TrustedApprovalValidationTests(unittest.TestCase):
@@ -1017,6 +1060,296 @@ class KnownGapsUnchangedByThisLayerTests(unittest.TestCase):
         import scripts.exhibition_identity_creation_evidence as module
         self.assertFalse(hasattr(module, "resolve_legacy"))
         self.assertFalse(hasattr(module, "pending_review"))
+
+
+class StaleConfirmedNewWhenResemblanceDisappearsTests(unittest.TestCase):
+    """Round 3 review: the staleness checks were previously nested entirely
+    inside `if label is not None:`, so a confirmed_new decision bound to a
+    past candidate_ids/registry_snapshot_hash was never re-validated at all
+    the moment live detection stopped finding ANY resemblance -- "check
+    stale confirmed_new even when current resemblance disappears"."""
+
+    def test_stale_confirmed_new_rejected_when_the_resembling_row_is_deleted(self):
+        """The reviewer looked at a registry containing a resembling row
+        ("e1") and recorded confirmed_new bound to candidate_ids={"e1"} and
+        that exact snapshot. By the time the mutation actually runs, "e1"
+        is gone -- live detect_resemblance() now finds NOTHING (label is
+        None). The decision's own binding no longer matches current state
+        either way (candidate_ids: {"e1"} vs frozenset(); snapshot_hash:
+        stale), and must still fail closed, not be silently treated as "no
+        resemblance now, so the old decision doesn't matter"."""
+        duplicate_fields = dict(FIELDS_A)
+        snapshot_with_resembling_row = [dict(FIELDS_A, exhibition_id="e1")]
+        resolution = {
+            "resolution": "confirmed_new",
+            "candidate_ids": frozenset({"e1"}),
+            "registry_snapshot_hash": _registry_snapshot_hash(snapshot_with_resembling_row),
+        }
+        # "e1" has since been removed from the registry (e.g. concurrently
+        # deleted) -- the actual snapshot the mutation runs against.
+        snapshot_without_resembling_row = []
+        gate = build_add_mutate_with_evidence(
+            duplicate_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(duplicate_fields),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+            duplicate_resolution=resolution,
+        )
+        with self.assertRaises(StaleDuplicateResolutionError):
+            gate(snapshot_without_resembling_row)
+        self.assertEqual(len(snapshot_without_resembling_row), 0,
+                          "zero identity action taken for a stale decision")
+
+    def test_confirmed_new_with_no_resemblance_and_no_resolution_still_proceeds(self):
+        """Sanity check that the fix above did not become overly strict:
+        when there never was any resemblance (label is None from the
+        start) and the caller correctly passes duplicate_resolution=None
+        (not defensively supplying a stale/irrelevant resolution object),
+        create must still proceed normally."""
+        fresh_fields = dict(FIELDS_B)
+        records = build_add_mutate_with_evidence(
+            fresh_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(fresh_fields),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+            duplicate_resolution=None,
+        )([])
+        self.assertEqual(len(records), 1)
+
+
+class ApprovalEventReuseTests(unittest.TestCase):
+    """Round 3 review: "prevent event reuse across requests" -- neither
+    creation_event_id nor approval.event_id may be bound, anywhere in the
+    registry, to more than one create_request_id. SelfApprovalActionError
+    alone only ever compares the TWO events within a single request to
+    each other; it has no way to notice the same event being replayed
+    against an entirely different, unrelated request."""
+
+    def test_creation_event_id_reuse_across_different_requests_rejected(self):
+        seeded = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="shared-creation-event",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )([])
+        reusing = build_add_mutate_with_evidence(
+            FIELDS_B, create_request_id="req-2", creation_event_id="shared-creation-event",
+            submission_id="github_issue:2",
+            approval=_trusted_approval(FIELDS_B, submission_id="github_issue:2", create_request_id="req-2"),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(ApprovalEventReuseError):
+            reusing(seeded)
+        self.assertEqual(len(seeded), 1, "zero identity action taken for a reused event")
+
+    def test_approval_event_id_reuse_across_different_requests_rejected(self):
+        seeded = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
+            approval=_trusted_approval(FIELDS_A, event_id="shared-approval-event"),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )([])
+        reusing = build_add_mutate_with_evidence(
+            FIELDS_B, create_request_id="req-2", creation_event_id="event-create-2",
+            submission_id="github_issue:2",
+            approval=_trusted_approval(
+                FIELDS_B, submission_id="github_issue:2", create_request_id="req-2",
+                event_id="shared-approval-event",
+            ),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(ApprovalEventReuseError):
+            reusing(seeded)
+        self.assertEqual(len(seeded), 1, "zero identity action taken for a reused event")
+
+    def test_replay_of_the_same_request_does_not_trip_the_reuse_check(self):
+        """A genuine replay (same submission_id + create_request_id) binds
+        its own already-registered events to itself -- this must not be
+        mistaken for "reuse against a different request"."""
+        first = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
+            approval=_trusted_approval(FIELDS_A, event_id="evt-1"),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )([])
+        second = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1",
+            approval=_trusted_approval(FIELDS_A, event_id="evt-1"),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )(first)
+        self.assertEqual(len(second), 1)
+
+
+class CreationAndDuplicateResolutionEvidencePersistedTests(unittest.TestCase):
+    """Round 3 review: "persist creation event ... and duplicate decision/
+    candidate IDs/snapshot in immutable evidence" -- previously only
+    approval_evidence was stamped onto the minted record."""
+
+    def test_creation_evidence_persisted_on_the_minted_record(self):
+        captured = {}
+        mutate = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-xyz",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST, captured=captured,
+        )
+        records = mutate([])
+        evidence = records[0]["creation_evidence"]
+        self.assertEqual(evidence["creation_event_id"], "event-create-xyz")
+        self.assertEqual(evidence["creation_action_kind"], "issue_opened")
+
+    def test_duplicate_resolution_evidence_persisted_when_consulted(self):
+        duplicate_fields = dict(FIELDS_A)
+        seeded = [dict(FIELDS_A, exhibition_id="e1")]
+        resolution = {
+            "resolution": "confirmed_new",
+            "candidate_ids": frozenset({"e1"}),
+            "registry_snapshot_hash": _registry_snapshot_hash(seeded),
+        }
+        captured = {}
+        mutate = build_add_mutate_with_evidence(
+            duplicate_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(duplicate_fields),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+            duplicate_resolution=resolution, captured=captured,
+        )
+        records = mutate(seeded)
+        minted = [r for r in records if r.get("exhibition_id") != "e1"][0]
+        evidence = minted["duplicate_resolution_evidence"]
+        self.assertEqual(evidence["resolution"], "confirmed_new")
+        self.assertEqual(evidence["candidate_ids"], ["e1"])
+        self.assertEqual(evidence["registry_snapshot_hash"], resolution["registry_snapshot_hash"])
+
+    def test_duplicate_resolution_evidence_absent_when_never_consulted(self):
+        """No resemblance, no resolution supplied -- the minted record must
+        not carry a duplicate_resolution_evidence key at all (never a
+        null/empty placeholder implying a decision was made when none was)."""
+        captured = {}
+        mutate = build_add_mutate_with_evidence(
+            FIELDS_B, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_B),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST, captured=captured,
+        )
+        records = mutate([])
+        self.assertNotIn("duplicate_resolution_evidence", records[0])
+
+
+class TrustedIngestionBoundaryTests(unittest.TestCase):
+    """Round 3 review: "design trusted ingestion boundary with fixed owner
+    policy and verified immutable event retrieval; unknown/missing
+    attribution fails closed, do not assume null app proves human"."""
+
+    def test_retrieve_verified_event_returns_only_the_three_identity_facts(self):
+        source = {
+            "evt-1": {
+                "authenticated_actor": "owner",
+                "authenticated_actor_type": "User",
+                "performed_via_app": None,
+            },
+        }
+        self.assertEqual(
+            retrieve_verified_event("evt-1", source=source),
+            {
+                "authenticated_actor": "owner",
+                "authenticated_actor_type": "User",
+                "performed_via_app": None,
+            },
+        )
+
+    def test_unknown_event_id_fails_closed(self):
+        with self.assertRaises(UnverifiedEventRetrievalError):
+            retrieve_verified_event("evt-does-not-exist", source={})
+
+    def test_source_must_itself_be_a_dict(self):
+        with self.assertRaises(UnverifiedEventRetrievalError):
+            retrieve_verified_event("evt-1", source=True)
+
+    def test_missing_performed_via_app_key_never_defaults_to_none(self):
+        """The specific gap the review named: a verified record that is
+        simply silent about app/connector attribution must fail closed,
+        never be treated as if it had reported performed_via_app=None."""
+        source = {
+            "evt-1": {
+                "authenticated_actor": "owner",
+                "authenticated_actor_type": "User",
+                # performed_via_app deliberately absent.
+            },
+        }
+        with self.assertRaises(UnverifiedEventRetrievalError):
+            retrieve_verified_event("evt-1", source=source)
+
+    def test_missing_authenticated_actor_fails_closed(self):
+        source = {"evt-1": {"authenticated_actor_type": "User", "performed_via_app": None}}
+        with self.assertRaises(UnverifiedEventRetrievalError):
+            retrieve_verified_event("evt-1", source=source)
+
+    def test_bot_actor_type_is_retrieved_as_is_not_itself_rejected_here(self):
+        """retrieve_verified_event() only verifies the facts are PRESENT and
+        well-shaped; it is validate_trusted_approval() (reached via
+        build_add_mutate_with_evidence()) that rejects a Bot actor type --
+        keeping these as two separate, single-purpose boundaries."""
+        source = {
+            "evt-1": {
+                "authenticated_actor": "some-bot",
+                "authenticated_actor_type": "Bot",
+                "performed_via_app": None,
+            },
+        }
+        self.assertEqual(
+            retrieve_verified_event("evt-1", source=source)["authenticated_actor_type"], "Bot",
+        )
+
+    def test_ingest_verified_approval_event_produces_a_valid_approval_dict(self):
+        source = {
+            "evt-1": {
+                "authenticated_actor": "owner",
+                "authenticated_actor_type": "User",
+                "performed_via_app": None,
+            },
+        }
+        approval = ingest_verified_approval_event(
+            "evt-1", source=source, approved_by="owner",
+            approval_action_kind="pr_review_approval", decision="approve",
+            policy_id="owner_v1", bound_submission_id="github_issue:1",
+            bound_repo=REGISTRY_REPO, bound_create_request_id="req-1", fields=FIELDS_A,
+        )
+        # Accepted end-to-end by the exact same gate real callers use --
+        # proves this is a genuinely compatible `approval` dict, not merely
+        # shaped similarly by inspection.
+        records = build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=approval,
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )([])
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["approval_evidence"]["authenticated_actor"], "owner")
+
+    def test_ingest_verified_approval_event_has_no_way_to_assert_identity_facts_directly(self):
+        """There is deliberately no authenticated_actor=/
+        authenticated_actor_type=/performed_via_app= keyword on
+        ingest_verified_approval_event() at all -- passing one is a
+        TypeError, not a silently-ignored or silently-overriding value."""
+        source = {
+            "evt-1": {
+                "authenticated_actor": "owner",
+                "authenticated_actor_type": "User",
+                "performed_via_app": None,
+            },
+        }
+        with self.assertRaises(TypeError):
+            ingest_verified_approval_event(
+                "evt-1", source=source, approved_by="owner",
+                authenticated_actor="attacker-controlled-value",
+                approval_action_kind="pr_review_approval", decision="approve",
+                policy_id="owner_v1", bound_submission_id="github_issue:1",
+                bound_repo=REGISTRY_REPO, bound_create_request_id="req-1", fields=FIELDS_A,
+            )
+
+    def test_ingest_verified_approval_event_propagates_retrieval_failure(self):
+        with self.assertRaises(UnverifiedEventRetrievalError):
+            ingest_verified_approval_event(
+                "evt-does-not-exist", source={}, approved_by="owner",
+                approval_action_kind="pr_review_approval", decision="approve",
+                policy_id="owner_v1", bound_submission_id="github_issue:1",
+                bound_repo=REGISTRY_REPO, bound_create_request_id="req-1", fields=FIELDS_A,
+            )
 
 
 if __name__ == "__main__":
