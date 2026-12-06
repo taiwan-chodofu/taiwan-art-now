@@ -35,17 +35,21 @@ class WellFormedScanTests(unittest.TestCase):
         records = [{"exhibition_id": "ex-1"}, {"exhibition_id": "ex-2"}]
         result = scan_reattachment_events(records, expected_repo=REPO)
         self.assertEqual(result["submission_to_target"], {})
-        self.assertEqual(result["creation_event_to_submission"], {})
-        self.assertEqual(result["approval_event_to_submission"], {})
+        self.assertEqual(result["event_bindings"], {})
+        self.assertEqual(result["event_to_submission"], {})
 
-    def test_single_well_formed_entry_populates_all_five_maps(self):
+    def test_single_well_formed_entry_populates_all_three_maps(self):
         records = [{"exhibition_id": "ex-1", "reattachment_evidence": [_entry()]}]
         result = scan_reattachment_events(records, expected_repo=REPO)
         self.assertEqual(result["submission_to_target"], {"github_issue:1": "ex-1"})
-        self.assertEqual(result["creation_event_to_submission"], {"create-evt": "github_issue:1"})
-        self.assertEqual(result["approval_event_to_submission"], {"approval-evt": "github_issue:1"})
-        self.assertEqual(result["creation_event_to_target"], {"create-evt": "ex-1"})
-        self.assertEqual(result["approval_event_to_target"], {"approval-evt": "ex-1"})
+        self.assertEqual(result["event_to_submission"], {
+            "create-evt": "github_issue:1",
+            "approval-evt": "github_issue:1",
+        })
+        self.assertEqual(result["event_bindings"], {
+            "create-evt": {"role": "creation", "submission_id": "github_issue:1", "target": "ex-1"},
+            "approval-evt": {"role": "approval", "submission_id": "github_issue:1", "target": "ex-1"},
+        })
 
     def test_two_distinct_entries_on_same_target_both_present(self):
         records = [{
@@ -82,6 +86,33 @@ class MalformedShapeTests(unittest.TestCase):
 
     def test_submission_id_without_colon_rejected(self):
         records = [{"exhibition_id": "ex-1", "reattachment_evidence": [_entry(submission_id="no-colon-here")]}]
+        with self.assertRaises(MalformedReattachmentEvidenceError):
+            scan_reattachment_events(records, expected_repo=REPO)
+
+    def test_colon_only_submission_id_rejected(self):
+        # Round 5 review: "accepts colon-only ... submission IDs" -- empty
+        # kind AND empty reference must not pass the old bare `":" not in
+        # submission_id` check.
+        records = [{"exhibition_id": "ex-1", "reattachment_evidence": [_entry(submission_id=":")]}]
+        with self.assertRaises(MalformedReattachmentEvidenceError):
+            scan_reattachment_events(records, expected_repo=REPO)
+
+    def test_noncanonical_submission_id_rejected(self):
+        # Round 5 review: "accepts ... noncanonical submission IDs" -- a
+        # github_issue reference spelled with a leading "#" (or leading
+        # zeros) is valid per parse_submission_id() but is NOT the
+        # canonical persisted form; persisted evidence must already be
+        # canonical.
+        records = [{"exhibition_id": "ex-1", "reattachment_evidence": [_entry(submission_id="github_issue:#1")]}]
+        with self.assertRaises(MalformedReattachmentEvidenceError):
+            scan_reattachment_events(records, expected_repo=REPO)
+
+    def test_explicit_null_reattachment_evidence_rejected(self):
+        # Round 5 review: "Scan currently treats explicit null
+        # reattachment_evidence as absent" -- an explicitly-present key with
+        # value None must raise, not be silently treated as if the key were
+        # never set at all.
+        records = [{"exhibition_id": "ex-1", "reattachment_evidence": None}]
         with self.assertRaises(MalformedReattachmentEvidenceError):
             scan_reattachment_events(records, expected_repo=REPO)
 
@@ -151,6 +182,37 @@ class RegistryInternalConflictTests(unittest.TestCase):
         records = [
             {"exhibition_id": "ex-1", "reattachment_evidence": [_entry(submission_id="github_issue:1", creation_event_id="evt-1", approval_event_id="shared-appr")]},
             {"exhibition_id": "ex-1", "reattachment_evidence": [_entry(submission_id="github_issue:2", creation_event_id="evt-2", approval_event_id="shared-appr")]},
+        ]
+        with self.assertRaises(ReattachmentEvidenceConflictError):
+            scan_reattachment_events(records, expected_repo=REPO)
+
+    def test_same_submission_id_repeated_with_matching_target_still_rejected(self):
+        # Round 5 review: "duplicate same-submission entries" -- the prior
+        # revision only raised when a repeat's target DIFFERED; a repeat
+        # with a MATCHING target must now raise too, since a legitimate
+        # writer never persists two entries for one submission_id.
+        records = [{
+            "exhibition_id": "ex-1",
+            "reattachment_evidence": [
+                _entry(submission_id="github_issue:1", creation_event_id="evt-1", approval_event_id="appr-1"),
+                _entry(submission_id="github_issue:1", creation_event_id="evt-1", approval_event_id="appr-1"),
+            ],
+        }]
+        with self.assertRaises(ReattachmentEvidenceConflictError):
+            scan_reattachment_events(records, expected_repo=REPO)
+
+    def test_event_id_reused_across_roles_rejected(self):
+        # Round 5 review: "role-specific maps still permit creation event
+        # reused as approval event or vice versa" -- the same event_id
+        # string must collide even when first seen as a creation_event_id
+        # and reused as a DIFFERENT entry's approval_evidence.event_id.
+        records = [
+            {"exhibition_id": "ex-1", "reattachment_evidence": [
+                _entry(submission_id="github_issue:1", creation_event_id="shared-id", approval_event_id="appr-1"),
+            ]},
+            {"exhibition_id": "ex-2", "reattachment_evidence": [
+                _entry(submission_id="github_issue:2", creation_event_id="evt-2", approval_event_id="shared-id"),
+            ]},
         ]
         with self.assertRaises(ReattachmentEvidenceConflictError):
             scan_reattachment_events(records, expected_repo=REPO)

@@ -104,18 +104,51 @@ ROUND 4 REVIEW (ChatGPT, relayed 2026-12-06), addressed in this revision:
   run_dry_run_cross_path_event_reuse_race() in
   scripts/exhibition_identity_dry_run_pipeline.py, exercised by
   ConcurrentReattachmentTests in
-  tests/test_exhibition_identity_mechanism3_reattach.py."""
+  tests/test_exhibition_identity_mechanism3_reattach.py.
+
+ROUND 5 REVIEW, addressed in this revision: "role-specific maps still
+permit creation event reused as approval event or vice versa ... reject
+existing cross-map conflicts and cross-path submission reuse" --
+scripts.exhibition_identity_reattachment_scan.scan_reattachment_events()
+now unifies creation/approval event roles into a single `event_bindings`
+namespace (see that module's own docstring for the full fix), and this
+module's own cross-path checks in build_reattach_mutate() were updated to
+match: event-id reuse against the create path is now checked via
+_scan_for_approval_event_id_reuse()'s own unified `event_to_request` map,
+and a NEW check rejects a submission_id already consumed by a CREATE (via
+exhibition_identity_creation_evidence._scan_for_submission_bijection_violations()'s
+own `submission_to_request` map) from also being reattachable -- closing
+the "cross-path submission reuse" gap the round-4 revision's own
+create-vs-reattach event checks did not cover (that revision only ever
+checked event ids crossing paths, never the submission_id itself). The
+reverse direction (a create must not reuse a submission_id a prior
+reattachment already consumed) is enforced symmetrically inside
+exhibition_identity_creation_evidence.build_add_mutate_with_evidence() via
+scan_reattachment_events()'s own `submission_to_target` map.
+
+TRUST BOUNDARY IS STILL SYNTHETIC, NOT PRODUCTION (round 5 review: "do not
+endlessly simulate trust ... document caller dict/source as synthetic
+only") -- see exhibition_identity_creation_evidence.py's own module
+docstring for the full statement, which applies identically to this
+module's retrieve_verified_reattachment_decision(): `source` here is, in
+this scratch/research module, a plain caller-constructed Python dict with
+no real independent system of record behind it. Wiring this up to an
+actual production trust boundary is explicitly out of scope for this
+round, not pre-authorized by anything here, and requires its own separate,
+future, explicitly owner-approved acceptance gate."""
 import copy
 
 from scripts.exhibition_identity_creation_evidence import (
     REGISTRY_REPO,
     SelfApprovalActionError,
+    SubmissionBijectionConflictError,
     SubmissionNotRepoScopedError,
     UntrustedApprovalSourceError,
     UnverifiedEventRetrievalError,
     _fingerprint_fields,
     _registry_snapshot_hash,
     _scan_for_approval_event_id_reuse,
+    _scan_for_submission_bijection_violations,
     canonicalize_submission_id,
     detect_resemblance,
     retrieve_verified_event,
@@ -529,8 +562,7 @@ def build_reattach_mutate(
 
         reattach_maps = scan_reattachment_events(records, expected_repo=repo)
         submission_to_target = reattach_maps["submission_to_target"]
-        approval_event_to_submission = reattach_maps["approval_event_to_submission"]
-        creation_event_to_submission = reattach_maps["creation_event_to_submission"]
+        event_to_submission = reattach_maps["event_to_submission"]
 
         bound_target_for_this_submission = submission_to_target.get(submission_id)
         if bound_target_for_this_submission is not None and bound_target_for_this_submission != target_exhibition_id:
@@ -545,7 +577,7 @@ def build_reattach_mutate(
             and bound_target_for_this_submission is not None
         )
 
-        bound_submission_for_this_approval_event = approval_event_to_submission.get(approval_event_id)
+        bound_submission_for_this_approval_event = event_to_submission.get(approval_event_id)
         if bound_submission_for_this_approval_event is not None and bound_submission_for_this_approval_event != submission_id:
             raise ReattachmentEvidenceReuseError(
                 f"approval.event_id={approval_event_id!r} is already bound, "
@@ -553,7 +585,7 @@ def build_reattach_mutate(
                 f"{bound_submission_for_this_approval_event!r} -- cannot "
                 f"also use it for submission_id={submission_id!r}"
             )
-        bound_submission_for_this_creation_event = creation_event_to_submission.get(creation_event_id)
+        bound_submission_for_this_creation_event = event_to_submission.get(creation_event_id)
         if bound_submission_for_this_creation_event is not None and bound_submission_for_this_creation_event != submission_id:
             raise ReattachmentEvidenceReuseError(
                 f"creation_event_id={creation_event_id!r} is already bound, "
@@ -567,20 +599,38 @@ def build_reattach_mutate(
         # creation_event_id/approval.event_id a CREATE already consumed. The
         # reverse direction is enforced symmetrically inside
         # build_add_mutate_with_evidence() via the same shared leaf scan.
-        creation_event_to_request, approval_event_to_request = _scan_for_approval_event_id_reuse(records)
-        if creation_event_id in creation_event_to_request:
+        approval_event_scan = _scan_for_approval_event_id_reuse(records)
+        event_to_request = approval_event_scan["event_to_request"]
+        if creation_event_id in event_to_request:
             raise ReattachmentEvidenceReuseError(
                 f"creation_event_id={creation_event_id!r} is already bound, "
                 "in the registry, to a create (create_request_id="
-                f"{creation_event_to_request[creation_event_id]!r}) -- cannot "
+                f"{event_to_request[creation_event_id]!r}) -- cannot "
                 "also use it for a reattachment"
             )
-        if approval_event_id in approval_event_to_request:
+        if approval_event_id in event_to_request:
             raise ReattachmentEvidenceReuseError(
                 f"approval.event_id={approval_event_id!r} is already bound, "
                 "in the registry, to a create (create_request_id="
-                f"{approval_event_to_request[approval_event_id]!r}) -- cannot "
+                f"{event_to_request[approval_event_id]!r}) -- cannot "
                 "also use it for a reattachment"
+            )
+
+        # Cross-path submission reuse check (round 5 review: "...and
+        # cross-path submission reuse") -- a submission_id already consumed
+        # by a CREATE must never also be reattachable; the reverse direction
+        # is enforced symmetrically inside build_add_mutate_with_evidence()
+        # via scan_reattachment_events()'s own "submission_to_target" map.
+        create_submission_to_request, _create_request_to_submission = (
+            _scan_for_submission_bijection_violations(records)
+        )
+        if submission_id in create_submission_to_request:
+            raise SubmissionBijectionConflictError(
+                f"submission_id={submission_id!r} is already bound, in the "
+                "registry, to a create (create_request_id="
+                f"{create_submission_to_request[submission_id]!r}) -- cannot "
+                "also use it for a reattachment; the same real-world "
+                "submission can never justify both a create and a reattach"
             )
 
         target_record = None

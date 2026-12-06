@@ -93,11 +93,91 @@ also persisted onto the minted record as duplicate_resolution_evidence, for
 the same "persist the decision, not merely that create proceeded" reason
 approval_evidence was already persisted in round 2. Mechanism 3 (stripped-ID
 re-mint / pending_review reattachment) remains its own separate,
-unimplemented track -- none of the above closes that gap."""
+unimplemented track -- none of the above closes that gap.
+
+REVIEW ROUND 5, addressed in this revision: (1) _scan_for_approval_event_id_reuse()
+and scripts.exhibition_identity_reattachment_scan.scan_reattachment_events()
+each kept creation-event and approval-event ids in separate, role-specific
+dict namespaces that never compared against each other, so the identical
+event_id string could be bound as a creation event for one
+request/submission AND an approval event for a different one, undetected.
+Fixed by unifying both roles into a single `event_bindings`/
+`event_to_request` (this module) and `event_bindings`/`event_to_submission`
+(the reattachment leaf) namespace in each function, so any reuse under
+either role, by either path, collides in the same namespace and raises.
+Extended with a new "cross-path submission reuse" check in both directions
+(a submission_id already consumed by a create can never also be
+reattached, and vice versa), using scan_reattachment_events()'s own
+`submission_to_target` map and this module's own
+`_scan_for_submission_bijection_violations()` map respectively. (2)-(4),
+in scripts.exhibition_identity_reattachment_scan.scan_reattachment_events()
+specifically: an explicit null `reattachment_evidence` was silently treated
+as if the key were absent; a submission_id was validated only with a bare
+":" membership check, accepting colon-only and non-canonical
+(un-canonicalized github_issue reference) spellings a legitimate writer
+would never persist; and a repeated, byte-for-byte-IDENTICAL
+submission_id entry was silently tolerated as if it were not a conflict,
+even though a legitimate writer (build_reattach_mutate()) never persists
+two entries for the same submission_id. All three fixed by validating the
+full persisted shape against the same grammar the writer itself enforces
+(moving parse_submission_id()/canonicalize_submission_id() out to the new,
+genuinely dependency-free scripts.exhibition_identity_submission_id leaf so
+the reattachment-scan leaf can perform this validation without creating an
+import cycle), and by treating ANY repeat of a submission_id as a conflict,
+not only a repeat with a differing target. (5) A create replay (same
+submission_id + create_request_id resubmitted) was accepted purely on the
+strength of build_add_mutate()'s own mechanism-1 fingerprint-equality
+replay check, with no comparison of THIS gate's own persisted evidence at
+all -- unlike build_reattach_mutate()'s existing, symmetric
+ReplayEvidenceMismatchError. Fixed by adding
+CreateReplayEvidenceMismatchError: a replay's creation_evidence and
+approval_evidence must now exactly match what this submission_id already
+persisted; duplicate_resolution_evidence is compared only when THIS call
+actually resupplies a duplicate_resolution (resupplying a DIFFERENT one is
+a mismatch, but OMITTING it on replay remains the established, deliberate
+idempotency no-op -- see test_replay_never_re_triggers_detection). (6) A
+confirmed_new duplicate_resolution's candidate_ids/registry_snapshot_hash
+were bare caller-asserted values with no independent retrieval step behind
+them, unlike build_reattach_mutate()'s existing, symmetric
+verified_candidate_ids/verified_registry_snapshot_hash requirement for
+reattachment approvals. Fixed by adding
+retrieve_verified_confirmed_new_decision()/
+ingest_verified_confirmed_new_approval_event() as the sanctioned
+trusted-ingestion boundary for this content (mirroring
+retrieve_verified_event()/ingest_verified_approval_event()'s own pattern
+for the three identity-provenance facts), and requiring
+approval.verified_duplicate_resolution/verified_candidate_ids/
+verified_registry_snapshot_hash to be present and exactly match this
+call's own duplicate_resolution whenever one is consulted and reaches the
+mint path (staleness checks against the live registry, which run first,
+are unaffected).
+
+TRUST BOUNDARY IS STILL SYNTHETIC, NOT PRODUCTION (round 5 review: "do not
+endlessly simulate trust ... document caller dict/source as synthetic
+only"): every `source` dict accepted by retrieve_verified_event(),
+retrieve_verified_confirmed_new_decision(), and (in
+scripts.exhibition_identity_mechanism3_reattach)
+retrieve_verified_reattachment_decision() is, in this scratch/research
+module, a plain caller-constructed Python dict -- there is no real
+independent system of record (e.g. GitHub's own Events/Audit Log API)
+behind any of them, and no cryptographic non-repudiation is claimed or
+implied anywhere in this pipeline. What this layering DOES guarantee is
+purely architectural: build_add_mutate_with_evidence() and
+build_reattach_mutate() never accept these identity/decision facts as bare
+assertions sitting directly on the `approval` dict with no retrieval step
+at all -- every one of them must flow through the one designated
+ingest_verified_*() function for its category. Wiring any of this up to a
+REAL production trust boundary (an actual GitHub App/connector, a real
+Events/Audit Log API, genuine non-repudiation) is explicitly OUT OF SCOPE
+for this round and is NOT pre-authorized by anything in this module or its
+tests -- it requires its own separate, future, explicitly owner-approved
+acceptance gate (its own review, its own sign-off, before any such
+integration is wired in), exactly like every other "promote to production"
+boundary this module's docstring already names above. No such integration
+exists anywhere in this codebase today."""
 import copy
 import hashlib
 import json
-import re
 
 from scripts.exhibition_identity_lifecycle import (
     _fingerprint_fields,
@@ -105,11 +185,12 @@ from scripts.exhibition_identity_lifecycle import (
     build_add_mutate,
 )
 from scripts.exhibition_identity_reattachment_scan import scan_reattachment_events
-
-# Closed, fixed namespace for submission-ID "kind" prefixes -- see design doc
-# section 2a point 1's "Namespace" bullet. Not caller-chosen free text: a new
-# source system requires its own explicit addition here, not an ad-hoc string.
-SUBMISSION_KIND_ALLOWLIST = frozenset({"github_issue", "review_tool"})
+from scripts.exhibition_identity_submission_id import (
+    SUBMISSION_KIND_ALLOWLIST,
+    InvalidSubmissionIdError,
+    canonicalize_submission_id,
+    parse_submission_id,
+)
 
 _TRUSTED_ACTOR_TYPES = frozenset({"User"})
 
@@ -148,26 +229,6 @@ _REQUIRED_APPROVAL_DECISION = "approve"
 # repo this registry does not represent, is rejected rather than silently
 # accepted as if repo were a don't-care dimension.
 REGISTRY_REPO = "taiwan-chodofu/taiwan-art-now"
-
-# Canonical shape for a github_issue submission_id's reference: an optional
-# leading "#" followed by one or more digits. Canonicalized to the bare
-# digits (no "#") so "github_issue:151" and "github_issue:#151" -- two
-# different-looking strings a human might type for the exact same real
-# issue -- are recognized as identical evidence rather than two submission
-# ids that could otherwise straddle the submission_id<->create_request_id
-# bijection undetected. A full URL or any other shape is rejected rather
-# than silently accepted.
-_GITHUB_ISSUE_REFERENCE_PATTERN = re.compile(r"^#?(\d+)$")
-
-
-class InvalidSubmissionIdError(ValueError):
-    """Raised when a submission_id is not a string, is empty/whitespace-only,
-    has no "<kind>:<reference>" colon shape, its kind prefix is not in
-    SUBMISSION_KIND_ALLOWLIST, or (for kind="github_issue" specifically) its
-    reference is not a canonical bare issue number, optionally prefixed with
-    "#". Fail closed at request-shape time, before any registry read --
-    mirrors build_add_mutate()'s own create_request_id well-formedness check
-    (scripts/exhibition_identity_lifecycle.py)."""
 
 
 class SubmissionNotRepoScopedError(ValueError):
@@ -326,81 +387,27 @@ class StaleDuplicateResolutionError(ValueError):
     ConfirmedDuplicateRequiresReattachError.)"""
 
 
-def parse_submission_id(submission_id):
-    """Validates, splits, and canonicalizes a submission_id into
-    (kind, canonical_reference). Raises InvalidSubmissionIdError for
-    anything malformed. Splits on the FIRST colon only -- a reference value
-    is allowed to contain colons of its own (e.g. a hash-like opaque id);
-    only the kind prefix is namespace-controlled. For kind="github_issue"
-    specifically, the reference is additionally required to be a bare issue
-    number (optionally "#"-prefixed) and is canonicalized to the bare digits
-    -- "151" and "#151" both parse to ("github_issue", "151"), so the same
-    real-world issue can never present as two different-looking submission
-    ids that straddle the submission_id<->create_request_id bijection
-    undetected. Other kinds (e.g. "review_tool") have no canonicalization
-    applied beyond the generic non-empty check -- their reference shape is
-    opaque to this registry."""
-    if not isinstance(submission_id, str) or not submission_id.strip():
-        raise InvalidSubmissionIdError(
-            f"submission_id must be a non-empty, non-whitespace-only string, "
-            f"got {submission_id!r}"
-        )
-    if ":" not in submission_id:
-        raise InvalidSubmissionIdError(
-            f"submission_id must have the shape \"<kind>:<reference>\", got "
-            f"{submission_id!r} (no colon)"
-        )
-    kind, _, reference = submission_id.partition(":")
-    if kind not in SUBMISSION_KIND_ALLOWLIST:
-        raise InvalidSubmissionIdError(
-            f"submission_id kind {kind!r} is not in the fixed allowlist "
-            f"{sorted(SUBMISSION_KIND_ALLOWLIST)!r} -- a new source system "
-            "requires its own explicit addition to SUBMISSION_KIND_ALLOWLIST, "
-            "not an ad-hoc string"
-        )
-    reference = reference.strip()
-    if not reference:
-        raise InvalidSubmissionIdError(
-            f"submission_id {submission_id!r} has an empty/whitespace-only "
-            "reference after the kind prefix"
-        )
-    if kind == "github_issue":
-        match = _GITHUB_ISSUE_REFERENCE_PATTERN.fullmatch(reference)
-        if not match:
-            raise InvalidSubmissionIdError(
-                f"submission_id {submission_id!r} has kind 'github_issue' but "
-                f"its reference {reference!r} is not a canonical bare issue "
-                "number (optionally '#'-prefixed) -- a full URL or other shape "
-                "is rejected rather than silently accepted, so two different-"
-                "looking references can never collide on (or fail to collide "
-                "on) the same real issue"
-            )
-        # Round 3 review: strip leading zeros too -- "007", "#007", and "7"
-        # are three different-looking strings for the exact same real GitHub
-        # issue number. str(int(...)) is safe here (no size limit, no locale/
-        # float surprises) since the regex already proved `digits` is 1+
-        # ASCII digit characters only.
-        digits = match.group(1)
-        reference = str(int(digits))
-        if reference == "0":
-            raise InvalidSubmissionIdError(
-                f"submission_id {submission_id!r} has kind 'github_issue' but "
-                f"its reference {digits!r} canonicalizes to issue number 0 -- "
-                "GitHub issue numbers are always positive (1-based); 0 is "
-                "never a valid real issue and is rejected rather than treated "
-                "as if it could legitimately collide with anything"
-            )
-    return kind, reference
-
-
-def canonicalize_submission_id(submission_id):
-    """Convenience wrapper reconstructing the canonical "<kind>:<reference>"
-    string from parse_submission_id()'s validated, canonicalized parts --
-    this is the form build_add_mutate_with_evidence() uses for every
-    downstream bijection/storage purpose, never the caller's original,
-    possibly-non-canonical string."""
-    kind, canonical_reference = parse_submission_id(submission_id)
-    return f"{kind}:{canonical_reference}"
+class CreateReplayEvidenceMismatchError(ValueError):
+    """Raised when a submission_id that is already bound to this exact
+    create_request_id (a mechanism-2a-level replay) is presented again, but
+    the evidence this call would persist does not EXACTLY match what was
+    persisted the first time (any difference in creation_evidence,
+    approval_evidence, or duplicate_resolution_evidence -- including one
+    being present now where it was absent before, or vice versa). Round 5
+    review: "Create replay still lacks exact persisted evidence comparison
+    unlike reattach" -- mirrors
+    scripts.exhibition_identity_mechanism3_reattach.ReplayEvidenceMismatchError's
+    identical discipline for the create path, which previously only relied
+    on build_add_mutate()'s OWN mechanism-1-level fingerprint-equality
+    replay check and never compared this gate's own evidence at all. A true
+    replay is the same real-world event re-observed; if anything about the
+    evidence actually differs, this is not a replay -- it is either a
+    second, distinct event wrongly reusing an already-consumed submission_id
+    (which the event-id/approval-event uniqueness checks above do not catch
+    when the events themselves happen to also be reused verbatim), or a
+    caller/transport bug silently mutating evidence between calls. Either
+    way this must fail closed rather than silently keep whichever version
+    happened to land first."""
 
 
 def validate_trusted_approval(approval, *, reviewer_allowlist, fields,
@@ -710,6 +717,109 @@ def ingest_verified_approval_event(
     }
 
 
+def retrieve_verified_confirmed_new_decision(event_id, *, source):
+    """Create-path analogue of
+    scripts.exhibition_identity_mechanism3_reattach.retrieve_verified_reattachment_decision(),
+    extended per round 5's review ("bind confirmed_new decision/candidates/
+    snapshot to approval content") with the three additional content facts
+    a confirmed_new duplicate_resolution needs bound to independently
+    verified event content rather than a bare caller assertion:
+    approved_duplicate_resolution, approved_candidate_ids,
+    approved_registry_snapshot_hash. Reuses retrieve_verified_event() itself
+    for the three identity-provenance facts (never re-implements that
+    check), then reads the same `source[event_id]` record for these three
+    additional, independently-verified WORKFLOW-CONTENT facts -- what a
+    reviewer's own action actually recorded as having been decided, not
+    merely what today's caller claims it decided. Fails closed exactly like
+    retrieve_verified_event(): any missing/wrong-shaped required key raises
+    UnverifiedEventRetrievalError, never defaults.
+
+    Still a scratch/research boundary, same honest limitation
+    retrieve_verified_event()'s own docstring already states: `source` is a
+    plain dict a determined caller could hand-fabricate at the Python
+    level -- this does not claim cryptographic non-repudiation. What it
+    DOES guarantee architecturally is that build_add_mutate_with_evidence()
+    never accepts a confirmed_new duplicate_resolution's
+    candidate_ids/registry_snapshot_hash as bare, self-asserted claims
+    sitting directly on the approval dict -- they must be cross-checked
+    against this function's returned content, and
+    ingest_verified_confirmed_new_approval_event() below is the only
+    function that can correctly populate it."""
+    verified_identity = retrieve_verified_event(event_id, source=source)
+    record = source[event_id]
+    resolution = record.get("approved_duplicate_resolution")
+    if resolution != "confirmed_new":
+        raise UnverifiedEventRetrievalError(
+            f"the verified record for event_id={event_id!r} has no usable "
+            f"approved_duplicate_resolution of 'confirmed_new' -- got "
+            f"{resolution!r}"
+        )
+    candidate_ids = record.get("approved_candidate_ids")
+    if not isinstance(candidate_ids, frozenset) or not candidate_ids:
+        raise UnverifiedEventRetrievalError(
+            f"the verified record for event_id={event_id!r} has no usable "
+            f"approved_candidate_ids (must be a non-empty frozenset) -- got "
+            f"{candidate_ids!r}"
+        )
+    snapshot_hash = record.get("approved_registry_snapshot_hash")
+    if not isinstance(snapshot_hash, str) or not snapshot_hash.strip():
+        raise UnverifiedEventRetrievalError(
+            f"the verified record for event_id={event_id!r} has no usable "
+            f"approved_registry_snapshot_hash -- got {snapshot_hash!r}"
+        )
+    return {
+        "authenticated_actor": verified_identity["authenticated_actor"],
+        "authenticated_actor_type": verified_identity["authenticated_actor_type"],
+        "performed_via_app": verified_identity["performed_via_app"],
+        "approved_duplicate_resolution": resolution,
+        "approved_candidate_ids": candidate_ids,
+        "approved_registry_snapshot_hash": snapshot_hash,
+    }
+
+
+def ingest_verified_confirmed_new_approval_event(
+    event_id, *, source, approved_by, approval_action_kind, decision, policy_id,
+    bound_submission_id, bound_repo, bound_create_request_id, fields,
+):
+    """Create-path analogue of
+    scripts.exhibition_identity_mechanism3_reattach.ingest_verified_reattachment_approval_event(),
+    for a confirmed_new duplicate_resolution specifically. Identical in
+    shape to ingest_verified_approval_event() above (decision remains a
+    caller-supplied workflow fact here, same as that function -- it is the
+    CREATE's own approval decision, separate from and not to be confused
+    with the duplicate-resolution decision), but additionally populates
+    verified_duplicate_resolution/verified_candidate_ids/
+    verified_registry_snapshot_hash from
+    retrieve_verified_confirmed_new_decision() above. The ONLY way those
+    three values can enter the returned approval dict is via that verified
+    retrieval, never a direct caller assertion; build_add_mutate_with_evidence()
+    then cross-checks its OWN duplicate_resolution parameter's
+    resolution/candidate_ids/registry_snapshot_hash against this dict's
+    verified_* fields."""
+    verified = retrieve_verified_confirmed_new_decision(event_id, source=source)
+    if not isinstance(approved_by, str) or not approved_by.strip():
+        raise UnverifiedEventRetrievalError(
+            f"approved_by must be a non-empty string, got {approved_by!r}"
+        )
+    return {
+        "approved_by": approved_by,
+        "authenticated_actor": verified["authenticated_actor"],
+        "authenticated_actor_type": verified["authenticated_actor_type"],
+        "performed_via_app": verified["performed_via_app"],
+        "approval_action_kind": approval_action_kind,
+        "event_id": event_id,
+        "decision": decision,
+        "policy_id": policy_id,
+        "payload_fingerprint": _fingerprint_fields(fields),
+        "bound_submission_id": bound_submission_id,
+        "bound_repo": bound_repo,
+        "bound_create_request_id": bound_create_request_id,
+        "verified_duplicate_resolution": verified["approved_duplicate_resolution"],
+        "verified_candidate_ids": verified["approved_candidate_ids"],
+        "verified_registry_snapshot_hash": verified["approved_registry_snapshot_hash"],
+    }
+
+
 def _scan_for_submission_bijection_violations(records):
     """Whole-registry scan building the two directions of the submission_id
     <-> create_request_id bijection (design doc section 2a point 1). Returns
@@ -757,35 +867,66 @@ def _scan_for_submission_bijection_violations(records):
 def _scan_for_approval_event_id_reuse(records):
     """Whole-registry scan (round 3 review: "prevent event reuse across
     requests"), same NOT-scoped-to-the-current-request discipline as
-    _scan_for_submission_bijection_violations(): builds
-    {creation_event_id: create_request_id} and {approval_event_id:
-    create_request_id} maps from every record carrying the respective
-    evidence block, and returns them for the caller (the mutate() closure
-    below) to also check THIS request's own creation_event_id/
-    approval.event_id against before minting. Does not itself raise on a
-    self-consistent existing registry (every record's own two events are,
-    by construction, always already distinct from each other --
-    SelfApprovalActionError enforces that at write time); it only reports
-    the maps, mirroring _scan_for_submission_bijection_violations()'s own
-    split between "build the maps" and "the caller checks ITS OWN new
-    values against them"."""
-    creation_event_to_request = {}
-    approval_event_to_request = {}
+    _scan_for_submission_bijection_violations().
+
+    ROUND 5 REVIEW, addressed here: "role-specific maps still permit
+    creation event reused as approval event or vice versa ... reject
+    existing cross-map conflicts" -- the round-3/4 revision kept
+    creation_event_to_request and approval_event_to_request in entirely
+    separate dict namespaces, built purely additively with no comparison
+    between them, so the identical event_id string could be bound as a
+    creation event for one record AND an approval event for a different
+    record without either map ever noticing. Fixed by building a single
+    unified event_bindings map covering BOTH roles together and raising
+    ApprovalEventReuseError the moment an event_id is reused under either
+    role, by any other record, anywhere in the registry -- this function no
+    longer merely reports maps for the caller to check unilaterally; it also
+    now validates the EXISTING registry's own internal consistency, mirroring
+    scripts.exhibition_identity_reattachment_scan.scan_reattachment_events()'s
+    identical fix for the reattachment path's own evidence.
+
+    Returns a dict with two keys:
+      - "event_bindings": event_id -> {"role": "creation"|"approval",
+        "request_id": create_request_id}.
+      - "event_to_request": event_id -> create_request_id, a flattened view
+        for callers that only need "is this id already bound to some
+        request, regardless of role"."""
+    event_bindings = {}
     for record in records:
         create_request_id = record.get("create_request_id")
         if create_request_id is None:
             continue
         creation_evidence = record.get("creation_evidence")
-        if isinstance(creation_evidence, dict):
-            creation_event_id = creation_evidence.get("creation_event_id")
-            if creation_event_id is not None:
-                creation_event_to_request[creation_event_id] = create_request_id
         approval_evidence = record.get("approval_evidence")
-        if isinstance(approval_evidence, dict):
-            approval_event_id = approval_evidence.get("event_id")
-            if approval_event_id is not None:
-                approval_event_to_request[approval_event_id] = create_request_id
-    return creation_event_to_request, approval_event_to_request
+        creation_event_id = (
+            creation_evidence.get("creation_event_id")
+            if isinstance(creation_evidence, dict) else None
+        )
+        approval_event_id = (
+            approval_evidence.get("event_id")
+            if isinstance(approval_evidence, dict) else None
+        )
+        for event_id, role in ((creation_event_id, "creation"), (approval_event_id, "approval")):
+            if event_id is None:
+                continue
+            if event_id in event_bindings:
+                existing = event_bindings[event_id]
+                if existing["request_id"] != create_request_id or existing["role"] != role:
+                    raise ApprovalEventReuseError(
+                        f"event_id={event_id!r} is already bound as "
+                        f"{existing['role']} evidence for create_request_id="
+                        f"{existing['request_id']!r} -- cannot also bind it "
+                        f"as {role} evidence for create_request_id="
+                        f"{create_request_id!r}; the same real-world event "
+                        "can never serve two different roles or two "
+                        "different requests, anywhere in the registry"
+                    )
+                continue
+            event_bindings[event_id] = {"role": role, "request_id": create_request_id}
+    return {
+        "event_bindings": event_bindings,
+        "event_to_request": {eid: b["request_id"] for eid, b in event_bindings.items()},
+    }
 
 
 def _scan_registry_for_malformed_submission_evidence(records):
@@ -1100,9 +1241,10 @@ def build_add_mutate_with_evidence(
         _scan_for_orphaned_idempotency_fields(records)
         _scan_registry_for_malformed_submission_evidence(records)
         submission_to_request, request_to_submission = _scan_for_submission_bijection_violations(records)
-        creation_event_to_request, approval_event_to_request = _scan_for_approval_event_id_reuse(records)
+        approval_event_scan = _scan_for_approval_event_id_reuse(records)
+        event_to_request = approval_event_scan["event_to_request"]
 
-        bound_request_for_this_creation_event = creation_event_to_request.get(creation_event_id)
+        bound_request_for_this_creation_event = event_to_request.get(creation_event_id)
         if bound_request_for_this_creation_event is not None and bound_request_for_this_creation_event != create_request_id:
             raise ApprovalEventReuseError(
                 f"creation_event_id={creation_event_id!r} is already bound, in "
@@ -1111,7 +1253,7 @@ def build_add_mutate_with_evidence(
                 "the same real-world event can never be the creating event for "
                 "two different submissions"
             )
-        bound_request_for_this_approval_event = approval_event_to_request.get(approval["event_id"])
+        bound_request_for_this_approval_event = event_to_request.get(approval["event_id"])
         if bound_request_for_this_approval_event is not None and bound_request_for_this_approval_event != create_request_id:
             raise ApprovalEventReuseError(
                 f"approval.event_id={approval['event_id']!r} is already bound, in "
@@ -1129,23 +1271,43 @@ def build_add_mutate_with_evidence(
         # reuse a create's events) is enforced symmetrically inside
         # build_reattach_mutate() via this same leaf scan.
         reattach_events = scan_reattachment_events(records, expected_repo=repo)
-        if creation_event_id in reattach_events["creation_event_to_submission"]:
+        event_to_submission = reattach_events["event_to_submission"]
+        if creation_event_id in event_to_submission:
             raise ApprovalEventReuseError(
                 f"creation_event_id={creation_event_id!r} is already bound, in "
                 "the registry, to a reattachment onto "
-                f"{reattach_events['creation_event_to_target'][creation_event_id]!r} "
+                f"{reattach_events['submission_to_target'][event_to_submission[creation_event_id]]!r} "
                 f"-- cannot also use it for create_request_id={create_request_id!r}; "
                 "the same real-world event can never authorize two different "
                 "mutations, whether a create or a reattach"
             )
-        if approval["event_id"] in reattach_events["approval_event_to_submission"]:
+        if approval["event_id"] in event_to_submission:
             raise ApprovalEventReuseError(
                 f"approval.event_id={approval['event_id']!r} is already bound, in "
                 "the registry, to a reattachment onto "
-                f"{reattach_events['approval_event_to_target'][approval['event_id']]!r} "
+                f"{reattach_events['submission_to_target'][event_to_submission[approval['event_id']]]!r} "
                 f"-- cannot also use it to approve create_request_id={create_request_id!r}; "
                 "the same real-world approval event can never authorize two "
                 "different mutations, whether a create or a reattach"
+            )
+
+        # Cross-path submission reuse check (round 5 review: "...and
+        # cross-path submission reuse"): a submission_id already consumed by
+        # a PRIOR reattachment must never also be usable to mint a brand-new
+        # create -- the same real-world submission (e.g. the same GitHub
+        # issue) can only ever justify one kind of mutation, not both. The
+        # reverse direction (a reattachment must not reuse a create's own
+        # submission_id) is enforced symmetrically inside
+        # build_reattach_mutate() via this same leaf scan's
+        # "submission_to_target" map.
+        if submission_id in reattach_events["submission_to_target"]:
+            raise SubmissionBijectionConflictError(
+                f"submission_id={submission_id!r} is already bound, in the "
+                "registry, to a reattachment onto "
+                f"{reattach_events['submission_to_target'][submission_id]!r} "
+                f"-- cannot also use it to mint create_request_id="
+                f"{create_request_id!r}; the same real-world submission can "
+                "never justify both a create and a reattach"
             )
 
         bound_submission_for_this_request = request_to_submission.get(create_request_id)
@@ -1164,6 +1326,63 @@ def build_add_mutate_with_evidence(
             )
 
         is_replay = bound_request_for_this_submission == create_request_id and bound_request_for_this_submission is not None
+
+        if is_replay:
+            # Round 5 review: "Create replay still lacks exact persisted
+            # evidence comparison unlike reattach" -- a true replay must be
+            # byte-for-byte identical to what this submission_id already
+            # persisted, mirroring build_reattach_mutate()'s identical
+            # discipline for its own replay case.
+            existing_record = next(
+                (r for r in records if r.get("submission_id") == submission_id), None,
+            )
+            expected_creation_evidence = {
+                "creation_event_id": creation_event_id,
+                "creation_action_kind": creation_action_kind,
+            }
+            expected_approval_evidence = {
+                "event_id": approval["event_id"],
+                "authenticated_actor": approval["authenticated_actor"],
+                "authenticated_actor_type": approval["authenticated_actor_type"],
+                "performed_via_app": approval["performed_via_app"],
+                "approval_action_kind": approval["approval_action_kind"],
+                "decision": approval["decision"],
+                "policy_id": approval["policy_id"],
+                "payload_fingerprint": approval["payload_fingerprint"],
+            }
+            # duplicate_resolution is only compared when THIS call actually
+            # supplies one -- round 3's established idempotency contract
+            # (test_replay_never_re_triggers_detection) deliberately lets a
+            # replay omit duplicate_resolution entirely without re-asking
+            # the reviewer a question already answered for this exact
+            # submission; omitting it on replay is a no-op, not a mismatch.
+            # Resupplying one on replay, however, must still match exactly
+            # what was persisted the first time -- a resupplied-but-
+            # different decision is exactly the kind of silent evidence
+            # mutation this check exists to catch.
+            mismatch = (
+                existing_record is None
+                or existing_record.get("repo") != repo
+                or existing_record.get("creation_evidence") != expected_creation_evidence
+                or existing_record.get("approval_evidence") != expected_approval_evidence
+            )
+            if not mismatch and duplicate_resolution is not None:
+                expected_duplicate_resolution_evidence = {
+                    "resolution": duplicate_resolution["resolution"],
+                    "candidate_ids": sorted(duplicate_resolution["candidate_ids"]),
+                    "registry_snapshot_hash": duplicate_resolution["registry_snapshot_hash"],
+                }
+                mismatch = existing_record.get("duplicate_resolution_evidence") != expected_duplicate_resolution_evidence
+            if mismatch:
+                raise CreateReplayEvidenceMismatchError(
+                    f"submission_id={submission_id!r} is already bound to "
+                    f"create_request_id={create_request_id!r}, but this call's "
+                    "evidence does not exactly match what was persisted the "
+                    "first time -- a true replay must be byte-for-byte "
+                    f"identical. Stored record: {existing_record!r}. This "
+                    f"call's expected creation_evidence={expected_creation_evidence!r}, "
+                    f"approval_evidence={expected_approval_evidence!r}"
+                )
 
         if not is_replay:
             label, candidate_ids = detect_resemblance(fields, records)
@@ -1228,6 +1447,54 @@ def build_add_mutate_with_evidence(
                         "match the actual records snapshot being written now -- "
                         "the registry has moved since the reviewer decided; a "
                         "fresh review against current state is required"
+                    )
+
+                # Round 5 review: "bind confirmed_new decision/candidates/
+                # snapshot to approval content" -- duplicate_resolution is
+                # a bare caller-asserted dict with no independent retrieval
+                # step behind it (unlike build_reattach_mutate()'s identical
+                # verified_candidate_ids/verified_registry_snapshot_hash
+                # requirement, round 4's review). The approval must instead
+                # carry verified_duplicate_resolution/verified_candidate_ids/
+                # verified_registry_snapshot_hash that exactly match THIS
+                # call's own duplicate_resolution -- these can only
+                # correctly originate from
+                # ingest_verified_confirmed_new_approval_event(), never a
+                # bare assertion sitting directly on the approval dict with
+                # no independent retrieval behind it. (duplicate_resolution
+                # here is always "confirmed_new" -- "actually_duplicate"
+                # already raised, unconditionally, above.)
+                if approval.get("verified_duplicate_resolution") != duplicate_resolution["resolution"]:
+                    raise UntrustedApprovalSourceError(
+                        f"approval.verified_duplicate_resolution="
+                        f"{approval.get('verified_duplicate_resolution')!r} does "
+                        f"not match this request's duplicate_resolution['resolution']="
+                        f"{duplicate_resolution['resolution']!r} -- the approved "
+                        "duplicate-resolution decision must come from "
+                        "independently verified event content (see "
+                        "ingest_verified_confirmed_new_approval_event()), not "
+                        "merely be asserted consistently by the caller"
+                    )
+                if approval.get("verified_candidate_ids") != duplicate_resolution["candidate_ids"]:
+                    raise UntrustedApprovalSourceError(
+                        f"approval.verified_candidate_ids="
+                        f"{approval.get('verified_candidate_ids')!r} does not "
+                        f"match this request's duplicate_resolution['candidate_ids']="
+                        f"{duplicate_resolution['candidate_ids']!r} -- the approved "
+                        "candidate set must come from independently verified "
+                        "event content, not merely be asserted consistently by "
+                        "the caller"
+                    )
+                if approval.get("verified_registry_snapshot_hash") != duplicate_resolution["registry_snapshot_hash"]:
+                    raise UntrustedApprovalSourceError(
+                        f"approval.verified_registry_snapshot_hash="
+                        f"{approval.get('verified_registry_snapshot_hash')!r} does "
+                        "not match this request's "
+                        f"duplicate_resolution['registry_snapshot_hash']="
+                        f"{duplicate_resolution['registry_snapshot_hash']!r} -- the "
+                        "approved registry state must come from independently "
+                        "verified event content, not merely be asserted "
+                        "consistently by the caller"
                     )
 
         before_count = len(records)

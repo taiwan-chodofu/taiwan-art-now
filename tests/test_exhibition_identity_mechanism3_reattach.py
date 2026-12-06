@@ -21,6 +21,7 @@ from scripts.exhibition_identity_creation_evidence import (
     REGISTRY_REPO,
     ApprovalEventReuseError,
     SelfApprovalActionError,
+    SubmissionBijectionConflictError,
     SubmissionNotRepoScopedError,
     UntrustedApprovalSourceError,
     _registry_snapshot_hash,
@@ -481,6 +482,43 @@ class CrossPathReuseTests(unittest.TestCase):
         )
         with self.assertRaises(ApprovalEventReuseError):
             create_mutate(after_reattach)
+
+    def test_reattach_cannot_reuse_a_creates_submission_id(self):
+        # Round 5 review: "...and cross-path submission reuse" -- a
+        # submission_id already consumed by a CREATE must never also be
+        # reattachable, even though it was never bound via
+        # reattachment_evidence before.
+        create_mutate = build_add_mutate_with_evidence(
+            FIELDS_B,
+            create_request_id="create-req-5",
+            submission_id="github_issue:302",
+            approval={
+                "approved_by": "owner",
+                "authenticated_actor": "owner",
+                "authenticated_actor_type": "User",
+                "approval_action_kind": "issue_comment_confirmed_new",
+                "payload_fingerprint": _fingerprint_fields(FIELDS_B),
+                "event_id": "create-approval-evt-5",
+                "performed_via_app": None,
+                "decision": "approve",
+                "policy_id": "owner_v1",
+                "bound_submission_id": "github_issue:302",
+                "bound_repo": REGISTRY_REPO,
+                "bound_create_request_id": "create-req-5",
+            },
+            creation_event_id="create-evt-5",
+            creation_action_kind="issue_opened",
+            reviewer_allowlist=ALLOWLIST,
+        )
+        after_create = create_mutate([EXISTING_RECORD])
+
+        reattach_mutate = _build(
+            submission_id="github_issue:302",
+            registry_snapshot_hash=_registry_snapshot_hash(after_create),
+            records=after_create,
+        )
+        with self.assertRaises(SubmissionBijectionConflictError):
+            reattach_mutate(after_create)
 
 
 class MalformedAndConflictingEvidenceTests(unittest.TestCase):
