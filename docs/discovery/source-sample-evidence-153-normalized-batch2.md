@@ -39,9 +39,9 @@ against `manual_exhibitions.json`, `archive.json`, and every relevant
 | 10 | yuhsiu | 光をなぞる｜浮現的形 | 2026.09.19 – 2027.01.17 | batch2 #7 | accepted-but-incomplete |
 | 11 | ntcart | 凝眸宇宙——林克恭的藝術與生活 | 2026.10.17 – 2027.02.14 | batch3 #1 | accepted-but-incomplete |
 | 12 | ntcart | 畫外拓徑：李梅樹．楊三郎．李石樵 | 2026.10.17 – 2027.02.14 | batch3 #2 | accepted-but-incomplete |
-| 13 | huashan | 《與幾米頭碰頭》全境式沉浸互動展 | 2026.12.24 – 2027.02.14 | batch3 #3 | accepted-but-incomplete |
-| 14 | huashan | San-X Universe Happiness to You | 2026.12.18 – 2027.04.06 | batch3 #4 | accepted-but-incomplete |
-| 15 | huashan | 膽大黨 Animation Works展 | 2026.12.25 – 2027.04.06 | batch3 #5 | accepted-but-incomplete |
+| 13 | huashan | 《與幾米頭碰頭》全境式沉浸互動展 | 2026.12.24 – 2027.02.14 | batch3 #3 | **flagged** (corrected from accepted-but-incomplete; see commercial-IP note below) |
+| 14 | huashan | San-X Universe Happiness to You | 2026.12.18 – 2027.04.06 | batch3 #4 | **rejected** (corrected from accepted-but-incomplete, decided outright; see commercial-IP note below) |
+| 15 | huashan | 膽大黨 Animation Works展 | 2026.12.25 – 2027.04.06 | batch3 #5 | **rejected** (corrected from accepted-but-incomplete, decided outright; see commercial-IP note below) |
 | 16 | chinigallery | 一身丘壑—李光裕創作研究展 I | 2026.12.19 – 2027.02.14 | batch3 #6 | accepted-but-incomplete |
 | 17 | ntm | 風落之地．眾聲成光——天主教來臺四百年特展 | 2026.12.01 – 2027.08.29 | batch3 #7 | accepted-but-incomplete |
 | 18 | iartgallery | 《間隙中的狂歡 A Pinch of Revelry》臺日藝術家三人聯展 | 2026.12.19 – 2027.02.20 | batch3 #8 | accepted-but-incomplete |
@@ -54,20 +54,34 @@ against `manual_exhibitions.json`, `archive.json`, and every relevant
 | 25 | nwac | 《世紀首登：聖母峰1953》VR沉浸大展 | 2026.11.21 – 2027.02.14 | batch4 #9 | accepted-but-incomplete |
 | 26 | liang | 沿著各自的地平線 / Along Their Own Horizons | 2026.11.28 – 2027.01.31 | batch5 #1 | accepted-but-incomplete |
 
-**Tri-state breakdown: 0 publication-ready / 26 accepted-but-incomplete / 0
-inaccessible.** Combined with `normalized-batch1.md`'s 14: **0
-publication-ready / 40 accepted-but-incomplete / 0 inaccessible** across all
-40 accepted #153/#154 candidates normalized to date. Every one is venue-,
-country-, and date-confirmed and dedup-clean, but every one is missing at
-least `title_ja`/`description_ja` (no official Japanese source exists for
-any of the 26), and most are also missing `title_en` and/or a real
-`description` and/or a dedicated per-exhibition `link` (7 of the 26 —
-`projectfulfill`, `moca`#2, `mengjiao`, `ntm`#1 (方寸福田), `yuhsiu`,
-`iartgallery`, `moolah`, `ffffff` — carry a venue-homepage or social-account
-fallback `link` rather than a dedicated detail-page permalink, because no
-such dedicated page/post exists at a stable URL). This is the expected
-honest outcome of strict schema application, not a quality regression
-introduced by this pass.
+**Tri-state breakdown (post commercial-IP recheck below): 0 publication-ready
+/ 23 accepted-but-incomplete / 1 flagged / 2 rejected / 0 inaccessible**
+(originally staged as 26 accepted; #13 `huashan`/Jimmy moved to flagged, #14
+`huashan`/San-X and #15 `huashan`/DAN DA DAN moved to rejected — see the
+commercial-IP notes under each in "Normalized records" below). Combined
+with `normalized-batch1.md`'s 14 (unaffected by this recheck): **0
+publication-ready / 37 accepted-but-incomplete / 1 flagged / 2 rejected / 0
+inaccessible**, i.e. 37 of the previously-reported 40 accepted #153/#154
+candidates remain accepted after this pass. Every one is venue-,
+country-, and date-confirmed and dedup-clean. Exact per-field gap count
+across the 26 originally staged here, independently recounted directly
+from the JSON blocks
+below (corrects an earlier, less precise pass of this paragraph):
+`title_en` missing in 13/26, `title_ja` missing in 25/26, `description`
+missing in 24/26, `description_en` missing in 24/26, `description_ja`
+missing in 25/26. **Not** "no official Japanese source exists for any of
+the 26" — `yuhsiu` (#10) has an official `title_ja` (the venue's own
+bilingual title includes a Japanese segment, recorded as-is, not a
+translation), and `liang` (#26) has a `description_ja`, but that one is
+self-assembled/editorial, not official, per its own note below. 10 of the
+26 — `projectfulfill` (#4), `moca`#2 (#5), `xinyingculture`×2 (#6, #7),
+`mengjiao` (#8), `ntm`#1 (方寸福田, #9), `yuhsiu` (#10), `iartgallery`
+(#18), `moolah` (#19), `ffffff` (#24) — carry a venue-homepage or
+social-account fallback `link` rather than a dedicated detail-page
+permalink, because no such dedicated page/post exists at a stable URL
+(corrects an earlier undercount of 7, which omitted both `xinyingculture`
+rows). This is the expected honest outcome of strict schema application,
+not a quality regression introduced by this pass.
 
 ## Venue/country re-check (this pass)
 
@@ -407,7 +421,8 @@ exhibition title, not a duplicate. **All 26 candidates are dedup-clean.**
 - `location`: `huashan` is a multi-tenant park — this card does not name a specific hall; carried forward as a known open scope question, not resolved here (same flag already raised in the batch3 file).
 - Coordinates: confirmed (lat 25.044609, lng 121.529183, addr 臺北市中正區八德路一段1號) — matches.
 - Dedup: clean (0 rows in `manual_exhibitions.json`; 2 unrelated rows in `archive.json`; 3 unrelated rows in `huashan_manual.json`).
-- Classification: **accepted-but-incomplete**.
+- **Commercial-IP recheck (this pass), applying the same test used for `pingtung`'s Dragon Ball exhibition**: live-rechecked the detail page directly. Organizer: 墨策國際股份有限公司 (主辦) with 紅然股份有限公司／遠樂文創有限合夥／聯合數位文創股份有限公司 as co-organizers — a commercial events producer, not Jimmy Liao (幾米) himself; the page cites "幾米品牌官方粉絲團" (the "Jimmy brand" fan page), i.e. presents it as a brand license, not an individually curated show by the artist. Ticketed (展期單人票 450元 / 預售單人票 420元). No gift-shop/merch mention found on the page itself, and no explicit "授權"/licensing-entity line (unlike #15 below). **Genuinely ambiguous, same category as the already-flagged `pingtung` "臺灣原創IP冒險特展" case**: unlike Dragon Ball/San-X/DAN DA DAN, 幾米 is an original Taiwanese artist's own characters (not a licensed foreign commercial franchise), but the exhibition is run by a third-party commercial producer under a "brand" framing with no individual-artist curatorial credit, and is ticketed. Not decided unilaterally — **flagged for the owner's own call**.
+- Classification: **flagged** (corrected from accepted-but-incomplete this pass; not rejected, not silently kept accepted).
 
 ### 14. huashan — San-X Universe Happiness to You
 
@@ -432,7 +447,8 @@ exhibition title, not a duplicate. **All 26 candidates are dedup-clean.**
 - `location`: specific hall given (中7B館 維修工場), resolving the general `huashan` scope flag for this one candidate.
 - Coordinates: same `huashan` park record as #13 — matches.
 - Dedup: clean, same check as #13.
-- Classification: **accepted-but-incomplete**.
+- **Commercial-IP recheck (this pass), applying the same test used for `pingtung`'s Dragon Ball exhibition**: live-rechecked the detail page directly. The page itself frames this as a "快閃店" (pop-up store) under a "收藏活動" (collection events) category, not a formal exhibition. Organizers/co-organizers: 勝明文具百貨有限公司, サンエックス株式會社 (San-X Co., Ltd. — the Japanese licensed-character IP owner itself), 日宣ジャパン株式會社, サンミン株式會社; the page credits San-X as the company that "創造了無數膾炙人口的經典角色" (created the characters). No individual artist is named. The page promotes "全新周邊商品" (new merchandise). This is the same clear-cut pattern as the Dragon Ball exclusion (licensed foreign commercial-character IP, no individual artist's own work, merchandise-driven) — if anything more clear-cut, since it is explicitly a retail pop-up, not even nominally an art exhibition. **Corrected Accepted → Rejected, decided outright**, same standard as Dragon Ball.
+- Classification: **rejected** (corrected from accepted-but-incomplete this pass).
 
 ### 15. huashan — 膽大黨 Animation Works展
 
@@ -457,7 +473,8 @@ exhibition title, not a duplicate. **All 26 candidates are dedup-clean.**
 - `location`: specific halls given (東2A館／東2B館).
 - Coordinates: same `huashan` park record as #13 — matches.
 - Dedup: clean, same check as #13.
-- Classification: **accepted-but-incomplete**.
+- **Commercial-IP recheck (this pass), applying the same test used for `pingtung`'s Dragon Ball exhibition**: live-rechecked the detail page directly. Organizers: 聯合數位文創 and 木棉花國際 (主辦單位), a commercial anime distributor/producer — no individual artist credited as the exhibition's creator (the page credits manga creator 龍幸伸 and animation studio Science SARU only as the source work's creators, not as exhibition organizers). Explicit licensing line found: "授權單位｜MBS". Ticketed (活動購票, sales stop 17:30). Merch-driven: "台灣限定特典與原創周邊等你來收服！". Same pattern as Dragon Ball exactly — explicitly licensed character/animation IP, no individual artist's own work on display, ticketing+merch-driven. **Corrected Accepted → Rejected, decided outright**, same standard as Dragon Ball.
+- Classification: **rejected** (corrected from accepted-but-incomplete this pass).
 
 ### 16. chinigallery — 一身丘壑—李光裕創作研究展 I
 
@@ -706,6 +723,7 @@ exhibition title, not a duplicate. **All 26 candidates are dedup-clean.**
   "title_zh": "沿著各自的地平線",
   "title_en": "Along Their Own Horizons",
   "title_ja": "",
+  "dates": "2026.11.28 – 2027.01.31",
   "description": "尊彩藝術中心推出聯展《沿著各自的地平線》，匯集五位台灣藝術家柳依蘭、林宏信、王建文、劉星佑、陳漢聲，橫跨繪畫、攝影、複合媒材與動力裝置，呈現各自生命經驗延伸出的「地平線」。（本段為根據官方英文新聞稿整理之摘要，非官方中文逐字稿，請審閱者確認）",
   "description_en": "Along Their Own Horizons brings together five Taiwanese artists — LIU Yi-Lan, LIN Hung-Hsin, Leo WANG, LIU Hsing-Yu, and CHEN Han-Sheng — working across painting, photography, mixed media, and kinetic installation. The exhibition draws a map of five horizons laid side by side, each beginning from a specific place in the artist's life and extending outward along personal experience.",
   "description_ja": "尊彩藝術中心（リャン・ギャラリー）による5人展《各自の地平線に沿って》。柳依蘭、林宏信、王建文、劉星佑、陳漢聲の5名の台湾作家が、絵画・写真・複合メディア・動力装置を通じて、それぞれの人生経験から延びる「地平線」を描き出す。（本文は公式英語発表資料を基にした要約であり、公式日本語原文ではありません）",
@@ -714,6 +732,7 @@ exhibition title, not a duplicate. **All 26 candidates are dedup-clean.**
   "added_at": null
 }
 ```
+- `dates`: **restored** — the owner's independent review caught that this record was missing the `dates` key entirely (10 keys instead of 11) despite the scope table above (row 26) already stating `2026.11.28 – 2027.01.31`. Re-verified against `batch5-staged.md` #1 before restoring; value unchanged from what the table always said.
 - `title_en`: official (from the gallery's own English exhibition page).
 - `title_zh`: the exhibition's own Chinese title from the same page; no separate official zh permalink exists (the site's "繁體" toggle on this page points only to the homepage, not a parallel Chinese post) — noted, not hidden.
 - `description`/`description_en`/`description_ja`: carried forward from `batch5-staged.md` #1 as-is — self-assembled from the official English press text and the post's own artist-name hashtags, explicitly flagged in-text as not verbatim official copy. Artist names (柳依蘭、林宏信、王建文、劉星佑、陳漢聲) are folded into `description`/`description_en` prose rather than a separate `artists` field, since none exists in the real schema.
