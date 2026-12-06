@@ -4336,6 +4336,95 @@
       "artists": [],
       "added_at": "2026-12-06T23:40:00+09:00",
       "status": "current"
+    },
+    {
+      "museum": "yipingbookroom",
+      "title_zh": "浪潮之間。時間之外｜高雄海岸線攝影計畫(旗津)",
+      "title_en": "",
+      "title_ja": "",
+      "dates": "2026.12.01 – 2026.12.30",
+      "location": "一坪書室（高雄市鹽埕區新樂街213-15號）",
+      "link": "https://www.instagram.com/3.3058m2book/p/DgaSeIQn5eu/",
+      "description": "張琳惟「高雄海岸線攝影計畫(旗津)」。24小時開放自由參觀。",
+      "description_en": "\"Kaohsiung Coastline Photography Project (Qijin)\" by Chang Lin-Wei. Open 24 hours, free admission.",
+      "description_ja": "張琳惟「高雄海岸線撮影プロジェクト（旗津）」。24時間開放、無料。",
+      "artists": [
+        "張琳惟 Chang Lin-Wei"
+      ],
+      "added_at": "2026-12-06T23:50:00+09:00",
+      "status": "current"
+    },
+    {
+      "museum": "xinbangallery",
+      "title_zh": "凝視日常—王慶成、簡川特雙個展",
+      "title_en": "Gazing at the Everyday Life — Dual Solo Exhibition",
+      "title_ja": "",
+      "dates": "2026.11.27 – 2026.12.27",
+      "location": "新板藝廊（新北市板橋區漢生東路166號3樓）",
+      "link": "https://www.facebook.com/newtaipei.gallery/",
+      "description": "王慶成以水彩速寫記錄市場職人等庶民風景；簡川特於傳統市場與超市間凝視食材色彩紋理。開幕導覽2026/11/29 14:00，工作坊2026/12/12 14:00（休館日12/7、12/25）。",
+      "description_en": "A dual solo exhibition. Wang Ching-Cheng records market workers and everyday street life in watercolor sketches; Chien Chuan-Te observes the colors and textures of ingredients across traditional markets and supermarkets. Opening tour Nov 29 14:00, workshop Dec 12 14:00 (closed Dec 7 & 25).",
+      "description_ja": "王慶成は市場で働く人々など庶民の風景を水彩スケッチで記録し、簡川特は伝統市場とスーパーの食材の色と質感を見つめる。オープニングツアー11/29 14:00、ワークショップ12/12 14:00（12/7・12/25休館）。",
+      "artists": [
+        "王慶成",
+        "簡川特"
+      ],
+      "added_at": "2026-12-06T23:50:00+09:00",
+      "status": "current"
+    },
+    {
+      "museum": "galeriepierre",
+      "title_zh": "《極境．向光》吳春山極地攝影愛心義賣展",
+      "title_en": "",
+      "title_ja": "",
+      "dates": "2026.12.05 – 2026.12.26",
+      "location": "臻品藝術中心（台中市西區忠誠街35號）",
+      "link": "https://www.instagram.com/gp_group1990/p/DgUiH4ohDi0/",
+      "description": "麗明營造吳春山董事長南北極攝影愛心義賣展「極境．向光」，義賣所得捐贈「光之藝廊」支持身心障礙藝術家。主辦：麗明營造；義賣捐贈單位：台灣身心障礙藝術發展協會。策展：章羽承。",
+      "description_en": "A charity exhibition and sale of polar photography by Wu Chun-Shan, chairman of Reliance Group. Proceeds donated to \"Gallery of Light\" to support artists with disabilities. Organized by Reliance Group; donation partner: Taiwan Association for the Development of Disabled Artists. Curated by Chang Yu-Cheng.",
+      "description_ja": "麗明營造の吳春山董事長による南極・北極撮影のチャリティー写真展・チャリティーセール「極境．向光」。売上は「光之藝廊」に寄付され、身心障礙を持つ藝術家を支援する。主催：麗明營造。寄付先：台灣身心障礙藝術發展協會。キュレーション：章羽承。",
+      "artists": [
+        "吳春山"
+      ],
+      "curator": "章羽承",
+      "added_at": "2026-12-06T23:50:00+09:00",
+      "status": "current"
+    },
+    {
+      "museum": "iartgallery",
+      "title_zh": "間隙中的狂歡—臺日藝術家三人聯展",
+      "title_en": "A Pinch of Revelry",
+      "title_ja": "",
+      "dates": "2026.12.19 – 2027.02.20",
+      "location": "iart 愛上藝廊（新竹市東區忠孝路80號，由送子鳥診所進入）",
+      "link": "https://www.instagram.com/iart_gallery/p/DgTtPHej1Rv/",
+      "description": "臺日三位藝術家聯展「間隙中的狂歡」。開幕茶會2026/12/19 15:00-17:00，藝術家現場分享創作心路歷程。藝廊自11/29至12/18暫時休館備展。",
+      "description_en": "A three-artist exhibition, \"A Pinch of Revelry,\" by two Taiwanese artists and one Japanese artist. Opening tea reception Dec 19, 15:00-17:00, with artist talks. Gallery closed Nov 29-Dec 18 for installation.",
+      "description_ja": "台日3名の藝術家による三人展「間隙中の狂歡」。オープニング茶会12/19 15:00-17:00、藝術家によるトークも実施。11/29〜12/18は展示準備のため休館。",
+      "artists": [
+        "李善愔",
+        "林佳賢",
+        "宮崎綠"
+      ],
+      "added_at": "2026-12-06T23:50:00+09:00",
+      "status": "upcoming"
+    },
+    {
+      "museum": "onestation",
+      "title_zh": "風動有時—周伸芳個展",
+      "title_en": "Wind, Moving in Time — Chou Shen-Fang Solo Exhibition",
+      "title_ja": "",
+      "dates": "2026.11.29 – 2026.12.26",
+      "location": "藝站 One Station（新竹市香山區中華路五段347巷2弄1號，香山車站前）",
+      "link": "https://www.facebook.com/events/2540622443098500/",
+      "description": "周伸芳個展「風動有時」。開幕座談會2026/11/29 14:00-16:00，主題「觀看的另一種可能：影像、繪畫與空間」，主講者周伸芳。",
+      "description_en": "Solo exhibition by Chou Shen-Fang, \"Wind, Moving in Time.\" Opening talk Nov 29, 14:00-16:00, themed \"Another Way of Seeing: Image, Painting, and Space,\" with the artist as speaker.",
+      "description_ja": "周伸芳の個展「風動有時」。オープニングトーク11/29 14:00-16:00、テーマ「見ることのもう一つの可能性：映像・絵画・空間」、講師は周伸芳本人。",
+      "artists": [
+        "周伸芳"
+      ],
+      "added_at": "2026-12-06T23:50:00+09:00",
+      "status": "current"
     }
   ]
 }
