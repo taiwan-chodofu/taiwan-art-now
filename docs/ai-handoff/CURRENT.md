@@ -1332,3 +1332,66 @@ Continuing directly from Batch 3 above. This batch took the first half (13 of 25
 **Not done, by design**: no write to `manual_exhibitions.json` or `museums_master.json`; no new venue records created; no scraper restarts or bypassing access controls; no paid API calls; the `chishangbarn` correction left exactly as-is, still awaiting the owner's own separate explicit approval; the `tmofa_kids` address-correction flagged in Batch 3 left exactly as-is, still awaiting a separate human decision; nothing under `scripts/exhibition_identity_*`, `tests/test_exhibition_identity_*`, or the `research/identity-creation-evidence-gate` (#157) branch touched; Issue #146 untouched.
 
 **Current state / awaiting**: with this batch, **13 of Group D's 25 candidates are covered** (7 accepted, 3 flagged pending the `chiayi` site recovering, 3 rejected). **12 Group D candidates remain for a future Batch 5**: `liang`, `ntnuart`, `artemin` ×2, `taishinart`, `tartch`, `pttspace`, `ocac`, `weimingming`, `guirenculture`, `harvestart`, `insian`. Also still open: a retry of `chiayi`'s 3 flagged candidates once the site is reachable again, all the Batch 2/3 venue-creation decisions (Nanjing Space, Hualien Stone Sculpture Museum, 連雲懷生展示中心, NTM 鐵道部園區, Yilan 泰雅文化館), the `tmofa_kids` address correction, the `ntm` one-row-vs-two-row drafting question, and the still-pending `chishangbarn` correction.
+
+---
+
+## 2026-12-06 (same day, follow-up 8) — Claude Code: #153/#154 Batch 5 staged (12 candidates, 4 accepted, 0 flagged, 8 rejected) — FINAL batch, 74-candidate table fully dispositioned
+
+Continuing directly from Batch 4 above. This batch covered the remaining 12 Group D candidates left over from Batch 4: `liang`, `ntnuart`, `artemin` ×2, `taishinart`, `tartch`, `pttspace`, `ocac`, `weimingming`, `guirenculture`, `harvestart`, `insian` — the last entries in the 74-candidate table. Same verification bar as Batches 1–4: independent live navigation to each candidate's own official source (not trusting any prior note in `source-sample-evidence-153.md` without re-confirming it), physical venue/address/country re-checked against `museums_master.json` (the `clab`/Busan/`kingcarchengde`/`hcam`/`ntm`-Tnunan/`chinigallery` "physical venue governs, not the promoting organization" lesson applied to every candidate), dedup re-checked against the current `manual_exhibitions.json`.
+
+**Result: 4 accepted/staged, 0 flagged, 8 rejected** — by far the highest rejection ratio of any batch this round.
+
+**The batch's dominant, newly-named failure mode: "stale official 'current' listing."** 6 of the 8 rejections (`ntnuart`, `artemin`'s "That'll Hold", `taishinart`, `tartch`, `pttspace`, `insian`) failed for the identical reason: the venue's own official source — either a "Current Exhibition" navigation grouping or a press article still prominently linked from the homepage — presented a show as current, but the show's own detail page (or, in two cases, its own Facebook post with an explicit "展覽日期" field) stated an end date that had already passed, ranging from **1 day** (`pttspace`, ended yesterday relative to 2026-12-06) to **over 2 months** (`ntnuart`, ended 2026-09-20). This is distinct from the project's previously-named "wrong-depth seed" and "existing-row-not-surfaced" patterns: those are omissions; this is the site's own page actively making a false "this is current" claim. Flagged in the consolidated open-items list below as a site-hygiene observation for the affected venues, not something this project can or should correct.
+
+**A 7th instance of the venue/promoter-mismatch lesson, caught again**: `harvestart`'s most-recent-post candidate (繁星點點・萬物一體的精神圖景｜張培均個展, dates 2026.12.02–2027.01.07, otherwise clean and current) stated its own "展覽地點" (venue) as **國立臺灣海洋大學圖書館1樓展示空間** (National Taiwan Ocean University Library, 1F, in Keelung) — not Harvest Art Gallery's own registered Taipei address. Harvest Art Gallery was named only as a co-presenting credit at the end of the post. Rejected under the `harvestart` venue id; flagged below as a possible future candidate under a new, not-yet-existing venue id for NTOU's library space, out of scope for this directive (no new venue creation).
+
+**One genuine organizer-side non-disclosure, accepted with a flagged gap**: `ocac`'s candidate (`Do you know how good it feels?`, 2026.12.06–12.13, Open Contemporary Art Center) is a timed-reveal exhibition tied to a competition format ("ART'S FINEST 超級藝術總動員") — the title and dates are officially confirmed via the venue's own Facebook post, but the organizer had genuinely not yet disclosed the winning artist's name as of the post date. Accepted with `artists` left empty and the gap flagged for the human reviewer to fill in once announced — this is an organizer-side information gap, not a research failure.
+
+**One clean "no dates stated anywhere" rejection**: `weimingming`'s candidate (吉甌's "攝影蛋白質｜進行中的研究" post) was fully expanded via "see more" and confirmed to be an artist-statement-style post with **zero exhibition period stated** — no "展期" field, no start/end date of any kind, in the complete official text. Rejected plainly per the directive's instruction, rather than guessed at.
+
+**Two clean accepts, no issues**: `liang` (沿著各自的地平線 / Along Their Own Horizons, 2026.11.28–2027.01.31, confirmed via the gallery's own English-language exhibition page — no parallel official Chinese post was discoverable at any URL, so the staged `description`/`description_ja` fields are flagged as self-assembled summaries, not verbatim official text) and `guirenculture` (美之映象--海映森林油畫協會會員聯展, 2026.11.27–2026.12.20, confirmed via the venue's own calendar detail page — a second, concurrently-running show in a different gallery room of the same cultural center from the one already on record, no conflict). `artemin`'s "觀看的見證 / Witness of Seeing" (2026.11.28–2026.12.26) was also accepted but with artists/description left blank, not fully re-extracted this pass — flagged for the reviewer to revisit the source page before final entry.
+
+**A minor evidence-file label correction, not a new issue**: `source-sample-evidence-153.md`'s pass-four note on `yinart` mislabeled it as "印象畫廊" — checked against `museums_master.json`, `yinart` ("隱藝術 Yin Art Space", Taoyuan) and `insian` ("印象畫廊 InSian Gallery", Taipei) are confirmed to be two genuinely distinct, unrelated venues. No dedup action needed; noted only to correct the record.
+
+**Recurring Messenger-leakage observation, same practice as prior batches**: while reading `document.body.innerText` on the OCAC Facebook page this batch, the browser's own Messenger side panel (automated digest messages from the project's own Facebook account to the owner, re: unrelated venues) was visible embedded in one page capture. Not reproduced in any output file; noted transparently per standing practice, consistent with every prior batch's handling of this exact failure mode.
+
+**One temporarily-unreachable official site, not treated as a rejection reason**: OCAC's own website (`https://ocac.com.tw/`) returned a Cloudflare 522 timeout on two separate attempts; Facebook (also the venue's own official first-party channel) was used instead per the "retry before flagging, not reject" standing instruction.
+
+**Output**: new file `docs/discovery/source-sample-evidence-153-batch5-staged.md`, same per-candidate format as Batches 1–4.
+
+**Not done, by design**: no write to `manual_exhibitions.json` or `museums_master.json`; no new venue records created (including the NTOU-library candidate surfaced above); no scraper restarts or bypassing access controls; no paid API calls; the `chishangbarn` correction left exactly as-is, still awaiting the owner's own separate explicit approval; the `tmofa_kids` address-correction left exactly as-is, still awaiting a separate human decision; nothing under `scripts/exhibition_identity_*`, `tests/test_exhibition_identity_*`, or the `research/identity-creation-evidence-gate` (#157) branch touched; Issue #146 untouched.
+
+**Current state / awaiting**: with this batch, **all 25 of Group D's candidates are now covered**, and the 74-candidate table is fully dispositioned.
+
+### Batches 1–5 combined total
+
+| Batch | Candidates covered | Accepted | Flagged | Rejected |
+|---|---|---|---|---|
+| 1 | 11 | 11 | 0 | 0 |
+| 2 | 18 | 7 | 5 | 6 |
+| 3 | 17 | 13 | 2 | 2 |
+| 4 | 13 | 7 | 3 | 3 |
+| 5 | 12 | 4 | 0 | 8 |
+| **Total** | **71** | **42** | **10** | **19** |
+
+**71 of the 74-row candidate table were processed, not 74.** The 3-candidate gap is accounted for by candidates that were resolved/excluded *before* batching began, during the candidate-table reconciliation and review steps on 2026-12-06 (see the "candidate table reconciled... TFAM Typing excluded" and earlier follow-up entries above) — they never entered any batch's working set. This is a reconciliation artifact, not a dropped item; no candidate from the original 74-row table was silently skipped.
+
+**Consolidated list of every item still awaiting a human decision, across the full 5-batch effort:**
+
+1. **`chishangbarn` date correction** — prepared in an earlier pass, still awaiting the owner's own explicit approval before being applied. Untouched throughout Batches 1–5.
+2. **`tmofa_kids` master-data address bug** — a cross-wiring issue in `museums_master.json` flagged in Batch 3, still awaiting a separate human decision. Untouched throughout Batches 4–5.
+3. **`xinyingculture`'s touring exhibition** — flagged in an earlier batch as ambiguous whether to record as a single touring show or multiple per-stop rows.
+4. **`songshan`'s light-garden installation** — flagged as an ambiguous case (installation vs. formal exhibition).
+5. **`tpac`'s ambiguous "綜合" tag** — category-classification question raised in an earlier batch, unresolved.
+6. **`blueriderart`'s separate reservation-only sub-venue** — flagged as a possible distinct venue needing its own id, not yet created.
+7. **`honggah`'s unresolved postponement notice** — flagged, status unclear as of the batch it was raised in.
+8. **`ntm`'s 時代的訊號 branch-attribution question** — which NTM branch/site the show is actually attributable to, raised in Batch 2/3, unresolved; related to the broader `ntm` one-row-vs-two-row drafting question from the main 10-pass sampling.
+9. **`chiayi`'s 3 flagged candidates (site outage)** — `net::ERR_EMPTY_RESPONSE` on repeated retries in Batch 4; titles and start dates already confirmed, only end dates remain open. Needs a retry once the site recovers.
+10. **Venue-creation decisions outstanding from Batches 2–3**: Nanjing Space, Hualien Stone Sculpture Museum, 連雲懷生展示中心, NTM 鐵道部園區, Yilan 泰雅文化館 (泰雅文化館 relates to the `ntm`/Tnunan venue-attribution lesson) — none created, all pending a human decision on whether/how to add them.
+11. **`pttspace`'s possible Taipei/Shanghai branch conflation** (new, Batch 5) — "Tender is the Night" may actually be at a Shanghai location rather than the Taipei address on file under the `pttspace` venue id; not investigated further, flagged for a future pass.
+12. **`harvestart`'s NTOU-library candidate** (new, Batch 5) — 繁星點點・萬物一體的精神圖景｜張培均個展 is genuinely current (2026.12.02–2027.01.07) but physically located at National Taiwan Ocean University's library exhibition space in Keelung, not at Harvest Art Gallery. Rejected under `harvestart`; could be staged under a new venue id in a future pass if the owner wants to track it — no venue created this round.
+13. **`ocac`'s undisclosed artist name** (new, Batch 5) — accepted with `artists: []`; the organizer had not revealed the ART'S FINEST competition winner's name as of the post date. Needs a follow-up visit after the Dec 6 opening to fill in the artist once announced.
+14. **6 "stale official 'current' listing" rejections** (new pattern, Batch 5) — `ntnuart`, `artemin`'s "That'll Hold", `taishinart`, `tartch`, `pttspace`, `insian` were all rejected because the venue's own site falsely presented an already-ended show as current. Not an action item for this project, but worth being aware of as a recurring data-quality risk when trusting a venue's own "current exhibition" navigation label at face value in future passes.
+
+With this, the #153/#154 candidate-preparation track (Batches 1–5, 71 of 74 candidates processed, 42 staged as accepted records pending manual copy-in) is complete. All staging files remain review-only; no write to `manual_exhibitions.json` or `museums_master.json` has been made at any point across the whole 5-batch effort.
+
