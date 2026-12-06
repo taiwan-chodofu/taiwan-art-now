@@ -22,6 +22,9 @@ from scripts.exhibition_identity_lifecycle import (
 from scripts.exhibition_identity_creation_evidence import (
     SubmissionBijectionConflictError, build_add_mutate_with_evidence,
 )
+from scripts.exhibition_identity_mechanism3_reattach import (
+    ReattachmentEvidenceReuseError, build_reattach_mutate,
+)
 from scripts.exhibition_identity_migration import sitemap_candidates
 from scripts.exhibition_identity_snapshot import load_snapshot, save_snapshot
 
@@ -708,6 +711,212 @@ def run_dry_run_submission_bijection_race(
         "second_captured_record": captured_second.get("record"),
         "final_count": len(final),
         "final_ids": sorted(r["exhibition_id"] for r in final),
+        "scratch_remote": str(bare),
+        "production_write": False,
+    }
+
+
+def run_dry_run_reattachment_submission_race(
+    fields, *, submission_id, target_exhibition_id_first, target_exhibition_id_second,
+    approval_first, approval_second, creation_event_id_first, creation_event_id_second,
+    creation_action_kind, reviewer_allowlist, candidate_ids, registry_snapshot_hash,
+    scratch_dir,
+):
+    """Scenario: mechanism 3's reattachment path (build_reattach_mutate())
+    under real concurrency -- the reattach-path analogue of
+    run_dry_run_submission_bijection_race() above, added per round 4's
+    review ("add real bare-git retry/concurrency tests for reattach and
+    cross-path races"). Two independent clones submit the SAME
+    submission_id, reattaching it onto two DIFFERENT existing targets
+    (target_exhibition_id_first vs target_exhibition_id_second) -- a
+    genuine attempted reuse of one piece of reattachment evidence for two
+    different mutations. The registry is seeded with BOTH targets already
+    present, with content identical to `fields` on both, so a reviewer
+    genuinely faced an ambiguous two-candidate resemblance set and
+    candidate_ids (shared by both callers, the exact set the reviewer
+    looked at) legitimately contains both.
+
+    Writer "first" lands first and reattaches submission_id onto
+    target_exhibition_id_first. Writer "second" was cloned before
+    "first"'s push landed, so its own first push (reattaching onto
+    target_exhibition_id_second) is genuinely rejected by git -- on retry,
+    re-fetching the post-"first" snapshot, build_reattach_mutate()'s own
+    scan (scripts.exhibition_identity_reattachment_scan.
+    scan_reattachment_events()) must find submission_id already bound to
+    target_exhibition_id_first and raise ReattachmentEvidenceReuseError,
+    not silently reattach onto target_exhibition_id_second too.
+    attempt_with_retry() itself does not catch this (it is not a push
+    rejection -- it is this module's own mutate() closure raising on a
+    valid, re-fetched snapshot), so "second"'s call is expected to raise,
+    captured as an outcome rather than a harness failure. The registry
+    must end up with EXACTLY "first"'s reattachment evidence on
+    target_exhibition_id_first and nothing from "second"."""
+    scratch_dir = Path(scratch_dir)
+    bare = scratch_dir / "remote.git"
+    subprocess.run(["git", "init", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
+
+    def _clone(name):
+        work = scratch_dir / name
+        subprocess.run(["git", "clone", str(bare), str(work)], check=True, capture_output=True)
+        registry = work / "registry.json"
+
+        def _run(args, check=False):
+            return subprocess.run(args, cwd=work, check=check, capture_output=True, text=True)
+        return registry, _run, work
+
+    seed_records = [
+        dict(fields, exhibition_id=target_exhibition_id_first),
+        dict(fields, exhibition_id=target_exhibition_id_second),
+    ]
+    registry_seed, run_seed, work_seed = _clone("work_seed")
+    save_snapshot(registry_seed, seed_records, initialize=True)
+    run_seed(["git", "add", "registry.json"], check=True)
+    run_seed(["git", "-c", "user.name=dry-run", "-c", "user.email=dry-run@example.invalid",
+              "commit", "-m", "seed"], check=True)
+    run_seed(["git", "push", "-u", "origin", "main"], check=True)
+
+    registry_first, run_first, work_first = _clone("work_first")
+    registry_second, run_second, work_second = _clone("work_second")
+
+    captured_first, captured_second = {}, {}
+    result_first = attempt_with_retry(
+        registry_first,
+        build_reattach_mutate(
+            fields, target_exhibition_id=target_exhibition_id_first, submission_id=submission_id,
+            approval=approval_first, creation_event_id=creation_event_id_first,
+            creation_action_kind=creation_action_kind, reviewer_allowlist=reviewer_allowlist,
+            candidate_ids=candidate_ids, registry_snapshot_hash=registry_snapshot_hash,
+            captured=captured_first,
+        ),
+        "first caller reattaches submission onto target_first", run=run_first,
+    )
+
+    reuse_error = None
+    try:
+        attempt_with_retry(
+            registry_second,
+            build_reattach_mutate(
+                fields, target_exhibition_id=target_exhibition_id_second, submission_id=submission_id,
+                approval=approval_second, creation_event_id=creation_event_id_second,
+                creation_action_kind=creation_action_kind, reviewer_allowlist=reviewer_allowlist,
+                candidate_ids=candidate_ids, registry_snapshot_hash=registry_snapshot_hash,
+                captured=captured_second,
+            ),
+            "second caller attempts to reuse the same submission_id onto target_second", run=run_second,
+        )
+    except ReattachmentEvidenceReuseError as exc:
+        reuse_error = str(exc)
+
+    registry_verify, _run_verify, work_verify = _clone("work_verify")
+    final = load_snapshot(registry_verify)
+    final_first = next(r for r in final if r["exhibition_id"] == target_exhibition_id_first)
+    final_second = next(r for r in final if r["exhibition_id"] == target_exhibition_id_second)
+
+    return {
+        "attempts_first": result_first["attempts"],
+        "second_raised_reuse_conflict": reuse_error is not None,
+        "second_conflict_message": reuse_error,
+        "second_captured_record": captured_second.get("record"),
+        "final_target_first_evidence_count": len(final_first.get("reattachment_evidence", [])),
+        "final_target_second_evidence_count": len(final_second.get("reattachment_evidence", [])),
+        "scratch_remote": str(bare),
+        "production_write": False,
+    }
+
+
+def run_dry_run_cross_path_event_reuse_race(
+    fields_create, fields_reattach, *, target_exhibition_id, create_request_id,
+    submission_id_create, submission_id_reattach, approval_create, approval_reattach,
+    shared_creation_event_id, creation_action_kind, reviewer_allowlist, candidate_ids,
+    registry_snapshot_hash, scratch_dir,
+):
+    """Scenario: cross-path event reuse under real concurrency -- round 4's
+    review explicitly asked for this in addition to the same-path race
+    above ("add real bare-git retry/concurrency tests for reattach and
+    cross-path races"). One clone CREATES a brand new record (mechanism
+    2a's build_add_mutate_with_evidence()); a second, independent clone
+    simultaneously REATTACHES an unrelated submission onto an existing
+    target (mechanism 3's build_reattach_mutate()) -- but the two
+    requests, by caller error or a genuine same-real-world-event
+    collision, carry the SAME shared_creation_event_id. The same
+    real-world event can never authorize two different mutations, whether
+    a create or a reattach -- see ReattachmentEvidenceReuseError's and
+    ApprovalEventReuseError's cross-path checks (both now backed by the
+    shared leaf scan scripts.exhibition_identity_reattachment_scan).
+
+    Writer "creator" lands first, binding shared_creation_event_id to
+    create_request_id. Writer "reattacher" was cloned before "creator"'s
+    push landed, so its own first push is genuinely rejected -- on retry,
+    re-fetching the post-"creator" snapshot, build_reattach_mutate()'s own
+    cross-path check (via
+    scripts.exhibition_identity_creation_evidence._scan_for_approval_event_id_reuse())
+    must find shared_creation_event_id already bound to create_request_id
+    and raise ReattachmentEvidenceReuseError, not silently reattach using
+    an event a create already consumed."""
+    scratch_dir = Path(scratch_dir)
+    bare = scratch_dir / "remote.git"
+    subprocess.run(["git", "init", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
+
+    def _clone(name):
+        work = scratch_dir / name
+        subprocess.run(["git", "clone", str(bare), str(work)], check=True, capture_output=True)
+        registry = work / "registry.json"
+
+        def _run(args, check=False):
+            return subprocess.run(args, cwd=work, check=check, capture_output=True, text=True)
+        return registry, _run, work
+
+    seed_records = [dict(fields_reattach, exhibition_id=target_exhibition_id)]
+    registry_seed, run_seed, work_seed = _clone("work_seed")
+    save_snapshot(registry_seed, seed_records, initialize=True)
+    run_seed(["git", "add", "registry.json"], check=True)
+    run_seed(["git", "-c", "user.name=dry-run", "-c", "user.email=dry-run@example.invalid",
+              "commit", "-m", "seed"], check=True)
+    run_seed(["git", "push", "-u", "origin", "main"], check=True)
+
+    registry_create, run_create, work_create = _clone("work_create")
+    registry_reattach, run_reattach, work_reattach = _clone("work_reattach")
+
+    captured_create, captured_reattach = {}, {}
+    result_create = attempt_with_retry(
+        registry_create,
+        build_add_mutate_with_evidence(
+            fields_create, create_request_id=create_request_id,
+            creation_event_id=shared_creation_event_id, submission_id=submission_id_create,
+            approval=approval_create, creation_action_kind=creation_action_kind,
+            reviewer_allowlist=reviewer_allowlist, captured=captured_create,
+        ),
+        "creator claims shared_creation_event_id", run=run_create,
+    )
+
+    reuse_error = None
+    try:
+        attempt_with_retry(
+            registry_reattach,
+            build_reattach_mutate(
+                fields_reattach, target_exhibition_id=target_exhibition_id,
+                submission_id=submission_id_reattach, approval=approval_reattach,
+                creation_event_id=shared_creation_event_id, creation_action_kind=creation_action_kind,
+                reviewer_allowlist=reviewer_allowlist, candidate_ids=candidate_ids,
+                registry_snapshot_hash=registry_snapshot_hash, captured=captured_reattach,
+            ),
+            "reattacher attempts to reuse the creator's shared_creation_event_id", run=run_reattach,
+        )
+    except ReattachmentEvidenceReuseError as exc:
+        reuse_error = str(exc)
+
+    registry_verify, _run_verify, work_verify = _clone("work_verify")
+    final = load_snapshot(registry_verify)
+    final_target = next(r for r in final if r["exhibition_id"] == target_exhibition_id)
+
+    return {
+        "attempts_create": result_create["attempts"],
+        "exhibition_id_created": captured_create["record"]["exhibition_id"],
+        "reattacher_raised_reuse_conflict": reuse_error is not None,
+        "reattacher_conflict_message": reuse_error,
+        "reattacher_captured_record": captured_reattach.get("record"),
+        "final_count": len(final),
+        "final_target_evidence_count": len(final_target.get("reattachment_evidence", [])),
         "scratch_remote": str(bare),
         "production_write": False,
     }

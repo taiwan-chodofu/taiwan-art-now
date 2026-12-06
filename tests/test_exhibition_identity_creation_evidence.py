@@ -61,6 +61,7 @@ from scripts.exhibition_identity_dry_run_pipeline import (
 )
 from scripts.exhibition_identity_editor import update_record
 from scripts.exhibition_identity_lifecycle import _fingerprint_fields
+from scripts.exhibition_identity_mechanism3_reattach import build_reattach_mutate
 
 FIELDS_A = {
     "museum": "honggah", "title_zh": "測試展覽", "title_en": "Test Show",
@@ -1176,6 +1177,79 @@ class ApprovalEventReuseTests(unittest.TestCase):
             creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
         )(first)
         self.assertEqual(len(second), 1)
+
+    def test_creation_event_id_already_consumed_by_a_reattachment_cannot_be_reused_by_a_create(self):
+        """Round 4 review: "global uniqueness across create AND reattach
+        paths (including creation events)" -- a PRIOR reattachment
+        (scripts.exhibition_identity_mechanism3_reattach.build_reattach_mutate)
+        consumes creation_event_id/approval.event_id too; a later create
+        must never be able to silently reuse either one just because they
+        were never bound to a create_request_id before."""
+        existing = dict(FIELDS_A, exhibition_id="ex-1")
+        reattach = build_reattach_mutate(
+            FIELDS_A, target_exhibition_id="ex-1", submission_id="github_issue:50",
+            approval={
+                "approved_by": "owner", "authenticated_actor": "owner",
+                "authenticated_actor_type": "User",
+                "approval_action_kind": "reattach_review_approval",
+                "payload_fingerprint": _fingerprint_fields(FIELDS_A),
+                "event_id": "reattach-approval-evt",
+                "performed_via_app": None, "decision": "approve", "policy_id": "owner_v1",
+                "bound_submission_id": "github_issue:50", "bound_repo": REGISTRY_REPO,
+                "bound_create_request_id": None, "bound_target_exhibition_id": "ex-1",
+                "verified_candidate_ids": frozenset({"ex-1"}),
+                "verified_registry_snapshot_hash": _registry_snapshot_hash([existing]),
+            },
+            creation_event_id="shared-creation-event-x", creation_action_kind="issue_opened",
+            reviewer_allowlist=ALLOWLIST, candidate_ids=frozenset({"ex-1"}),
+            registry_snapshot_hash=_registry_snapshot_hash([existing]),
+        )
+        after_reattach = reattach([existing])
+
+        reusing = build_add_mutate_with_evidence(
+            FIELDS_B, create_request_id="req-after-reattach", creation_event_id="shared-creation-event-x",
+            submission_id="github_issue:99",
+            approval=_trusted_approval(
+                FIELDS_B, submission_id="github_issue:99", create_request_id="req-after-reattach",
+            ),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(ApprovalEventReuseError):
+            reusing(after_reattach)
+
+    def test_approval_event_id_already_consumed_by_a_reattachment_cannot_be_reused_by_a_create(self):
+        existing = dict(FIELDS_A, exhibition_id="ex-1")
+        reattach = build_reattach_mutate(
+            FIELDS_A, target_exhibition_id="ex-1", submission_id="github_issue:51",
+            approval={
+                "approved_by": "owner", "authenticated_actor": "owner",
+                "authenticated_actor_type": "User",
+                "approval_action_kind": "reattach_review_approval",
+                "payload_fingerprint": _fingerprint_fields(FIELDS_A),
+                "event_id": "shared-approval-event-y",
+                "performed_via_app": None, "decision": "approve", "policy_id": "owner_v1",
+                "bound_submission_id": "github_issue:51", "bound_repo": REGISTRY_REPO,
+                "bound_create_request_id": None, "bound_target_exhibition_id": "ex-1",
+                "verified_candidate_ids": frozenset({"ex-1"}),
+                "verified_registry_snapshot_hash": _registry_snapshot_hash([existing]),
+            },
+            creation_event_id="create-evt-unique-y", creation_action_kind="issue_opened",
+            reviewer_allowlist=ALLOWLIST, candidate_ids=frozenset({"ex-1"}),
+            registry_snapshot_hash=_registry_snapshot_hash([existing]),
+        )
+        after_reattach = reattach([existing])
+
+        reusing = build_add_mutate_with_evidence(
+            FIELDS_B, create_request_id="req-after-reattach-2", creation_event_id="create-evt-unique-z",
+            submission_id="github_issue:100",
+            approval=_trusted_approval(
+                FIELDS_B, submission_id="github_issue:100", create_request_id="req-after-reattach-2",
+                event_id="shared-approval-event-y",
+            ),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        with self.assertRaises(ApprovalEventReuseError):
+            reusing(after_reattach)
 
 
 class CreationAndDuplicateResolutionEvidencePersistedTests(unittest.TestCase):

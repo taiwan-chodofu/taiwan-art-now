@@ -30,15 +30,24 @@ state with that private-key preservation work. It DOES import a handful of
 pure, already-reviewed helpers from
 scripts/exhibition_identity_creation_evidence.py (REGISTRY_REPO,
 canonicalize_submission_id, detect_resemblance, _registry_snapshot_hash,
-validate_trusted_approval) to avoid re-implementing the same
-identity-provenance trust checks with a second, divergent copy -- but this
-module introduces its own distinct binding shape (bound to a
-target_exhibition_id, not a create_request_id, since a reattachment is not
-a create) and its own distinct persisted-evidence shape
-(reattachment_evidence, a growing list, never overwriting the target
-record's own ORIGINAL creation evidence, which remains protected exactly as
+validate_trusted_approval, retrieve_verified_event,
+_scan_for_approval_event_id_reuse, UnverifiedEventRetrievalError) to avoid
+re-implementing the same identity-provenance trust and cross-path reuse
+checks with a second, divergent copy -- but this module introduces its own
+distinct binding shape (bound to a target_exhibition_id, not a
+create_request_id, since a reattachment is not a create) and its own
+distinct persisted-evidence shape (reattachment_evidence, a growing list,
+never overwriting the target record's own ORIGINAL creation evidence,
+which remains protected exactly as
 scripts/exhibition_identity_editor.py:update_record() already protects
 submission_id/approval_evidence/creation_evidence from ordinary edits).
+Malformed-entry/registry-wide-conflict scanning for this module's own
+reattachment_evidence shape lives in the dependency-free leaf module
+scripts/exhibition_identity_reattachment_scan.py, imported by both this
+module and exhibition_identity_creation_evidence.py (so a create can never
+silently reuse an event id a prior reattachment already consumed, and vice
+versa) without creating an import cycle between the two higher-level
+modules.
 
 Why a list, not a second scalar submission_id/approval_evidence pair: the
 same real exhibition can legitimately be the target of more than one
@@ -46,7 +55,56 @@ stripped-ID resubmission over its lifetime (e.g. a recurring upstream bug
 that repeatedly strips the same row's exhibition_id before it reaches this
 registry) -- each such event is its own distinct, separately-authorized
 mutation and must be preserved as its own immutable entry, not collapsed
-onto or overwriting whichever reattachment happened to run most recently."""
+onto or overwriting whichever reattachment happened to run most recently.
+
+ROUND 4 REVIEW (ChatGPT, relayed 2026-12-06), addressed in this revision:
+- "Reattachment scan silently skips malformed entries and overwrites
+  duplicate map keys; reject malformed/conflicting persisted evidence
+  globally." -- the scan is now scripts.exhibition_identity_reattachment_scan.
+  scan_reattachment_events(), which raises MalformedReattachmentEvidenceError
+  on a shape problem (never silently skips) and ReattachmentEvidenceConflictError
+  on an internal registry conflict (never silently overwrites a map key).
+- "Same approval event can be reused for different submissions on same
+  target." -- new approval_event_to_submission/creation_event_to_submission
+  tracking (not just ..._to_target) closes this; see
+  ReattachmentEvidenceReuseError's checks in build_reattach_mutate() below.
+- "Same-submission replay currently ignores changed payload/event/decision.
+  Require exact immutable evidence match for replay." -- a replay now
+  requires the new call's full assembled entry to be byte-for-byte
+  identical to what is already persisted, or ReplayEvidenceMismatchError.
+- "Global uniqueness across create AND reattach paths (including creation
+  events)." -- build_reattach_mutate() now also checks this request's
+  creation_event_id/approval.event_id against
+  exhibition_identity_creation_evidence._scan_for_approval_event_id_reuse()'s
+  own maps (the create path), and that module's build_add_mutate_with_evidence()
+  was symmetrically updated to check against this module's reattach-path
+  maps via the shared leaf scan.
+- "Bind approved candidate set/snapshot/target/decision to verified event
+  content, not caller arguments. Trusted ingestion must use fixed verified
+  source/policy; caller-provided source and direct dict bypass remain
+  untrusted; no null-app inference." -- new
+  retrieve_verified_reattachment_decision()/
+  ingest_verified_reattachment_approval_event() extend mechanism 2a's
+  existing retrieve_verified_event() trusted-ingestion boundary with four
+  additional, independently-retrieved content facts
+  (approved_target_exhibition_id, approved_candidate_ids,
+  approved_registry_snapshot_hash, approved_decision), and
+  _validate_reattachment_approval() now requires an approval's
+  verified_candidate_ids/verified_registry_snapshot_hash to be PRESENT and
+  cross-checked against this call's own candidate_ids/registry_snapshot_hash
+  arguments, not merely self-consistent with the approval's other
+  caller-supplied fields. Same honest, documented limitation as mechanism
+  2a's own boundary: this is a scratch/research module operating on plain
+  Python dicts, not a cryptographic guarantee -- the architectural point is
+  that a real integration MUST go through the ingestion function for these
+  facts, exactly as retrieve_verified_event()'s own docstring already states
+  for the three identity facts.
+- "Add real bare-git retry/concurrency tests for reattach and cross-path
+  races." -- see run_dry_run_reattachment_submission_race() and
+  run_dry_run_cross_path_event_reuse_race() in
+  scripts/exhibition_identity_dry_run_pipeline.py, exercised by
+  ConcurrentReattachmentTests in
+  tests/test_exhibition_identity_mechanism3_reattach.py."""
 import copy
 
 from scripts.exhibition_identity_creation_evidence import (
@@ -54,11 +112,36 @@ from scripts.exhibition_identity_creation_evidence import (
     SelfApprovalActionError,
     SubmissionNotRepoScopedError,
     UntrustedApprovalSourceError,
+    UnverifiedEventRetrievalError,
+    _fingerprint_fields,
     _registry_snapshot_hash,
+    _scan_for_approval_event_id_reuse,
     canonicalize_submission_id,
     detect_resemblance,
+    retrieve_verified_event,
     validate_trusted_approval,
 )
+from scripts.exhibition_identity_reattachment_scan import (
+    MalformedReattachmentEvidenceError,
+    ReattachmentEvidenceConflictError,
+    scan_reattachment_events,
+)
+
+# Re-exported for convenience/backward compatibility with any caller that
+# previously imported these two error classes from this module expecting
+# this module itself to be where malformed/conflicting-scan errors live.
+__all__ = [
+    "MalformedReattachmentEvidenceError",
+    "ReattachmentEvidenceConflictError",
+    "ReattachmentEvidenceReuseError",
+    "ReattachmentTargetNotCandidateError",
+    "ReattachmentTargetNotFoundError",
+    "ReplayEvidenceMismatchError",
+    "StaleReattachmentDecisionError",
+    "build_reattach_mutate",
+    "ingest_verified_reattachment_approval_event",
+    "retrieve_verified_reattachment_decision",
+]
 
 
 class ReattachmentTargetNotCandidateError(ValueError):
@@ -92,23 +175,151 @@ class StaleReattachmentDecisionError(ValueError):
     missing/ambiguous decision would, rather than trusting a decision made
     against stale state. Arguably MORE important here than for
     confirmed_new: a stale reattachment mutates an EXISTING record, where a
-    stale confirmed_new merely fails to create a new one."""
+    stale confirmed_new merely fails to create a new one. Not raised for a
+    genuine, exact-match replay -- see ReplayEvidenceMismatchError, which
+    takes over fail-closed duty for the replay case."""
 
 
 class ReattachmentEvidenceReuseError(ValueError):
-    """Raised when this reattachment's own submission_id, or its
-    approval.event_id, is already bound -- anywhere in the registry,
-    whether as a mechanism 1/2a CREATE's own submission_id/approval.event_id
-    or as a PRIOR reattachment's own evidence on any record's
-    reattachment_evidence list -- to a target other than the one this
-    request is reattaching to. The same real-world submission or approval
-    event can never authorize two different mutations, the same principle
+    """Raised when this reattachment's own submission_id, creation_event_id,
+    or approval.event_id is already bound -- anywhere in the registry,
+    whether as a mechanism 1/2a CREATE's own create_request_id/
+    creation_event_id/approval.event_id, or as a PRIOR reattachment's own
+    evidence on any record's reattachment_evidence list -- to a different
+    target, a different submission, or a different create_request_id than
+    this exact request. The same real-world submission or event can never
+    authorize two different mutations, the same principle
     _scan_for_approval_event_id_reuse()/ApprovalEventReuseError already
-    enforce for creates, extended here to also cover prior reattachments."""
+    enforce for creates, extended here to also cover prior reattachments
+    AND cross-path reuse against the create path itself (round 4 review:
+    "global uniqueness across create AND reattach paths")."""
+
+
+class ReplayEvidenceMismatchError(ValueError):
+    """Raised when a submission_id that is already bound to this exact
+    target_exhibition_id is presented again, but the evidence this call
+    would persist does not EXACTLY match what was persisted the first time
+    (any difference in creation_event_id, creation_action_kind, the
+    approval_evidence block's own content, or the reattached
+    candidate_ids/registry_snapshot_hash). A true replay is a no-op
+    precisely because it is the same real-world event re-observed -- if
+    anything about the evidence actually differs, this is not a replay; it
+    is either a second, distinct reattachment event wrongly reusing an
+    already-consumed submission_id, or a caller/transport bug silently
+    mutating evidence between calls. Either way this must fail closed
+    rather than silently keep whichever version happened to land first
+    (round 4 review: "same-submission replay currently ignores changed
+    payload/event/decision; require exact immutable evidence match")."""
+
+
+def retrieve_verified_reattachment_decision(event_id, *, source):
+    """Reattachment analogue of
+    exhibition_identity_creation_evidence.retrieve_verified_event(),
+    extended with the four additional content facts round 4's review named
+    ("bind approved candidate set/snapshot/target/decision to verified
+    event content, not caller arguments"): approved_target_exhibition_id,
+    approved_candidate_ids, approved_registry_snapshot_hash,
+    approved_decision. Reuses retrieve_verified_event() itself for the
+    three identity-provenance facts (never re-implements that check), then
+    reads the same `source[event_id]` record for these four additional,
+    independently-verified WORKFLOW-CONTENT facts -- what a reattachment
+    reviewer's own action actually recorded as having been approved, not
+    merely what today's caller claims it approved. Fails closed exactly
+    like retrieve_verified_event(): any missing/wrong-shaped required key
+    raises UnverifiedEventRetrievalError, never defaults.
+
+    Still a scratch/research boundary, same honest limitation
+    retrieve_verified_event()'s own docstring already states: `source` is
+    a plain dict a determined caller could hand-fabricate at the Python
+    level -- this does not claim cryptographic non-repudiation. What it
+    DOES guarantee architecturally is that build_reattach_mutate() never
+    accepts target_exhibition_id/candidate_ids/registry_snapshot_hash/
+    decision as bare, self-asserted claims sitting directly on the
+    approval dict -- they must be cross-checked against this function's
+    returned content, and ingest_verified_reattachment_approval_event()
+    below is the only function that can correctly populate it."""
+    verified_identity = retrieve_verified_event(event_id, source=source)
+    record = source[event_id]
+    target = record.get("approved_target_exhibition_id")
+    if not isinstance(target, str) or not target.strip():
+        raise UnverifiedEventRetrievalError(
+            f"the verified record for event_id={event_id!r} has no usable "
+            f"approved_target_exhibition_id -- got {target!r}"
+        )
+    candidate_ids = record.get("approved_candidate_ids")
+    if not isinstance(candidate_ids, frozenset) or not candidate_ids:
+        raise UnverifiedEventRetrievalError(
+            f"the verified record for event_id={event_id!r} has no usable "
+            f"approved_candidate_ids (must be a non-empty frozenset) -- got "
+            f"{candidate_ids!r}"
+        )
+    snapshot_hash = record.get("approved_registry_snapshot_hash")
+    if not isinstance(snapshot_hash, str) or not snapshot_hash.strip():
+        raise UnverifiedEventRetrievalError(
+            f"the verified record for event_id={event_id!r} has no usable "
+            f"approved_registry_snapshot_hash -- got {snapshot_hash!r}"
+        )
+    decision = record.get("approved_decision")
+    if not isinstance(decision, str) or not decision.strip():
+        raise UnverifiedEventRetrievalError(
+            f"the verified record for event_id={event_id!r} has no usable "
+            f"approved_decision -- got {decision!r}"
+        )
+    return {
+        "authenticated_actor": verified_identity["authenticated_actor"],
+        "authenticated_actor_type": verified_identity["authenticated_actor_type"],
+        "performed_via_app": verified_identity["performed_via_app"],
+        "approved_target_exhibition_id": target,
+        "approved_candidate_ids": candidate_ids,
+        "approved_registry_snapshot_hash": snapshot_hash,
+        "approved_decision": decision,
+    }
+
+
+def ingest_verified_reattachment_approval_event(
+    event_id, *, source, approved_by, approval_action_kind, policy_id,
+    bound_submission_id, bound_repo, fields,
+):
+    """Reattachment analogue of
+    exhibition_identity_creation_evidence.ingest_verified_approval_event().
+    There is deliberately no target_exhibition_id=/candidate_ids=/
+    registry_snapshot_hash=/decision= keyword on this function at all,
+    mirroring that function's own deliberate omission of the identity-fact
+    keywords -- the ONLY way those four values can enter the returned
+    approval dict is via retrieve_verified_reattachment_decision() above,
+    never a direct caller assertion. build_reattach_mutate() then
+    cross-checks its OWN target_exhibition_id/candidate_ids/
+    registry_snapshot_hash parameters against this dict's
+    verified_candidate_ids/verified_registry_snapshot_hash/
+    bound_target_exhibition_id fields, and its OWN approval["decision"] IS
+    this verified content, not merely a value consistent with it."""
+    verified = retrieve_verified_reattachment_decision(event_id, source=source)
+    if not isinstance(approved_by, str) or not approved_by.strip():
+        raise UnverifiedEventRetrievalError(
+            f"approved_by must be a non-empty string, got {approved_by!r}"
+        )
+    return {
+        "approved_by": approved_by,
+        "authenticated_actor": verified["authenticated_actor"],
+        "authenticated_actor_type": verified["authenticated_actor_type"],
+        "performed_via_app": verified["performed_via_app"],
+        "approval_action_kind": approval_action_kind,
+        "event_id": event_id,
+        "decision": verified["approved_decision"],
+        "policy_id": policy_id,
+        "payload_fingerprint": _fingerprint_fields(fields),
+        "bound_submission_id": bound_submission_id,
+        "bound_repo": bound_repo,
+        "bound_create_request_id": None,
+        "bound_target_exhibition_id": verified["approved_target_exhibition_id"],
+        "verified_candidate_ids": verified["approved_candidate_ids"],
+        "verified_registry_snapshot_hash": verified["approved_registry_snapshot_hash"],
+    }
 
 
 def _validate_reattachment_approval(approval, *, reviewer_allowlist, fields,
-                                     submission_id, repo, target_exhibition_id):
+                                     submission_id, repo, target_exhibition_id,
+                                     candidate_ids, registry_snapshot_hash):
     """Thin wrapper around validate_trusted_approval() (reused, not
     reimplemented, for the identity-provenance checks it already performs
     correctly): reattachment is not a create, so there is no
@@ -118,7 +329,15 @@ def _validate_reattachment_approval(approval, *, reviewer_allowlist, fields,
     shared checks to validate_trusted_approval, passing a sentinel
     create_request_id value that can never collide with a real one, purely
     so that function's own bound_create_request_id check -- which this
-    flow does not use -- cannot silently pass by coincidence)."""
+    flow does not use -- cannot silently pass by coincidence).
+
+    Also requires (round 4 review) approval.verified_candidate_ids and
+    approval.verified_registry_snapshot_hash to be PRESENT and to exactly
+    match this call's own candidate_ids/registry_snapshot_hash arguments --
+    these can only correctly originate from
+    ingest_verified_reattachment_approval_event(), never a bare caller
+    assertion sitting directly on the approval dict with no independent
+    retrieval behind it."""
     if approval.get("bound_target_exhibition_id") != target_exhibition_id:
         raise UntrustedApprovalSourceError(
             f"approval.bound_target_exhibition_id="
@@ -126,6 +345,24 @@ def _validate_reattachment_approval(approval, *, reviewer_allowlist, fields,
             f"this request's target_exhibition_id={target_exhibition_id!r} -- "
             "a reattachment approval valid for one target is never reused "
             "for another"
+        )
+    if approval.get("verified_candidate_ids") != candidate_ids:
+        raise UntrustedApprovalSourceError(
+            f"approval.verified_candidate_ids="
+            f"{approval.get('verified_candidate_ids')!r} does not match "
+            f"this request's candidate_ids={candidate_ids!r} -- the approved "
+            "candidate set must come from independently verified event "
+            "content (see ingest_verified_reattachment_approval_event()), "
+            "not merely be asserted consistently by the caller"
+        )
+    if approval.get("verified_registry_snapshot_hash") != registry_snapshot_hash:
+        raise UntrustedApprovalSourceError(
+            f"approval.verified_registry_snapshot_hash="
+            f"{approval.get('verified_registry_snapshot_hash')!r} does not "
+            f"match this request's registry_snapshot_hash="
+            f"{registry_snapshot_hash!r} -- the approved registry state must "
+            "come from independently verified event content, not merely be "
+            "asserted consistently by the caller"
         )
     # Reattachment has no create_request_id of its own; validate_trusted_approval()
     # requires one only to compare against approval["bound_create_request_id"].
@@ -147,40 +384,6 @@ def _validate_reattachment_approval(approval, *, reviewer_allowlist, fields,
         approval, reviewer_allowlist=reviewer_allowlist, fields=fields,
         submission_id=submission_id, repo=repo, create_request_id=None,
     )
-
-
-def _scan_for_reattachment_evidence_reuse(records):
-    """Whole-registry scan, same NOT-scoped-to-the-current-request
-    discipline as every other integrity scan in this pipeline: builds
-    {submission_id: target_exhibition_id} and {approval_event_id:
-    target_exhibition_id} maps from every record's reattachment_evidence
-    list entries (if any), for the caller to check THIS request's own
-    submission_id/approval.event_id against before mutating. Deliberately
-    does not also incorporate mechanism 2a/2b's own creation
-    submission_id/approval_evidence.event_id maps here -- the caller
-    (build_reattach_mutate()) checks against those too, via its own import
-    of exhibition_identity_creation_evidence's scan helpers, keeping each
-    module responsible for scanning only the evidence shape it itself
-    introduced."""
-    submission_to_target = {}
-    approval_event_to_target = {}
-    for record in records:
-        exhibition_id = record.get("exhibition_id")
-        entries = record.get("reattachment_evidence")
-        if not isinstance(entries, list):
-            continue
-        for entry in entries:
-            if not isinstance(entry, dict):
-                continue
-            entry_submission_id = entry.get("submission_id")
-            if entry_submission_id is not None:
-                submission_to_target[entry_submission_id] = exhibition_id
-            approval_evidence = entry.get("approval_evidence")
-            if isinstance(approval_evidence, dict):
-                event_id = approval_evidence.get("event_id")
-                if event_id is not None:
-                    approval_event_to_target[event_id] = exhibition_id
-    return submission_to_target, approval_event_to_target
 
 
 def build_reattach_mutate(
@@ -218,8 +421,10 @@ def build_reattach_mutate(
     build_reattach_mutate() call time. Registry-state validation (does
     target_exhibition_id actually exist; is the reattachment decision
     still fresh against live detect_resemblance() and the actual records
-    snapshot; is this submission's own evidence being reused) runs inside
-    the returned mutate() closure, under transaction()'s exclusive lock.
+    snapshot; is this submission's own evidence being reused, including
+    cross-path against the create path; does a replay's evidence exactly
+    match) runs inside the returned mutate() closure, under transaction()'s
+    exclusive lock.
 
     candidate_ids must be a non-empty frozenset or tuple containing
     target_exhibition_id -- the exact candidate set the reviewer actually
@@ -233,7 +438,9 @@ def build_reattach_mutate(
     the same "registry moved since the human decided" fail-closed
     discipline mechanism 2a/2b already apply to confirmed_new, applied here
     to the (arguably higher-stakes, since it mutates an existing record)
-    reattachment decision.
+    reattachment decision. Skipped only for a genuine, exact-match replay
+    (see ReplayEvidenceMismatchError) -- a verified no-op never needs a
+    fresh review.
 
     Never writes a second record, never backfills any OTHER row, and never
     mints or alters target_exhibition_id itself -- it is looked up, never
@@ -312,15 +519,18 @@ def build_reattach_mutate(
     _validate_reattachment_approval(
         approval, reviewer_allowlist=reviewer_allowlist, fields=fields,
         submission_id=submission_id, repo=repo,
-        target_exhibition_id=target_exhibition_id,
+        target_exhibition_id=target_exhibition_id, candidate_ids=candidate_ids,
+        registry_snapshot_hash=registry_snapshot_hash,
     )
 
     def mutate(records):
         if captured is not None:
             captured.clear()
 
-        submission_to_target, approval_event_to_target = \
-            _scan_for_reattachment_evidence_reuse(records)
+        reattach_maps = scan_reattachment_events(records, expected_repo=repo)
+        submission_to_target = reattach_maps["submission_to_target"]
+        approval_event_to_submission = reattach_maps["approval_event_to_submission"]
+        creation_event_to_submission = reattach_maps["creation_event_to_submission"]
 
         bound_target_for_this_submission = submission_to_target.get(submission_id)
         if bound_target_for_this_submission is not None and bound_target_for_this_submission != target_exhibition_id:
@@ -330,20 +540,48 @@ def build_reattach_mutate(
                 f"target_exhibition_id={bound_target_for_this_submission!r} -- "
                 f"cannot also reattach it onto {target_exhibition_id!r}"
             )
-        bound_target_for_this_approval_event = approval_event_to_target.get(approval_event_id)
-        if bound_target_for_this_approval_event is not None and bound_target_for_this_approval_event != target_exhibition_id:
-            raise ReattachmentEvidenceReuseError(
-                f"approval.event_id={approval_event_id!r} is already bound, "
-                f"in the registry, to a reattachment onto "
-                f"target_exhibition_id={bound_target_for_this_approval_event!r} "
-                f"-- cannot also use it to reattach onto "
-                f"{target_exhibition_id!r}"
-            )
-
         is_replay = (
             bound_target_for_this_submission == target_exhibition_id
             and bound_target_for_this_submission is not None
         )
+
+        bound_submission_for_this_approval_event = approval_event_to_submission.get(approval_event_id)
+        if bound_submission_for_this_approval_event is not None and bound_submission_for_this_approval_event != submission_id:
+            raise ReattachmentEvidenceReuseError(
+                f"approval.event_id={approval_event_id!r} is already bound, "
+                f"in the registry, to a reattachment for submission_id="
+                f"{bound_submission_for_this_approval_event!r} -- cannot "
+                f"also use it for submission_id={submission_id!r}"
+            )
+        bound_submission_for_this_creation_event = creation_event_to_submission.get(creation_event_id)
+        if bound_submission_for_this_creation_event is not None and bound_submission_for_this_creation_event != submission_id:
+            raise ReattachmentEvidenceReuseError(
+                f"creation_event_id={creation_event_id!r} is already bound, "
+                f"in the registry, to a reattachment for submission_id="
+                f"{bound_submission_for_this_creation_event!r} -- cannot "
+                f"also use it for submission_id={submission_id!r}"
+            )
+
+        # Cross-path reuse check (round 4 review: "global uniqueness across
+        # create AND reattach paths") -- a reattachment must never reuse a
+        # creation_event_id/approval.event_id a CREATE already consumed. The
+        # reverse direction is enforced symmetrically inside
+        # build_add_mutate_with_evidence() via the same shared leaf scan.
+        creation_event_to_request, approval_event_to_request = _scan_for_approval_event_id_reuse(records)
+        if creation_event_id in creation_event_to_request:
+            raise ReattachmentEvidenceReuseError(
+                f"creation_event_id={creation_event_id!r} is already bound, "
+                "in the registry, to a create (create_request_id="
+                f"{creation_event_to_request[creation_event_id]!r}) -- cannot "
+                "also use it for a reattachment"
+            )
+        if approval_event_id in approval_event_to_request:
+            raise ReattachmentEvidenceReuseError(
+                f"approval.event_id={approval_event_id!r} is already bound, "
+                "in the registry, to a create (create_request_id="
+                f"{approval_event_to_request[approval_event_id]!r}) -- cannot "
+                "also use it for a reattachment"
+            )
 
         target_record = None
         for record in records:
@@ -400,17 +638,27 @@ def build_reattach_mutate(
         }
 
         if is_replay:
-            # Idempotent: the same submission_id presented again for the
-            # same target must not append a second, duplicate entry --
-            # mirrors mechanism 1/2a's own create-replay contract.
+            # A true replay must be byte-for-byte identical to what this
+            # submission_id already persisted for this target -- round 4
+            # review: "require exact immutable evidence match for replay".
             existing_entries = target_record.get("reattachment_evidence", [])
-            already_present = any(
-                e.get("submission_id") == submission_id for e in existing_entries
-                if isinstance(e, dict)
+            existing_entry = next(
+                (e for e in existing_entries
+                 if isinstance(e, dict) and e.get("submission_id") == submission_id),
+                None,
             )
-            if already_present:
-                captured["record"] = target_record
-                return records
+            if existing_entry != new_entry:
+                raise ReplayEvidenceMismatchError(
+                    f"submission_id={submission_id!r} is already bound to "
+                    f"target_exhibition_id={target_exhibition_id!r}, but "
+                    "this call's evidence does not exactly match what was "
+                    "persisted the first time -- a true replay must be "
+                    f"byte-for-byte identical. Stored: {existing_entry!r}. "
+                    f"This call: {new_entry!r}"
+                )
+            captured["record"] = target_record
+            return records
+
         new_records = []
         for record in records:
             if record is target_record:

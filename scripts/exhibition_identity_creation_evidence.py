@@ -104,6 +104,7 @@ from scripts.exhibition_identity_lifecycle import (
     _scan_for_orphaned_idempotency_fields,
     build_add_mutate,
 )
+from scripts.exhibition_identity_reattachment_scan import scan_reattachment_events
 
 # Closed, fixed namespace for submission-ID "kind" prefixes -- see design doc
 # section 2a point 1's "Namespace" bullet. Not caller-chosen free text: a new
@@ -1118,6 +1119,33 @@ def build_add_mutate_with_evidence(
                 f"-- cannot also use it to approve create_request_id={create_request_id!r}; "
                 "the same real-world approval event can never authorize two "
                 "different submissions"
+            )
+
+        # Cross-path reuse check (round-4 review: "global uniqueness across
+        # create AND reattach paths, including creation events"): a create
+        # must never silently reuse a creation_event_id/approval.event_id a
+        # PRIOR reattachment (scripts.exhibition_identity_mechanism3_reattach)
+        # already consumed. The reverse direction (a reattachment must not
+        # reuse a create's events) is enforced symmetrically inside
+        # build_reattach_mutate() via this same leaf scan.
+        reattach_events = scan_reattachment_events(records, expected_repo=repo)
+        if creation_event_id in reattach_events["creation_event_to_submission"]:
+            raise ApprovalEventReuseError(
+                f"creation_event_id={creation_event_id!r} is already bound, in "
+                "the registry, to a reattachment onto "
+                f"{reattach_events['creation_event_to_target'][creation_event_id]!r} "
+                f"-- cannot also use it for create_request_id={create_request_id!r}; "
+                "the same real-world event can never authorize two different "
+                "mutations, whether a create or a reattach"
+            )
+        if approval["event_id"] in reattach_events["approval_event_to_submission"]:
+            raise ApprovalEventReuseError(
+                f"approval.event_id={approval['event_id']!r} is already bound, in "
+                "the registry, to a reattachment onto "
+                f"{reattach_events['approval_event_to_target'][approval['event_id']]!r} "
+                f"-- cannot also use it to approve create_request_id={create_request_id!r}; "
+                "the same real-world approval event can never authorize two "
+                "different mutations, whether a create or a reattach"
             )
 
         bound_submission_for_this_request = request_to_submission.get(create_request_id)
