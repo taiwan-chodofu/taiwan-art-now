@@ -3,26 +3,51 @@
 Review-only check for docs/discovery/source-sample-evidence-153-normalized-batch{1,2}.md.
 Does NOT read or write manual_exhibitions.json/archive.json/museums_master.json.
 
-Checks, each reproducible from the markdown files alone:
-  1. exact-key set  — every JSON block has exactly the real 11-field schema
+Checks, each reproducible from the markdown files alone, matching each scope-table
+row to its JSON section **by candidate index (the table's own `#` column), not by
+museum alone** (several venues — huashan, xinyingculture, ntcart, tcma — have more
+than one candidate, so museum alone cannot disambiguate):
+
+  1. record/table reconciliation — every table row has a matching JSON section and
+     vice versa, by index; a index present on only one side is an issue.
+  2. exact-key set   — every JSON block has exactly the real 11-field schema
      (museum, title_zh, title_en, title_ja, description, description_en,
      description_ja, dates, link, location, added_at), no more, no fewer.
-  2. dates           — every record has a non-empty `dates` key, and the
-                        candidate table's own `dates` column (where present)
-                        matches the JSON block's `dates` value.
-  3. completeness    — per-field empty-string counts, per batch and combined.
-  4. cross-batch uniqueness — no (museum, title_zh) pair appears in both
-     batch files (would indicate the same candidate normalized twice).
-  5. source provenance — every record has a non-empty `link`; separately
-     reports which records are marked **fallback** in their own prose notes
-     (a fallback link is not a defect by itself, just not a dedicated
-     per-exhibition permalink — reported for visibility, not failed).
+  3. field types / required-nonblank — every field value is a string (added_at is
+     the sole exception: null is intentional, see below); museum/title_zh/dates/
+     link/location must be non-blank for every record regardless of disposition.
+  4. dates match      — the table's own `dates` cell for a row must equal the
+     JSON block's `dates` value for the same index (this is what would have
+     caught the `liang` bug directly: a non-empty-but-wrong value, not just an
+     absent key).
+  5. museum match     — the table's `museum` cell must equal the JSON block's
+     `museum` value for the same index.
+  6. classification match — the table's own classification cell and the record's
+     own "- Classification: **X**" note must agree, for the same index.
+  7. completeness / fallback / content-ready, reported per disposition — field
+     emptiness and fallback-link counts are reported only over **accepted**
+     records; rejected/flagged records are excluded from any publication-ready
+     or accepted-set aggregate (they are reported separately, as counts only).
+     `content_ready` = an accepted record with every field non-blank (added_at
+     still excluded, see below) — currently expected to be 0 for all records,
+     since none has been through manual copy-in yet.
+  8. cross-batch uniqueness — no (museum, title_zh) pair appears in both batch
+     files (would indicate the same candidate normalized twice).
+
+`added_at: null` is never flagged as a type/blank violation — per every batch's
+own standing "Not done, by design" note, it is a publication-timestamp
+placeholder intentionally held null until actual manual copy-in, not a defect.
+
+Exit code: 1 if any correctness issue above was found, 0 otherwise. The
+per-disposition counts (classification breakdown, fallback counts, content-ready
+counts) are informational and never affect the exit code by themselves.
 
 Run: py scripts/validate_source_inventory_batches.py
 """
 import json
 import os
 import re
+import sys
 
 REAL_SCHEMA_KEYS = {
     "museum", "title_zh", "title_en", "title_ja", "description",
@@ -30,122 +55,241 @@ REAL_SCHEMA_KEYS = {
     "added_at",
 }
 
+REQUIRED_NONBLANK_KEYS = {"museum", "title_zh", "dates", "link", "location"}
+
+DISPOSED_OUT = {"rejected", "flagged"}
+
 BATCH_FILES = [
     "docs/discovery/source-sample-evidence-153-normalized-batch1.md",
     "docs/discovery/source-sample-evidence-153-normalized-batch2.md",
 ]
 
-
-def extract_records(path):
-    """Return list of (section_title, json_dict, section_body_text)."""
-    with open(path, "r", encoding="utf-8") as f:
-        text = f.read()
-    records = []
-    sections = re.split(r"^### ", text, flags=re.M)[1:]
-    for sec in sections:
-        title_line, _, rest = sec.partition("\n")
-        m = re.search(r"\{(.*?)\n\}", rest, re.S)
-        if not m:
-            continue
-        raw = "{" + m.group(1) + "\n}"
-        try:
-            obj = json.loads(raw)
-        except json.JSONDecodeError as e:
-            records.append((title_line.strip(), {"__PARSE_ERROR__": str(e)}, rest))
-            continue
-        records.append((title_line.strip(), obj, rest))
-    return records
+SECTION_HEADER_RE = re.compile(r"^(\d+)\.\s+(\S+)\s+—")
+CLASSIFICATION_RE = re.compile(r"Classification:\s*\*\*([^*]+)\*\*")
+BOLD_WORD_RE = re.compile(r"\*\*([a-zA-Z][a-zA-Z-]*)\*\*")
 
 
-def extract_table_dates(path):
-    """Return {museum: [dates strings in table order]} from the scope table."""
-    with open(path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
-    out = []
-    for line in lines:
+def normalize_classification(raw):
+    """Pull the first bolded word out of a table classification cell, e.g.
+    '**flagged** (corrected from accepted-but-incomplete...)' -> 'flagged'.
+    Falls back to the raw text, lowercased, if nothing is bolded."""
+    m = BOLD_WORD_RE.search(raw)
+    if m:
+        return m.group(1).strip().lower()
+    return raw.strip().lower()
+
+
+def extract_table_rows(text):
+    """Return {index: {museum, title_zh, dates, source, classification_raw}}."""
+    rows = {}
+    for line in text.splitlines():
         if not line.startswith("|"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 4 or not cells[0].isdigit():
+        if len(cells) < 6 or not cells[0].isdigit():
             continue
-        # columns: # | museum | title_zh | dates | source | classification
-        out.append((cells[1], cells[3]))
-    return out
+        idx = int(cells[0])
+        rows[idx] = {
+            "museum": cells[1],
+            "title_zh": cells[2],
+            "dates": cells[3],
+            "source": cells[4],
+            "classification_raw": cells[5],
+        }
+    return rows
+
+
+def extract_sections(text):
+    """Return {index: {museum_header, obj, parse_error, classification, body}}."""
+    sections = {}
+    parts = re.split(r"^### ", text, flags=re.M)[1:]
+    for part in parts:
+        header_line, _, body = part.partition("\n")
+        hm = SECTION_HEADER_RE.match(header_line.strip())
+        if not hm:
+            continue
+        idx = int(hm.group(1))
+        museum_header = hm.group(2)
+
+        jm = re.search(r"\{(.*?)\n\}", body, re.S)
+        obj = None
+        parse_error = None
+        if jm:
+            raw = "{" + jm.group(1) + "\n}"
+            try:
+                obj = json.loads(raw)
+            except json.JSONDecodeError as e:
+                parse_error = str(e)
+
+        cm = CLASSIFICATION_RE.search(body)
+        classification = cm.group(1).strip().lower() if cm else None
+
+        sections[idx] = {
+            "museum_header": museum_header,
+            "obj": obj,
+            "parse_error": parse_error,
+            "classification": classification,
+            "body": body,
+        }
+    return sections
+
+
+def validate_batch(path_label, text):
+    """Validate one batch file's already-read text. Returns (issues, info)
+    where info is {index: {museum, classification, fallback, content_ready, obj}}
+    for every index that had a usable JSON record."""
+    issues = []
+    info = {}
+
+    table_rows = extract_table_rows(text)
+    sections = extract_sections(text)
+
+    all_idx = set(table_rows) | set(sections)
+    for idx in sorted(all_idx):
+        trow = table_rows.get(idx)
+        sec = sections.get(idx)
+
+        if trow is None:
+            issues.append(f"[TABLE ROW MISSING] {path_label} #{idx}: JSON section exists but no scope-table row")
+            continue
+        if sec is None:
+            issues.append(f"[RECORD MISSING] {path_label} #{idx} ({trow['museum']}): scope-table row exists but no JSON section")
+            continue
+        if sec["parse_error"]:
+            issues.append(f"[PARSE ERROR] {path_label} #{idx}: {sec['parse_error']}")
+            continue
+        obj = sec["obj"]
+        if obj is None:
+            issues.append(f"[RECORD MISSING] {path_label} #{idx} ({trow['museum']}): scope-table row exists but no parsable JSON block")
+            continue
+
+        keys = set(obj.keys())
+        missing = REAL_SCHEMA_KEYS - keys
+        extra = keys - REAL_SCHEMA_KEYS
+        if missing:
+            issues.append(f"[MISSING KEY] {path_label} #{idx}: missing {sorted(missing)}")
+        if extra:
+            issues.append(f"[EXTRA KEY] {path_label} #{idx}: extra {sorted(extra)}")
+
+        for k, v in obj.items():
+            if k == "added_at":
+                continue  # null is intentional, see module docstring
+            if not isinstance(v, str):
+                issues.append(f"[TYPE ERROR] {path_label} #{idx}: field {k!r} is {type(v).__name__}, expected str")
+
+        for k in REQUIRED_NONBLANK_KEYS:
+            if not obj.get(k):
+                issues.append(f"[REQUIRED FIELD BLANK] {path_label} #{idx}: {k!r} is blank")
+
+        museum_json = obj.get("museum", "")
+        if museum_json and museum_json != trow["museum"]:
+            issues.append(
+                f"[MUSEUM MISMATCH] {path_label} #{idx}: table says {trow['museum']!r}, JSON says {museum_json!r}"
+            )
+
+        json_dates = obj.get("dates", "")
+        if json_dates and trow["dates"] and json_dates != trow["dates"]:
+            issues.append(
+                f"[DATE MISMATCH] {path_label} #{idx} ({museum_json}): table says {trow['dates']!r}, JSON says {json_dates!r}"
+            )
+
+        table_class = normalize_classification(trow["classification_raw"])
+        record_class = sec["classification"]
+        if record_class and table_class and record_class != table_class:
+            issues.append(
+                f"[CLASSIFICATION MISMATCH] {path_label} #{idx} ({museum_json}): "
+                f"table says {table_class!r}, record note says {record_class!r}"
+            )
+
+        classification = record_class or table_class or "accepted-but-incomplete"
+        disposed_out = classification in DISPOSED_OUT
+        fallback = "**fallback**" in sec["body"]
+        content_ready = (
+            not disposed_out
+            and all(obj.get(k) for k in REAL_SCHEMA_KEYS if k != "added_at")
+            and obj.get("added_at") is not None
+        )
+
+        info[idx] = {
+            "museum": museum_json or trow["museum"],
+            "title_zh": obj.get("title_zh", "") or trow["title_zh"],
+            "classification": classification,
+            "fallback": fallback,
+            "content_ready": content_ready,
+            "obj": obj,
+        }
+
+    return issues, info
+
+
+def run(base, batch_files=BATCH_FILES):
+    """Run the full validator over the given batch files (paths relative to
+    `base`). Returns (issues, per_file_info) for programmatic use (tests)."""
+    all_issues = []
+    per_file_info = {}
+    seen_pairs = {}
+
+    for rel in batch_files:
+        path = os.path.join(base, rel)
+        if not os.path.exists(path):
+            all_issues.append(f"[MISSING FILE] {rel}")
+            continue
+        with open(path, "r", encoding="utf-8") as f:
+            text = f.read()
+        issues, info = validate_batch(rel, text)
+        all_issues.extend(issues)
+        per_file_info[rel] = info
+
+        for idx, rec in info.items():
+            key_pair = (rec["museum"], rec["title_zh"])
+            seen_pairs.setdefault(key_pair, []).append((rel, idx))
+
+    for pair, locations in seen_pairs.items():
+        if len(locations) > 1:
+            all_issues.append(f"[CROSS-BATCH DUPLICATE] {pair} appears in: {locations}")
+
+    return all_issues, per_file_info
+
+
+def report(all_issues, per_file_info):
+    empty_field_keys = sorted(REAL_SCHEMA_KEYS - {"museum", "link", "added_at"})
+
+    for rel, info in per_file_info.items():
+        by_class = {}
+        for rec in info.values():
+            by_class.setdefault(rec["classification"], []).append(rec)
+
+        print(f"\n=== {rel} ({len(info)} records) ===")
+        for cls in sorted(by_class):
+            print(f"  {cls}: {len(by_class[cls])}")
+
+        accepted = [r for r in info.values() if r["classification"] not in DISPOSED_OUT]
+        n = len(accepted)
+        print(f"  --- stats below computed over {n} accepted records only (rejected/flagged excluded) ---")
+        for k in empty_field_keys:
+            c = sum(1 for r in accepted if not r["obj"].get(k))
+            print(f"  missing {k}: {c}/{n}")
+        fallback_count = sum(1 for r in accepted if r["fallback"])
+        print(f"  fallback-link records: {fallback_count}/{n}")
+        content_ready_count = sum(1 for r in accepted if r["content_ready"])
+        print(f"  publication-ready (content_ready, accepted only): {content_ready_count}/{n}")
+
+    print("\n=== Issues ===")
+    if not all_issues:
+        print("None.")
+    else:
+        for issue in all_issues:
+            print(issue)
+
+    total_records = sum(len(v) for v in per_file_info.values())
+    print(f"\n{len(all_issues)} issue(s) found across {total_records} total records.")
 
 
 def main():
     base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    issues = []
-    all_records = {}  # path -> list of (title, obj, body)
-    seen_pairs = {}    # (museum, title_zh) -> [(batch_path, section_title), ...]
-
-    for rel in BATCH_FILES:
-        path = os.path.join(base, rel)
-        if not os.path.exists(path):
-            issues.append(f"[MISSING FILE] {rel}")
-            continue
-        recs = extract_records(path)
-        all_records[rel] = recs
-
-        table_dates = extract_table_dates(path)
-        table_lookup = {}
-        for museum, dates in table_dates:
-            table_lookup.setdefault(museum, []).append(dates)
-
-        empty_counts = {k: 0 for k in REAL_SCHEMA_KEYS if k not in ("museum", "link")}
-        n = 0
-        for title, obj, body in recs:
-            n += 1
-            if "__PARSE_ERROR__" in obj:
-                issues.append(f"[PARSE ERROR] {rel} :: {title} :: {obj['__PARSE_ERROR__']}")
-                continue
-
-            keys = set(obj.keys())
-            missing = REAL_SCHEMA_KEYS - keys
-            extra = keys - REAL_SCHEMA_KEYS
-            if missing:
-                issues.append(f"[MISSING KEY] {rel} :: {title} :: missing {sorted(missing)}")
-            if extra:
-                issues.append(f"[EXTRA KEY] {rel} :: {title} :: extra {sorted(extra)}")
-
-            if not obj.get("dates"):
-                issues.append(f"[MISSING DATES] {rel} :: {title}")
-
-            if not obj.get("link"):
-                issues.append(f"[MISSING LINK] {rel} :: {title}")
-
-            museum = obj.get("museum", "")
-            title_zh = obj.get("title_zh", "")
-            if "**fallback**" in body:
-                pass  # informational only, reported in summary below, not an issue
-
-            for k in empty_counts:
-                v = obj.get(k, "")
-                if not v:
-                    empty_counts[k] += 1
-
-            key_pair = (museum, title_zh)
-            seen_pairs.setdefault(key_pair, []).append((rel, title))
-
-        print(f"\n=== {rel} ({n} records) ===")
-        for k, c in empty_counts.items():
-            print(f"  missing {k}: {c}/{n}")
-        fallback_count = sum(1 for _, _, body in recs if "**fallback**" in body)
-        print(f"  fallback-link records: {fallback_count}/{n}")
-
-    # Cross-batch uniqueness
-    for pair, locations in seen_pairs.items():
-        if len(locations) > 1:
-            issues.append(f"[CROSS-BATCH DUPLICATE] {pair} appears in: {locations}")
-
-    print("\n=== Issues ===")
-    if not issues:
-        print("None.")
-    else:
-        for issue in issues:
-            print(issue)
-
-    print(f"\n{len(issues)} issue(s) found across {sum(len(v) for v in all_records.values())} total records.")
+    all_issues, per_file_info = run(base)
+    report(all_issues, per_file_info)
+    sys.exit(1 if all_issues else 0)
 
 
 if __name__ == "__main__":
