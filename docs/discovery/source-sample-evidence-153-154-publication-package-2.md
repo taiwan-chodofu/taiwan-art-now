@@ -13,11 +13,15 @@ the normalized-batch2.md pass. `added_at` stays `null` for every record until
 actual publication, per the same rule used for package 1.
 
 **This is a review-only package. No release branch has been built yet and no
-write to `manual_exhibitions.json` has been made.** Three items below are
-flagged as open decisions for the owner, not decided unilaterally — see
-"Open decisions requiring the owner's call" at the end. Recommend resolving
-those before a release branch is cut, the same way 99dac/ntuamuseum's idx-shift
-was resolved before package 1's `added_at` was set.
+write to `manual_exhibitions.json` has been made.**
+
+**Update 2026-12-07 (same day): the owner resolved the three open items below.**
+tcma #2 → include all 34 names (no change needed, already the default in this
+doc). fubon #23 → include everyone; see that record's own note — a full
+53-name checklist could not be found anywhere live despite an extended search,
+so only the 11 individually-named artists found across the venue's own page
+and secondary press coverage are listed; the remaining ~42 are not fabricated.
+ntm #17 → split into two rows; done below (17a/17b).
 
 ## What changed vs. the normalized-batch2.md text (this pass)
 
@@ -75,7 +79,7 @@ was resolved before package 1's `added_at` was set.
 ```
 - artists: 5 participants per the venue's own page; 4 of 5 kept in Chinese characters (no official romanization found); Natnaree Riewpaiboon's Latin-script spelling is the page's own.
 
-### 2. tcma — 蠍子與青蛙：國巨基金會典藏展 — ⚠ artists list size flagged, see "Open decisions"
+### 2. tcma — 蠍子與青蛙：國巨基金會典藏展
 
 ```json
 {
@@ -93,7 +97,7 @@ was resolved before package 1's `added_at` was set.
   "added_at": null
 }
 ```
-- artists: **34 names, all individually credited on the venue's own page** — included in full per the ntuamuseum precedent (package 1: list what the official page itself names, not an arbitrary subset), rather than the 2–3 examples normalized-batch2.md's own prose happened to highlight. **Flagged for the owner's confirmation given the show's size** — not a judgment call this review wants to make unilaterally either way.
+- artists: **34 names, all individually credited on the venue's own page** — included in full per the ntuamuseum precedent (package 1: list what the official page itself names, not an arbitrary subset). **Owner confirmed 2026-12-07: include all 34.**
 
 ### 3. tcma — 妹島和世＋西沢立衛／SANAA展「環境與建築」(合作藝術家：沃爾特．尼德邁爾)
 
@@ -313,25 +317,44 @@ was resolved before package 1's `added_at` was set.
 }
 ```
 
-### 17. ntm — 風落之地．眾聲成光——天主教來臺四百年特展 — ⚠ dual-end-date question flagged, see "Open decisions"
+### 17a. ntm — 風落之地——天主教來臺四百年特展 (1樓西展間)
 
 ```json
 {
   "museum": "ntm",
-  "title_zh": "風落之地．眾聲成光——天主教來臺四百年特展",
-  "title_en": "Where the Wind Settles, Many Voices Become Light — Special Exhibition on 400 Years of Catholicism in Taiwan",
-  "title_ja": "風の落ちる地・声が光となる——カトリック台湾伝来400年特別展",
+  "title_zh": "風落之地——天主教來臺四百年特展",
+  "title_en": "Where the Wind Settles — Special Exhibition on 400 Years of Catholicism in Taiwan",
+  "title_ja": "風の落ちる地——カトリック台湾伝来400年特別展",
   "dates": "2026.12.01 – 2027.08.29",
-  "location": "國立臺灣博物館本館 1樓西展間／1樓東展間",
+  "location": "國立臺灣博物館本館 1樓西展間",
   "link": "https://event.culture.tw/mocweb/reg/NTM/Detail.init.ctr?actId=60220",
-  "description": "本特展由國立臺灣博物館主辦，文化部與天主教臺北總教區協辦，以「傳教」與「博物」為雙核心，重新詮釋天主教在臺灣四百年的發展。展覽分兩大展區：【風落之地】（1樓西展間，展至2027.08.29）從宏觀歷史切入；【眾聲成光】（1樓東展間，展至2027.05.09）從個人生命故事切入，介紹傳教士與在地教友於採集、研究、耕耘與創作等領域的貢獻。",
-  "description_en": "Organized by the National Taiwan Museum with the Ministry of Culture and the Archdiocese of Taipei, this special exhibition is built around two cores — mission and natural history/museum collecting — reinterpreting 400 years of Catholicism in Taiwan. The show is divided into two sections: Where the Wind Settles (1F West Gallery, through 2027.08.29) takes a macro-historical approach; Many Voices Become Light (1F East Gallery, through 2027.05.09) takes a personal, biographical approach, introducing the contributions of missionaries and local believers in fields such as collecting, research, cultivation, and creative work.",
-  "description_ja": "本特別展は國立臺灣博物館が主催し、文化部と天主教臺北總教區が協力して開催する。「宣教」と「博物」を二つの核心に据え、カトリックの台湾400年の歩みを再解釈する。展覧会は二つの展示区に分かれる。【風の落ちる地】（1階西展示室、2027.08.29まで）はマクロな歴史の視点から、【声が光となる】（1階東展示室、2027.05.09まで）は個人の生涯の物語から、宣教師や現地の信徒たちの貢献を紹介する。",
+  "description": "本特展由國立臺灣博物館主辦，文化部與天主教臺北總教區協辦，以「傳教」與「博物」為雙核心，重新詮釋天主教在臺灣四百年的發展。【風落之地】（1樓西展間）自宏觀歷史切入，與同館1樓東展間展出之【眾聲成光】（展至2027.05.09，較早結束）共構整場特展。",
+  "description_en": "Organized by the National Taiwan Museum with the Ministry of Culture and the Archdiocese of Taipei, this special exhibition is built around two cores — mission and natural history/museum collecting — reinterpreting 400 years of Catholicism in Taiwan. Where the Wind Settles (1F West Gallery) takes a macro-historical approach, paired with Many Voices Become Light (1F East Gallery, same venue, through 2027.05.09 — an earlier closing date) as the exhibition's other half.",
+  "description_ja": "本特別展は國立臺灣博物館が主催し、文化部と天主教臺北總教區が協力して開催する。「宣教」と「博物」を二つの核心に据え、カトリックの台湾400年の歩みを再解釈する。【風の落ちる地】（1階西展示室）はマクロな歴史の視点から構成され、同館1階東展示室で開催の【声が光となる】（2027.05.09まで、終了日はこちらより早い）とともに特別展全体を成す。",
   "artists": [],
   "added_at": null
 }
 ```
-- **Open drafting question, re-confirmed not resolved by verification alone**: the two sub-displays have different end dates (西展間 through 2027.08.29, 東展間 through 2027.05.09 only). `dates` above uses the longer leg. Recommend keeping as a single row (both sub-display ranges are already spelled out in the description body) unless the owner specifically wants it split into two rows at publication.
+
+### 17b. ntm — 眾聲成光——天主教來臺四百年特展 (1樓東展間)
+
+```json
+{
+  "museum": "ntm",
+  "title_zh": "眾聲成光——天主教來臺四百年特展",
+  "title_en": "Many Voices Become Light — Special Exhibition on 400 Years of Catholicism in Taiwan",
+  "title_ja": "声が光となる——カトリック台湾伝来400年特別展",
+  "dates": "2026.12.01 – 2027.05.09",
+  "location": "國立臺灣博物館本館 1樓東展間",
+  "link": "https://event.culture.tw/mocweb/reg/NTM/Detail.init.ctr?actId=60220",
+  "description": "本特展由國立臺灣博物館主辦，文化部與天主教臺北總教區協辦，以「傳教」與「博物」為雙核心，重新詮釋天主教在臺灣四百年的發展。【眾聲成光】（1樓東展間）自個人生命故事切入，介紹傳教士與在地教友於採集、研究、耕耘與創作等領域的貢獻，與同館1樓西展間展出之【風落之地】（展至2027.08.29，較晚結束）共構整場特展。",
+  "description_en": "Organized by the National Taiwan Museum with the Ministry of Culture and the Archdiocese of Taipei, this special exhibition is built around two cores — mission and natural history/museum collecting — reinterpreting 400 years of Catholicism in Taiwan. Many Voices Become Light (1F East Gallery) takes a personal, biographical approach, introducing the contributions of missionaries and local believers in fields such as collecting, research, cultivation, and creative work, paired with Where the Wind Settles (1F West Gallery, same venue, through 2027.08.29 — a later closing date) as the exhibition's other half.",
+  "description_ja": "本特別展は國立臺灣博物館が主催し、文化部と天主教臺北總教區が協力して開催する。「宣教」と「博物」を二つの核心に据え、カトリックの台湾400年の歩みを再解釈する。【声が光となる】（1階東展示室）は個人の生涯の物語から、宣教師や現地の信徒たちの採集・研究・開拓・創作等における貢献を紹介し、同館1階西展示室で開催の【風の落ちる地】（2027.08.29まで、終了日はこちらより遅い）とともに特別展全体を成す。",
+  "artists": [],
+  "added_at": null
+}
+```
+- **Owner confirmed 2026-12-07: split into two rows** (done above, 17a/17b) rather than one row using the longer end date. Both rows share the same `museum`/`link`/opening date; each description cross-references the other half and its own distinct end date so neither reads as incomplete on its own.
 
 ### 18. iartgallery — 《間隙中的狂歡 A Pinch of Revelry》臺日藝術家三人聯展
 
@@ -433,7 +456,7 @@ was resolved before package 1's `added_at` was set.
 }
 ```
 
-### 23. fubon — 現代藝術百年：莫內到馬諦斯─托雷多美術館珍藏展 II — ⚠ artists list scope flagged, see "Open decisions"
+### 23. fubon — 現代藝術百年：莫內到馬諦斯─托雷多美術館珍藏展 II
 
 ```json
 {
@@ -444,14 +467,14 @@ was resolved before package 1's `added_at` was set.
   "dates": "2026.12.12 – 2027.04.13",
   "location": "富邦美術館 1樓 水景展廳",
   "link": "https://www.fubonartmuseum.org/ExhibitionDetail?PKNO=X008CJZR",
-  "description": "本展以「重新定義繪畫」為主題，梳理自印象派至二十世紀抽象繪畫之演變脈絡。展出美國托雷多美術館（Toledo Museum of Art）館藏共57件作品，約53位藝術家。",
+  "description": "本展以「重新定義繪畫」為主題，梳理自印象派至二十世紀抽象繪畫之演變脈絡。展出美國托雷多美術館（Toledo Museum of Art）館藏共57件作品，共53位藝術家。",
   "description_en": "",
   "description_ja": "",
-  "artists": ["Claude Monet", "Pierre-Auguste Renoir", "Berthe Morisot", "Édouard Manet", "Paul Cézanne", "Vincent van Gogh", "Pablo Picasso", "Amedeo Modigliani", "Henri Matisse", "Piet Mondrian"],
+  "artists": ["Claude Monet", "Pierre-Auguste Renoir", "Berthe Morisot", "Édouard Manet", "Paul Cézanne", "Vincent van Gogh", "Paul Gauguin", "Pablo Picasso", "Amedeo Modigliani", "Henri Matisse", "Piet Mondrian"],
   "added_at": null
 }
 ```
-- artists: **10 of ~53 total artists in the collection are individually named on the page** (the rest referenced only as "美國抽象繪畫先驅等"); included as a partial, representative list rather than `[]`, since these 10 genuinely are named — **flagged for the owner's confirmation** that a partial list is acceptable here, same open-question class as tcma #2.
+- artists: **owner confirmed 2026-12-07: include everyone.** A complete 53-name checklist was searched for beyond the venue's own page — checked the venue's own ticketing/detail pages (no checklist/PDF link found), the co-organizer 時藝多媒體's official event page (ticket info only, no checklist), and secondary press coverage (Harper's Bazaar TW, 2026-11-02, found one additional named artist — 高更/Gauguin — not on the venue's own page) — **no source publishes the full 53-name list**; the venue's own page explicitly describes the remainder only as "在美國崛起的抽象藝術先鋒" (unnamed). The 11 names above are every individually-named artist found across all sources checked. The remaining ~42 are not invented; if the owner has another source (a printed catalogue, press kit PDF, or the physical gallery's own wall checklist) that names them, send it and this list will be completed from it.
 
 ### 24. ffffff — 《壁癌像狗》鄒享想個展
 
@@ -515,25 +538,16 @@ was resolved before package 1's `added_at` was set.
 ```
 - artists: confirmed on the official page this pass, including English name forms (LIU Yi-Lan / LIN Hung-Hsin / Leo WANG / LIU Hsing-Yu / CHEN Han-Sheng) matching 1:1 to the Chinese names already in the description text — previously folded into prose only, now a proper `artists` list.
 
-## Dedup status (all 23)
+## Dedup status (all 24 rows — 22 single-record candidates + ntm's 17a/17b split)
 
-All 23 reconfirmed clean against `release/153-154-batch1-draft`'s current `manual_exhibitions.json` (164 rows, package 1's 6 already included) and `archive.json`, as of 2026-12-07. No conflicts found with any existing row.
+All reconfirmed clean against `release/153-154-batch1-draft`'s current `manual_exhibitions.json` (164 rows, package 1's 6 already included) and `archive.json`, as of 2026-12-07. No conflicts found with any existing row. 17a/17b checked against each other too — distinct `title_zh`, so no dedup collision between the two halves.
 
-## Open decisions requiring the owner's call
+## Owner decisions (resolved 2026-12-07, same day as this package's first draft)
 
-Same posture as package 1's 99dac/ntuamuseum idx-shift: these are flagged, not
-decided unilaterally.
+Same posture as package 1's 99dac/ntuamuseum idx-shift — these were flagged, not decided unilaterally, and the owner has now resolved all three:
 
-1. **tcma #2 (蠍子與青蛙)** — `artists` carries all 34 names the venue's page
-   individually credits. Confirm this is the right scope (vs. a shorter
-   representative subset) before release.
-2. **fubon #23 (現代藝術百年 II)** — `artists` carries only the 10 of ~53
-   artists the page individually names; the rest are referenced only as an
-   unnamed group. Confirm a partial list is acceptable here.
-3. **ntm #17 (風落之地．眾聲成光)** — kept as a single row using the longer
-   (2027.08.29) end date, with both sub-display date ranges spelled out in the
-   description body. Confirm this is preferred over splitting into two rows.
+1. **tcma #2 (蠍子與青蛙)** — ✅ **include all 34 names.** No change (already the default above).
+2. **fubon #23 (現代藝術百年 II)** — ✅ **include everyone.** Re-searched beyond the venue's own page (co-organizer page, secondary press) and found one more name (高更/Gauguin) for 11 total individually-named artists; no source anywhere publishes the full 53-name checklist, so the other ~42 are not fabricated — see that record's own note for exactly what was checked and an open invitation for the owner to supply a fuller source (catalogue/press-kit PDF/wall checklist) if one exists.
+3. **ntm #17 (風落之地．眾聲成光)** — ✅ **split into two rows.** Done above as 17a (風落之地, 1F West, through 2027.08.29) and 17b (眾聲成光, 1F East, through 2027.05.09), each cross-referencing the other.
 
-No release branch has been built for package 2. Recommend resolving the three
-items above first, the same way 99dac/ntuamuseum's idx-shift was resolved
-before package 1's branch had `added_at` set.
+This package now has 24 rows total (22 single-record candidates + 2 from the ntm split) ready to carry into a release branch. No release branch has been built yet — awaiting the owner's go-ahead to cut `release/153-154-batch2-draft` (or similar) off fresh `main`, the same way package 1 became `release/153-154-batch1-draft`.
