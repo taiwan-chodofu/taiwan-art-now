@@ -483,6 +483,140 @@ class ValidatorHardeningRound2Tests(unittest.TestCase):
         self.assertIn("publication-ready (content_ready, accepted only): 1/1", output)
 
 
+class ValidatorHardeningRound3Tests(unittest.TestCase):
+    """Regression tests for the four remaining eligibility gaps named in the
+    owner's final bounded review-only hardening request (2026-12-07,
+    issuecomment-7484727988): museum/date mismatch, missing/extra keys, and
+    invalid non-null added_at were reported as issues but did not exclude a
+    record from `eligible`; a whitespace-only *optional* field (title_ja/
+    description*) did not stop `content_ready` from going True. No
+    production data (manual_exhibitions.json/archive.json) is read or
+    written by these tests."""
+
+    def test_museum_mismatch_excluded_from_eligible(self):
+        fields = DEFAULT_FIELDS.copy()
+        fields["added_at"] = "2026-12-07T12:00:00+09:00"
+        fields["museum"] = "wrongmuseum"
+        text = build_batch_text(table_museum="moma", json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        self.assertTrue(any("MUSEUM MISMATCH" in i for i in issues), issues)
+        self.assertFalse(info[1]["eligible"])
+        self.assertFalse(info[1]["content_ready"])
+
+    def test_date_mismatch_excluded_from_eligible(self):
+        fields = DEFAULT_FIELDS.copy()
+        fields["added_at"] = "2026-12-07T12:00:00+09:00"
+        fields["dates"] = "2026.03.01 – 2026.04.01"  # does not match table's dates
+        text = build_batch_text(json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        self.assertTrue(any("DATE MISMATCH" in i for i in issues), issues)
+        self.assertFalse(info[1]["eligible"])
+        self.assertFalse(info[1]["content_ready"])
+
+    def test_missing_key_excluded_from_eligible(self):
+        # title_ja is optional (not in REQUIRED_NONBLANK_KEYS), so the old
+        # code's eligible flag was untouched by a missing optional key even
+        # though the schema requires exactly the real 11-field set (item 2).
+        fields = DEFAULT_FIELDS.copy()
+        fields["added_at"] = "2026-12-07T12:00:00+09:00"
+        del fields["title_ja"]
+        text = build_batch_text(json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        self.assertTrue(any("MISSING KEY" in i and "title_ja" in i for i in issues), issues)
+        self.assertFalse(info[1]["eligible"])
+        self.assertFalse(info[1]["content_ready"])
+
+    def test_extra_key_excluded_from_eligible(self):
+        fields = DEFAULT_FIELDS.copy()
+        fields["added_at"] = "2026-12-07T12:00:00+09:00"
+        fields["artists"] = ["Someone"]
+        text = build_batch_text(json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        self.assertTrue(any("EXTRA KEY" in i and "artists" in i for i in issues), issues)
+        self.assertFalse(info[1]["eligible"])
+        self.assertFalse(info[1]["content_ready"])
+
+    def test_invalid_non_null_added_at_wrong_type_excluded_from_eligible(self):
+        fields = _fully_filled_fields()
+        fields["added_at"] = 20261207  # not a string at all
+        text = build_batch_text(json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        self.assertTrue(any("INVALID ADDED_AT" in i for i in issues), issues)
+        self.assertFalse(info[1]["eligible"])
+        self.assertFalse(info[1]["content_ready"])
+
+    def test_invalid_non_null_added_at_wrong_shape_excluded_from_eligible(self):
+        fields = _fully_filled_fields()
+        fields["added_at"] = "2026-12-07"  # a string, but not the real timestamp shape
+        text = build_batch_text(json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        self.assertTrue(any("INVALID ADDED_AT" in i for i in issues), issues)
+        self.assertFalse(info[1]["eligible"])
+        self.assertFalse(info[1]["content_ready"])
+
+    def test_valid_non_null_added_at_is_not_flagged(self):
+        # Non-regression: the real, correctly-shaped added_at values used
+        # throughout this project must not be flagged by the new check.
+        fields = _fully_filled_fields(added_at="2026-12-07T21:50:00+09:00")
+        text = build_batch_text(json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        self.assertFalse(any("INVALID ADDED_AT" in i for i in issues), issues)
+        self.assertTrue(info[1]["eligible"])
+        self.assertTrue(info[1]["content_ready"])
+
+    def test_whitespace_only_optional_field_blocks_content_ready(self):
+        # Regression: title_ja (optional, not in REQUIRED_NONBLANK_KEYS) is
+        # not checked by the REQUIRED FIELD BLANK path at all, so the old
+        # content_ready's plain-truthiness check (`obj.get(k)`) saw "   " as
+        # non-empty and could go True despite the field being logically blank.
+        fields = _fully_filled_fields()
+        fields["title_ja"] = "   "
+        text = build_batch_text(json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        # Not a required field, so this is not itself a REQUIRED FIELD BLANK/
+        # eligibility issue -- only content_ready, which demands every field
+        # genuinely filled, must reflect it.
+        self.assertTrue(info[1]["eligible"])
+        self.assertFalse(info[1]["content_ready"])
+
+    def test_report_eligible_count_excludes_museum_mismatch(self):
+        fields = DEFAULT_FIELDS.copy()
+        fields["added_at"] = "2026-12-07T12:00:00+09:00"
+        fields["museum"] = "wrongmuseum"
+        text = build_batch_text(table_museum="moma", json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            report(issues, {"fixture.md": info})
+        output = buf.getvalue()
+        self.assertIn("computed over 0 eligible records", output)
+
+    def test_report_eligible_count_excludes_invalid_added_at(self):
+        fields = _fully_filled_fields()
+        fields["added_at"] = "not-a-timestamp"
+        text = build_batch_text(json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            report(issues, {"fixture.md": info})
+        output = buf.getvalue()
+        self.assertIn("computed over 0 eligible records", output)
+
+    def test_report_still_includes_genuinely_valid_record_after_round3_fixes(self):
+        # Non-regression: none of the four new checks must over-exclude a
+        # real, fully-valid record.
+        fields = _fully_filled_fields()
+        text = build_batch_text(json_fields=fields)
+        issues, info = validate_batch("fixture.md", text)
+        self.assertEqual(issues, [])
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            report(issues, {"fixture.md": info})
+        output = buf.getvalue()
+        self.assertIn("computed over 1 eligible records", output)
+        self.assertIn("publication-ready (content_ready, accepted only): 1/1", output)
+
+
 class RunCrossBatchTests(unittest.TestCase):
     def test_cross_batch_duplicate_is_flagged(self):
         with tempfile.TemporaryDirectory() as tmp:

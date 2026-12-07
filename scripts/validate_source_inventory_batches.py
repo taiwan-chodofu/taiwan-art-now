@@ -12,16 +12,22 @@ than one candidate, so museum alone cannot disambiguate):
      vice versa, by index; a index present on only one side is an issue.
   2. exact-key set   — every JSON block has exactly the real 11-field schema
      (museum, title_zh, title_en, title_ja, description, description_en,
-     description_ja, dates, link, location, added_at), no more, no fewer.
+     description_ja, dates, link, location, added_at), no more, no fewer; a
+     missing or extra key **excludes the record from eligible-set stats**
+     (item 12), not just a reported issue, since a schema violation means the
+     record cannot be trusted as a faithful representation either way.
   3. field types / required-nonblank — every field value is a string (added_at is
      the sole exception: null is intentional, see below); museum/title_zh/dates/
      link/location must be non-blank for every record regardless of disposition.
   4. dates match      — the table's own `dates` cell for a row must equal the
      JSON block's `dates` value for the same index (this is what would have
      caught the `liang` bug directly: a non-empty-but-wrong value, not just an
-     absent key).
+     absent key); a mismatch **excludes the record from eligible-set stats**
+     (item 12), since which of the two conflicting values is authoritative
+     cannot be determined automatically.
   5. museum match     — the table's `museum` cell must equal the JSON block's
-     `museum` value for the same index.
+     `museum` value for the same index; a mismatch **excludes the record from
+     eligible-set stats** (item 12), for the same reason as item 4.
   6. classification match — the table's own classification cell and the record's
      own "- Classification: **X**" note must agree, for the same index.
   7. completeness / fallback / content-ready, reported per disposition — field
@@ -29,9 +35,14 @@ than one candidate, so museum alone cannot disambiguate):
      records (see item 12); rejected/flagged/unknown/missing-classification/
      mismatched-classification/duplicate-index records are excluded from any
      publication-ready or accepted-set aggregate (they are reported separately,
-     as counts only). `content_ready` = an eligible record with every field a
-     non-blank string (added_at still excluded, see below) — currently expected
-     to be 0 for all records, since none has been through manual copy-in yet.
+     as counts only). `content_ready` = an eligible record with every
+     non-added_at field (required *and* optional) a genuinely non-blank
+     string by `.strip()`, not just Python truthiness — a whitespace-only
+     optional field (e.g. `title_ja: "   "`) is truthy but not actually
+     filled in, so it must not let `content_ready` go True (independent
+     review finding, 2026-12-07) — plus a non-null `added_at` (see item 13).
+     Currently expected to be 0 for all records, since none has been through
+     manual copy-in yet.
   8. cross-batch uniqueness — no (museum, title_zh) pair appears in both batch
      files (would indicate the same candidate normalized twice).
   9. duplicate index — a `#` value repeated in the scope table, or a `### N.`
@@ -58,10 +69,20 @@ than one candidate, so museum alone cannot disambiguate):
      raised for it). `eligible` is False for: rejected/flagged, missing
      classification, unknown classification, a table/record classification
      mismatch, a duplicate table or section index, any field with a type
-     error, or any blank required field. museum/title_zh are also always
-     resolved to a plain string before being used as a dict key (a non-string
-     JSON value there previously raised `TypeError: unhashable type` in the
-     cross-batch dedup step instead of being reported as an issue).
+     error, any blank required field, a museum or dates mismatch between
+     table and record (items 4/5), a missing or extra JSON key (item 2), or
+     an invalid non-null `added_at` (item 13). museum/title_zh are also
+     always resolved to a plain string before being used as a dict key (a
+     non-string JSON value there previously raised `TypeError: unhashable
+     type` in the cross-batch dedup step instead of being reported as an
+     issue).
+ 13. added_at validity — a non-null `added_at` must be a string matching the
+     real publication-timestamp shape (`YYYY-MM-DDTHH:MM:SS+HH:MM`, e.g.
+     `2026-12-07T21:50:00+09:00`); any other non-null value (wrong type, or a
+     string in the wrong shape) is flagged and **excludes the record from
+     eligible-set stats** (item 12) rather than being silently accepted as a
+     real timestamp. `added_at: null` itself is still never flagged (see
+     below) — this check only applies once it is non-null.
 
 `added_at: null` is never flagged as a type/blank violation — per every batch's
 own standing "Not done, by design" note, it is a publication-timestamp
@@ -103,6 +124,12 @@ BATCH_FILES = [
 SECTION_HEADER_RE = re.compile(r"^(\d+)\.\s+(\S+)\s+—")
 CLASSIFICATION_RE = re.compile(r"Classification:\s*\*\*([^*]+)\*\*")
 BOLD_WORD_RE = re.compile(r"\*\*([a-zA-Z][a-zA-Z-]*)\*\*")
+
+# Matches every real added_at value seen across both batch files, e.g.
+# "2026-12-07T21:50:00+09:00". A non-null added_at that doesn't match this
+# (wrong type, or a string that isn't this exact shape) cannot be trusted as
+# a real publication timestamp.
+ADDED_AT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$")
 
 
 def normalize_classification(raw):
@@ -286,17 +313,37 @@ def validate_batch(path_label, text):
         title_zh_json = obj.get("title_zh", "")
         title_zh_str = title_zh_json if isinstance(title_zh_json, str) else ""
 
-        if museum_str and museum_str != trow["museum"]:
+        museum_mismatch = bool(museum_str and museum_str != trow["museum"])
+        if museum_mismatch:
             issues.append(
-                f"[MUSEUM MISMATCH] {path_label} #{idx}: table says {trow['museum']!r}, JSON says {museum_json!r}"
+                f"[MUSEUM MISMATCH] {path_label} #{idx}: table says {trow['museum']!r}, JSON says {museum_json!r}; "
+                f"excluded from accepted-set stats since the authoritative museum is ambiguous"
             )
 
         json_dates = obj.get("dates", "")
-        if isinstance(json_dates, str) and json_dates and trow["dates"] and json_dates != trow["dates"]:
+        date_mismatch = bool(
+            isinstance(json_dates, str) and json_dates and trow["dates"] and json_dates != trow["dates"]
+        )
+        if date_mismatch:
             issues.append(
                 f"[DATE MISMATCH] {path_label} #{idx} ({museum_str or trow['museum']}): "
-                f"table says {trow['dates']!r}, JSON says {json_dates!r}"
+                f"table says {trow['dates']!r}, JSON says {json_dates!r}; "
+                f"excluded from accepted-set stats since the authoritative dates are ambiguous"
             )
+
+        has_key_schema_error = bool(missing or extra)
+
+        added_at_val = obj.get("added_at")
+        invalid_added_at = False
+        if added_at_val is not None:
+            if not isinstance(added_at_val, str) or not ADDED_AT_RE.match(added_at_val):
+                invalid_added_at = True
+                issues.append(
+                    f"[INVALID ADDED_AT] {path_label} #{idx} ({museum_str or trow['museum']}): "
+                    f"added_at is {added_at_val!r}, expected null or an ISO-8601 "
+                    f"'YYYY-MM-DDTHH:MM:SS+HH:MM' timestamp string; "
+                    f"excluded from accepted-set stats since the value cannot be trusted"
+                )
 
         table_class = normalize_classification(trow["classification_raw"])
         record_class = sec["classification"]
@@ -345,12 +392,24 @@ def validate_batch(path_label, text):
             or is_duplicate
             or has_type_error
             or has_blank_required
+            or museum_mismatch
+            or date_mismatch
+            or has_key_schema_error
+            or invalid_added_at
         )
         fallback = "**fallback**" in sec["body"]
         content_ready = (
             eligible
-            and all(isinstance(obj.get(k), str) and obj.get(k) for k in REAL_SCHEMA_KEYS if k != "added_at")
-            and obj.get("added_at") is not None
+            # Every non-added_at field, required or optional, must be a
+            # genuinely non-blank string -- a whitespace-only optional field
+            # (e.g. title_ja: "   ") is truthy by plain Python truthiness but
+            # not actually filled in, so content_ready must check .strip(),
+            # not just isinstance+truthiness.
+            and all(
+                isinstance(obj.get(k), str) and obj.get(k).strip()
+                for k in REAL_SCHEMA_KEYS if k != "added_at"
+            )
+            and added_at_val is not None
         )
 
         info[idx] = {
