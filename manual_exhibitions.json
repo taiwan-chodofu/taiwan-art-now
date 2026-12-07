@@ -4612,6 +4612,23 @@
       "artists": [
         "陳國展"
       ]
+    },
+    {
+      "museum": "art182",
+      "title_zh": "得獎的是....－傅琬婷個展",
+      "title_en": "And the Winner Is... — Fu Wan-Ting Solo Exhibition",
+      "title_ja": "",
+      "dates": "2026.12.10 – 2027.01.18",
+      "location": "182artspace（台南市中西區新美街182號）",
+      "link": "https://www.facebook.com/182artspace",
+      "description": "傅琬婷個展「得獎的是....」，於182artspace展出。",
+      "artists": [
+        "傅琬婷"
+      ],
+      "status": "upcoming",
+      "description_en": "Fu Wan-Ting solo exhibition \"And the Winner Is...\", presented at 182artspace.",
+      "description_ja": "傅琬婷個展「得獎的是....」。182artspaceにて開催。",
+      "added_at": "2026-12-08T00:47:00+09:00"
     }
   ]
 }
