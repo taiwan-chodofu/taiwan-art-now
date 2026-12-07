@@ -59,10 +59,16 @@ against `manual_exhibitions.json`, `archive.json`, and every relevant
 (originally staged as 26 accepted; #13 `huashan`/Jimmy moved to flagged, #14
 `huashan`/San-X and #15 `huashan`/DAN DA DAN moved to rejected — see the
 commercial-IP notes under each in "Normalized records" below). Combined
-with `normalized-batch1.md`'s 14 (unaffected by this recheck): **0
-publication-ready / 37 accepted-but-incomplete / 1 flagged / 2 rejected / 0
-inaccessible**, i.e. 37 of the previously-reported 40 accepted #153/#154
-candidates remain accepted after this pass. Every one is venue-,
+with `normalized-batch1.md`'s 14 (13 accepted-but-incomplete / 1 flagged,
+unaffected by this recheck): **0 publication-ready / 36
+accepted-but-incomplete / 2 flagged / 2 rejected / 0 inaccessible**
+(13+23=36 accepted, 1+1=2 flagged — corrected 2026-12-07 from a prior
+version of this sentence that misstated 37 accepted / 1 flagged; the
+total-of-40 bottom line and every individual record's own disposition
+were always correct, only this one combined-tally sentence undercounted
+flagged by one and so overcounted accepted by one), i.e. 36 of the
+previously-reported 40 accepted #153/#154 candidates remain accepted
+after this pass. Every one is venue-,
 country-, and date-confirmed and dedup-clean. Exact per-field gap count
 across the 23 accepted records here, after the editorial-translation pass
 (independently recounted directly from the JSON blocks below, and matching
@@ -757,9 +763,11 @@ all venue/country re-confirmed; after the commercial-IP recheck and the
 editorial-translation pass (this round): 0 publication-ready / 23
 accepted-but-incomplete / 1 flagged / 2 rejected / 0 inaccessible.
 Combined with `normalized-batch1.md`'s 14 (13 accepted-but-incomplete / 1
-flagged): **0 publication-ready / 37 accepted-but-incomplete / 2 flagged /
-2 rejected / 0 inaccessible**, i.e. 37 of the previously-reported 40
-accepted #153/#154 candidates remain accepted. This round's
+flagged): **0 publication-ready / 36 accepted-but-incomplete / 2 flagged /
+2 rejected / 0 inaccessible** (13+23=36, corrected 2026-12-07 from a prior
+version of this sentence that misstated 37), i.e. 36 of the
+previously-reported 40 accepted #153/#154 candidates remain accepted.
+This round's
 editorial-translation pass additionally: (1) filled `title_ja`/description
 fields across the 23 accepted records using live re-fetches of each
 record's own source, with every genuine access failure (Facebook/Instagram
