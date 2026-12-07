@@ -208,19 +208,6 @@
       "added_at": "2026-06-26T12:58:17+09:00"
     },
     {
-      "museum": "pingtung",
-      "title_zh": "就在前方．我那依山依水的客家",
-      "title_en": "",
-      "dates": "2026.03.28 – 2026.12.06",
-      "location": "屏東縣立美術館",
-      "link": "https://www.cultural.pthg.gov.tw/pt1936/News_Content.aspx?n=8E5540CA059309A8&sms=9775CFD2833343CC&s=A323A0EEAA53846E",
-      "artists": [],
-      "description": "「就在前方．我那依山依水的客家」以「文學×地景×生活」為主軸，呈現六堆客家人在當代生活中的節奏——從田野與聚落、日常行走的路徑，到語言的脈動與文學書寫。展覽引用屏東客籍作家的文字，並結合攝影影像，重新聆聽土地的聲音，看見當代南方客家豐富而多元的生活樣貌，展現客家文化跨入二十一世紀後所展現的全新風格。",
-      "description_en": "Titled \"Right Ahead: My Hakka Life Between Mountains and Water,\" the exhibition is structured around the axes of literature, landscape, and daily life, portraying the rhythms of the Liudui Hakka community in contemporary southern Taiwan — from fields and settlements to everyday paths, language, and writing. Drawing on the words of Pingtung's Hakka writers alongside photography, it invites visitors to listen anew to the land and see the rich, evolving character of Hakka life as it takes on new forms in the 21st century.",
-      "description_ja": "「就在前方．我那依山依水的客家」は「文学×風景×生活」を軸に、六堆客家の人々が現代生活の中で刻む生活のリズムを描く展覧会である。田畑や集落、日々歩む道、そして言葉の脈動や文学作品を通して、屏東出身の客家系作家たちの文章と写真を組み合わせ、土地の声に改めて耳を傾ける。二十一世紀に入り新たな姿を見せる南方客家文化の、豊かで多様な生活の様相を映し出す。",
-      "added_at": "2026-06-26T12:58:17+09:00"
-    },
-    {
       "museum": "tnam",
       "title_zh": "梅澤捨次郎—檔案中的生命軌跡",
       "title_en": "Umezawa Sutejirou — Echoes in the Archive",
@@ -745,23 +732,6 @@
           "source_url": "http://www.fishart.com.tw/fishart-exhibitions/to-mend-a-horse"
         }
       ]
-    },
-    {
-      "museum": "glitch",
-      "title_zh": "archives_doom_2026",
-      "title_en": "archives_doom_2026",
-      "title_ja": "archives_doom_2026",
-      "dates": "2026.10.02 – 2026.12.06",
-      "location": "",
-      "link": "https://www.facebook.com/reel/1987012016018543/",
-      "artists": [
-        "黃真（yShin）"
-      ],
-      "description": "過去三年，yShin幾乎每天進入Pure Data，以一段15至60秒的聲音參與時間。聲音往往從想像形狀開始：如果它出現在示波器上，會是一條什麼樣的曲線？再反向尋找可以描繪它的等式、函數與判斷。這些實驗游移於合成器、bytebeat、數學與演算法之間，也受到demoscene對極小程式與媒介限制的啟發。每日創作最初並非為了建立archives，隨著時間累積，日期逐漸將散落的聲音、程式與創作狀態串連成一脈持續生長的聲音archives。《Archives_Doom_2026》將這些散落於聲音、影像、程式、社群與不同時間的內容，重新連接成彼此可通往的hypermedia空間。三個並行欄位從archives隨機抽取作品；系統決定相遇，觀眾的身體決定停留與離開。開幕現場演出（Live Coding Performance）：10月10日（六）19:00。",
-      "description_en": "Over the past three years, yShin has worked in Pure Data almost daily, creating 15–60 second sound loops. Sound often begins as an imagined shape — a curve on an oscilloscope — translated into equations, functions and code, then sculpted through repeated listening. These experiments move between synthesizers, bytebeat, math and algorithms, drawing inspiration from the demoscene's constraints on minimal code and media. What began as daily practice gradually formed a growing body of archives. Archives_Doom_2026 reconnects sound, moving images, code, social media and time as a hypermedia space: three parallel columns randomly retrieve works from the archives, the system determines the encounter, and the viewer's body determines where to stay and when to leave. Opening Live Coding Performance: Oct 10 (Sat) 19:00.",
-      "description_ja": "過去3年間、yShinはほぼ毎日Pure Dataに向き合い、15〜60秒の音のループを制作してきた。音はしばしば想像上の形から始まる——オシロスコープ上に現れるとしたらどんな曲線か——それを式や関数、コードへと変換し、繰り返し聴くことで彫琢していく。これらの実験はシンセサイザー、bytebeat、数学、アルゴリズムの間を行き来し、最小限のコードとメディアの制約を重視するデモシーン文化にも影響を受けている。日々の制作として始まったものが、やがて成長を続けるアーカイブ群となった。《Archives_Doom_2026》は、音・映像・コード・SNS・時間という異なる要素を再接続し、相互に行き来できるハイパーメディア空間として提示する。3つの並行するカラムがアーカイブからランダムに作品を呼び出し、システムが出会いを決定し、観客の身体が留まる時間と離れる時間を決定する。オープニング・ライブコーディング・パフォーマンス：10月10日（土）19:00。",
-      "status": "current",
-      "added_at": "2026-10-05T20:46:27.085561+09:00"
     },
     {
       "museum": "michaelku",
@@ -1465,66 +1435,6 @@
       ]
     },
     {
-      "museum": "kingcarchengde",
-      "title_zh": "【陳寬睿 創作個展：落地之前】Chen Kuang-Jui Solo Exhibition: Before It Lands",
-      "title_en": "Before It Lands: Chen Kuang-Jui Solo Exhibition",
-      "title_ja": "落地の前に：陳寬睿個展",
-      "dates": "2026.10.23 – 2026.12.06",
-      "location": "KCCA 承德館",
-      "link": "https://www.kingcarart.org.tw",
-      "description": "《落地之前》從兩山之間的一抹河流出發，擷取可控變因，穿越不同的地質與地貌，攜帶泥沙與礦物，在兩岸之間交融、沉積、侵蝕，持續改變展場中的一切。展覽是一個持續的狀態：物質仍在反應，時間仍在持續。所見的一刻並非最終的結果，而是事物在生成與消逝之間，短暫存在的瞬間。",
-      "description_en": "\"Before It Lands\" takes a river running between two mountains as its starting point, carrying sediment and minerals that mix, settle and erode along its banks, continually altering everything in the gallery. The exhibition is a state of continuous process — matter still reacting, time still passing — where what is seen is never a final result but a brief moment between formation and dissolution.",
-      "description_ja": "《落地の前に》は、二つの山の間を流れる一筋の川から出発する。土砂や鉱物を運びながら両岸の間で混ざり合い、沈積し、侵食し、展示空間の中のすべてを絶えず変化させ続ける。展覧会そのものが継続する状態であり、物質は反応し続け、時間は流れ続けている。",
-      "artists": [
-        "陳寬睿"
-      ],
-      "added_at": "2026-10-13T14:51:41.687533+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/10/24",
-          "time": "14:30",
-          "title_zh": "開幕",
-          "title_en": "Opening",
-          "title_ja": "オープニング",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.kingcarart.org.tw"
-        }
-      ]
-    },
-    {
-      "museum": "kingcarchengde",
-      "title_zh": "【蔡尚孚 創作個展：疊．加｛幕｝】Tsai Shang-Fu Solo Exhibition: Déjà｛Move｝",
-      "title_en": "Déjà{Move}: Tsai Shang-Fu Solo Exhibition",
-      "title_ja": "疊．加｛幕｝：蔡尚孚個展",
-      "dates": "2026.10.23 – 2026.12.06",
-      "location": "KCCA 承德館",
-      "link": "https://www.kingcarart.org.tw/exhibitions-detail/266",
-      "description": "蔡尚孚作品多透過改裝現成物合併機械動力裝置，展開由各種現象併置而成的微劇場。此次個展以「疊加」作為「Déjà vu」的空耳式翻譯，對應諧音雙關的「幕／Move」，透過實體物件的動態視覺，擬像慾望投射，在自嘲與孤寂之間游離，以擬造與戲仿回應影像氾濫的當代觀看經驗。",
-      "description_en": "Tsai Shang-Fu reassembles found objects with mechanical kinetic devices to stage a miniature theatre of juxtaposed phenomena. This solo exhibition plays on the phonetic resemblance between the Chinese rendering of \"déjà vu\" and the pun \"stage/move,\" using the kinetic motion of physical objects as a simulacrum of projected desire, drifting between self-mockery and solitude.",
-      "description_ja": "蔡尚孚は既製品を改造し、機械的な動力装置と組み合わせることで、様々な現象を並置した小さな劇場を展開する。本展は「デジャヴ」の音を当て字的に「疊加（重ね合わせ）」と訳し、「幕／Move」という語呂合わせに結びつけ、物体の動的な視覚を欲望の投影の擬像として扱う。",
-      "artists": [
-        "蔡尚孚"
-      ],
-      "added_at": "2026-10-13T14:51:41.687533+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/10/24",
-          "time": "",
-          "title_zh": "開幕",
-          "title_en": "Opening",
-          "title_ja": "オープニング",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.kingcarart.org.tw/exhibitions-detail/266"
-        }
-      ]
-    },
-    {
       "museum": "kcmaa",
       "title_zh": "【《柔軟棲居》】——溫柔視角中的城市過渡與繁衍",
       "title_en": "Soft Dwelling: Urban Transition and Proliferation in a Tender Gaze",
@@ -1683,57 +1593,6 @@
           "source_url": ""
         }
       ]
-    },
-    {
-      "museum": "glitch",
-      "title_zh": "瑪魯個展《天國這樣也好》",
-      "title_en": "Maru Solo Exhibition: Heaven Is Fine As Well",
-      "title_ja": "瑪魯個展《天国これでもいい》",
-      "dates": "2026.10.28 – 2026.12.06",
-      "location": "毛刺 Glitch 4F 亞洲漫畫倉庫",
-      "link": "https://www.facebook.com/profile.php?id=61556692779891",
-      "description": "瑪魯透過看似單純、童趣的角色，描繪難以被清楚界定的複雜情緒。本展展出其今年持續創作的「每日天使」系列（1月至8月作品），並一同展出過往插畫原作與漫畫手稿，呈現一個充滿童趣與荒誕、卻藏著不安與矛盾的平行世界。",
-      "description_en": "Through seemingly simple, childlike characters, Maru depicts complex emotions that resist easy definition. The show presents this year's \"Daily Angel\" series (works from January to August) alongside earlier illustrations and manga drafts, conjuring a whimsical yet uncanny parallel world shot through with quiet unease.",
-      "description_ja": "瑪魯は一見単純で童心的なキャラクターを通じて、簡単には定義できない複雑な感情を描き出す。本展では今年から続けている「毎日の天使」シリーズ（1月から8月までの作品）に加え、過去のイラスト原画や漫画の手稿も展示し、幼さと荒唐無稽さに満ちながらもどこか不安を抱えた並行世界を描く。",
-      "artists": [
-        "瑪魯 Maru"
-      ],
-      "added_at": "2026-10-20T13:15:11.652735+09:00",
-      "events": [
-        {
-          "type": "other",
-          "date": "2026/11/08",
-          "time": "15:00-20:00",
-          "title_zh": "作者駐店簽繪",
-          "title_en": "In-Store Signing & Live Drawing",
-          "title_ja": "作家駐店サイン＆ライブドローイング",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.facebook.com/profile.php?id=61556692779891"
-        }
-      ]
-    },
-    {
-      "museum": "fugui",
-      "title_zh": "【掌心玩物 Palm Treasures】日本藝術家創作展",
-      "title_en": "Palm Treasures: Japanese Art Group Exhibition",
-      "title_ja": "掌心玩物 Palm Treasures－日本作家グループ展",
-      "dates": "2026.10.17 – 2026.12.06",
-      "location": "",
-      "link": "https://fuguei.com/plam-treasures",
-      "description": "日本藝術家聯展，匯集大谷祐里枝、中島ゆり恵、吉村茉莉、松田苑子、林麻依子、宮崎瑞土等作家，以掌心大小的作品呈現日常物件的親密感與細膩手感。",
-      "description_en": "A group exhibition of Japanese artists — including Yurie Otani, Yurie Nakajima, Mari Yoshimura, Sonoko Matsuda, Maiko Hayashi and Mizuto Miyazaki — presenting palm-sized works that capture the intimacy and tactile delicacy of everyday objects.",
-      "description_ja": "大谷祐里枝、中島ゆり恵、吉村茉莉、松田苑子、林麻依子、宮崎瑞土ら日本の作家によるグループ展。手のひらに収まるサイズの作品を通じ、日常の物が持つ親密さと繊細な手触りを提示する。",
-      "artists": [
-        "大谷祐里枝",
-        "中島ゆり恵",
-        "吉村茉莉",
-        "松田苑子",
-        "林麻依子",
-        "宮崎瑞土"
-      ],
-      "added_at": "2026-10-20T14:24:29.859693+09:00"
     },
     {
       "museum": "fotoaura",
@@ -2824,22 +2683,6 @@
       ]
     },
     {
-      "museum": "gallerydesol",
-      "title_zh": "「1111 project」——蜂築 / 尋找一位詩人",
-      "title_en": "\"1111 project\": Wasp Script / In Search of a Poet",
-      "title_ja": "「1111 project」――蜂築／ある詩人を探して",
-      "dates": "2026.11.07 – 2026.12.06",
-      "location": "曜畫廊 Gallery de Sol（台北市松山區敦化北路166號 文華精品3樓）",
-      "link": "https://gallerydesol.com/1111-project-bee/",
-      "description": "楊偉林個展。作品將「纖維」視為解體與重新讀解萬物、再構成的概念，而非單純的絲線或布料。藝術家將寫有香港詩人梁秉鈞詩句的紙繩，穿過竹筘、三十四根綜絲、杼與輪等織機部件，在空間中展開一場思索的織造。這些本應協同織布的部件被重新組合，呈現「尋找」這一行為穿越、偏移與逸離的過程。蜂巢則如同一個尚未抵達的地址，象徵著憧憬與追尋。本展為「1111 project」系列今年度的企劃，以一室一作的形式呈現空間詩作。",
-      "description_en": "A solo exhibition by YANG Wei-Lin. The work treats \"fiber\" as a concept of dismantling, re-reading and reconstructing all things, rather than simply thread or cloth. The artist threads paper cords bearing lines by Hong Kong poet Leung Ping-kwan through a loom's reed, thirty-four heddles, shuttle and wheels, staging a contemplative weaving that unfolds in space. These components, which would normally work together to weave cloth, are reassembled to reveal \"searching\" as a process of passing through, drifting and deviating. The beehive stands as an address not yet reached, a symbol of longing and pursuit. The exhibition is this year's installment of the \"1111 project\" series, presenting a spatial poem in a single room with a single work.",
-      "description_ja": "楊偉林の個展。本作は「繊維」を単なる糸や布ではなく、万物を解体し読み直し、再構成するという概念として扱う。香港の詩人、梁秉鈞の詩句を書いた紙の糸を、竹筘（おさ）、三十四本の綜絲、杼、輪といった織機の部品に通し、空間に広がる思索の織りを立ち上げる。本来は布を織るために協働するはずの部品を再構成し、「探すこと」が通り抜け、ずれ、逸脱していく過程として見せる。蜂の巣は、まだ辿り着けない住所のように、憧れと探求の象徴として置かれている。本展は「1111 project」シリーズの今年度の企画で、一室一作による空間詩作とされている。",
-      "artists": [
-        "楊偉林 YANG Wei-Lin"
-      ],
-      "added_at": "2026-11-17T17:53:58.114632+09:00"
-    },
-    {
       "museum": "sangallery",
       "title_zh": "牧田愛個展「Techgnosis」",
       "title_en": "Ai Makita Solo: Techgnosis",
@@ -2997,36 +2840,6 @@
           "note_en": "Attended by Asia University Vice President Shih Neng-yi, Museum Director Li Yu-ling, artists Miwa Yanagi and Ritsue Mishima",
           "note_ja": "亞洲大学副学長・施能義、亞美館館長・李玉玲、アーティスト栁美和・三島律惠が出席",
           "source_url": "https://www.facebook.com/ASIAMOMA/"
-        }
-      ]
-    },
-    {
-      "museum": "piecetw",
-      "title_zh": "片刻之靜：徐浩庭個展",
-      "title_en": "A Moment of Stillness: Hsu Hao-Ting Solo Exhibition",
-      "title_ja": "片刻の静寂：徐浩庭個展",
-      "dates": "2026.11.27 – 2026.12.06",
-      "location": "Pièce",
-      "link": "https://www.instagram.com/piece.tw/",
-      "description": "徐浩庭個展「片刻之靜」。藝術家描繪工作結束後，為遠離密集的都市叢林、尋求片刻放空而沿著環狀河濱路線騎乘YouBike的經驗。在試圖向自然逃逸的過程中，臺北河濱的空間悖論隨之浮現：當身體抵達城市的邊界，眼前顯現的卻是高度精密規劃的水利防洪工程。這裡雖作為都市人寄託自然渴望的就近出口，但本質卻是一片籠罩著秩序、處處投射都市人造意象的「偽自然」。",
-      "description_en": "A solo exhibition by Hsu Hao-Ting, \"A Moment of Stillness.\" The artist depicts the experience of riding a YouBike along the circular riverside path after work, seeking a brief escape from the dense urban jungle. In this attempt to flee toward nature, a spatial paradox of Taipei's riverside surfaces: when the body reaches the city's edge, what appears is not nature but a highly engineered flood-control waterworks system. Though it serves as a nearby outlet for urbanites' longing for nature, it is in essence a space blanketed in order, everywhere projecting an artificial, \"pseudo-nature\" image of the city.",
-      "description_ja": "徐浩庭による個展「片刻の静寂」。作家は、仕事を終えた後、密集した都市のジャングルから逃れ、ひとときの放心を求めて環状の河畔路をYouBikeで走る経験を描く。自然へ逃れようとする過程で、台北の河畔空間に潜む矛盾が浮かび上がる――身体が都市の境界に達したとき、目の前に現れるのは自然ではなく、高度に精密に計画された水利防災工事なのだ。ここは都市生活者が自然への渇望を託す身近な出口でありながら、その本質は秩序に覆われ、至るところに都市的・人工的なイメージを映し出す「偽りの自然」にすぎない。",
-      "artists": [
-        "徐浩庭"
-      ],
-      "added_at": "2026-11-18T14:40:57.745713+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/11/29",
-          "time": "15:00",
-          "title_zh": "開幕活動",
-          "title_en": "Opening Event",
-          "title_ja": "オープニングイベント",
-          "note_zh": "與談人：徐涌誠",
-          "note_en": "Discussant: Hsu Yung-Cheng",
-          "note_ja": "対談者：徐涌誠",
-          "source_url": "https://www.instagram.com/piece.tw/"
         }
       ]
     },
@@ -3219,36 +3032,6 @@
           "note_en": "",
           "note_ja": "",
           "source_url": "https://www.instagram.com/rung.ceramics/"
-        }
-      ]
-    },
-    {
-      "museum": "yinart",
-      "title_zh": "存在 江明哲個展",
-      "title_en": "Existence: Chiang Ming-Che Solo Exhibition",
-      "title_ja": "存在 江明哲個展",
-      "dates": "2026.11.11 – 2026.12.06",
-      "location": "隱藝術（桃園市大園區大仁路48號）",
-      "link": "https://www.yinartspace.org/1",
-      "description": "策展人：傅鈺。江明哲長期以來，擅於運用多元材質的轉換與光影的變化，探索時間如何在生命中留下記憶與痕跡。作品中明暗交錯，構築出多層次的視覺表情與情感，那些斑駁的肌理、交錯的線條，以及光影流轉所形成的形體，彷彿時間留下的吉光片羽，有時清晰，有時隱晦，如同記憶在生命中不斷顯現與沉澱。光與影因此有了超越視覺的意義——它們是時間的刻度、生命的映照，也是記憶深處無法完全言說的感受。本展作品從《十日談》延續至隱藝術，展覽空間轉換，作品也有了新的延伸。",
-      "description_en": "Curated by Fu Yu. Chiang Ming-Che has long been adept at transforming diverse materials and shifting light and shadow to explore how time leaves memory and trace within life. The interplay of light and dark in his work builds layered visual expressions and emotion; the weathered textures, interwoven lines and forms shaped by the play of light seem like fleeting glimpses left by time — sometimes clear, sometimes obscure, as memory continually surfaces and settles within life. Light and shadow thus take on a meaning beyond the visual: they are measures of time, reflections of life, and feelings from the depths of memory that cannot be fully put into words. This exhibition carries work forward from \"Decameron\" into Yin Artspace, the works finding new extensions as the exhibition space changes.",
-      "description_ja": "キュレーター：傅鈺。江明哲は長年、多様な素材の転換と光と影の変化を用いて、時間がいかに生命の中に記憶と痕跡を残すかを探求してきた。作品の中では明暗が交錯し、重層的な視覚表現と感情を構築する。斑に剥落した質感、交錯する線、光と影の移ろいによって形成される形は、時間が残したわずかな光のようであり、時に明瞭に、時に不明瞭に、記憶が生命の中で絶えず現れ、沈んでいく様を映す。光と影はこうして視覚を超えた意味を持つ――それらは時間の目盛りであり、生命の映し鏡であり、記憶の深くに潜む言い尽くせない感覚でもある。本展の作品は《十日談》から隱藝術へと続いており、展示空間が変わることで、作品にも新たな広がりが生まれている。",
-      "artists": [
-        "江明哲"
-      ],
-      "added_at": "2026-11-18T14:53:56.263983+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/11/15",
-          "time": "14:30",
-          "title_zh": "開幕",
-          "title_en": "Opening",
-          "title_ja": "オープニング",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.yinartspace.org/1"
         }
       ]
     },
@@ -3676,22 +3459,6 @@
       "added_at": "2026-11-18T15:56:34.046275+09:00"
     },
     {
-      "museum": "ontheroad",
-      "title_zh": "同質的風景：畢業紀念的空間編排｜周黃冠穎攝影個展",
-      "title_en": "Uniform Landscape: Spatial Choreography of Graduation Portraits",
-      "title_ja": "同質の風景：卒業記念写真の空間構成｜周黃冠穎 写真個展",
-      "dates": "2026.11.07 – 2026.12.06",
-      "location": "On the Road 影像空間（高雄市鹽埕區大勇路64號3樓）",
-      "link": "https://artemperor.tw/tidbits",
-      "description": "攝影創作者周黃冠穎的首場個展，源自其大學四年級拍攝畢業照的經驗，使用PENTAX 6×7中片幅底片拍攝，並受濱田英明、植田正治等日本攝影師風格啟發，探討集體儀式中的空間編排與個人詮釋之間的張力。",
-      "description_en": "The first solo exhibition by photographer Guan-Ying Chou-Huang, inspired by his experience photographing graduation portraits in his senior year of university. Shot on a PENTAX 6x7 medium-format film camera and influenced by Japanese photographers such as Hideaki Hamada and Shoji Ueda, the work explores the tension between collective ritual and individual interpretation in spatial arrangement.",
-      "description_ja": "写真家・周黃冠穎による初の個展。大学4年時に卒業写真を撮影した経験から生まれた作品群で、PENTAX 6×7の中判フィルムカメラを使用し、濱田英明や植田正治といった日本の写真家の作風に影響を受けている。集団的儀礼における空間構成と個人的解釈の間の緊張関係を探求する。",
-      "artists": [
-        "周黃冠穎"
-      ],
-      "added_at": "2026-11-18T15:58:31.926436+09:00"
-    },
-    {
       "museum": "slyartspace",
       "title_zh": "2026新樂園藝術進駐藝術家聯展：流變地景：消失中的座標",
       "title_en": "2026 SLY Art Space Artist Residency Group Exhibition: Shifting Landscapes: Vanishing Coordinates",
@@ -3799,39 +3566,6 @@
         "盧俊翰"
       ],
       "added_at": "2026-11-18T16:44:00.731383+09:00"
-    },
-    {
-      "museum": "waleyart",
-      "title_zh": "(我愛你是) 一輩子的事",
-      "title_en": "(I Love You) a Life Time Event",
-      "title_ja": "（愛しているということは）一生の出来事",
-      "dates": "2026.11.07 – 2026.12.06",
-      "location": "水谷藝術（臺北市萬華區萬大路322巷6號）",
-      "link": "https://www.instagram.com/waleyart/",
-      "description": "四位藝術家黃亭茹、洪安旭、鄭伊婷、蘇子誠從各自的生命經驗與記憶出發，邀請四位演員組成一個虛構的「家庭」，透過錄像、攝影、裝置與影像處理等形式，將各自的家庭經驗與記憶轉移至演員、影像與物件之中，作品如記憶的碎片散落各處，探討記憶與虛構之間的交疊。",
-      "description_en": "Four artists — Huang Ting-Ju, Hung An-Hsu, Cheng Yi-Ting, and Susu — draw on their own lived experiences and memories, inviting four actors to form a fictional \"family.\" Through video, photography, installation, and image processing, each artist's family memories are transferred onto actors, images, and objects, scattering like fragments of memory across the space and exploring the overlap between memory and fiction.",
-      "description_ja": "黃亭茹、洪安旭、鄭伊婷、蘇子誠の4人の作家が、それぞれの人生経験と記憶を出発点に、4人の俳優を招いて架空の「家族」を構成する。映像、写真、インスタレーション、画像処理などの手法を通じて、各自の家族の経験と記憶を俳優・映像・物に移し替え、記憶の断片のように散りばめられた作品群を通して、記憶とフィクションの重なりを探求する。",
-      "artists": [
-        "黃亭茹",
-        "洪安旭",
-        "鄭伊婷",
-        "蘇子誠"
-      ],
-      "added_at": "2026-11-18T16:46:18.499487+09:00",
-      "events": [
-        {
-          "type": "talk",
-          "date": "2026/12/04",
-          "time": "",
-          "title_zh": "與古睖・久古對談",
-          "title_en": "Artist Talk with Koron Kuko",
-          "title_ja": "古睖・久古とのアーティストトーク",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.facebook.com/waleyart/"
-        }
-      ]
     },
     {
       "museum": "unionart",
@@ -4300,23 +4034,6 @@
       "added_at": "2026-12-04T22:50:00+09:00"
     },
     {
-      "museum": "sssart",
-      "title_zh": "脆弱筆記",
-      "title_en": "notes on feebleness",
-      "title_ja": "脆弱筆記",
-      "dates": "2026.12.06",
-      "location": "ss space space（新北市八里區中華路二段199號）",
-      "link": "https://www.facebook.com/ssspacespace",
-      "description": "新加坡藝術家 Genevieve Leong 與旅居德國臺灣藝術家陳可軒的雙人聯展「脆弱筆記」。兩人透過現成物組裝、繪畫、雕塑、文字創作與現地裝置展開對話，探問語言脫離精準定義、日常物件失去原有用途後，還能以何種姿態被看見與感知。12月6日下午2點開幕，下午3點兩位藝術家現場導覽。",
-      "description_en": "A duo exhibition by Singaporean artist Genevieve Leong and Germany-based Taiwanese artist Ke-Hsuan Chen. Spanning found-object assemblage, painting, sculpture, text-based works, and site-specific installation, the two artists explore how things can still be seen and perceived when language slips free of precise definition and everyday objects lose their original functions. Opens 2:00pm on Dec 6, with a guided tour by both artists at 3:00pm.",
-      "description_ja": "シンガポール出身の作家Genevieve Leongと、ドイツ在住の台湾人作家陳可軒による二人展「脆弱筆記」。既製品のアッサンブラージュ、絵画、彫刻、テキスト作品、サイトスペシフィックな インスタレーションを通して、言語が精確な定義から逸脱し、日常の物がその用途を失ったとき、それらがどのような姿で見られ、感知されうるかを探る。12月6日14時に開幕、15時には両作家によるガイドツアーを実施。",
-      "artists": [
-        "Genevieve Leong",
-        "陳可軒 Ke-Hsuan Chen"
-      ],
-      "added_at": "2026-12-04T22:50:00+09:00"
-    },
-    {
       "museum": "simpleobject",
       "title_zh": "日常之中：王美雲、翁清賢 陶．畫展",
       "title_en": "In the Everyday: Wang Mei-Yun & Weng Ching-Hsien Ceramics & Painting Exhibition",
@@ -4332,6 +4049,540 @@
         "翁清賢"
       ],
       "added_at": "2026-12-04T22:50:00+09:00"
+    },
+    {
+      "museum": "xinyingculture",
+      "title_zh": "疊憶之痕—林煊哲創作個展",
+      "title_en": "Traces of Layered Memory — 林煊哲 Solo Exhibition",
+      "title_ja": "重なる記憶の痕—林煊哲個展",
+      "dates": "2026.11.27 – 2026.12.13",
+      "location": "新營文化中心第二畫廊",
+      "link": "https://xinying-culture.tainan.gov.tw/?inter=activity&id=6&did=945",
+      "description": "林煊哲創作個展《疊憶之痕》，以「疊憶」手法探討「行跡」與「印象」，呈現經身體經驗塑形的風景與創作中疊加的想像層次，試圖跳脫傳統風景畫框架，將自然視為「行跡」與「個人訊號」的集合，探討情感脈絡、記憶延續，及人與環境關係的流動。",
+      "description_en": "Lin Hsuan-che's solo exhibition Traces of Layered Memory uses a layered-memory approach to explore \"traces of movement\" and \"impressions,\" presenting landscapes shaped by bodily experience overlaid with imagined, utopian layers added during creation. The artist treats nature as a collection of traces and personal signals, moving beyond conventional landscape painting to explore emotional continuity, memory, and the shifting relationship between people and their environment.",
+      "description_ja": "林煊哲個展《疊憶之痕（重なる記憶の痕）》は、「行跡」と「印象」を「疊憶」という手法で描き出す。身体的経験が形づくる風景に、創作過程で加えられた理想郷的な層が重なる。自然を単なる風景ではなく「行跡」と「個人的信号」の集積として捉え、従来の風景画の枠組みを超えようとする試みである。感情の連なり、記憶の継続性、人と環境の関係の変化を主題とする。",
+      "artists": [
+        "林煊哲"
+      ],
+      "added_at": "2026-12-07T11:25:17+09:00"
+    },
+    {
+      "museum": "99dac",
+      "title_zh": "2026王忠龍創作個展",
+      "title_en": "2026 王忠龍 Solo Exhibition",
+      "title_ja": "2026王忠龍個展",
+      "dates": "2026.11.07 – 2026.12.26",
+      "location": "九十九度藝術中心",
+      "link": "https://99dac.com/exhibition-detail.php?id=259",
+      "description": "《2026王忠龍創作個展》為藝術家王忠龍之個人創作展，於99°藝術中心展出，開幕日為11月7日15:00。",
+      "description_en": "2026 王忠龍 Solo Exhibition is a solo exhibition by the artist 王忠龍 at 99° Art Center, opening November 7 at 15:00.",
+      "description_ja": "《2026王忠龍創作個展》は、作家・王忠龍による個展である。99°藝術中心で開催される。",
+      "artists": [
+        "王忠龍"
+      ],
+      "added_at": "2026-12-07T11:25:17+09:00"
+    },
+    {
+      "museum": "redgold",
+      "title_zh": "一鯨落萬物生：蕭珮宜個展",
+      "title_en": "A Whale Falls, And All Things Thrive: Solo Exhibition of Hsiao Pei-i",
+      "title_ja": "鯨、落ちて、すべてが生きる：蕭珮宜個展",
+      "dates": "2026.11.14 – 2026.12.27",
+      "location": "赤粒藝術 Red Gold Fine Art",
+      "link": "https://www.redgoldfineart.com/exhibit_info/20660",
+      "description": "蕭珮宜的繪畫創作以版畫為基底，透過金箔、銀箔、洋金箔等箔材與手繪上色，疊加於印製底圖之上。創作脈絡由浮世繪風格、環境廢墟場景，發展至近期以海洋為主題之系列。《一鯨落萬物生》以鯨落（鯨魚死亡後軀體滋養深海生態）為意象，呈現其「海洋不僅是終點，更是生命更新之所」的觀點。藝術家自述：「我希望繪畫能成為讓不同生命尺度並存的空間。」",
+      "description_en": "Hsiao Pei-i's painting practice is built on a printmaking base — silkscreen and gold, silver, and metal foils, with hand-applied color layered over the printed image. Her work has moved from ukiyo-e-inspired pieces and scenes of environmental ruin to a recent series centered on the ocean. A Whale Falls, And All Things Thrive takes the image of a whale fall — a dead whale's body sustaining deep-sea life — to present the ocean not as an endpoint but as a place where life renews. In the artist's own words: \"I hope painting can become a space where different scales of life can coexist.\"",
+      "description_ja": "蕭珮宜の絵画は版画を基底とし、金箔・銀箔・洋金箔を手描きの彩色とともに印刷された図像の上に重ねる技法による。浮世絵の影響を受けた作品や環境破壊の情景から出発し、近年は海洋をテーマとする連作へと展開している。《一鯨落萬物生》は、鯨の死骸が深海の生態を育む「鯨骨生物群集」のイメージを借り、海洋を終着点ではなく生命が更新される場として描く。作家自身の言葉：「絵画が、異なる生命の尺度が共存できる空間になればと願う。」",
+      "artists": [
+        "蕭珮宜"
+      ],
+      "added_at": "2026-12-07T11:25:17+09:00"
+    },
+    {
+      "museum": "ntuamuseum",
+      "title_zh": "博物館即劇場 - 全場入戲",
+      "title_en": "The Museum as Theater: Fully Immersed",
+      "title_ja": "博物館は劇場である：全場入戲",
+      "dates": "2026.10.28 – 2026.12.19",
+      "location": "國立臺灣藝術大學有章藝術博物館主館2、3樓",
+      "link": "https://museum.ntua.edu.tw/c01.asp?kk=5118",
+      "description": "《博物館即劇場－全場入戲》由國立臺灣藝術大學有章藝術博物館與該校表演藝術學院共同策劃，將博物館轉化為舞台，使典藏研究、創作與表演實踐成為觀眾可觀看、可感知的經驗。展場動線依排練室、後台、觀眾席、前台、舞台等劇場空間配置。子題《江戶物語：浮世繪的娛樂與想像》聚焦江戶時代娛樂、流行與名人文化之浮世繪圖像。作品涵蓋雕塑、裝置、錄像、繪畫、攝影與服裝等媒材。參展藝術家：石孟鑫、何宇森、李健儀、邵慈、周川智、周晏旭、胡宮雪娜、耿傑生、蕭祐杰、傅雅雯、黃麟詠、曾薇如、賴怡璋、盧昉。",
+      "description_en": "The Museum as Theater: Fully Immersed is co-organized by the Youzhang Art Museum and the School of Performing Arts at National Taiwan University of Arts, turning the museum itself into a stage where collection research, art-making, and performance practice become experiences visitors watch and feel. The exhibition layout moves through a theater's own spaces — rehearsal room, backstage, auditorium, front stage, and stage. A sub-theme, Tales of Edo: Entertainment and Imagination in Ukiyo-e, covers Ukiyo-e images of Edo-period entertainment, fashion, and celebrity culture. Works span sculpture, installation, video, painting, photography, and costume.",
+      "description_ja": "《博物館即劇場－全場入戲（博物館は劇場である）》は、國立臺灣藝術大學有章藝術博物館と同校表演藝術學院の共同企画で、博物館そのものを舞台に変え、収蔵研究・創作・舞台実践を観客が見て感じる経験へと転化する。会場構成は、稽古場・舞台裏・客席・舞台前・舞台という劇場の空間配置をなぞる。副テーマ《江戶物語：浮世繪的娛樂與想像》は、江戸時代の娯楽・流行・著名人文化を描く浮世絵を扱う。出品作は彫刻・インスタレーション・映像・絵画・写真・衣裳など多岐にわたる。",
+      "artists": [
+        "石孟鑫",
+        "何宇森",
+        "李健儀",
+        "邵慈",
+        "周川智",
+        "周晏旭",
+        "胡宮雪娜",
+        "耿傑生",
+        "蕭祐杰",
+        "傅雅雯",
+        "黃麟詠",
+        "曾薇如",
+        "賴怡璋",
+        "盧昉"
+      ],
+      "added_at": "2026-12-07T11:25:17+09:00"
+    },
+    {
+      "museum": "artemin",
+      "title_zh": "觀看的見證",
+      "title_en": "Witness of Seeing",
+      "title_ja": "見ることの証言—伏流物件",
+      "dates": "2026.11.28 – 2026.12.26",
+      "location": "Artemin Gallery",
+      "link": "https://www.artemingallery.com/portfolio-item/the-undercurrent-object-witness-of-seeing/",
+      "description": "臻品藝廊年度藝術家具展，由「伏流物件」（1987年生於台中，現居台南）帶來燈具、家具與生活物件之創作，模糊功能與美學之界線。官方頁面寫道：「這些作品以製作代替書寫，把日常的觀看轉化為可以觸摸、可以使用的形體。」「伏流」意指潛藏於地表之下流動的水，呼應創作者長期靜觀日常之創作方法；展名亦指「觀看」不僅是製作者之觀看，亦包含觀者此刻之在場。",
+      "description_en": "Artemin Gallery's annual art-furniture exhibition presents lighting and furniture by The Undercurrent Object (伏流物件, born 1987 in Taichung, now based in Tainan), work that blurs the line between function and aesthetics. The venue's own page states: \"these works use making in place of writing, turning everyday acts of looking into objects that can be touched, used, and lived with.\" The name 伏流 (\"undercurrent\") refers to water flowing unseen beneath the surface, echoing a practice built on long, quiet observation of daily life; the exhibition's title also points to the viewer's own presence in the moment of looking, not only the maker's.",
+      "description_ja": "臻品藝廊（Artemin Gallery）の年次アート家具展。「伏流物件（The Undercurrent Object）」（1987年台中生まれ、現在台南在住）による照明・家具作品を展示し、機能と美の境界をあいまいにする。公式サイトにはこう記されている：「これらの作品は、書くことの代わりに作ることによって、日常の『見る』という行為を、触れて使える形へと転化する」。「伏流」とは地表下を見えずに流れる水を指し、日常を静かに観察し続ける制作態度と響き合う。展覧会のタイトルはまた、作り手の視線だけでなく、観る者自身がその場に在ることも意味している。",
+      "artists": [
+        "伏流物件"
+      ],
+      "added_at": "2026-12-07T11:25:17+09:00"
+    },
+    {
+      "museum": "guirenculture",
+      "title_zh": "美之映象--海映森林油畫協會會員聯展",
+      "title_en": "Image of Beauty — Haiying Forest Oil Painting Association (海映森林油畫協會) Member Exhibition",
+      "title_ja": "美の映象──海映森林油画協会（海映森林油畫協會）会員展",
+      "dates": "2026.11.27 – 2026.12.20",
+      "location": "歸仁文化中心第二畫廊",
+      "link": "https://gueirencultural.tainan.gov.tw/calendar/31Q7TrKYVLZt",
+      "description": "海映森林油畫協會的成員背景各異，卻都著迷於油彩的溫度與厚度。藉著油彩的堆疊，在調色盤上反覆試探，在光影間捕捉瞬間，把生活的片段、情感的起伏，一筆一劃遊走於畫布。對他們而言，作畫不僅是表達，也是一種沉澱——讓人安靜、專注、愉悅，也讓視野不知不覺變得更寬。",
+      "description_en": "Members of the Haiying Forest Oil Painting Association (海映森林油畫協會) come from varied backgrounds, but share a fascination with the warmth and thickness of oil paint. Layering pigment and testing color on the palette, they capture fleeting moments of light and shadow, tracing fragments of daily life and shifts of feeling stroke by stroke across the canvas. For these painters, making a picture is not only a means of expression but also a way of settling the mind — quieting, focusing, and bringing pleasure, while gradually widening how they see the world.",
+      "description_ja": "海映森林油画協会のメンバーは背景もさまざまだが、油彩の温度と厚みに魅せられている点は共通する。パレットの上で色を試し、絵具を重ねながら、光と影が生み出す瞬間を捉え、日常の断片や感情の起伏を一筆ごとに画布へ描き出す。彼らにとって絵を描くことは、表現であると同時に心を落ち着けるための行為でもあり、静かで集中した喜びをもたらしながら、知らぬ間に視野を広げていく。",
+      "artists": [],
+      "added_at": "2026-12-07T11:25:17+09:00"
+    },
+    {
+      "museum": "thecube",
+      "title_zh": "Sjana-i maw！去玩吧 / 盡情探索吧：Skadang X Kipatauw 的探索與共作",
+      "title_en": "Sjana-i maw! Let's Play / Let's Explore: Exploration and Collaboration across Skadang X Kipatauw",
+      "title_ja": "Sjana-i maw！遊びに行こう／思い切り探検しよう：Skadang X Kipatauwの探求と共作",
+      "dates": "2026.11.28 – 2027.01.17",
+      "location": "立方計劃空間",
+      "link": "https://thecubespace.com/project/2026treetreetreeperson-zh/",
+      "description": "森人策劃之展覽，延續同團隊2026年初在凱達格蘭文化館的展覽，從歷史檔案回到生活現場，呈現研究者走進太魯閣砂卡礑（Skadang）與北投社（Kipatauw）後的發現。展覽不急於給出答案，也不描繪浪漫化的原鄉，而是呈現尚未說完的故事與仍在發生的關係。",
+      "description_en": "Curated by the Senjin team, this exhibition continues a show the same team held in early 2026 at the Ketagalan Culture Center, moving from historical archives back into lived, present-day settings — presenting what researchers found after spending time with Truku Skadang and the Kipatauw community in Beitou. The show does not rush to offer answers or paint a romanticized image of an ancestral homeland; instead it brings forward stories still unfinished and relationships still in motion.",
+      "description_ja": "森人（センジン）のチームによる企画で、同チームが2026年初頭に凱達格蘭文化館で行った展覧会の続編にあたる。歴史資料から生活の現場へと視点を戻し、研究者が太魯閣（タロコ）のスカダン（Skadang）と北投のキパタウ（Kipatauw）コミュニティで見出したものを提示する。展覧会は答えを急がず、理想化された故郷の姿を描くこともしない。",
+      "artists": [
+        "Natnaree Riewpaiboon (Qwarux)",
+        "溫思妮",
+        "郭向凌",
+        "歐靜雲",
+        "盧威佑"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "tcma",
+      "title_zh": "蠍子與青蛙：國巨基金會典藏展",
+      "title_en": "The Scorpion and the Frog: Masterworks from the YAGEO Foundation Collection",
+      "title_ja": "蠍と蛙：ヤゲオ財団コレクション展",
+      "dates": "2026.11.20 – 2027.04.04",
+      "location": "臺中市立美術館",
+      "link": "https://www.tcam.museum/zh/exhibition/thescorpionandthefrog",
+      "description": "本展精選國巨基金會典藏中66件作品，橫跨文藝復興至當代，其中55件首度在臺灣公開展出；策展人為常駐紐約、現任伊斯頓基金會策展人菲利普・拉瑞特－史密斯（Philip Larratt-Smith）。展名取自一則俄國寓言：蠍子請青蛙載牠渡河，卻因無法違背本性而在途中螫傷青蛙，兩者最終一同沉沒。",
+      "description_en": "Drawing 66 works from the YAGEO Foundation collection spanning the Renaissance to the present (55 shown in Taiwan for the first time), this exhibition is curated by Philip Larratt-Smith, New York-based curator at the Easton Foundation. The title comes from a Russian fable: a scorpion asks a frog to carry it across a river, then stings the frog mid-crossing, unable to override its own nature — both sink together.",
+      "description_ja": "本展はヤゲオ財団コレクションより、ルネサンスから現代までを横断する66点を厳選し、うち55点は台湾初公開となる。キュレーターはニューヨーク在住、イーストン財団のキュレーターを務めるフィリップ・ララット＝スミス（Philip Larratt-Smith）。展覧会名はロシアの寓話に由来する。",
+      "artists": [
+        "Bruges School (anonymous)",
+        "Francis Bacon",
+        "Georg Baselitz",
+        "Louise Bourgeois",
+        "Maurizio Cattelan",
+        "Adriaen Coorte",
+        "Thomas Demand",
+        "Marlene Dumas",
+        "Lucian Freud",
+        "Artemisia Gentileschi",
+        "David Hockney",
+        "Anselm Kiefer",
+        "Gustav Klimt",
+        "Jeff Koons",
+        "Master of the Magdalene Legend (anonymous)",
+        "Piet Mondrian",
+        "Barnett Newman",
+        "Jacob Cornelisz van Oostsanen",
+        "Francis Picabia",
+        "Pablo Picasso",
+        "Man Ray",
+        "Gerhard Richter",
+        "Auguste Rodin",
+        "Mark Rothko",
+        "Thomas Ruff",
+        "Sanyu",
+        "Egon Schiele",
+        "Thomas Schütte",
+        "Thomas Struth",
+        "Hiroshi Sugimoto",
+        "Tintoretto",
+        "Cy Twombly",
+        "Danh Vo",
+        "Andy Warhol"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "tcma",
+      "title_zh": "妹島和世＋西沢立衛／SANAA展「環境與建築」(合作藝術家：沃爾特．尼德邁爾)",
+      "title_en": "Kazuyo Sejima + Ryue Nishizawa / SANAA Architecture & Environment featuring Walter Niedermayr",
+      "title_ja": "妹島和世＋西沢立衛／SANAA展「環境と建築」（コラボレーション・アーティスト：ヴァルター・ニーダーマイヤー）",
+      "dates": "2027.01.30 – 2027.05.09",
+      "location": "臺中市立美術館",
+      "link": "https://www.tcam.museum/zh/exhibition/kazuyo-sejima-ryue-nishizawa-sanaa-architecture-environment",
+      "description": "本展以「環境與建築」為主題，展出SANAA、妹島和世建築設計事務所與西澤立衛建築設計事務所的設計實踐，以及三者之間相互影響的合作活動。義大利藝術家沃爾特．尼德邁爾（Walter Niedermayr）與SANAA合作逾25年，展出以「越界的空間：對話」為主題，將《Bildraum S》（SANAA建築）與《Alpine Landschaften》（阿爾卑斯山景）系列並置。",
+      "description_en": "Organized around the theme \"Environment and Architecture,\" this exhibition presents the design practice of SANAA, Kazuyo Sejima & Associates, and Office of Ryue Nishizawa, along with the collaborative activity among the three. Italian artist Walter Niedermayr, who has collaborated with SANAA for over 25 years, contributes a section titled \"Space Across Boundaries: A Dialogue,\" juxtaposing his Bildraum S series (on SANAA's architecture) with his Alpine Landschaften series.",
+      "description_ja": "本展は「環境と建築」をテーマに、SANAA、妹島和世建築設計事務所、西沢立衛建築設計事務所の設計実践と、三者の間で積み重ねられた共同的な活動を紹介する。SANAAと25年以上協働してきたイタリアの作家ヴァルター・ニーダーマイヤーは「境界を越える空間：対話」と題するセクションで、SANAAの建築を写した《Bildraum S》シリーズとアルプスの風景を捉えた《Alpine Landschaften》シリーズを並置する。",
+      "artists": [
+        "妹島和世 (Kazuyo Sejima)",
+        "西澤立衛 (Ryue Nishizawa)",
+        "沃爾特．尼德邁爾 (Walter Niedermayr)"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "projectfulfill",
+      "title_zh": "信封、紙毯與線－李凱真個展",
+      "title_en": "Envelopes, a Paper Blanket and Thread",
+      "title_ja": "封筒、紙の毛布、そして糸——李凱真個展",
+      "dates": "2026.12.05 – 2027.01.23",
+      "location": "就在藝術空間",
+      "link": "https://www.projectfulfill.com/",
+      "description": "李凱真個展《信封、紙毯與線》，於就在藝術空間展出，開幕為12月5日14:00；1月16日15:00舉辦藝術家座談，與談人為國立彰化師範大學美術學系教授王品驊。",
+      "description_en": "Envelopes, a Paper Blanket and Thread is a solo exhibition by Lee Kai-Chen (李凱真) at Project Fulfill Art Space, opening December 5 at 14:00, with an artist talk on January 16 at 15:00 featuring Wang Pin-Hua, Professor in the Department of Fine Art at National Changhua University of Education.",
+      "description_ja": "李凱真による個展「封筒、紙の毛布、そして糸」。就在藝術空間（Project Fulfill Art Space）にて開催、開幕は12月5日14:00。1月16日15:00には国立彰化師範大学美術学系教授・王品驊を対談相手としたアーティストトークが行われる。",
+      "artists": [
+        "李凱真"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "moca",
+      "title_zh": "成為志工的現場",
+      "title_en": "Becoming a Volunteer: The Site",
+      "title_ja": "ボランティアになるという現場",
+      "dates": "2026.11.28 – 2026.12.31",
+      "location": "台北當代藝術館 MoCA Studio",
+      "link": "https://www.moca.taipei",
+      "description": "《成為志工的現場》於台北當代藝術館MoCA Studio（1樓R102–R103）展出，展期11/28–12/31，每日10:00–18:00。",
+      "description_en": "Becoming a Volunteer: The Site runs at MoCA Studio (1F, R102–R103) within the Museum of Contemporary Art Taipei, November 28 – December 31, daily 10:00–18:00.",
+      "description_ja": "《成為志工的現場（ボランティアになるという現場）》は台北當代藝術館（MoCA Taipei）のMoCA Studio（1階R102–R103）で開催、会期は11/28–12/31、毎日10:00–18:00。",
+      "artists": [],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "xinyingculture",
+      "title_zh": "《陶澤心靈Ⅱ》｜江富山陶藝創作展",
+      "title_en": "Pottery, Blessing the Mind II — 江富山 Ceramic Art Exhibition",
+      "title_ja": "陶、心を潤す II——江富山陶芸展",
+      "dates": "2026.10.01 – 2026.12.31",
+      "location": "弎弌-和茗園「本田三一宅」（新營文化中心分點）",
+      "link": "https://xinying-culture.tainan.gov.tw/",
+      "description": "《陶澤心靈Ⅱ》為陶藝家江富山之創作展，於弎弌-和茗園「本田三一宅」（新營文化中心分點）展出，展期10/1–12/31。",
+      "description_en": "Pottery, Blessing the Mind II is a ceramic art exhibition by 江富山, held at 弎弌-和茗園「本田三一宅」, a satellite venue of the Xinying Cultural Center, running October 1 – December 31.",
+      "description_ja": "《陶澤心靈Ⅱ（陶、心を潤す II）》は陶芸家・江富山による創作展で、新營文化中心の分館である弎弌-和茗園「本田三一宅」にて開催、会期は10/1–12/31。",
+      "artists": [
+        "江富山"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "xinyingculture",
+      "title_zh": "光線&幾何與故事–周芸毅攝影展",
+      "title_en": "Light & Geometry & Story — 周芸毅 Photography Exhibition",
+      "title_ja": "光と幾何と物語——周芸毅 写真展",
+      "dates": "2027.01.08 – 2027.01.24",
+      "location": "新營文化中心第三畫廊",
+      "link": "https://xinying-culture.tainan.gov.tw/?inter=activity&id=6&did=965",
+      "description": "《光線&幾何與故事》為攝影家周芸毅之攝影展，於新營文化中心第三畫廊展出，展期1/8–1/24。攝影不僅是影像紀錄，更是光影與情感的藝術對話。創作者以光影為語言，結合幾何線條、構圖與色彩，在田園風景中探索自然韻律，於人文景致間捕捉生命溫度，將日常景物轉化為富含詩意、意境與藝術感染力的視覺作品。展出作品包括〈家將座炮〉、〈妳的曲線妳的美〉、〈雪地奔馬〉、〈君不見佛〉。",
+      "description_en": "Light & Geometry & Story is a photography exhibition by 周芸毅, held at Gallery 3 of the Xinying Cultural Center, running January 8–24. In the artist's own framing, photography is not only a record of images but an artistic dialogue of light, shadow, and feeling — using light and geometric line, composition, and color to trace nature's rhythm across pastoral landscapes and capture the warmth of life in humanistic scenes, turning everyday sights into visual works charged with poetry and artistic resonance. Works on view include 家將座炮, 妳的曲線妳的美, 雪地奔馬, and 君不見佛.",
+      "description_ja": "《光線&幾何與故事（光と幾何と物語）》は写真家・周芸毅による写真展で、新營文化中心第三画廊にて開催、会期は1/8–1/24。写真は単なる映像の記録ではなく、光と影、そして感情をめぐる芸術的な対話である。作家は光と影を言語とし、幾何学的な線・構図・色彩を組み合わせ、田園風景の中に自然のリズムを探り、人文的な情景の中に生命の温度を捉え、日常の風景を詩情とアートの訴求力に富んだ視覚作品へと転化する。出品作には〈家將座炮〉〈妳的曲線妳的美〉〈雪地奔馬〉〈君不見佛〉が含まれる。",
+      "artists": [
+        "周芸毅"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "mengjiao",
+      "title_zh": "丹青磅礡見禪意~2026陳明貴書畫展",
+      "title_en": "Vigorous Brush, Zen Spirit — 2026 陳明貴 Calligraphy and Painting Exhibition",
+      "title_ja": "力強い筆致に禅の心を見る——2026 陳明貴 書画展",
+      "dates": "2026.12.16 – 2026.12.31",
+      "location": "孟焦畫坊",
+      "link": "https://www.mengjiaogallery.com/",
+      "description": "《丹青磅礡見禪意》為書畫家陳明貴之2026年展，於孟焦畫坊展出，展期12/16–12/31，12/19 15:00舉辦茶會。",
+      "description_en": "Vigorous Brush, Zen Spirit is 陳明貴's 2026 calligraphy and painting exhibition at Mengjiao Gallery, running December 16–31, with a tea gathering on December 19 at 15:00.",
+      "description_ja": "《丹青磅礡見禪意（力強い筆致に禅の心を見る）》は書画家・陳明貴による2026年の展覧会で、孟焦畫坊にて開催、会期は12/16–12/31、12/19 15:00には茶会が行われる。",
+      "artists": [
+        "陳明貴"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "ntm",
+      "title_zh": "方寸福田—謝碧蓮女士捐贈吉祥玉飾",
+      "title_en": "A Field of Blessings in a Small Space — Auspicious Jade Ornaments Donated by Ms. Hsieh Pi-Lien",
+      "title_ja": "方寸の福田——謝碧蓮氏寄贈の吉祥玉飾",
+      "dates": "2026.07.08 – 2027.01.03",
+      "location": "國立臺灣博物館",
+      "link": "https://event.culture.tw/mocweb/reg/NTM/Detail.init.ctr?actId=60174",
+      "description": "玉，自古被譽為「石之美者」，不僅因其溫潤光澤受到珍視，更承載著人們對幸福、平安、富貴與長壽的深切期盼。近年來，謝碧蓮女士陸續捐贈三百餘件玉飾及文物予臺博館，讓這些珍貴藏品得以由個人珍藏轉化為公共文化資產，與社會大眾共享。本展由國立臺灣博物館與國立臺南藝術大學黃翠梅教授共同策劃，呈現成對蝴蝶、鯉魚躍龍門、麒麟、蝙蝠等吉祥紋飾，並介紹和闐玉、翡翠等玉石知識。「方寸福田」不只是玉飾之美的展示，更是一場關於人情、信念與文化記憶的交流。",
+      "description_en": "Jade has long been praised as the \"finest of stones,\" prized not only for its warm luster but for carrying people's deep hopes for happiness, peace, wealth, and long life. In recent years Ms. Hsieh Pi-Lien has donated more than 300 jade ornaments and artifacts to the National Taiwan Museum, turning a personal collection into a shared public cultural asset. Co-curated with Prof. Huang Tsui-Mei of Tainan National University of the Arts, the exhibition presents auspicious motifs — paired butterflies, carp leaping through the dragon gate, qilin, and bats — alongside the science of nephrite and jadeite jade. \"A Field of Blessings in a Small Space\" is not only a display of jade's beauty, but an exchange about human feeling, belief, and cultural memory.",
+      "description_ja": "玉は古来「石の中の美」と称えられ、その温潤な光沢だけでなく、幸福・平安・富貴・長寿への深い願いを込められてきた。近年、謝碧蓮氏は300点余りの玉飾・文物を國立臺灣博物館に寄贈し、個人の収蔵品を公共の文化資産へと転化した。本展は國立臺南藝術大学の黄翠梅教授と共同で企画され、対の蝶・鯉の滝登り（登龍門）・麒麟・蝙蝠などの吉祥文様や、和闐玉・翡翠といった玉の知識を紹介する。「方寸福田」は玉飾の美の展示であると同時に、人情・信念・文化的記憶をめぐる交流の場でもある。",
+      "artists": [],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "yuhsiu",
+      "title_zh": "光をなぞる｜浮現的形",
+      "title_en": "Tracing the Light | Emerging Form",
+      "title_ja": "光をなぞる",
+      "dates": "2026.09.19 – 2027.01.17",
+      "location": "毓繡美術館文創空間",
+      "link": "https://www.yu-hsiu.org/exhibition/2/data/46",
+      "description": "《光をなぞる｜浮現的形》為藝術家陳思妏（May Chen）之展覽，於毓繡美術館文創空間展出，展期9/19–1/17。副標題「將流動的狀態，留存在光裡」——作品捕捉玻璃熔融時的流動狀態，於冷卻後固定成形，於透明玻璃中探索線條之牽引、堆疊與色彩之疊合。光線是作品的一部分，觀者的移動會改變所感知的質地與色彩。",
+      "description_en": "Tracing the Light | Emerging Form is an exhibition by artist 陳思妏 (May Chen) at the Yu-Hsiu Museum of Art's creative-space venue, running September 19 – January 17. Its subtitle — \"preserving a flowing state within light\" — points to work that captures glass in its molten, flowing state, then fixes that state as it cools, exploring pulled lines, stacking, and overlapping color within transparent glass. Light is part of the work itself; as a viewer moves, the perceived texture and color shift.",
+      "description_ja": "《光をなぞる｜浮現的形》は作家・陳思妏（May Chen）による展覧会で、毓繡美術館文創空間にて開催、会期は9/19–1/17。副題は「流動する状態を、光の中にとどめる」。作品はガラスが溶融している流動的な状態を捉え、冷却によって固定する。透明なガラスの中で、線の引き合い・積層・色の重なりを探る。光は作品の一部であり、観者の動きによって知覚される質感や色が変化する。",
+      "artists": [
+        "陳思妏 (May Chen)"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "ntcart",
+      "title_zh": "凝眸宇宙——林克恭的藝術與生活",
+      "title_en": "Gazing at the Universe — The Art and Life of 林克恭",
+      "title_ja": "宇宙を見つめる——林克恭の芸術と人生",
+      "dates": "2026.10.17 – 2027.02.14",
+      "location": "新北市美術館",
+      "link": "https://ntcart.museum/exhibition_content.aspx?id=H2609002",
+      "description": "《凝眸宇宙——林克恭的藝術與生活》於新北市美術館展出，展期10/17–2/14，回顧藝術家林克恭之藝術創作與生平。",
+      "description_en": "Gazing at the Universe — The Art and Life of 林克恭 is held at the New Taipei City Art Museum, running October 17 – February 14, surveying the artist 林克恭's work and life.",
+      "description_ja": "《凝眸宇宙——林克恭的藝術與生活（宇宙を見つめる——林克恭の芸術と人生）》は新北市美術館にて開催、会期は10/17–2/14。作家・林克恭の創作と生涯を回顧する内容である。",
+      "artists": [
+        "林克恭"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "ntcart",
+      "title_zh": "畫外拓徑：李梅樹．楊三郎．李石樵",
+      "title_en": "Paths Beyond the Canvas: 李梅樹, 楊三郎, 李石樵",
+      "title_ja": "画の外に拓く道：李梅樹・楊三郎・李石樵",
+      "dates": "2026.10.17 – 2027.02.14",
+      "location": "新北市美術館",
+      "link": "https://ntcart.museum/exhibition_content.aspx?id=H2609004",
+      "description": "《畫外拓徑：李梅樹．楊三郎．李石樵》於新北市美術館展出，展期10/17–2/14，呈現三位畫家李梅樹、楊三郎、李石樵之創作。",
+      "description_en": "Paths Beyond the Canvas: 李梅樹, 楊三郎, 李石樵 is held at the New Taipei City Art Museum, running October 17 – February 14, presenting the work of three painters.",
+      "description_ja": "《畫外拓徑：李梅樹．楊三郎．李石樵（画の外に拓く道）》は新北市美術館にて開催、会期は10/17–2/14。李梅樹・楊三郎・李石樵という3名の画家の創作を紹介する。",
+      "artists": [
+        "李梅樹",
+        "楊三郎",
+        "李石樵"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "chinigallery",
+      "title_zh": "一身丘壑—李光裕創作研究展 I",
+      "title_en": "A Body of Mountains and Valleys — A Research Exhibition on Lee Kuang-Yu's Practice I",
+      "title_ja": "一身の丘壑——李光裕（Lee Kuang-Yu）創作研究展 I",
+      "dates": "2026.12.19 – 2027.02.14",
+      "location": "采泥藝術 CHINI Gallery",
+      "link": "https://www.chinigallery.com/load_page/get_exhibition_content/213",
+      "description": "《一身丘壑—李光裕創作研究展 I》於采泥藝術展出，展期12/19–2/14，策展人為段存真。雕塑家李光裕（1954–）之核心主題為「人」，而此處的「人」不只是身體形象，也是體現自然、空間與精神意象的場所；作品中的身體可以成為山，山也可以成為身體。媒材為雕塑（含銅雕），以「鏤空」等標誌性技法打開封閉的雕塑結構。",
+      "description_en": "A Body of Mountains and Valleys — A Research Exhibition on Lee Kuang-Yu's Practice I is held at Chini Gallery, running December 19 – February 14, curated by 段存真. The venue's own page states that the core subject of sculptor Lee Kuang-Yu's (1954– ) work is \"the human figure\" — not only as a physical form, but as a site embodying nature, space, and spiritual imagery; in the works, the body can become a mountain, and a mountain can become a body. The medium is sculpture, including bronze, using the artist's signature \"hollowing-out\" technique.",
+      "description_ja": "《一身丘壑—李光裕創作研究展 I》は采泥藝術（Chini Gallery）にて開催、会期は12/19–2/14、キュレーターは段存真。彫刻家・李光裕（1954年生）の創作の核心的主題は「人」であり、作品の中では、身体が山となり、山が身体となる。媒材は彫刻（ブロンズを含む）で、作家の特徴的な「刳り抜き」技法によって閉じた彫刻構造を開く。",
+      "artists": [
+        "李光裕 (Lee Kuang-Yu)"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "ntm",
+      "title_zh": "風落之地——天主教來臺四百年特展",
+      "title_en": "Where the Wind Settles — Special Exhibition on 400 Years of Catholicism in Taiwan",
+      "title_ja": "風の落ちる地——カトリック台湾伝来400年特別展",
+      "dates": "2026.12.01 – 2027.08.29",
+      "location": "國立臺灣博物館本館 1樓西展間",
+      "link": "https://event.culture.tw/mocweb/reg/NTM/Detail.init.ctr?actId=60220",
+      "description": "本特展由國立臺灣博物館主辦，文化部與天主教臺北總教區協辦，以「傳教」與「博物」為雙核心，重新詮釋天主教在臺灣四百年的發展。【風落之地】（1樓西展間）自宏觀歷史切入，與同館1樓東展間展出之【眾聲成光】（展至2027.05.09，較早結束）共構整場特展。",
+      "description_en": "Organized by the National Taiwan Museum with the Ministry of Culture and the Archdiocese of Taipei, this special exhibition is built around two cores — mission and natural history/museum collecting — reinterpreting 400 years of Catholicism in Taiwan. Where the Wind Settles (1F West Gallery) takes a macro-historical approach, paired with Many Voices Become Light (1F East Gallery, same venue, through 2027.05.09 — an earlier closing date) as the exhibition's other half.",
+      "description_ja": "本特別展は國立臺灣博物館が主催し、文化部と天主教臺北總教區が協力して開催する。「宣教」と「博物」を二つの核心に据え、カトリックの台湾400年の歩みを再解釈する。【風の落ちる地】（1階西展示室）はマクロな歴史の視点から構成され、同館1階東展示室で開催の【声が光となる】（2027.05.09まで、終了日はこちらより早い）とともに特別展全体を成す。",
+      "artists": [],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "ntm",
+      "title_zh": "眾聲成光——天主教來臺四百年特展",
+      "title_en": "Many Voices Become Light — Special Exhibition on 400 Years of Catholicism in Taiwan",
+      "title_ja": "声が光となる——カトリック台湾伝来400年特別展",
+      "dates": "2026.12.01 – 2027.05.09",
+      "location": "國立臺灣博物館本館 1樓東展間",
+      "link": "https://event.culture.tw/mocweb/reg/NTM/Detail.init.ctr?actId=60220",
+      "description": "本特展由國立臺灣博物館主辦，文化部與天主教臺北總教區協辦，以「傳教」與「博物」為雙核心，重新詮釋天主教在臺灣四百年的發展。【眾聲成光】（1樓東展間）自個人生命故事切入，介紹傳教士與在地教友於採集、研究、耕耘與創作等領域的貢獻，與同館1樓西展間展出之【風落之地】（展至2027.08.29，較晚結束）共構整場特展。",
+      "description_en": "Organized by the National Taiwan Museum with the Ministry of Culture and the Archdiocese of Taipei, this special exhibition is built around two cores — mission and natural history/museum collecting — reinterpreting 400 years of Catholicism in Taiwan. Many Voices Become Light (1F East Gallery) takes a personal, biographical approach, introducing the contributions of missionaries and local believers in fields such as collecting, research, cultivation, and creative work, paired with Where the Wind Settles (1F West Gallery, same venue, through 2027.08.29 — a later closing date) as the exhibition's other half.",
+      "description_ja": "本特別展は國立臺灣博物館が主催し、文化部と天主教臺北總教區が協力して開催する。「宣教」と「博物」を二つの核心に据え、カトリックの台湾400年の歩みを再解釈する。【声が光となる】（1階東展示室）は個人の生涯の物語から、宣教師や現地の信徒たちの採集・研究・開拓・創作等における貢献を紹介し、同館1階西展示室で開催の【風の落ちる地】（2027.08.29まで、終了日はこちらより遅い）とともに特別展全体を成す。",
+      "artists": [],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "iartgallery",
+      "title_zh": "《間隙中的狂歡 A Pinch of Revelry》臺日藝術家三人聯展",
+      "title_en": "A Pinch of Revelry",
+      "title_ja": "隙間の中の宴——台日作家三人展",
+      "dates": "2026.12.19 – 2027.02.20",
+      "location": "iart 愛上藝廊",
+      "link": "https://www.instagram.com/iart_gallery/",
+      "description": "《間隙中的狂歡 A Pinch of Revelry》為臺灣與日本三位藝術家之聯展，於iart愛上藝廊展出，展期12/19–2/20。該館官方頁面為Instagram帳號，目前僅能確認其為臺日三人聯展，詳細參展藝術家與作品概念尚無法取得。",
+      "description_en": "A Pinch of Revelry is a joint exhibition by three artists from Taiwan and Japan, held at iart Gallery, running December 19 – February 20. The venue's official page is an Instagram account; only the title itself is currently confirmable as a three-artist Taiwan-Japan show, and the participating artists' names and the exhibition's concept remain unavailable.",
+      "description_ja": "《間隙中的狂歡 A Pinch of Revelry（隙間の中の宴）》は台湾と日本の作家3名による合同展で、iart愛上藝廊にて開催、会期は12/19–2/20。同館の公式ページはInstagramアカウントであり、現時点では台日3名による合同展であることのみ確認でき、参加作家名や作品コンセプトは未取得である。",
+      "artists": [],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "moolah",
+      "title_zh": "《踅｜PURSUIT》彼得・巴蘭",
+      "title_en": "PURSUIT",
+      "title_ja": "彷徨う｜PURSUIT——彼得・巴蘭",
+      "dates": "2026.12.12 – 2027.02.21",
+      "location": "暮拉多元藝術空間",
+      "link": "https://www.facebook.com/themoolahart",
+      "description": "《踅｜PURSUIT》為藝術家彼得・巴蘭之個展，於暮拉多元藝術空間展出，展期12/12–2/21。該館官方頁面為Facebook粉絲頁，目前僅能確認展覽名稱與藝術家姓名，作品概念與內容尚無法取得。",
+      "description_en": "踅｜PURSUIT is a solo exhibition by the artist 彼得・巴蘭 (kept in Chinese characters — no official romanization found), held at The Moolah, running December 12 – February 21. The venue's official page is a Facebook page; only the exhibition title and artist name are currently confirmable, and the concept and content remain unavailable.",
+      "description_ja": "《踅｜PURSUIT（彷徨う）》は作家・彼得・巴蘭（公式のローマ字表記が確認できないため漢字表記のまま）による個展で、暮拉多元藝術空間（The Moolah）にて開催、会期は12/12–2/21。同館の公式ページはFacebookページであり、現時点では展覧会名と作家名のみ確認でき、作品のコンセプトや内容は未取得である。",
+      "artists": [
+        "彼得・巴蘭"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "asiaart",
+      "title_zh": "沈勤·陳琦",
+      "title_en": "",
+      "title_ja": "",
+      "dates": "2026.10.24 – 2027.02.28",
+      "location": "亞洲藝術中心",
+      "link": "https://asiaartcenter.org/exhibitions/240/overview/",
+      "description": "本展為亞洲藝術中心第四次為沈勤、陳琦兩位藝術家舉辦雙個展（繼2015、2016、2021年之後）。策展人冀少峰之論述指出，二人創作皆「與水有關」：沈勤以水墨作畫，陳琦則從事水印版畫；沈勤畫面趨於內斂、留白、靜寂與孤獨感，陳琦則以細密、工整之技法處理畫面。",
+      "description_en": "",
+      "description_ja": "",
+      "artists": [
+        "沈勤",
+        "陳琦"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "yuanru",
+      "title_zh": "鏡像・神經元——台灣當代藝術家聯展",
+      "title_en": "Mirror · Neurons — An Exhibition of Contemporary Taiwanese Artists",
+      "title_ja": "",
+      "dates": "2026.12.05 – 2027.02.28",
+      "location": "宛儒畫廊",
+      "link": "https://taipei.yuanru.gallery/exhibitions/2026/mirror-neurons/",
+      "description": "",
+      "description_en": "",
+      "description_ja": "",
+      "artists": [],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "alien",
+      "title_zh": "在世界之間（劉文瑄、莊昀）",
+      "title_en": "Everything In Its Right Place",
+      "title_ja": "",
+      "dates": "2026.11.14 – 2027.10.31",
+      "location": "金馬賓館當代美術館 2樓",
+      "link": "https://www.alien.com.tw/u/zh-tw/pages/Everything_In_Its_Right_Place",
+      "description": "策展人邵雅曼、連詠心策劃，從「熟悉的日常，如何被重新看見？」出發，分為「相遇」「棲居」兩個章節。劉文瑄以身體、材質與空間為核心，透過剪裁、拼貼與疊層手法創作；莊昀則取材跨地域生活經驗，以地圖、距離與記憶為線索，作品形式由平面延伸至立體。展覽亦回應金馬賓館建築本身之空間特質。",
+      "description_en": "",
+      "description_ja": "",
+      "artists": [
+        "劉文瑄",
+        "莊昀"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "fubon",
+      "title_zh": "現代藝術百年：莫內到馬諦斯─托雷多美術館珍藏展 II",
+      "title_en": "A Century of Modern Art - Monet to Matisse: Treasures from the Toledo Museum of Art II",
+      "title_ja": "",
+      "dates": "2026.12.12 – 2027.04.13",
+      "location": "富邦美術館 1樓 水景展廳",
+      "link": "https://www.fubonartmuseum.org/ExhibitionDetail?PKNO=X008CJZR",
+      "description": "本展以「重新定義繪畫」為主題，梳理自印象派至二十世紀抽象繪畫之演變脈絡。展出美國托雷多美術館（Toledo Museum of Art）館藏共57件作品，共53位藝術家。",
+      "description_en": "",
+      "description_ja": "",
+      "artists": [
+        "Claude Monet",
+        "Pierre-Auguste Renoir",
+        "Berthe Morisot",
+        "Édouard Manet",
+        "Paul Cézanne",
+        "Vincent van Gogh",
+        "Paul Gauguin",
+        "Pablo Picasso",
+        "Amedeo Modigliani",
+        "Henri Matisse",
+        "Piet Mondrian"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "ffffff",
+      "title_zh": "《壁癌像狗》鄒享想個展",
+      "title_en": "",
+      "title_ja": "",
+      "dates": "2026.12.01 – 2026.12.28",
+      "location": "正白 #FFFFFF",
+      "link": "https://www.facebook.com/ffffffblank/",
+      "description": "",
+      "description_en": "",
+      "description_ja": "",
+      "artists": [],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "nwac",
+      "title_zh": "《世紀首登：聖母峰1953》VR沉浸大展",
+      "title_en": "First Ascent of the Century: Everest 1953 — VR Immersive Exhibition",
+      "title_ja": "",
+      "dates": "2026.11.21 – 2027.02.14",
+      "location": "內惟藝術中心",
+      "link": "https://www.nwac.org.tw/tw/everest",
+      "description": "法國創作團隊Small Creative製作的VR沉浸式作品，入選2026年威尼斯影展沉浸式內容競賽單元，曾於高雄電影節放映（售罄、票房第一），並搭配攝影師李安峰（Tony Lee）的紀實攝影聯展。跨越時空，親歷人類首次登頂世界之巔的傳奇時刻！",
+      "description_en": "An immersive VR work created by the French studio Small Creative, officially selected for the Venice Film Festival's immersive-content competition, previously shown at the Kaohsiung Film Festival (sold out, box-office #1), paired with a companion documentary-photography exhibition by photographer Tony Lee (李安峰). Travel through time and experience the legendary moment when humanity first reached the top of the world!",
+      "description_ja": "",
+      "artists": [
+        "李安峰 (Tony Lee)"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "liang",
+      "title_zh": "沿著各自的地平線",
+      "title_en": "Along Their Own Horizons",
+      "title_ja": "",
+      "dates": "2026.11.28 – 2027.01.31",
+      "location": "尊彩藝術中心",
+      "link": "https://www.lianggallery.com/en/?p=19277",
+      "description": "尊彩藝術中心推出聯展《沿著各自的地平線》，匯集五位台灣藝術家柳依蘭、林宏信、王建文、劉星佑、陳漢聲，橫跨繪畫、攝影、複合媒材與動力裝置，呈現各自生命經驗延伸出的「地平線」。",
+      "description_en": "Along Their Own Horizons brings together five Taiwanese artists — LIU Yi-Lan, LIN Hung-Hsin, Leo WANG, LIU Hsing-Yu, and CHEN Han-Sheng — working across painting, photography, mixed media, and kinetic installation. The exhibition draws a map of five horizons laid side by side, each beginning from a specific place in the artist's life and extending outward along personal experience.",
+      "description_ja": "尊彩藝術中心（リャン・ギャラリー）による5人展《各自の地平線に沿って》。柳依蘭、林宏信、王建文、劉星佑、陳漢聲の5名の台湾作家が、絵画・写真・複合メディア・動力装置を通じて、それぞれの人生経験から延びる「地平線」を描き出す。",
+      "artists": [
+        "柳依蘭",
+        "林宏信",
+        "王建文",
+        "劉星佑",
+        "陳漢聲"
+      ],
+      "added_at": "2026-12-07T16:30:00+09:00"
     }
   ]
 }
