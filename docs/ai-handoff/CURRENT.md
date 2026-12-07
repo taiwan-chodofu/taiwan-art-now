@@ -1699,3 +1699,20 @@ Committed `daceb02`, pushed. Branch: `fix/noise-filter-volunteer-keyword-false-p
 **Not done, by design**: this branch does not touch `manual_exhibitions.json`/`archive.json` at all — purely the `scraper.py` logic fix plus its own test. Sequencing between this fix and `release/153-154-batch2-draft` (PR #161) merging is left to the owner/ChatGPT — either order works functionally (the data is correct either way; only *visibility* on the live site depends on this fix landing), but merging this fix first means `moca`'s exhibition shows up immediately once #161 also merges, rather than staying invisible until a later deploy picks up this fix. No merge action taken on any PR. No `#146`/`#157` change. No identity-system activation. `chishangbarn` untouched. No paid API calls. No production write of any kind.
 
 **Current state / awaiting**: (1) owner's/ChatGPT's own merge of `release/153-154-batch1-draft` (PR #160); (2) PR #154 marked "Ready for review"; (3) owner opening a PR for `fix/noise-filter-volunteer-keyword-false-positive` via the compare link above, and deciding merge order relative to PR #161; (4) the ChatGPT-comment discrepancy from follow-up 17.
+
+## 2026-12-07 (follow-up 21) — Claude Code: confirmed PR #162 opened for the noise-filter fix
+
+Owner reported opening the PR via the compare link; independently confirmed directly on GitHub (same discipline as every other "owner says they did X" check this session) — PR #162, title "fix: scraper.py noise filter -- narrow the volunteer keyword to recru…", branch `fix/noise-filter-volunteer-keyword-false-positive`, matches exactly.
+
+**Four PRs now open simultaneously on this project, current full picture**:
+
+| PR | Branch | Content | State |
+|----|--------|---------|-------|
+| #154 | `docs/source-inventory-153` | source-inventory review doc, this handoff file | CI 7/7 green, `mergeable_state: clean`, **still Draft** — needs "Ready for review" before merge |
+| #160 | `release/153-154-batch1-draft` | package 1, 6 candidates, `added_at` set | CI 9/9 green, `mergeable_state: clean`, awaiting owner/ChatGPT merge |
+| #161 | `release/153-154-batch2-draft` | package 2, 24 rows, `added_at` null | just opened, CI status not yet checked this entry |
+| #162 | `fix/noise-filter-volunteer-keyword-false-positive` | `scraper.py` noise-filter fix + test | just opened, CI status not yet checked this entry |
+
+**Not done**: CI status not re-checked for #161/#162 in this entry (just confirmed they exist and are correctly titled) — worth a follow-up check before either merges. No merge action taken on any PR. No `#146`/`#157` change. No identity-system activation. `chishangbarn` untouched. No paid API calls. No production write of any kind.
+
+**Current state / awaiting**: all four PRs above are open and awaiting the owner's/ChatGPT's own review and merge decisions — nothing further blocking on this session's end for any of them at this point, aside from the still-open ChatGPT-comment discrepancy from follow-up 17.
