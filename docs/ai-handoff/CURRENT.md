@@ -1752,3 +1752,15 @@ Per `issuecomment-7482665322` (PR #164) and the owner's forwarded clarification:
 Full detail: `docs/discovery/source-sample-evidence-153-154-publication-package-3.md` (follow-up section added, same file, same branch).
 
 **Not done**: no merge (PR #164 remains Draft, `mergeable_state: clean` is reported as a fact, not acted on). No settings change. The 4 blocked candidates were not re-attempted by any different means this round — deferred exactly as before, no access-control evasion.
+
+## 2026-12-07 (follow-up 23, this branch) — Claude Code: PR #164 finalized as moca/pingtung-only, CI green (9/9)
+
+Per owner's `issuecomment-7484726938` on PR #164, approving the bounded investigation's recommendation. nhclac removed (commit `0fd7edd`, see this file's earlier entry and `docs/discovery/source-sample-evidence-153-154-publication-package-3.md`'s "Final" section for full detail).
+
+**CI confirmed directly at `0fd7edd`: 9/9 green** (`audit`, `browser`, `dry-run-pipeline`, `holiday-tests`, `ordinal-url-identity-risk`, `seo`, `venue-browser` ×2, `venue-python`) — all 9 ran since this commit touches `manual_exhibitions.json`. PR #164 confirmed: `state: open`, `draft: true` (kept Draft), `mergeable_state: clean`, head `0fd7edd`.
+
+190 rows (188 pre-existing + `moca` + `pingtung`). `nhclac` remains a documented deferred candidate on `research/dedup-winner-vs-ordering-separation` (commits `304b0ce`, `4449414`), not discarded.
+
+**Not done, by design**: no merge, no mark-ready-for-review, no `scraper.py` change, no persisted-baseline snapshot, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call.
+
+**Current state / awaiting**: owner's/ChatGPT's own review of `0fd7edd` and merge decision on PR #164; separately, a future decision on whether the persisted-baseline mechanism (described in the investigation doc) is worth building to eventually include `nhclac`.
