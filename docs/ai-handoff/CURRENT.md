@@ -1764,3 +1764,26 @@ Per owner's `issuecomment-7484726938` on PR #164, approving the bounded investig
 **Not done, by design**: no merge, no mark-ready-for-review, no `scraper.py` change, no persisted-baseline snapshot, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call.
 
 **Current state / awaiting**: owner's/ChatGPT's own review of `0fd7edd` and merge decision on PR #164; separately, a future decision on whether the persisted-baseline mechanism (described in the investigation doc) is worth building to eventually include `nhclac`.
+
+## 2026-12-08 — Claude Code: post-merge production verification of PR #164 (bb11e3d)
+
+Per owner's `issuecomment-7486774390`: "ChatGPT independent review: #164 merged at bb11e3d after exact 188-row preservation and 7/7 workflows verified. Please verify both exhibitions on production after normal deployment/cache refresh, detail URLs, recent additions, and nhclac/0 still resolving to 林瑋詩個展."
+
+**Confirmed `origin/main` is at `bb11e3d`** (merge of PR #164), `manual_exhibitions.json` has **190 rows** — the original 188 unmodified plus `moca`/`pingtung`'s 2 new rows (per the branch's own commit `0fd7edd`).
+
+**Verified live against production** (`https://taiwan-art-now.onrender.com`, read-only `WebFetch`, no forced cache reset, no write of any kind):
+
+| URL | Expected | Observed | Match |
+|---|---|---|---|
+| `/exhibition/nhclac/0` | 林瑋詩個展 (unchanged, the whole point of holding nhclac back) | 【（住）在山裡看山】林瑋詩個展, 2026.12.02–2026.12.27 | ✅ |
+| `/exhibition/moca/0` | 美術館之後 (pre-existing, unaffected) | 「美術館之後」 | ✅ |
+| `/exhibition/moca/1` | 成為志工的現場 (pre-existing, unaffected) | 「成為志工的現場」 | ✅ |
+| `/exhibition/moca/2` | 2026關渡國際動畫節X台北當代藝術館─藝術串聯計劃 (new) | same, 2026.11.14–2026.12.13, no 404 | ✅ |
+| `/exhibition/pingtung/0` | 大湧崁岸 (pre-existing, unaffected) | 大湧崁岸（Tuā-íng Khàm Huān）, 2026.03.28–2027.11.28 | ✅ |
+| `/exhibition/pingtung/1` | 版同造化：陳國展特展 (new) | same, 2026.09.24–2026.12.20, status "展出中", no 404 | ✅ |
+
+**No discrepancy found.** Deployment/cache refresh has already propagated this change to production — all 3 pre-existing slots across the 2 affected museums are unchanged, both new exhibitions (`moca`/`pingtung`) are live and correctly dated, and `nhclac/0` still resolves to the pre-existing `林瑋詩個展` row exactly as before the merge, confirming the held-back `nhclac` row did not slip in some other way and the shift this whole investigation exists to avoid did not occur.
+
+**Not done, by design**: no forced cache reset, no production write of any kind, no identity-registry activation, no `#146`/`#157` change, no paid API call. This entry is a read-only verification report; no code or data change accompanies it.
+
+**Current state / awaiting**: nothing further on this verification — reported as requested. `nhclac` remains a documented deferred candidate on `research/dedup-winner-vs-ordering-separation` pending a future, separately-scoped decision on the persisted-baseline mechanism.
