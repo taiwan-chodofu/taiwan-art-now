@@ -193,7 +193,7 @@ different, concurrently-running exhibition, not a duplicate.
   "museum": "99dac",
   "title_zh": "2026王忠龍創作個展",
   "title_en": "2026 王忠龍 Solo Exhibition",
-  "title_ja": "2026 王忠龍 個展",
+  "title_ja": "2026王忠龍個展",
   "description": "《2026王忠龍創作個展》為藝術家王忠龍之個人創作展，於99°藝術中心展出，開幕日為11月7日15:00。",
   "description_en": "2026 王忠龍 Solo Exhibition is a solo exhibition by the artist 王忠龍 at 99° Art Center, opening November 7 at 15:00.",
   "description_ja": "《2026王忠龍創作個展》は、芸術家王忠龍による個展で、99°藝術中心にて開催、開幕は11月7日15:00。",
@@ -208,6 +208,12 @@ different, concurrently-running exhibition, not a duplicate.
   official English or Japanese title exists. Artist name 王忠龍 kept in
   Chinese characters (not romanized), since no official romanization was
   found anywhere on the source.
+- `title_ja`: **fixed this pass** — was `2026 王忠龍 個展` with English-style
+  spaces around the name, a fragment that doesn't read as natural
+  Japanese. Recompounded to `2026王忠龍個展` with no internal spaces,
+  matching the house convention used throughout `manual_exhibitions.json`
+  for every other `[年][名前]個展`-style title (e.g. `陳肇驊個展`,
+  `倪灝個展`, `趙世琛個展` — none carry internal spaces).
 - `description`/`description_en`/`description_ja`: genuinely sparse-source
   case — the venue's own page states only dates/opening time, no concept
   statement or medium description. Public fields rewritten this pass to
@@ -674,7 +680,7 @@ different, concurrently-running exhibition, not a duplicate.
   "title_zh": "美之映象--海映森林油畫協會會員聯展",
   "title_en": "Image of Beauty — Haiying Forest Oil Painting Association (海映森林油畫協會) Member Exhibition",
   "title_ja": "美の映象──海映森林油画協会（海映森林油畫協會）会員展",
-  "description": "海映森林油畫協會的成員背景各異，卻都著迷於油彩的溫度與厚度。藉著油彩的堆疊，在調色盤上反覆試探，在光影間捕捉瞬間，把生活的片段、情感的起伏，一筆一劃遊走於畫布。畫畫於我們，不只是表達也是沉澱—讓人安靜、專注、愉悅，也讓視野不知不覺變得更寬。",
+  "description": "海映森林油畫協會的成員背景各異，卻都著迷於油彩的溫度與厚度。藉著油彩的堆疊，在調色盤上反覆試探，在光影間捕捉瞬間，把生活的片段、情感的起伏，一筆一劃遊走於畫布。對他們而言，作畫不僅是表達，也是一種沉澱——讓人安靜、專注、愉悅，也讓視野不知不覺變得更寬。",
   "description_en": "Members of the Haiying Forest Oil Painting Association (海映森林油畫協會) come from varied backgrounds, but share a fascination with the warmth and thickness of oil paint. Layering pigment and testing color on the palette, they capture fleeting moments of light and shadow, tracing fragments of daily life and shifts of feeling stroke by stroke across the canvas. For these painters, making a picture is not only a means of expression but also a way of settling the mind — quieting, focusing, and bringing pleasure, while gradually widening how they see the world.",
   "description_ja": "海映森林油画協会のメンバーは背景もさまざまだが、油彩の温度と厚みに魅せられている点は共通する。パレットの上で色を試し、絵具を重ねながら、光と影が生み出す瞬間を捉え、日常の断片や感情の起伏を一筆ごとに画布へ描き出す。彼らにとって絵を描くことは、表現であると同時に心を落ち着けるための行為でもあり、静かで集中した喜びをもたらしながら、知らぬ間に視野を広げていく。",
   "dates": "2026.11.27 – 2026.12.20",
@@ -689,7 +695,15 @@ different, concurrently-running exhibition, not a duplicate.
   venue page; the association name 海映森林油畫協會 has no official
   romanization, so it is kept in the original Chinese characters alongside
   an editorial English/Japanese gloss rather than an invented romanization.
-  The existing `description` (zh) is real, sourced text, not a placeholder.
+- `description` (zh): **fixed this pass** — the prior version kept the
+  source page's own first-person voice ("畫畫於我們，不只是表達也是沉澱...",
+  "for us, painting is...") verbatim. `description_en`/`description_ja`
+  had already been written as third-person editorial summaries ("For
+  these painters..." / "彼らにとって...") in an earlier pass, so the zh
+  field was the one language still in source voice, not matching its own
+  en/ja siblings. Reworded to third person ("對他們而言，作畫不僅是表達，也是
+  一種沉澱...") — same facts, no invented content, now consistent across
+  all three languages. Still real, sourced content, not a placeholder.
 - `location`: **upgraded this pass from the generic `歸仁文化中心` to
   `歸仁文化中心第二畫廊`** — re-fetched the candidate's own detail page live
   on 2026-12-07 and it names the room explicitly ("第二畫廊"). Coordinates
