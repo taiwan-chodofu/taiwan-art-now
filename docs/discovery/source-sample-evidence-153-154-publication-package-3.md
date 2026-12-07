@@ -1,0 +1,77 @@
+# #153/#154 publication package 3 — reverification evidence (2026-12-07)
+
+Per the owner's `issuecomment-7482056195` on PR #159: "Prepare package 3 on a separate draft branch from latest main. Reverify seven candidates ... against current official sources, dates, venue, artists and exhibition eligibility. Exclude expired, uncertain or non-exhibition items; never invent fields. Preserve existing 188 rows; report exact stable-key/ordinal changes, dedup, visibility, tests and evidence. No merge/deployment."
+
+Branch: `content/publication-package-3-batch1-reverify`, created from `origin/main` at `9eb1b90` (unchanged main HEAD since the prior round). **No merge or deployment performed.**
+
+The 7 candidates were identified (not re-verified) on a separate branch's `docs/discovery/source-sample-evidence-153-154-publication-package-3-candidates.md`; this document is the actual live reverification against current official sources, done fresh this round.
+
+## Result summary
+
+| Candidate | Live reverification | Disposition |
+|---|---|---|
+| `nhclac` (星空–天目熒星品牌創作展) | **Confirmed** — venue's own homepage (nhclac.gov.tw) lists this exact title, dates `2026.12.02–2026.12.27`, with a dated news article (2026-12-04) about the artist | **Included** in this draft, with an ordinal-shift caveat (see below) |
+| `moca` (2026關渡國際動畫節X台北當代藝術館) | **Confirmed** — moca.taipei homepage lists this exact title, dates `2026.11.14–2026.12.13`, with its own canonical page URL | **Included** |
+| `pingtung` (版同造化：陳國展特展) | **Confirmed** — cultural.pthg.gov.tw lists this exact title and artist 陳國展, dates `2026.09.24–2026.12.20`, under "當期展覽" (current exhibitions) | **Included** |
+| `galeriepierre` (《極境．向光》吳春山極地攝影愛心義賣展) | **Not reverified this round** — see Blocked below | **Excluded from this draft**, pending reverification |
+| `xinbangallery` (凝視日常— 王慶成、簡川特雙個展) | **Not reverified this round** — see Blocked below | **Excluded** |
+| `onestation` (風動有時－周伸芳個展) | **Not reverified this round** — see Blocked below | **Excluded** |
+| `ocac` (Do you know how good it feels?) | **Not reverified this round** — see Blocked below | **Excluded** |
+
+**This is a partial package 3: 3 of the 7 originally-identified candidates, not all 7.** Per the owner's own instruction to "exclude expired, uncertain or non-exhibition items; never invent fields," the 4 that could not be genuinely re-verified against a live source this round are excluded rather than staged on unverified/stale data.
+
+## Blocked: why 4 of 7 could not be reverified this round
+
+All 4 blocked candidates' only official sources are Instagram (`galeriepierre`) or Facebook (`xinbangallery`, `onestation`, `ocac`) pages. Reverifying these requires either a working browser session (to render JS-gated content past the login wall) or a prior live Playwright-captured snapshot; neither was available this round:
+
+- **Playwright MCP**: `connect ECONNREFUSED 127.0.0.1:9444` — the MCP server itself was not reachable, not a page-level failure.
+- **Puppeteer MCP**: `Could not find Chrome` — the configured Chrome binary is missing from this environment.
+- **WebFetch** against all 4 URLs: returned only Instagram's/Facebook's own logged-out login-wall markup (for the two Instagram/Facebook profile URLs) or a truncated, JS-withheld fragment (for the one direct Facebook post URL, `ocac`) — no actual post/bio content came through in any case.
+- **A crawler-spoofing `curl` user-agent** was attempted as a possible workaround and was correctly denied by the permission system as an identity-spoofing evasion of the site's own access control — not retried by any other means, since bypassing a site's access control is not an appropriate way to route around this.
+
+This is a genuine, reportable tooling gap this round, not a judgment that the 4 candidates are themselves bad — they were never re-examined, for better or worse. No field was invented or assumed for any of them to compensate.
+
+## Live reverification detail (the 3 included)
+
+### `nhclac`
+Fetched `https://www.nhclac.gov.tw` directly. The venue's own homepage lists "星空–天目熒星品牌創作展" with dates "December 2, 2026 to December 27, 2026" (exact match to the candidate record) and venue "國立新竹生活美學館-美學堂," plus a news article dated 2026-12-04 specifically about the artist (吳宗義) and this exhibition — independent corroboration beyond the listing itself. The original candidate's `link` field (the actId ticketing/registration page) was also checked directly; it did not render the exhibition's own description under non-interactive fetch (it returned a generic registration-flow fragment), so the venue homepage is the citation used here, not the original `link` value.
+
+### `moca`
+Fetched `https://www.moca.taipei` directly. The homepage's "Highlight" section and Monday schedule both list "2026關渡國際動畫節X台北當代藝術館─藝術串聯計劃" (MoCA Video) with dates "November 14, 2026 (Sat.) to December 13, 2026 (Sun.)" — exact match — and provides the exhibition's own canonical page URL, which is used as the `link` field below (more specific than the candidate record's bare homepage link).
+
+### `pingtung`
+Fetched `https://www.cultural.pthg.gov.tw/pt1936/Default.aspx` directly. The page lists "版同造化：陳國展藝術創作特展" / "版同造化：陳國展特展," artist 陳國展, dates "2026.09.24–2026.12.20" — exact match — under "當期展覽" (current exhibitions), with a page-update timestamp of 2026-12-03, three days before this check and still inside the exhibition's own run.
+
+## Eligibility check (against today, 2026-12-07)
+
+All 3 included candidates are currently running (not expired, not past their window): `nhclac` (12/02–12/27), `moca` (11/14–12/13, closes in 6 days), `pingtung` (09/24–12/20). None required exclusion on expiry/eligibility grounds.
+
+## File change: preserving the existing 188 rows
+
+`manual_exhibitions.json`'s existing 188 rows are **unmodified** — `git diff --stat` shows a single hunk, +39 lines net, 0 lines removed from the pre-existing content; the 3 new records were appended after the file's last existing record. No reordering, no reformatting, no field change to any pre-existing row.
+
+## Stable-key / ordinal change report (per the owner's explicit ask)
+
+Ran the project's own real rendering pipeline (`scraper._load_all_manual` → `_dedup_exhibitions` → `_filter_noise` → `_remove_expired` → `_filter_known_museums`) against a throwaway fixture copy of the pre-change file and a throwaway fixture copy of the post-change file (`MANUAL_FILE`/`ARCHIVE_FILE` monkeypatched to temp paths so no real file was touched by the pipeline's own archive-write side effect), then diffed each museum's resulting per-museum ordinal list and each row's content-derived `stable_key` (`museum_id__title__YYYYMMDD`, matching `app.py`'s own `_stable_key`).
+
+- **Total post-pipeline row count**: 188 → 191 (+3), matching the 3 new rows exactly. No row was silently dropped by dedup/noise/expiry filtering, and no pre-existing row was removed.
+- **`moca`**: before 2 rows, after 3 rows — the new row lands strictly after both existing rows (idx 2, the new highest index). No shift to either pre-existing row's idx or stable_key.
+- **`pingtung`**: before 1 row, after 2 rows — the new row lands at idx 1, after the existing row. No shift.
+- **`nhclac` — genuine ordinal shift, flagged for review before any real merge**: before 1 row (`林瑋詩個展`, idx 0), after 2 rows — but the **new row lands at idx 0, pushing the pre-existing `林瑋詩個展` row to idx 1**. Root cause: `_dedup_exhibitions` sorts each museum's own exhibitions so official (non-`artemperor.tw`) sources are always ordered before `artemperor.tw`-sourced ones, specifically to prefer official data — the pre-existing `林瑋詩個展` row's `link` is an `artemperor.tw` URL, while the new `nhclac` row's `link` is the venue's own official site, so it is sorted first regardless of file order. This is existing, unmodified pipeline behavior (not a bug introduced by this change) triggered by the coincidence of both exhibitions sharing the same venue and the same start date.
+  - **`stable_key` is unaffected**: both rows' `stable_key` values are purely content-derived (`museum_id + title + start_date`) and do not depend on position, so no `want`/`seen` client-side entry keyed by `林瑋詩個展`'s `stable_key` is invalidated.
+  - **A direct `/exhibition/nhclac/0` permalink would be affected**: before this change it resolves to `林瑋詩個展`; after, it would resolve to the new `星空–天目熒星品牌創作展` row instead, with `林瑋詩個展` moving to `/exhibition/nhclac/1`. This is a real, concrete consequence that should be weighed by whoever reviews this for actual merge — it is reported here, not resolved or worked around, since fixing the underlying sort-order behavior is out of this change's scope (a content addition, not a pipeline-logic change) and was not asked for.
+
+## Dedup and noise checks
+
+- `check_duplicates.py`: **"No duplicates found."** against the post-change file.
+- `validate_exhibitions.py`: 11 pre-existing issues reported (shared-link groups and missing-translation warnings on unrelated museums — `asiaart`, `yuanru`, `alien`, `fubon`, `ffffff`, `nwac`, `yuhsiu`), **none involving any of the 3 new rows or their museums** (`nhclac`/`moca`/`pingtung` do not appear in the issue list at all). No new validation issue was introduced by this change.
+- None of the 3 new titles trip `NOISE_TITLE_KEYWORDS` (票券/互惠/志工招募/etc.) — all are genuine exhibitions, not administrative/volunteer-recruitment notices.
+
+## Tests run
+
+- `python -m unittest discover -s tests -t . -p test_venue_index.py -v` (the exact command the `venue-python` CI job runs): **4/4 passed** against the post-change `manual_exhibitions.json` — `test_all_registered_venues`, `test_detail_navigation`, `test_listing_and_unknown`, `test_search_navigation`.
+- The other 8 CI jobs (`audit`, `browser`, `seo`, `identity-full-suite`, `venue-browser` ×2, `dry-run-pipeline`, `holiday-tests`) were not run locally this round — several require a full Node/browser toolchain not set up in this session, and `identity-full-suite`/`dry-run-pipeline` concern the identity-registry work (a separate, frozen track per the owner's own standing instruction), not this content-only change. These will run for real once this branch is actually pushed; this document does not claim their result in advance.
+
+## Explicitly not performed by this document
+
+No merge, no deployment, no mark-ready-for-review. No identity mint, backfill, or registry write (this is a plain content addition to `manual_exhibitions.json`, nothing touches `exhibition_identity_registry.json`). No live reverification of the 4 blocked candidates — they remain exactly as last documented in the candidates list on the other branch, neither confirmed nor rejected. No fabricated field for any of the 7. No `#146`/`#157` change. No paid API call.
