@@ -2488,7 +2488,7 @@ def _parse_date_range(dates_str):
     return start_dt, end_dt
 
 
-NOISE_TITLE_KEYWORDS = ["票券", "互惠", "志工", "招募", "徵才", "休館", "停車", "專家導覽", "藝術家面對面"]
+NOISE_TITLE_KEYWORDS = ["票券", "互惠", "志工招募", "招募志工", "志工徵選", "志工培訓", "招募", "徵才", "休館", "停車", "專家導覽", "藝術家面對面"]
 
 
 def _filter_noise(exhibitions):
