@@ -33,6 +33,17 @@ than one candidate, so museum alone cannot disambiguate):
      since none has been through manual copy-in yet.
   8. cross-batch uniqueness — no (museum, title_zh) pair appears in both batch
      files (would indicate the same candidate normalized twice).
+  9. duplicate index — a `#` value repeated in the scope table, or a `### N.`
+     header repeated in the JSON sections, is flagged rather than silently
+     overwriting the earlier occurrence (dict-keyed-by-index would otherwise
+     drop it with no trace).
+ 10. whitespace-only required fields — a REQUIRED_NONBLANK_KEYS value that is
+     present but only whitespace (e.g. `"   "`) is treated as blank, not as a
+     passing non-empty string.
+ 11. classification known-set — a classification that cannot be determined at
+     all, or that normalizes to something outside KNOWN_CLASSIFICATIONS (the
+     set of values actually seen in the batch files), is flagged and excluded
+     from accepted-set stats rather than silently counted as accepted.
 
 `added_at: null` is never flagged as a type/blank violation — per every batch's
 own standing "Not done, by design" note, it is a publication-timestamp
@@ -59,6 +70,13 @@ REQUIRED_NONBLANK_KEYS = {"museum", "title_zh", "dates", "link", "location"}
 
 DISPOSED_OUT = {"rejected", "flagged"}
 
+# Every classification value actually used across both batch files as of this
+# writing (verified by direct extraction, not guessed). A classification that
+# normalizes to anything outside this set -- or that could not be determined at
+# all -- is excluded from accepted-set stats and flagged as an issue, rather
+# than silently defaulting into the "accepted" bucket.
+KNOWN_CLASSIFICATIONS = {"accepted-but-incomplete", "flagged", "rejected"}
+
 BATCH_FILES = [
     "docs/discovery/source-sample-evidence-153-normalized-batch1.md",
     "docs/discovery/source-sample-evidence-153-normalized-batch2.md",
@@ -80,8 +98,12 @@ def normalize_classification(raw):
 
 
 def extract_table_rows(text):
-    """Return {index: {museum, title_zh, dates, source, classification_raw}}."""
+    """Return (rows, dup_issues). rows is {index: {museum, title_zh, dates,
+    source, classification_raw}}. A duplicate `#` index in the scope table
+    (e.g. a copy-paste typo) would otherwise silently overwrite the earlier
+    row with no record it ever existed; dup_issues reports each case instead."""
     rows = {}
+    dup_issues = []
     for line in text.splitlines():
         if not line.startswith("|"):
             continue
@@ -89,6 +111,12 @@ def extract_table_rows(text):
         if len(cells) < 6 or not cells[0].isdigit():
             continue
         idx = int(cells[0])
+        if idx in rows:
+            dup_issues.append(
+                f"[DUPLICATE TABLE INDEX] #{idx}: appears more than once in the scope "
+                f"table; only the last occurrence ({cells[1]!r}) was checked, earlier "
+                f"occurrence(s) silently dropped"
+            )
         rows[idx] = {
             "museum": cells[1],
             "title_zh": cells[2],
@@ -96,12 +124,16 @@ def extract_table_rows(text):
             "source": cells[4],
             "classification_raw": cells[5],
         }
-    return rows
+    return rows, dup_issues
 
 
 def extract_sections(text):
-    """Return {index: {museum_header, obj, parse_error, classification, body}}."""
+    """Return (sections, dup_issues). sections is {index: {museum_header, obj,
+    parse_error, classification, body}}. A duplicate `### N. museum --` header
+    (e.g. a copy-paste typo) would otherwise silently overwrite the earlier
+    section with no record it ever existed; dup_issues reports each case instead."""
     sections = {}
+    dup_issues = []
     parts = re.split(r"^### ", text, flags=re.M)[1:]
     for part in parts:
         header_line, _, body = part.partition("\n")
@@ -124,6 +156,12 @@ def extract_sections(text):
         cm = CLASSIFICATION_RE.search(body)
         classification = cm.group(1).strip().lower() if cm else None
 
+        if idx in sections:
+            dup_issues.append(
+                f"[DUPLICATE SECTION INDEX] #{idx}: appears more than once as a "
+                f"'### N.' header; only the last occurrence ({museum_header!r}) was "
+                f"checked, earlier occurrence(s) silently dropped"
+            )
         sections[idx] = {
             "museum_header": museum_header,
             "obj": obj,
@@ -131,7 +169,7 @@ def extract_sections(text):
             "classification": classification,
             "body": body,
         }
-    return sections
+    return sections, dup_issues
 
 
 def validate_batch(path_label, text):
@@ -141,8 +179,10 @@ def validate_batch(path_label, text):
     issues = []
     info = {}
 
-    table_rows = extract_table_rows(text)
-    sections = extract_sections(text)
+    table_rows, table_dup_issues = extract_table_rows(text)
+    sections, section_dup_issues = extract_sections(text)
+    issues.extend(f"{path_label}: {msg}" for msg in table_dup_issues)
+    issues.extend(f"{path_label}: {msg}" for msg in section_dup_issues)
 
     all_idx = set(table_rows) | set(sections)
     for idx in sorted(all_idx):
@@ -178,7 +218,7 @@ def validate_batch(path_label, text):
                 issues.append(f"[TYPE ERROR] {path_label} #{idx}: field {k!r} is {type(v).__name__}, expected str")
 
         for k in REQUIRED_NONBLANK_KEYS:
-            if not obj.get(k):
+            if not (obj.get(k) or "").strip():
                 issues.append(f"[REQUIRED FIELD BLANK] {path_label} #{idx}: {k!r} is blank")
 
         museum_json = obj.get("museum", "")
@@ -201,8 +241,22 @@ def validate_batch(path_label, text):
                 f"table says {table_class!r}, record note says {record_class!r}"
             )
 
+        missing_classification = not record_class and not table_class
         classification = record_class or table_class or "accepted-but-incomplete"
-        disposed_out = classification in DISPOSED_OUT
+        unknown_classification = classification not in KNOWN_CLASSIFICATIONS
+        if missing_classification:
+            issues.append(
+                f"[MISSING CLASSIFICATION] {path_label} #{idx} ({museum_json or trow['museum']}): "
+                f"neither the table cell nor the record note yields a classification; "
+                f"excluded from accepted-set stats rather than silently counted as accepted"
+            )
+        elif unknown_classification:
+            issues.append(
+                f"[UNKNOWN CLASSIFICATION] {path_label} #{idx} ({museum_json or trow['museum']}): "
+                f"{classification!r} is not one of {sorted(KNOWN_CLASSIFICATIONS)}; "
+                f"excluded from accepted-set stats rather than silently counted as accepted"
+            )
+        disposed_out = classification in DISPOSED_OUT or missing_classification or unknown_classification
         fallback = "**fallback**" in sec["body"]
         content_ready = (
             not disposed_out

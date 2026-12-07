@@ -198,6 +198,69 @@ class ValidateBatchTests(unittest.TestCase):
         self.assertEqual(info[2]["title_zh"], "第二展")
 
 
+class ValidatorHardeningTests(unittest.TestCase):
+    """Regression tests for the three gaps flagged in independent review
+    (2026-12-07): duplicate indices silently overwriting, whitespace-only
+    required fields passing, and unknown/missing classifications counting
+    as accepted. No production data (manual_exhibitions.json/archive.json)
+    is read or written by these tests."""
+
+    def test_duplicate_table_index_is_flagged(self):
+        rows = [
+            "| 1 | otherm | 其他展 | 2026.03.01 – 2026.04.01 | test | **accepted-but-incomplete** |",
+        ]
+        text = build_batch_text(idx=1, extra_rows=rows)
+        issues, _ = validate_batch("fixture.md", text)
+        self.assertTrue(any("DUPLICATE TABLE INDEX" in i and "#1" in i for i in issues), issues)
+
+    def test_duplicate_section_index_is_flagged(self):
+        text = build_batch_text(idx=1)
+        fields2 = DEFAULT_FIELDS.copy()
+        fields2.update({"museum": "otherm", "title_zh": "其他展"})
+        text += "\n" + f"### 1. otherm — 其他展\n\n{_json_block(fields2)}\n- Classification: **accepted-but-incomplete**\n"
+        issues, _ = validate_batch("fixture.md", text)
+        self.assertTrue(any("DUPLICATE SECTION INDEX" in i and "#1" in i for i in issues), issues)
+
+    def test_whitespace_only_required_field_is_flagged(self):
+        fields = DEFAULT_FIELDS.copy()
+        fields["title_zh"] = "   "
+        text = build_batch_text(json_fields=fields)
+        issues, _ = validate_batch("fixture.md", text)
+        self.assertTrue(any("REQUIRED FIELD BLANK" in i and "title_zh" in i for i in issues), issues)
+
+    def test_unknown_classification_is_flagged_and_excluded_from_accepted(self):
+        text = build_batch_text(table_classification="pending", classification_note="pending")
+        issues, info = validate_batch("fixture.md", text)
+        self.assertTrue(any("UNKNOWN CLASSIFICATION" in i and "'pending'" in i for i in issues), issues)
+        accepted = {i: r for i, r in info.items() if r["classification"] not in ("rejected", "flagged") and i in info}
+        # Confirm the record is NOT silently treated as part of the accepted set:
+        # content_ready must be False even though every field is otherwise filled in,
+        # because classification is unknown.
+        self.assertFalse(info[1]["content_ready"])
+
+    def test_missing_classification_is_flagged_and_excluded_from_accepted(self):
+        text = build_batch_text(table_classification="accepted-but-incomplete", classification_note="accepted-but-incomplete")
+        # Blank out the table cell's bolded classification (so it normalizes to
+        # "", not just a different known value) and drop the record's own
+        # "- Classification: **...**" note line entirely, so neither source
+        # yields a classification at all.
+        text = text.replace("**accepted-but-incomplete**", "")
+        text = "\n".join(
+            line for line in text.splitlines() if not line.strip().startswith("- Classification:")
+        )
+        issues, info = validate_batch("fixture.md", text)
+        self.assertTrue(any("MISSING CLASSIFICATION" in i for i in issues), issues)
+        self.assertFalse(info[1]["content_ready"])
+
+    def test_known_classification_still_counts_as_accepted(self):
+        # Non-regression: the default "accepted-but-incomplete" path used by
+        # every real record today must still work exactly as before.
+        text = build_batch_text()
+        issues, info = validate_batch("fixture.md", text)
+        self.assertFalse(any("UNKNOWN CLASSIFICATION" in i or "MISSING CLASSIFICATION" in i for i in issues), issues)
+        self.assertEqual(info[1]["classification"], "accepted-but-incomplete")
+
+
 class RunCrossBatchTests(unittest.TestCase):
     def test_cross_batch_duplicate_is_flagged(self):
         with tempfile.TemporaryDirectory() as tmp:
