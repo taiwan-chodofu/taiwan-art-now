@@ -88,3 +88,25 @@ Diff for this fix: 2 rows changed (`nhclac`, `pingtung`), each gaining only an `
 
 
 No merge, no deployment, no mark-ready-for-review. No identity mint, backfill, or registry write (this is a plain content addition to `manual_exhibitions.json`, nothing touches `exhibition_identity_registry.json`). No live reverification of the 4 blocked candidates — they remain exactly as last documented in the candidates list on the other branch, neither confirmed nor rejected. No fabricated field for any of the 7. No `#146`/`#157` change. No paid API call.
+
+## Final: nhclac removed, moca/pingtung-only release (2026-12-07, per owner's `issuecomment-7484726938` on PR #164 and the `issuecomment-7484726938`-referenced bounded-investigation recommendation on `research/dedup-winner-vs-ordering-separation`)
+
+Per the owner's explicit approval of the investigation's own recommendation: "prepare #164 for moca and pingtung only. Remove only the newly staged nhclac row from the draft, retain it as a documented deferred candidate, preserve all 188 existing rows, recheck current official dates, exact ordinal mappings/stable keys, dedup, visibility and CI on final head (190 rows expected)."
+
+**Removed**: the single `nhclac` row added in commit `40afd76` (「星空–天目熒星品牌創作展」, `link: https://www.nhclac.gov.tw`, `added_at: 2026-12-07T21:50:00+09:00`). Verified via direct index check before deletion that this was exactly and only the newly-staged row (not the pre-existing `林瑋詩個展` row, which is untouched). `git diff --stat` confirms a single contiguous 16-line deletion, 0 other lines changed.
+
+**`nhclac` is retained as a documented deferred candidate, not discarded**: see `docs/discovery/dedup-winner-selection-vs-ordering-investigation.md` (branch `research/dedup-winner-vs-ordering-separation`, commits `304b0ce`/`4449414`, preserved untouched by this change) for the full reason it's held back (the official-source-first resort in `_dedup_exhibitions` would shift the pre-existing `林瑋詩個展`'s published idx0 — not unique to nhclac, `99dac`/`ntuamuseum` already show the identical pattern as an already-accepted past occurrence) and the candidate fix that was tested but not implemented (requires a persisted last-published-order snapshot that the production pipeline does not have today — explicitly not built, per instruction: "do not implement persisted baseline or change scraper/identity").
+
+**Row count**: 188 (pre-existing, unmodified) + `moca` + `pingtung` = **190**, confirmed directly (`len(json.load(...)['exhibitions']) == 190`).
+
+**Official dates re-verified live, unchanged from the original reverification**:
+- `moca`: `https://www.moca.taipei` still lists "2026關渡國際動畫節X台北當代藝術館─藝術串聯計劃" with dates "November 14, 2026 (Sat.) to December 13, 2026 (Sun.)" — exact match, still running.
+- `pingtung`: `https://www.cultural.pthg.gov.tw/pt1936/Default.aspx` still lists "版同造化：陳國展特展" / "版同造化：陳國展藝術創作特展", artist 陳國展, dates "2026.09.24–2026.12.20" — exact match, still running.
+
+**Ordinal mapping / stable-key re-check against the real, unmodified pipeline** (`_dedup_exhibitions` → `_filter_noise` → `_remove_expired`, run on `origin/main`'s 188-row baseline vs this branch's corrected 190-row file): **0 regressions to any pre-existing ordinal slot**, exactly 2 new slots (`moca` idx 2, `pingtung` idx 1), matching the +2 row count precisely. `nhclac` now resolves to exactly 1 row (`林瑋詩個展` at idx 0, as on `origin/main` and as currently live) — the shift this entire investigation exists to avoid is gone. `99dac`/`ntuamuseum` (the two pre-existing museums with an analogous past shift) are completely unaffected, as expected since this change doesn't touch their rows at all.
+
+**Dedup / validation**: `check_duplicates.py` → "No duplicates found." `validate_exhibitions.py` → 11 pre-existing issues (same count and same unrelated museums as the original package-3 pass: `asiaart`, `yuanru`, `alien`, `fubon`, `ffffff`, `nwac`, `yuhsiu`) — confirmed none involve `nhclac`/`moca`/`pingtung`. `validation_log.txt`'s side-effect write was reverted after the check, per this project's established discipline.
+
+**Tests**: `python -m unittest discover -s tests -t . -p test_venue_index.py -v` (the exact `venue-python` CI command): **4/4 passed**. `test_ordinal_url_identity_risk.py`: **2/2 passed** (unrelated characterization test, run for completeness, unaffected by this change). Its own side-effect (`Archived 1 expired exhibitions: - A`, printed by the test itself to stdout, not a file write) did not touch any tracked file — confirmed via `git status` showing only `manual_exhibitions.json` modified.
+
+**Not done, by design**: no `scraper.py` change, no persisted-baseline snapshot, no identity-registry touch, no museum hardcoding, no `#146`/`#157` change, no merge, no deploy, no production write, no paid API call. This document's own `research/dedup-winner-vs-ordering-separation` branch and its commits (`304b0ce`, `4449414`) are untouched by this change — the investigation's evidence stands independently of this content decision.
