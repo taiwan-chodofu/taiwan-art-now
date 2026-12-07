@@ -45,8 +45,18 @@ all six are preserved below to not leave that gap to guesswork.
 
 - Exhibition title: 博物館即劇場 - 全場入戲 (The Museum as Theater: Fully
   Immersed)
-- Date range: October 28 (Tuesday) to December 19 (Saturday), 2026;
-  opening listed as 2026
+- Date range: October 28 (Wednesday, 三) to December 19 (Saturday, 六),
+  2026; opening reception October 31 (Saturday, 六) 2026, 13:00. Corrected
+  2026-12-07 (owner review on PR #160) from this entry's own earlier
+  "October 28 (Tuesday)" -- that was a misread of the page's circled-numeral
+  weekday marker ㊂ (三/Wed) as if it were ㊁ (二/Tue). Re-verified against
+  the live page's own text ("展覽時間：10月28日㊂ - 12月19日㊅", "開幕：2026年
+  10月31㊅ 13:00") and against the actual 2026 calendar: 2026-10-28 is a
+  Wednesday, 2026-10-31 and 2026-12-19 are both Saturdays -- all three
+  weekday markers are internally consistent and match the stated year.
+  This was a documentation-only error in this evidence file; the
+  `manual_exhibitions.json` row's own `dates` field ("2026.10.28 –
+  2026.12.19") never included a weekday and was not affected.
 - Location: main building (主館) of 有章藝術博物館 (Yu-Chang Art Museum),
   2nd and 3rd floors; opening reception on the 3rd floor
 
