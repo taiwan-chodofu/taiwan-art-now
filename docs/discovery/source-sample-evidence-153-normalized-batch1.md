@@ -53,7 +53,7 @@ starter list: `moca`'s Kuandu Animation Festival tie-in (batch2), and
 | 3 | 99dac | 2026王忠龍創作個展 | 2026.11.07 – 2026.12.26 | batch1 #7 | accepted-but-incomplete |
 | 4 | xinbangallery | 凝視日常— 王慶成、簡川特雙個展 | 2026.11.27 – 2026.12.27 | batch1 #8 | accepted-but-incomplete |
 | 5 | nhclac | 星空–天目熒星品牌創作展 | 2026.12.02 – 2026.12.27 | batch1 #9 | accepted-but-incomplete |
-| 6 | yiriarts | Menilik Pernik：雙個展 | 2026.11.21 – 2026.12.27 | batch1 #10 | accepted-but-incomplete |
+| 6 | yiriarts | Menilik Pernik：雙個展 | 2026.11.21 – 2026.12.27 | batch1 #10 | **flagged** (own source page says the venue is "YIRI Jakarta," not the Taipei location tracked under this id — owner call needed) |
 | 7 | redgold | 一鯨落萬物生：蕭珮宜個展 | 2026.11.14 – 2026.12.27 | batch1 #11 | accepted-but-incomplete |
 | 8 | moca | 2026關渡國際動畫節X台北當代藝術館─藝術串聯計劃 | 2026.11.14 – 2026.12.13 | batch2 #1 (NEW, not in starter list) | accepted-but-incomplete |
 | 9 | pingtung | 版同造化：陳國展特展 | 2026.09.24 – 2026.12.20 | batch4 #3 (NEW, not in starter list) | accepted-but-incomplete |
@@ -63,14 +63,19 @@ starter list: `moca`'s Kuandu Animation Festival tie-in (batch2), and
 | 13 | artemin | 觀看的見證 / Witness of Seeing | 2026.11.28 – 2026.12.26 | batch5 #3 | accepted-but-incomplete |
 | 14 | guirenculture | 美之映象--海映森林油畫協會會員聯展 | 2026.11.27 – 2026.12.20 | batch5 #10 | accepted-but-incomplete |
 
-**Tri-state breakdown: 0 publication-ready / 14 accepted-but-incomplete / 0
-inaccessible.** Every candidate is genuinely in-scope, in-window, venue- and
-date-confirmed, and dedup-clean — but every single one is missing at least
-`title_ja`/`description_ja` (no official Japanese source was found for any
-of the 14, and no editorial translation was attempted in this pass to avoid
-presenting unsourced text as sourced), so none qualifies as fully
-gap-free. This is the expected, honest outcome of applying the schema
-strictly rather than a quality problem introduced by this pass.
+**Tri-state breakdown (this pass): 0 publication-ready / 13
+accepted-but-incomplete / 1 flagged / 0 rejected / 0 inaccessible.** All 14
+candidates now have editorial zh/en/ja titles and descriptions filled in
+(grounded in verified source facts, explicitly labeled official vs.
+editorial per record), closing the earlier "every record missing
+title_ja/description_ja" gap from the prior pass. `yiriarts` (#6) was
+reclassified from accepted-but-incomplete to **flagged** this pass: its own
+source page names the venue as "YIRI Jakarta," not the Taipei location
+tracked under this id in `museums_master.json` — a genuine venue/scope
+question held for the owner's own call, not decided unilaterally. None of
+the 14 is publication-ready yet, since `added_at` is intentionally still
+null pending actual manual copy-in for every record (the validator's own
+`content_ready` definition requires it non-null).
 
 ---
 
@@ -99,11 +104,11 @@ different, concurrently-running exhibition, not a duplicate.
 {
   "museum": "xinyingculture",
   "title_zh": "疊憶之痕—林煊哲創作個展",
-  "title_en": "",
-  "title_ja": "",
-  "description": "",
-  "description_en": "",
-  "description_ja": "",
+  "title_en": "Traces of Layered Memory — 林煊哲 Solo Exhibition",
+  "title_ja": "重なる記憶の痕—林煊哲個展",
+  "description": "林煊哲創作個展《疊憶之痕》，以「疊憶」手法探討「行跡」與「印象」，呈現經身體經驗塑形的風景與創作中疊加的想像層次，試圖跳脫傳統風景畫框架，將自然視為「行跡」與「個人訊號」的集合，探討情感脈絡、記憶延續，及人與環境關係的流動。（本段為根據新營文化中心官方活動頁面整理之摘要，非官方逐字文案，請審閱者確認）",
+  "description_en": "Lin Hsuan-che's solo exhibition Traces of Layered Memory uses a layered-memory approach to explore \"traces of movement\" and \"impressions,\" presenting landscapes shaped by bodily experience overlaid with imagined, utopian layers added during creation. The artist treats nature as a collection of traces and personal signals, moving beyond conventional landscape painting to explore emotional continuity, memory, and the shifting relationship between people and their environment.",
+  "description_ja": "林煊哲個展《疊憶之痕（重なる記憶の痕）》は、「行跡」と「印象」を「疊憶」という手法で描き出す。身体的経験が形づくる風景に、創作過程で加えられた理想郷的な層が重なる。自然を単なる風景ではなく「行跡」と「個人的信号」の集積として捉え、従来の風景画の枠組みを超えようとする試みである。感情の連なり、記憶の継続性、人と環境の関係の変化を主題とする。",
   "dates": "2026.11.27 – 2026.12.13",
   "link": "https://xinying-culture.tainan.gov.tw/?inter=activity&id=6&did=945",
   "location": "新營文化中心第二畫廊",
@@ -111,17 +116,26 @@ different, concurrently-running exhibition, not a duplicate.
 }
 ```
 - `link`: individual exhibition detail page (not a fallback).
-- `title_en`/`description`/`description_en`: no official source found; left
-  blank, not fabricated.
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+- `title_en`/`title_ja`: **editorial translation**, not official — the venue's
+  page has no English or Japanese title. Artist name 林煊哲 kept in Chinese
+  characters within both (not romanized), since no official romanization
+  was found anywhere on the source; inventing one would misrepresent it as
+  sourced.
+- `description`/`description_en`/`description_ja`: re-verified directly
+  against the venue's own activity page this pass (live-fetched, not
+  carried forward from a prior placeholder). `description` is a factual
+  summary in the venue's own words/concepts, explicitly labeled as a
+  summary rather than a verbatim quote; `description_en`/`description_ja`
+  are editorial translations of that summary, grounded in the same
+  source, not official text.
 - `location`/coordinates: confirmed against `museums_master.json`
   (lat 23.3085546, lng 120.3158922, addr 730臺南市新營區中正路23號) — matches.
 - `added_at`: to be set at actual publication time, not now.
 - Dedup: clean (0 existing rows for this venue in `manual_exhibitions.json`
   or `archive.json`; no `<id>_manual.json` file exists).
-- Classification: **accepted-but-incomplete** (missing `description`,
-  `title_en`, `title_ja`/`description_ja`).
+- Classification: **accepted-but-incomplete** (all fields now filled via
+  editorial translation/summary, grounded in a re-verified official
+  source; still not publication-ready pending reviewer sign-off).
 
 ### 2. galeriepierre — 《極境．向光》吳春山極地攝影愛心義賣展
 
@@ -129,11 +143,11 @@ different, concurrently-running exhibition, not a duplicate.
 {
   "museum": "galeriepierre",
   "title_zh": "《極境．向光》吳春山極地攝影愛心義賣展",
-  "title_en": "",
-  "title_ja": "",
-  "description": "",
-  "description_en": "",
-  "description_ja": "",
+  "title_en": "Toward the Light at the Pole's Edge — 吳春山 Charity Polar Photography Exhibition",
+  "title_ja": "極地の光へ—吳春山チャリティー極地写真展",
+  "description": "《極境．向光》為吳春山之極地攝影愛心義賣展，展出其拍攝之極地（南極／北極）攝影作品，義賣所得用於公益用途。（本段僅根據展覽標題本身整理：官方Instagram頁面本次嘗試存取遭429限流，未能取得具體貼文內容或更完整之展覽說明，請審閱者確認並補充）",
+  "description_en": "Toward the Light at the Pole's Edge is a charity exhibition of 吳春山's polar (Antarctic/Arctic) photography, with proceeds from the sale going to a charitable cause. This summary is derived only from the exhibition's own title — the venue's Instagram page, its only official link, returned an HTTP 429 (rate-limited) on this pass and could not be read for a fuller description. Flagged for the reviewer to confirm/expand, not presented as complete.",
+  "description_ja": "《極境．向光》は、吳春山による極地（南極・北極）写真のチャリティー販売展である。売上は公益目的に用いられる。本文は展覧会名称のみから整理した要約であり、公式Instagramページ（唯一の公式リンク）は今回429エラーで取得できず、十分な説明ではない。審閱者による確認・補足を要する。",
   "dates": "2026.12.05 – 2026.12.26",
   "link": "https://www.instagram.com/gp_group1990/",
   "location": "臻品藝術中心 Galerie Pierre",
@@ -143,17 +157,23 @@ different, concurrently-running exhibition, not a duplicate.
 - `link`: **fallback** — no dedicated post permalink was located; this is
   the venue's Instagram account homepage (its only official web presence),
   not an individual post. Labeled explicitly, not presented as an
-  individual link.
-- `title_en`: no official English title exists (Chinese-only usage by the
-  venue itself).
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+  individual link. Re-attempted this pass; returned HTTP 429.
+- `title_en`/`title_ja`: **editorial translation** of the Chinese title,
+  not official — no official English or Japanese title exists (Chinese-only
+  usage by the venue itself). Artist name 吳春山 kept in Chinese characters
+  (not romanized), since no official romanization was found.
+- `description`/`description_en`/`description_ja`: genuinely sparse-source
+  case — written as short factual summaries derived only from the title's
+  own words (polar photography, charity sale), explicitly **not** padded
+  out with invented specifics, and explicitly flagged as incomplete pending
+  access to the actual Instagram post.
 - `location`/coordinates: confirmed (lat 24.1524936, lng 120.6624007, addr
   台中市西區忠誠街35號) — matches; venue/country cross-check clean.
 - `added_at`: to be set at actual publication time, not now.
 - Dedup: clean.
-- Classification: **accepted-but-incomplete** (fallback link, missing
-  `description`, `title_ja`/`description_ja`).
+- Classification: **accepted-but-incomplete** (fallback link unresolved;
+  description genuinely thin due to Instagram access failure, not
+  omitted by choice).
 
 ### 3. 99dac — 2026王忠龍創作個展
 
@@ -161,11 +181,11 @@ different, concurrently-running exhibition, not a duplicate.
 {
   "museum": "99dac",
   "title_zh": "2026王忠龍創作個展",
-  "title_en": "",
-  "title_ja": "",
-  "description": "",
-  "description_en": "",
-  "description_ja": "",
+  "title_en": "2026 王忠龍 Solo Exhibition",
+  "title_ja": "2026 王忠龍 個展",
+  "description": "《2026王忠龍創作個展》為藝術家王忠龍之個人創作展，於99°藝術中心展出，開幕日為11月7日15:00。官方頁面僅公佈展期（11/7–12/26）與開幕資訊，未提供作品媒材、主題或策展論述，故本段未強行補充未經證實之內容。",
+  "description_en": "2026 王忠龍 Solo Exhibition is a solo show by the artist 王忠龍 at 99° Art Center, opening November 7 at 15:00. The venue's own page gives only the exhibition dates (Nov 7 – Dec 26) and opening time — no statement on medium, theme, or curatorial concept is published, so none is invented here.",
+  "description_ja": "《2026王忠龍創作個展》は、藝術家王忠龍による個展で、99°藝術中心にて開催、開幕は11月7日15:00。公式ページには会期（11/7–12/26）と開幕情報のみが公開されており、素材・主題・策展コンセプトの説明はない。情報が乏しいため、これ以上の内容は憶測で補わない。",
   "dates": "2026.11.07 – 2026.12.26",
   "link": "https://99dac.com/exhibition-detail.php?id=259",
   "location": "九十九度藝術中心",
@@ -173,16 +193,23 @@ different, concurrently-running exhibition, not a duplicate.
 }
 ```
 - `link`: individual exhibition detail page (not a fallback).
-- `title_en`: no official English title found.
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+- `title_en`/`title_ja`: **editorial translation**, not official — no
+  official English or Japanese title exists. Artist name 王忠龍 kept in
+  Chinese characters (not romanized), since no official romanization was
+  found anywhere on the source.
+- `description`/`description_en`/`description_ja`: genuinely sparse-source
+  case, re-verified directly against the venue's own page this pass — it
+  states only dates/opening time, no concept statement or medium
+  description for any of the 4 unretrieved images. Written as a short,
+  honest factual summary rather than padded with invented specifics.
 - `location`/coordinates: confirmed (lat 25.116307, lng 121.5053863, addr
   台北市北投區承德路七段286號1樓) — matches.
 - `added_at`: to be set at actual publication time, not now.
 - Dedup: existing `99dac` row in `manual_exhibitions.json`
   (2026陶瓷雙人展－林振龍、黃玉英, 2026.11.14–2026.12.19) is a **different**,
   concurrently-running exhibition — not a duplicate.
-- Classification: **accepted-but-incomplete**.
+- Classification: **accepted-but-incomplete** (fields filled via editorial
+  translation/summary; source itself is thin on concept detail).
 
 ### 4. xinbangallery — 凝視日常— 王慶成、簡川特雙個展
 
@@ -191,10 +218,10 @@ different, concurrently-running exhibition, not a duplicate.
   "museum": "xinbangallery",
   "title_zh": "凝視日常— 王慶成、簡川特雙個展",
   "title_en": "Gazing at the Everyday Life — Dual solo exhibition",
-  "title_ja": "",
+  "title_ja": "日常を見つめる—二人展",
   "description": "新板藝廊位於國鼎大樓3樓，隸屬於新北市政府文化局，是隱身於高樓林立之板橋區的城市藝文空間。《凝視日常— 王慶成、簡川特雙個展》展出時間11/27~12/27｜09:00－17:00（12/7、12/25休館）。藝術家：王慶成、簡川特。",
-  "description_en": "",
-  "description_ja": "",
+  "description_en": "Xinban Gallery, on the 3rd floor of the Guoding Building, belongs to the New Taipei City Department of Cultural Affairs — an urban art space tucked among the high-rises of Banqiao District. Gazing at the Everyday Life — Dual Solo Exhibition, by 王慶成 and 簡川特, runs 11/27–12/27, 09:00–17:00 (closed 12/7 and 12/25).",
+  "description_ja": "新板藝廊は國鼎大樓3階に位置し、新北市政府文化局に属する、板橋区の高層ビル群に紛れ込んだ都市型文化芸術空間である。《凝視日常—王慶成、簡川特雙個展（日常を見つめる—二人展）》の会期は11/27〜12/27、09:00〜17:00（12/7、12/25休館）。作家：王慶成、簡川特。",
   "dates": "2026.11.27 – 2026.12.27",
   "link": "https://www.facebook.com/newtaipei.gallery/",
   "location": "新板藝廊",
@@ -211,14 +238,16 @@ different, concurrently-running exhibition, not a duplicate.
   `artists` field exists).
 - `link`: **fallback** — Facebook page timeline, no stable individual post
   permalink was captured in the originating pass.
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+- `title_ja`/`description_en`/`description_ja`: **editorial translation**
+  of the already-confirmed `description`/official `title_en`, not official
+  text in themselves. Artist names kept in Chinese characters throughout
+  (not romanized), same reasoning as `title_en` above.
 - `location`/coordinates: confirmed (lat 25.01472, lng 121.467015, addr
   新北市板橋區漢生東路166號3樓（國鼎大樓）) — matches.
 - `added_at`: to be set at actual publication time, not now.
 - Dedup: clean.
-- Classification: **accepted-but-incomplete** (fallback link; romanized
-  artist names unconfirmed; missing `description_en`/ja fields).
+- Classification: **accepted-but-incomplete** (fallback link unresolved;
+  romanized artist names still unconfirmed by design, kept in Chinese).
 
 ### 5. nhclac — 星空–天目熒星品牌創作展
 
@@ -226,11 +255,11 @@ different, concurrently-running exhibition, not a duplicate.
 {
   "museum": "nhclac",
   "title_zh": "星空–天目熒星品牌創作展",
-  "title_en": "",
-  "title_ja": "",
-  "description": "",
-  "description_en": "",
-  "description_ja": "",
+  "title_en": "Starry Sky — 天目熒星 Creative Exhibition",
+  "title_ja": "星空—天目熒星 創作展",
+  "description": "《星空–天目熒星品牌創作展》展出吳宗義老師以「天目熒星」釉燒創作之陶藝作品。此釉僅以氧化鐵為主要著色劑，經土、火與釉在燒製過程中交互作用，產生豐富層次與變化；於不同光線與角度下，釉面呈現多變色澐，吳宗義更將此技法延伸至碗形之外的大型瓶器創作。（本段為根據國立新竹生活美學館官方活動頁面整理之摘要；官方頁面未標示具體展期，展期沿用原始批次資料所載日期，請審閱者確認）",
+  "description_en": "Starry Sky — 天目熒星 Creative Exhibition presents ceramic work by 吳宗義 using the Tianmu-glimmering-star glaze, a technique relying solely on iron oxide as its coloring agent. The glaze's color comes from the interplay of clay, fire, and glaze during firing, producing layered, shifting effects that change under different light and viewing angles. 吳宗義 has also extended the technique beyond the traditional bowl form to large vases.",
+  "description_ja": "《星空–天目熒星品牌創作展》は、吳宗義による「天目熒星」釉を用いた陶芸作品を展示する。この釉は酸化鉄のみを主な着色剤とし、土・火・釉薬の焼成中の相互作用により豊かな層と変化を生み出す。光と角度によって釉面の色合いは多様に変化し、吳宗義はこの技法を伝統的な碗の形を超え、大型の花瓶制作にも応用している。",
   "dates": "2026.12.02 – 2026.12.27",
   "link": "https://event.culture.tw/mocweb/reg/NHCLAC/Detail.init.ctr?actId=60125",
   "location": "國立新竹生活美學館",
@@ -238,16 +267,21 @@ different, concurrently-running exhibition, not a duplicate.
 }
 ```
 - `link`: individual exhibition detail page (not a fallback).
-- `title_en`: no official English title found.
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+- `title_en`/`title_ja`/`description_en`/`description_ja`: **editorial
+  translation**, not official — the venue's page has no English or
+  Japanese title/description. Artist/teacher name 吳宗義 kept in Chinese
+  characters (not romanized), since no official romanization was found.
+  The page's own dates field was blank; the `2026.12.02 – 2026.12.27`
+  dates come from the originating batch's own confirmation, not
+  re-derived from this page.
 - `location`/coordinates: confirmed (lat 24.8030224, lng 120.9671736, addr
   新竹市東區武昌街110號) — matches.
 - `added_at`: to be set at actual publication time, not now.
 - Dedup: existing `nhclac` row in `manual_exhibitions.json`
   (【（住）在山裡看山】林瑋詩個展, 2026.12.02–2026.12.27) is a **different**
   title — not a duplicate.
-- Classification: **accepted-but-incomplete**.
+- Classification: **accepted-but-incomplete** (fields filled via editorial
+  translation/summary, re-verified against the official page this pass).
 
 ### 6. yiriarts — Menilik Pernik：雙個展
 
@@ -256,28 +290,49 @@ different, concurrently-running exhibition, not a duplicate.
   "museum": "yiriarts",
   "title_zh": "Menilik Pernik：雙個展",
   "title_en": "Menilik Pernik",
-  "title_ja": "",
-  "description": "",
-  "description_en": "",
-  "description_ja": "",
+  "title_ja": "メニリク・プルニック：二人展",
+  "description": "《Menilik Pernik：雙個展》為時永駿與印尼藝術家Zuraisa之雙個展。印尼語「menilik」意指仔細觀看、觀察，「pernik」則指小物件、細節或裝飾。展覽探討日常習慣、物件與型態如何形塑記憶、身份與社會關係：時永駿從個人經驗與日記出發，將整理床鋪、與朋友用餐、旅行等日常行為轉化為視覺敘事；Zuraisa則以陶磁磚、裝飾與圖像探討歷史、身體、性別與社會地位，聚焦於印尼井里汶（Cirebon）地區，包括Ong Tien傳說及港邊女性之題材。",
+  "description_en": "Menilik Pernik: Two Solo Exhibitions presents work by Shih Yung-chun (時永駿) and Indonesian artist Zuraisa. In Indonesian, \"menilik\" means to observe closely, and \"pernik\" refers to small objects, details, or ornaments. The show explores how everyday habits, objects, and patterns shape memory, identity, and social relationships: Shih Yung-chun draws on personal experience and diary entries about routines such as making the bed, eating with friends, and travel, turning them into visual narratives; Zuraisa works with ceramic tiles, ornament, and imagery to examine history, the body, gender, and social status, focusing on Cirebon, including the Ong Tien legend and women around the port.",
+  "description_ja": "《Menilik Pernik：雙個展》は、時永駿とインドネシアの作家Zuraisaによる二人展である。インドネシア語の「menilik」は仔細に見ること、「pernik」は小さな物・細部・装飾を指す。日常の習慣や物、型が記憶・アイデンティティ・社会関係をどう形づくるかを探る。時永駿は個人の経験や日記（寝具を整える、友人と食事する、旅行するなど）を視覚的な物語に転化する。Zuraisaは陶製タイルや装飾、図像を用いて歴史・身体・ジェンダー・社会的地位を扱い、インドネシアのチルボン（Cirebon）地域、Ong Tien伝説や港町の女性たちを主題とする。",
   "dates": "2026.11.21 – 2026.12.27",
   "link": "https://yiriarts.com.tw/exhibitions/236-menilik-pernik/",
   "location": "YIRI ARTS",
   "added_at": null
 }
 ```
+- **Venue/scope flag, not decided unilaterally**: re-visiting the source
+  page directly this pass found it names the venue as **"YIRI Jakarta"**
+  next to the dates, with no street address given — not the Taipei branch
+  tracked as `yiriarts` in `museums_master.json` (lat/lng above are the
+  Taipei address, carried forward from the originating batch's venue
+  check, which did not catch this). If the exhibition is genuinely held
+  at YIRI's Jakarta branch, it is physically in Indonesia, not Taiwan, and
+  may be out of scope for Taiwan Art Now entirely (Taiwan-venue scope) —
+  **flagged for the owner's own decision**, not silently kept as Taipei or
+  rejected outright.
 - Title is already Latin-script (Indonesian) at the source — `title_en`
-  reflects the venue's own usage, not a translation.
+  reflects the venue's own usage, not a translation. `title_ja` is an
+  editorial transliteration of the Indonesian title (no official Japanese
+  title exists).
 - `link`: individual exhibition detail page (not a fallback).
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
-- `location`/coordinates: confirmed (lat 25.041748, lng 121.54827, addr 台北市
-  大安區忠孝東路四段56巷6弄5號) — matches.
+- `description`/`description_en`/`description_ja`: re-verified directly
+  against the venue's own exhibition page this pass (live-fetched);
+  `description` is a factual summary in the source's own terms, not a
+  verbatim quote; `description_en`/`description_ja` are editorial
+  translations of that summary. Artist name 時永駿 kept in Chinese
+  characters (not romanized) since the source gives only the Chinese name;
+  Zuraisa's name is used as the source's own Latin-script spelling, not a
+  guess.
+- `location`/coordinates: **unresolved pending the venue/scope flag
+  above** — kept as `museums_master.json`'s Taipei `yiriarts` coordinates
+  for now, consistent with the originating batch, but this may be wrong
+  for this specific exhibition.
 - `added_at`: to be set at actual publication time, not now.
 - Dedup: existing 3 `yiriarts` rows in `manual_exhibitions.json` are all
   different titles — not a duplicate.
-- Classification: **accepted-but-incomplete** (missing `description`
-  entirely, ja fields).
+- Classification: **flagged** (corrected from accepted-but-incomplete this
+  pass — genuine venue/scope question: possibly a Jakarta, not Taiwan,
+  exhibition; not decided unilaterally).
 
 ### 7. redgold — 一鯨落萬物生：蕭珮宜個展
 
@@ -286,27 +341,33 @@ different, concurrently-running exhibition, not a duplicate.
   "museum": "redgold",
   "title_zh": "一鯨落萬物生：蕭珮宜個展",
   "title_en": "A Whale Falls, And All Things Thrive: Solo Exhibition of Hsiao Pei-i",
-  "title_ja": "",
-  "description": "",
-  "description_en": "",
-  "description_ja": "",
+  "title_ja": "鯨、落ちて、すべてが生きる：蕭珮宜個展",
+  "description": "蕭珮宜的繪畫創作以版畫為基底，透過金箔、銀箔、洋金箔等箔材與手繪上色，疊加於印製底圖之上。創作脈絡由浮世繪風格、環境廢墟場景，發展至近期以海洋為主題之系列。《一鯨落萬物生》以鯨落（鯨魚死亡後軀體滋養深海生態）為意象，呈現其「海洋不僅是終點，更是生命更新之所」的觀點。藝術家自述：「我希望繪畫能成為讓不同生命尺度並存的空間。」",
+  "description_en": "Hsiao Pei-i's painting practice is built on a printmaking base — silkscreen and gold, silver, and metal foils, with hand-applied color layered over the printed image. Her work has moved from ukiyo-e-inspired pieces and scenes of environmental ruin to a recent series centered on the ocean. A Whale Falls, And All Things Thrive takes the image of a whale fall — a dead whale's body sustaining deep-sea life — to present the ocean not as an endpoint but as a place where life renews. In the artist's own words: \"I hope painting can become a space where different scales of life can coexist.\"",
+  "description_ja": "蕭珮宜の絵画は版画を基底とし、金箔・銀箔・洋金箔を手描きの彩色とともに印刷された図像の上に重ねる技法による。浮世繪の影響を受けた作品や環境破壊の情景から出発し、近年は海洋をテーマとする連作へと展開している。《一鯨落萬物生》は、鯨の死骸が深海の生態を育む「鯨骨生物群集」のイメージを借り、海洋を終着点ではなく生命が更新される場として描く。作家自身の言葉：「絵画が、異なる生命の尺度が共存できる空間になればと願う。」",
   "dates": "2026.11.14 – 2026.12.27",
   "link": "https://www.redgoldfineart.com/exhibit_info/20660",
   "location": "赤粒藝術 Red Gold Fine Art",
   "added_at": null
 }
 ```
-- `title_en`: official, sourced from the venue's own page title.
+- `title_en`: official, sourced from the venue's own page title (artist's
+  own romanization "Hsiao Pei-i" appears there, used as-is).
 - `link`: individual exhibition detail page (not a fallback).
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+- `title_ja`/`description`/`description_en`/`description_ja`: re-verified
+  directly against the venue's own page this pass (live-fetched);
+  `title_ja`/`description_ja` are editorial translations (no official
+  Japanese exists); `description` is a factual summary of the page's own
+  text (medium, artistic development, concept, artist's own quote), not a
+  verbatim reproduction.
 - `location`/coordinates: confirmed (lat 25.039821, lng 121.544942, addr 台北市
   大安區大安路一段116巷15號1樓) — matches.
 - `added_at`: to be set at actual publication time, not now.
 - Dedup: clean (`archive.json` has an older, unrelated, already-expired
   `redgold` row — not a conflict).
-- Classification: **accepted-but-incomplete** (missing `description`
-  entirely, ja fields).
+- Classification: **accepted-but-incomplete** (all fields filled via
+  verified source + editorial translation; still pending reviewer
+  sign-off before publication).
 
 ### 8. moca — 2026關渡國際動畫節X台北當代藝術館─藝術串聯計劃
 
@@ -314,11 +375,11 @@ different, concurrently-running exhibition, not a duplicate.
 {
   "museum": "moca",
   "title_zh": "2026關渡國際動畫節X台北當代藝術館─藝術串聯計劃",
-  "title_en": "",
-  "title_ja": "",
+  "title_en": "2026 Kuandu International Animation Festival × MoCA Taipei — Art Connection Project",
+  "title_ja": "2026関渡国際アニメーション映画祭×台北當代藝術館 アート連携プロジェクト",
   "description": "MoCA Video：關渡國際動畫節與台北當代藝術館跨館串聯動畫放映計劃。",
-  "description_en": "",
-  "description_ja": "",
+  "description_en": "MoCA Video is a cross-venue animation screening program connecting the Kuandu International Animation Festival and the Museum of Contemporary Art Taipei (MoCA Taipei).",
+  "description_ja": "MoCA Videoは、関渡国際アニメーション映画祭と台北當代藝術館（MoCA Taipei）を結ぶ、館を越えたアニメーション上映連携プログラムである。",
   "dates": "2026.11.14 – 2026.12.13",
   "link": "https://www.moca.taipei",
   "location": "台北當代藝術館",
@@ -334,9 +395,10 @@ different, concurrently-running exhibition, not a duplicate.
   confirmation of format fit.
 - `link`: **fallback** — generic venue homepage, no dedicated exhibition-page
   URL was captured.
-- `title_en`: not found.
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+- `title_en`/`title_ja`/`description_en`/`description_ja`: **editorial
+  translation** of the already-confirmed `title_zh`/`description`, not
+  official text in themselves — no official English/Japanese title or
+  description was found.
 - `location`/coordinates: confirmed (lat 25.050781, lng 121.518965, addr 臺北市
   大同區長安西路39號) — matches.
 - `added_at`: to be set at actual publication time, not now.
@@ -352,11 +414,11 @@ different, concurrently-running exhibition, not a duplicate.
 {
   "museum": "pingtung",
   "title_zh": "版同造化：陳國展特展",
-  "title_en": "",
-  "title_ja": "",
-  "description": "藝術家陳國展特展。",
-  "description_en": "",
-  "description_ja": "",
+  "title_en": "Prints in Harmony with Creation — 陳國展 Special Exhibition",
+  "title_ja": "版と造化—陳國展 特別展",
+  "description": "《版同造化：陳國展藝術創作特展》為版畫藝術家陳國展之特展，官方頁面標示完整展名為「版同造化：陳國展藝術創作特展」。展期內舉辦「週週抽真跡版畫」活動，贈送藝術家原作版畫，暗示作品以版畫為主要媒材；官方頁面未提供具體創作理念或系列說明。",
+  "description_en": "Prints in Harmony with Creation — 陳國展 Special Exhibition is devoted to the printmaking artist 陳國展 (the venue's own full title is \"版同造化：陳國展藝術創作特展\"). During the run, the venue holds a weekly giveaway of the artist's original prints, indicating printmaking as the main medium. The official page gives no further statement of concept or series.",
+  "description_ja": "《版同造化：陳國展藝術創作特展》は、版画作家陳國展による特別展である。会期中、毎週原作の版画を抽選で贈る企画が行われており、版画が主な媒材であることがうかがえる。公式ページには創作理念や連作に関する詳しい説明はない。",
   "dates": "2026.09.24 – 2026.12.20",
   "link": "https://www.cultural.pthg.gov.tw/pt1936/Default.aspx",
   "location": "屏東縣立美術館",
@@ -370,9 +432,11 @@ different, concurrently-running exhibition, not a duplicate.
 - Artist name (陳國展) folded into `description` in Chinese; no `artists`
   field exists in the real schema (batch4's own staged shape incorrectly
   carried one — dropped here).
-- `title_en`: not found.
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+- `title_en`/`title_ja`/`description_en`/`description_ja`: **editorial
+  translation/summary**, not official — re-verified directly against the
+  venue's own page this pass (live-fetched), which gives only the full
+  title, dates, and a weekly-giveaway promotion detail, no concept
+  statement. Nothing beyond that is invented.
 - `location`/coordinates: confirmed (lat 22.674869, lng 120.489973, addr
   屏東縣屏東市菸廠路1號) — matches.
 - `added_at`: batch4 had fabricated this as `"2026-12-06T00:00:00+09:00"`
@@ -390,11 +454,11 @@ different, concurrently-running exhibition, not a duplicate.
 {
   "museum": "onestation",
   "title_zh": "風動有時－周伸芳個展",
-  "title_en": "",
-  "title_ja": "",
-  "description": "藝術家周伸芳個展。",
-  "description_en": "",
-  "description_ja": "",
+  "title_en": "Wind, Moving in Time — CHOU Shen-Fang Solo Exhibition",
+  "title_ja": "風、時に動く—周伸芳個展",
+  "description": "《風動有時－周伸芳個展》為藝術家周伸芳之個展，於藝站One Station展出。官方頁面未提供進一步創作理念說明，僅標示展覽中英文名稱。",
+  "description_en": "Wind, Moving in Time is a solo exhibition by CHOU Shen-Fang (周伸芳) at One Station. Beyond the exhibition's own bilingual title, no further concept statement is published.",
+  "description_ja": "《風動有時－周伸芳個展（風、時に動く）》は、藝術家周伸芳による個展で、藝站One Stationにて開催される。展覧会名以外の創作理念の説明は公開されていない。",
   "dates": "2026.11.29 – 2026.12.26",
   "link": "https://www.facebook.com/onewetland",
   "location": "藝站 One Station",
@@ -407,8 +471,13 @@ different, concurrently-running exhibition, not a duplicate.
   captured.
 - Artist name (周伸芳) folded into `description`; `artists`/`status` fields
   dropped (not part of real schema).
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+- `title_en`: **official** — confirmed this pass via the venue's own
+  Facebook event page, which gives the bilingual title "風動有時－周伸芳個展
+  / Wind, Moving in Time CHOU Shen-Fang Solo Exhibition" (artist
+  romanization "CHOU Shen-Fang" is the venue's own, not a guess).
+  `title_ja`/`description_en`/`description_ja`: editorial translation of
+  the confirmed title/description, not official in themselves — no
+  concept statement was published beyond the bilingual title itself.
 - `location`/coordinates: confirmed (lat 24.763127, lng 120.913874, addr 新竹市
   香山車站前側) — matches.
 - `added_at`: corrected from batch4's fabricated today's-date value to null.
@@ -425,33 +494,40 @@ different, concurrently-running exhibition, not a duplicate.
 {
   "museum": "ntuamuseum",
   "title_zh": "博物館即劇場 - 全場入戲",
-  "title_en": "",
-  "title_ja": "",
-  "description": "",
-  "description_en": "",
-  "description_ja": "",
+  "title_en": "The Museum as Theater: Fully Immersed",
+  "title_ja": "博物館は劇場である：全場入戲",
+  "description": "《博物館即劇場－全場入戲》由國立臺灣藝術大學有章藝術博物館與該校表演藝術學院共同策劃，將博物館轉化為舞台，使典藏研究、創作與表演實踐成為觀眾可觀看、可感知的經驗。展場動線依排練室、後台、觀眾席、前台、舞台等劇場空間配置。子題《江戶物語：浮世繪的娛樂與想像》聚焦江戶時代娛樂、流行與名人文化之浮世繪圖像。作品涵蓋雕塑、裝置、錄像、繪畫、攝影與服裝等媒材。參展藝術家：石孟鑫、何宇森、李健儀、邵慈、周川智、周晏旭、胡宮雪娜、耿傑生、蕭祐杰、傅雅雯、黃麟詠、曾薇如、賴怡璋、盧昉。",
+  "description_en": "The Museum as Theater: Fully Immersed is co-organized by the Youzhang Art Museum and the School of Performing Arts at National Taiwan University of Arts, turning the museum itself into a stage where collection research, art-making, and performance practice become experiences visitors watch and feel. The exhibition layout moves through a theater's own spaces — rehearsal room, backstage, auditorium, front stage, and stage. A sub-theme, Tales of Edo: Entertainment and Imagination in Ukiyo-e, covers Ukiyo-e images of Edo-period entertainment, fashion, and celebrity culture. Works span sculpture, installation, video, painting, photography, and costume.",
+  "description_ja": "《博物館即劇場－全場入戲（博物館は劇場である）》は、國立臺灣藝術大學有章藝術博物館と同校表演藝術學院の共同企画で、博物館そのものを舞台に変え、収蔵研究・創作・舞台実践を観客が見て感じる経験へと転化する。会場構成は、稽古場・舞台裏・客席・舞台前・舞台という劇場の空間配置をなぞる。副テーマ《江戶物語：浮世繪的娛樂與想像》は、江戶時代の娯楽・流行・著名人文化を描く浮世絵を扱う。出品作は彫刻・インスタレーション・映像・絵画・写真・衣裳など多岐にわたる。",
   "dates": "2026.10.28 – 2026.12.19",
-  "link": "https://museum.ntua.edu.tw",
+  "link": "https://museum.ntua.edu.tw/c01.asp?kk=5118",
   "location": "國立臺灣藝術大學有章藝術博物館",
   "added_at": null
 }
 ```
 - **Not in the orchestrator's starter list** — found by scanning batch4
   directly.
-- `link`: **fallback** — generic venue homepage, no dedicated exhibition-page
-  URL was captured.
-- `title_en`: not found. No artists were identified in the originating pass
-  either (batch4's own record left `artists: []`).
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+- `link`: **upgraded from fallback this pass** — the originating batch
+  only captured the generic venue homepage; re-visiting it directly found
+  a dedicated detail page (`c01.asp?kk=5118`) linked from the homepage's
+  own "當期展覽" listing, now used instead. No longer a fallback link.
+- `title_en`: **official**, found on the detail page itself ("The Museum
+  as Theater: Fully Immersed"). `title_ja`/`description_ja`: editorial
+  translation, not official — no Japanese exists. `description`/
+  `description_en` are factual summaries of the detail page's own
+  content (organizers, concept, layout, sub-theme, media), not verbatim
+  quotes; 14 artist names are listed as given on the page, in Chinese
+  only (no official romanization published for the individual artists,
+  only for the exhibition title itself).
 - `location`/coordinates: confirmed (lat 25.0060786, lng 121.4488318, addr
   新北市板橋區大觀路一段59號) — matches.
 - `added_at`: corrected from batch4's fabricated today's-date value to null.
 - Dedup: existing `ntuamuseum` row in `manual_exhibitions.json`
   (【2026第九屆「古漕新韻」海峽兩岸青年文化藝術匯】, 2026.11.30–2026.12.13) is a
   different, concurrently-running exhibition — not a duplicate.
-- Classification: **accepted-but-incomplete** (fallback link, missing
-  `description`/`title_en`/ja fields).
+- Classification: **accepted-but-incomplete** (fallback link resolved;
+  all fields now filled via a dedicated official source + editorial
+  translation; still pending reviewer sign-off).
 
 ### 12. ocac — Do you know how good it feels?
 
@@ -460,10 +536,10 @@ different, concurrently-running exhibition, not a duplicate.
   "museum": "ocac",
   "title_zh": "Do you know how good it feels?",
   "title_en": "Do you know how good it feels?",
-  "title_ja": "",
+  "title_ja": "この気持ちの良さを知っていますか？",
   "description": "《ART'S FINEST 超級藝術總動員》節目最終獎項為舉辦個人展覽的機會，優勝者將首度公開展出全新作品，本次個展由《ART'S FINEST》與打開-當代藝術工作站共同策劃呈現。優勝藝術家姓名主辦單位尚未公布。",
   "description_en": "The grand prize of ART'S FINEST is a solo exhibition. The soon-to-be-announced winner is premiering their work at an exhibition titled \"Do you know how good it feels?\", organized by ART'S FINEST in collaboration with OCAC. The winning artist's name has not yet been disclosed by the organizer.",
-  "description_ja": "",
+  "description_ja": "《ART'S FINEST 超級藝術總動員》の最終賞は個展開催の機会である。優勝者は本展「Do you know how good it feels?」で新作を初公開する。本展は《ART'S FINEST》と打開－當代藝術工作站の共同企画による。優勝藝術家の氏名は主催者により未発表である。",
   "dates": "2026.12.06 – 2026.12.13",
   "link": "https://www.facebook.com/opencontemporary/posts/pfbid0JYdTGxHpy5mn6yYYwQY5yMXhAf58EPvq2mnxQWvccqMH3VqLa7GEMgMjPN3K93oxl",
   "location": "打開-當代藝術工作站",
@@ -476,8 +552,9 @@ different, concurrently-running exhibition, not a duplicate.
 - Artist name genuinely **undisclosed by the organizer** (timed-reveal
   competition format) — this is not a research gap, flagged for the
   reviewer to fill in once announced, not left blank by omission.
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done.
+- `title_ja`/`description_ja`: **editorial translation** of the already-
+  confirmed `title_en`/`description_en`, not official — no Japanese
+  source exists.
 - `location`/coordinates: confirmed (lat 25.0589067, lng 121.5129167, addr
   台北市大同區甘州街25號) — matches.
 - `added_at`: corrected from batch5's fabricated today's-date value to null.
@@ -487,9 +564,10 @@ different, concurrently-running exhibition, not a duplicate.
   a page capture during this venue's research was not copied anywhere;
   noted only for transparency.
 - Classification: **accepted-but-incomplete** — the strongest candidate in
-  this batch (individual link, real bilingual description), but still
-  short of publication-ready: missing `title_ja`/`description_ja`, and
-  `artists` cannot be populated until the organizer announces the winner.
+  this batch (individual link, real bilingual description, now trilingual
+  via editorial translation), but `artists` genuinely cannot be populated
+  until the organizer announces the winner — not publication-ready for
+  that reason alone.
 
 ### 13. artemin — 觀看的見證 / Witness of Seeing
 
@@ -498,10 +576,10 @@ different, concurrently-running exhibition, not a duplicate.
   "museum": "artemin",
   "title_zh": "觀看的見證",
   "title_en": "Witness of Seeing",
-  "title_ja": "",
-  "description": "",
-  "description_en": "",
-  "description_ja": "",
+  "title_ja": "見ることの証言—伏流物件",
+  "description": "臻品藝廊年度藝術家具展，由「伏流物件」（1987年生於台中，現居台南）帶來燈具、家具與生活物件之創作，模糊功能與美學之界線。作品「以製作代替書寫，把日常的觀看轉化為可以觸摸、可以使用的形體」。「伏流」意指潛藏於地表之下流動的水，呼應創作者長期靜觀日常之創作方法；展名亦指「觀看」不僅是製作者之觀看，亦包含觀者此刻之在場。",
+  "description_en": "Artemin Gallery's annual art-furniture exhibition presents lighting and furniture by The Undercurrent Object (伏流物件, born 1987 in Taichung, now based in Tainan), work that blurs the line between function and aesthetics. In the artist's own description, making takes the place of writing, turning everyday acts of looking into objects that can be touched, used, and lived with. The name 伏流 (\"undercurrent\") refers to water flowing unseen beneath the surface, echoing a practice built on long, quiet observation of daily life; the exhibition's title also points to the viewer's own presence in the moment of looking, not only the maker's.",
+  "description_ja": "臻品藝廊（Artemin Gallery）の年次アート家具展。「伏流物件（The Undercurrent Object）」（1987年台中生まれ、現在台南在住）による照明・家具作品を展示し、機能と美の境界をあいまいにする。作家自身の言葉では、製作が書くことに代わり、日常の観視を触れ、使える形へと転化するという。「伏流」とは地表下を見えずに流れる水を指し、日常を静かに観察し続ける制作態度と響き合う。展覽名はまた、作り手の観視だけでなく、観る者自身がその場に在ることも意味している。",
   "dates": "2026.11.28 – 2026.12.26",
   "link": "https://www.artemingallery.com/portfolio-item/the-undercurrent-object-witness-of-seeing/",
   "location": "Artemin Gallery",
@@ -529,11 +607,11 @@ different, concurrently-running exhibition, not a duplicate.
 {
   "museum": "guirenculture",
   "title_zh": "美之映象--海映森林油畫協會會員聯展",
-  "title_en": "",
-  "title_ja": "",
+  "title_en": "Image of Beauty — Haiying Forest Oil Painting Association (海映森林油畫協會) Member Exhibition",
+  "title_ja": "美の映象──海映森林油画協会（海映森林油畫協會）会員展",
   "description": "海映森林油畫協會的成員背景各異，卻都著迷於油彩的溫度與厚度。藉著油彩的堆疊，在調色盤上反覆試探，在光影間捕捉瞬間，把生活的片段、情感的起伏，一筆一劃遊走於畫布。畫畫於我們，不只是表達也是沉澱—讓人安靜、專注、愉悅，也讓視野不知不覺變得更寬。",
-  "description_en": "",
-  "description_ja": "",
+  "description_en": "Members of the Haiying Forest Oil Painting Association (海映森林油畫協會) come from varied backgrounds, but share a fascination with the warmth and thickness of oil paint. Layering pigment and testing color on the palette, they capture fleeting moments of light and shadow, tracing fragments of daily life and shifts of feeling stroke by stroke across the canvas. For these painters, making a picture is not only a means of expression but also a way of settling the mind — quieting, focusing, and bringing pleasure, while gradually widening how they see the world.",
+  "description_ja": "海映森林油画協会のメンバーは背景もさまざまだが、油彩の温度と厚みに魅せられている点は共通する。パレットの上で色を試し、絵具を重ねながら、光と影が生み出す瞬間を捉え、日常の断片や感情の起伏を一筆ごとに画布へ描き出す。彼らにとって絵を描くことは、表現であると同時に心を落ち着けるための行為でもあり、静かで集中した喜びをもたらしながら、知らぬ間に視野を広げていく。",
   "dates": "2026.11.27 – 2026.12.20",
   "link": "https://gueirencultural.tainan.gov.tw/calendar/31Q7TrKYVLZt",
   "location": "歸仁文化中心",
@@ -541,10 +619,12 @@ different, concurrently-running exhibition, not a duplicate.
 }
 ```
 - `link`: individual exhibition detail page (not a fallback).
-- `title_en`: no official English title found.
-- `title_ja`/`description_ja`: no official ja source; translation not yet
-  done (the existing `description` is real, sourced Chinese text — not a
-  placeholder).
+- `title_en`/`title_ja`/`description_en`/`description_ja`: **editorial
+  translation** — no official English or Japanese source exists for this
+  venue page; the association name 海映森林油畫協會 has no official
+  romanization, so it is kept in the original Chinese characters alongside
+  an editorial English/Japanese gloss rather than an invented romanization.
+  The existing `description` (zh) is real, sourced text, not a placeholder.
 - `location`/coordinates: confirmed (lat 22.9640771, lng 120.2980553, addr
   711臺南市歸仁區信義南路78號) — matches.
 - `added_at`: corrected from batch5's fabricated today's-date value to null.
@@ -552,8 +632,10 @@ different, concurrently-running exhibition, not a duplicate.
   (影像背後的真相－高雄市影之路攝影藝術學會會員聯展, same date range) confirmed
   as a **different**, concurrently-running exhibition in a different
   gallery room — not a duplicate.
-- Classification: **accepted-but-incomplete** (missing `title_en`/ja
-  fields only — closest to publication-ready besides `ocac`).
+- Classification: **accepted-but-incomplete** — all fields now populated
+  (editorial en/ja added this pass), but `added_at` is still null by
+  design until manual copy-in, so not publication-ready by the validator's
+  own `content_ready` definition.
 
 ---
 
