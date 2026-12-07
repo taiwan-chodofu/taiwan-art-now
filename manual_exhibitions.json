@@ -4595,7 +4595,10 @@
       "dates": "2026.12.02 – 2026.12.27",
       "link": "https://www.nhclac.gov.tw",
       "location": "國立新竹生活美學館",
-      "added_at": "2026-12-07T21:50:00+09:00"
+      "added_at": "2026-12-07T21:50:00+09:00",
+      "artists": [
+        "吳宗義"
+      ]
     },
     {
       "museum": "moca",
@@ -4621,7 +4624,10 @@
       "dates": "2026.09.24 – 2026.12.20",
       "link": "https://www.cultural.pthg.gov.tw/pt1936/Default.aspx",
       "location": "屏東縣立美術館",
-      "added_at": "2026-12-07T21:50:00+09:00"
+      "added_at": "2026-12-07T21:50:00+09:00",
+      "artists": [
+        "陳國展"
+      ]
     }
   ]
 }
