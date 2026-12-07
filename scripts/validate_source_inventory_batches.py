@@ -25,25 +25,43 @@ than one candidate, so museum alone cannot disambiguate):
   6. classification match — the table's own classification cell and the record's
      own "- Classification: **X**" note must agree, for the same index.
   7. completeness / fallback / content-ready, reported per disposition — field
-     emptiness and fallback-link counts are reported only over **accepted**
-     records; rejected/flagged records are excluded from any publication-ready
-     or accepted-set aggregate (they are reported separately, as counts only).
-     `content_ready` = an accepted record with every field non-blank (added_at
-     still excluded, see below) — currently expected to be 0 for all records,
-     since none has been through manual copy-in yet.
+     emptiness and fallback-link counts are reported only over **eligible**
+     records (see item 12); rejected/flagged/unknown/missing-classification/
+     mismatched-classification/duplicate-index records are excluded from any
+     publication-ready or accepted-set aggregate (they are reported separately,
+     as counts only). `content_ready` = an eligible record with every field a
+     non-blank string (added_at still excluded, see below) — currently expected
+     to be 0 for all records, since none has been through manual copy-in yet.
   8. cross-batch uniqueness — no (museum, title_zh) pair appears in both batch
      files (would indicate the same candidate normalized twice).
   9. duplicate index — a `#` value repeated in the scope table, or a `### N.`
      header repeated in the JSON sections, is flagged rather than silently
      overwriting the earlier occurrence (dict-keyed-by-index would otherwise
-     drop it with no trace).
+     drop it with no trace), **and excluded from eligible-set stats** (item 12)
+     since it is unclear which occurrence a reader meant.
  10. whitespace-only required fields — a REQUIRED_NONBLANK_KEYS value that is
      present but only whitespace (e.g. `"   "`) is treated as blank, not as a
-     passing non-empty string.
+     passing non-empty string. A present-but-non-string value (e.g. a list) is
+     also treated as blank rather than raising on a `.strip()` call that
+     assumes a string (independent review finding, 2026-12-07) — see item 12.
  11. classification known-set — a classification that cannot be determined at
      all, or that normalizes to something outside KNOWN_CLASSIFICATIONS (the
      set of values actually seen in the batch files), is flagged and excluded
-     from accepted-set stats rather than silently counted as accepted.
+     from eligible-set stats (item 12) rather than silently counted as accepted.
+ 12. explicit eligibility flag — every record carries one `eligible` boolean,
+     computed once and used consistently by both `report()`'s accepted-stats
+     filter and `content_ready` (independent review finding, 2026-12-07: the
+     two had drifted apart -- report() filtered only by
+     `classification not in DISPOSED_OUT`, so an unknown/missing/mismatched
+     classification or a duplicate-index record was still silently counted
+     as "accepted" in the printed stats, contradicting the very issue message
+     raised for it). `eligible` is False for: rejected/flagged, missing
+     classification, unknown classification, a table/record classification
+     mismatch, a duplicate table or section index, any field with a type
+     error, or any blank required field. museum/title_zh are also always
+     resolved to a plain string before being used as a dict key (a non-string
+     JSON value there previously raised `TypeError: unhashable type` in the
+     cross-batch dedup step instead of being reported as an issue).
 
 `added_at: null` is never flagged as a type/blank violation — per every batch's
 own standing "Not done, by design" note, it is a publication-timestamp
@@ -98,12 +116,16 @@ def normalize_classification(raw):
 
 
 def extract_table_rows(text):
-    """Return (rows, dup_issues). rows is {index: {museum, title_zh, dates,
-    source, classification_raw}}. A duplicate `#` index in the scope table
-    (e.g. a copy-paste typo) would otherwise silently overwrite the earlier
-    row with no record it ever existed; dup_issues reports each case instead."""
+    """Return (rows, dup_issues, dup_indices). rows is {index: {museum,
+    title_zh, dates, source, classification_raw}}. A duplicate `#` index in
+    the scope table (e.g. a copy-paste typo) would otherwise silently
+    overwrite the earlier row with no record it ever existed; dup_issues
+    reports each case instead, and dup_indices (the set of affected indices)
+    lets callers exclude that index from eligible-stats, since which
+    occurrence is "the real one" cannot be determined automatically."""
     rows = {}
     dup_issues = []
+    dup_indices = set()
     for line in text.splitlines():
         if not line.startswith("|"):
             continue
@@ -117,6 +139,7 @@ def extract_table_rows(text):
                 f"table; only the last occurrence ({cells[1]!r}) was checked, earlier "
                 f"occurrence(s) silently dropped"
             )
+            dup_indices.add(idx)
         rows[idx] = {
             "museum": cells[1],
             "title_zh": cells[2],
@@ -124,16 +147,19 @@ def extract_table_rows(text):
             "source": cells[4],
             "classification_raw": cells[5],
         }
-    return rows, dup_issues
+    return rows, dup_issues, dup_indices
 
 
 def extract_sections(text):
-    """Return (sections, dup_issues). sections is {index: {museum_header, obj,
-    parse_error, classification, body}}. A duplicate `### N. museum --` header
-    (e.g. a copy-paste typo) would otherwise silently overwrite the earlier
-    section with no record it ever existed; dup_issues reports each case instead."""
+    """Return (sections, dup_issues, dup_indices). sections is {index:
+    {museum_header, obj, parse_error, classification, body}}. A duplicate
+    `### N. museum --` header (e.g. a copy-paste typo) would otherwise
+    silently overwrite the earlier section with no record it ever existed;
+    dup_issues reports each case instead, and dup_indices (the set of
+    affected indices) lets callers exclude that index from eligible-stats."""
     sections = {}
     dup_issues = []
+    dup_indices = set()
     parts = re.split(r"^### ", text, flags=re.M)[1:]
     for part in parts:
         header_line, _, body = part.partition("\n")
@@ -162,6 +188,7 @@ def extract_sections(text):
                 f"'### N.' header; only the last occurrence ({museum_header!r}) was "
                 f"checked, earlier occurrence(s) silently dropped"
             )
+            dup_indices.add(idx)
         sections[idx] = {
             "museum_header": museum_header,
             "obj": obj,
@@ -169,18 +196,27 @@ def extract_sections(text):
             "classification": classification,
             "body": body,
         }
-    return sections, dup_issues
+    return sections, dup_issues, dup_indices
 
 
 def validate_batch(path_label, text):
     """Validate one batch file's already-read text. Returns (issues, info)
-    where info is {index: {museum, classification, fallback, content_ready, obj}}
-    for every index that had a usable JSON record."""
+    where info is {index: {museum, classification, fallback, content_ready,
+    eligible, obj}} for every index that had a usable JSON record.
+
+    `eligible` is the single explicit flag for "safe to include in
+    accepted-set/content_ready stats" -- True only when the record is not
+    disposed-out (rejected/flagged), not missing/unknown classification, not
+    involved in a table/section classification mismatch, not part of a
+    duplicate index, and has no type error or blank-required-field issue.
+    `report()` and `content_ready` both key off this one flag so the two
+    never drift apart."""
     issues = []
     info = {}
 
-    table_rows, table_dup_issues = extract_table_rows(text)
-    sections, section_dup_issues = extract_sections(text)
+    table_rows, table_dup_issues, table_dup_idx = extract_table_rows(text)
+    sections, section_dup_issues, section_dup_idx = extract_sections(text)
+    duplicated_indices = table_dup_idx | section_dup_idx
     issues.extend(f"{path_label}: {msg}" for msg in table_dup_issues)
     issues.extend(f"{path_label}: {msg}" for msg in section_dup_issues)
 
@@ -211,34 +247,65 @@ def validate_batch(path_label, text):
         if extra:
             issues.append(f"[EXTRA KEY] {path_label} #{idx}: extra {sorted(extra)}")
 
+        # Type-check every field before any string/hash operation touches it --
+        # a record can carry a truthy non-string value (e.g. a list) for any
+        # key, and calling .strip() or hashing it directly would crash the
+        # whole run instead of reporting an issue (independent review finding,
+        # 2026-12-07).
+        has_type_error = False
         for k, v in obj.items():
             if k == "added_at":
                 continue  # null is intentional, see module docstring
             if not isinstance(v, str):
                 issues.append(f"[TYPE ERROR] {path_label} #{idx}: field {k!r} is {type(v).__name__}, expected str")
+                has_type_error = True
 
+        has_blank_required = False
         for k in REQUIRED_NONBLANK_KEYS:
-            if not (obj.get(k) or "").strip():
+            v = obj.get(k)
+            if isinstance(v, str) and v.strip():
+                continue  # non-blank string, fine
+            has_blank_required = True
+            if isinstance(v, str):
                 issues.append(f"[REQUIRED FIELD BLANK] {path_label} #{idx}: {k!r} is blank")
+            else:
+                # non-string (including missing/None) can never satisfy a
+                # required-nonblank field; the type/missing-key issue above
+                # already explains why, this just states the consequence.
+                issues.append(
+                    f"[REQUIRED FIELD BLANK] {path_label} #{idx}: {k!r} is blank "
+                    f"(non-string value, see type/key error above)"
+                )
 
+        # museum/title_zh feed a dict key in run()'s cross-batch dedup; a
+        # non-string value there would raise TypeError: unhashable type
+        # instead of being reported as an issue. Always resolve to a plain
+        # string (falling back to the table's own string cell) before use.
         museum_json = obj.get("museum", "")
-        if museum_json and museum_json != trow["museum"]:
+        museum_str = museum_json if isinstance(museum_json, str) else ""
+        title_zh_json = obj.get("title_zh", "")
+        title_zh_str = title_zh_json if isinstance(title_zh_json, str) else ""
+
+        if museum_str and museum_str != trow["museum"]:
             issues.append(
                 f"[MUSEUM MISMATCH] {path_label} #{idx}: table says {trow['museum']!r}, JSON says {museum_json!r}"
             )
 
         json_dates = obj.get("dates", "")
-        if json_dates and trow["dates"] and json_dates != trow["dates"]:
+        if isinstance(json_dates, str) and json_dates and trow["dates"] and json_dates != trow["dates"]:
             issues.append(
-                f"[DATE MISMATCH] {path_label} #{idx} ({museum_json}): table says {trow['dates']!r}, JSON says {json_dates!r}"
+                f"[DATE MISMATCH] {path_label} #{idx} ({museum_str or trow['museum']}): "
+                f"table says {trow['dates']!r}, JSON says {json_dates!r}"
             )
 
         table_class = normalize_classification(trow["classification_raw"])
         record_class = sec["classification"]
-        if record_class and table_class and record_class != table_class:
+        classification_mismatch = bool(record_class and table_class and record_class != table_class)
+        if classification_mismatch:
             issues.append(
-                f"[CLASSIFICATION MISMATCH] {path_label} #{idx} ({museum_json}): "
-                f"table says {table_class!r}, record note says {record_class!r}"
+                f"[CLASSIFICATION MISMATCH] {path_label} #{idx} ({museum_str or trow['museum']}): "
+                f"table says {table_class!r}, record note says {record_class!r}; "
+                f"excluded from accepted-set stats since the authoritative classification is ambiguous"
             )
 
         missing_classification = not record_class and not table_class
@@ -246,29 +313,52 @@ def validate_batch(path_label, text):
         unknown_classification = classification not in KNOWN_CLASSIFICATIONS
         if missing_classification:
             issues.append(
-                f"[MISSING CLASSIFICATION] {path_label} #{idx} ({museum_json or trow['museum']}): "
+                f"[MISSING CLASSIFICATION] {path_label} #{idx} ({museum_str or trow['museum']}): "
                 f"neither the table cell nor the record note yields a classification; "
                 f"excluded from accepted-set stats rather than silently counted as accepted"
             )
         elif unknown_classification:
             issues.append(
-                f"[UNKNOWN CLASSIFICATION] {path_label} #{idx} ({museum_json or trow['museum']}): "
+                f"[UNKNOWN CLASSIFICATION] {path_label} #{idx} ({museum_str or trow['museum']}): "
                 f"{classification!r} is not one of {sorted(KNOWN_CLASSIFICATIONS)}; "
                 f"excluded from accepted-set stats rather than silently counted as accepted"
             )
+        is_duplicate = idx in duplicated_indices
+        if is_duplicate and not (missing_classification or unknown_classification):
+            # table_dup_issues/section_dup_issues already reported the
+            # duplicate itself; this just states the stats consequence once
+            # the record is otherwise fine, so it isn't silently counted
+            # despite coming from an ambiguous (overwritten) source.
+            issues.append(
+                f"[DUPLICATE INDEX EXCLUDED] {path_label} #{idx} ({museum_str or trow['museum']}): "
+                f"index {idx} was involved in a duplicate table/section entry; "
+                f"excluded from accepted-set stats since it is unclear which occurrence this is"
+            )
+
         disposed_out = classification in DISPOSED_OUT or missing_classification or unknown_classification
+        # The single explicit eligibility flag: every reason a record cannot
+        # be trusted for accepted-set/content_ready stats, folded into one
+        # place so report() and content_ready can never drift apart again.
+        eligible = not (
+            disposed_out
+            or classification_mismatch
+            or is_duplicate
+            or has_type_error
+            or has_blank_required
+        )
         fallback = "**fallback**" in sec["body"]
         content_ready = (
-            not disposed_out
-            and all(obj.get(k) for k in REAL_SCHEMA_KEYS if k != "added_at")
+            eligible
+            and all(isinstance(obj.get(k), str) and obj.get(k) for k in REAL_SCHEMA_KEYS if k != "added_at")
             and obj.get("added_at") is not None
         )
 
         info[idx] = {
-            "museum": museum_json or trow["museum"],
-            "title_zh": obj.get("title_zh", "") or trow["title_zh"],
+            "museum": museum_str or trow["museum"],
+            "title_zh": title_zh_str or trow["title_zh"],
             "classification": classification,
             "fallback": fallback,
+            "eligible": eligible,
             "content_ready": content_ready,
             "obj": obj,
         }
@@ -317,9 +407,10 @@ def report(all_issues, per_file_info):
         for cls in sorted(by_class):
             print(f"  {cls}: {len(by_class[cls])}")
 
-        accepted = [r for r in info.values() if r["classification"] not in DISPOSED_OUT]
+        accepted = [r for r in info.values() if r["eligible"]]
         n = len(accepted)
-        print(f"  --- stats below computed over {n} accepted records only (rejected/flagged excluded) ---")
+        print(f"  --- stats below computed over {n} eligible records only "
+              f"(rejected/flagged/unknown/missing/mismatched-classification/duplicate-index excluded) ---")
         for k in empty_field_keys:
             c = sum(1 for r in accepted if not r["obj"].get(k))
             print(f"  missing {k}: {c}/{n}")
