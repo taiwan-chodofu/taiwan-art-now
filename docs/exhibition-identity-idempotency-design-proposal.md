@@ -138,9 +138,32 @@ could exist out of sync with the record it describes.
 
 Each create request would carry a caller-supplied idempotency key (e.g. a UUID the
 caller generates once per logical request and reuses on every retry of that same
-request -- not derived from record content, since two legitimately different
-exhibitions can share identical title/dates at the same venue, as the live registry's
-duplicate-UUID audit already confirmed happens in practice).
+request) -- not derived from record content.
+
+**Correction (2026-12-06 review): the justification below was previously
+mis-cited.** An earlier draft of this paragraph claimed the live registry's
+duplicate-UUID audit "confirmed" that two legitimately different exhibitions
+share identical title/dates "in practice." That is not what the audit found.
+Re-checked directly: the audit's own conclusion (`docs/ai-handoff/CURRENT.md`,
+"read-only duplicate-UUID audit of the live registry") states **zero** groups
+shared an identical `(museum, title_zh, dates)` key across 155 entries -- the
+audit explicitly checked for exactly that and found none. What it *did* find
+were 5 groups sharing the same museum and date range with **different**
+titles (ruled out as genuinely distinct concurrent shows, not duplicates) --
+a different, weaker claim than "identical title/dates," and not by itself a
+reason a content-derived key would fail, since those rows differ by title.
+
+The actual, correct justification for not deriving the idempotency key from
+record content is the already-documented mechanism-(a) bug, not observed
+duplicate content: `sync_exhibition_identity_registry.py` keys on
+`(museum, title, dates)`, so an ordinary edit to an already-minted row's
+title or dates changes that computed key -- a retry of "the same logical
+create request" after such an edit would compute a *different* content-derived
+key than the original attempt did, breaking the idempotency mapping entirely
+(the next cron run no longer recognizes the row as already-registered and
+mints a second, duplicate UUID for the same real exhibition -- a bug already
+confirmed to exist in mechanism (a), independent of whether any duplicate
+content has ever actually been observed in the live data).
 
 - The registry (or a side-index keyed on idempotency key -> `exhibition_id`) would
   record the mapping the first time a key is seen.
@@ -230,10 +253,27 @@ authority over the create decision:
        resolve to an identity from a fixed, explicitly-maintained allowlist of
        authorized reviewers (e.g. repo owner + any collaborator the owner has
        separately, explicitly designated for this review role) -- not "any GitHub
-       account that happened to comment," and not inferred from who opened the
-       originating issue (the submitter and the reviewer must never be the same
-       identity for the same submission, since self-approval defeats the point of
-       requiring a human check at all).
+       account that happened to comment."
+     - **Owner self-submission review policy (clarified, 2026-12-06 review):** this
+       is a single-maintainer project with no second human reviewer available today
+       -- the earlier "submitter and reviewer must never be the same identity" rule
+       above was unworkable as stated, since the repo owner is routinely both the
+       one who notices/relays a submission and the only person who can approve it.
+       Identity-based separation (different GitHub accounts) is not required. What
+       *is* required instead is **act-based separation**: approval must be a
+       distinct, deliberate action, separate in time and in kind from whatever
+       action brought the submission into existence -- e.g. the owner opening an
+       issue with the raw submission is not itself an approval, even though the
+       owner is also the eventual approver; a later, separate action (a PR review
+       approval, an explicit approval comment, a labeled event) referencing that
+       issue is what the authenticated-actor evidence binds to. A single atomic
+       action that both creates the submission record and is simultaneously treated
+       as its own approval (e.g. auto-approving on issue creation) is exactly what
+       this rule forbids, regardless of whether a second human exists to perform
+       it. If a second designated reviewer is ever added to the allowlist, nothing
+       about this mechanism needs to change -- it already supports more than one
+       allowlisted identity; the owner-as-sole-reviewer case is simply today's
+       degenerate instance of the same rule, not a special case carved out of it.
      - **Authenticated reviewer**: `approved_by` must come from a source the system
        can verify was actually that identity acting -- e.g. the authenticated actor
        GitHub's own API reports for whichever action recorded the approval (an issue
@@ -335,11 +375,17 @@ anything about create eligibility on its own (see 2a.2).
    before the create may proceed -- there is no default/implicit third outcome:
    - **"Confirmed genuinely new despite resemblance"** -- the create proceeds, and
      this explicit confirmation (not merely "evidence was valid and detection was
-     ignored") is itself part of the record the reviewer is accountable for. Two
-     legitimately distinct exhibitions sharing an identical legacy key is the known,
-     already-observed case this must not block (the live registry's own duplicate-
-     UUID audit found this happens in practice) -- but it must be an affirmative
-     reviewer decision, not a default.
+     ignored") is itself part of the record the reviewer is accountable for. This
+     path exists for the case this must not block: two legitimately distinct
+     exhibitions that genuinely do share a legacy key or fuzzy-match on content.
+     **Correction (2026-12-06 review): this is not an "already-observed" case** --
+     per the correction in mechanism 1 above, the live registry's own duplicate-UUID
+     audit found zero groups sharing an identical `(museum, title_zh, dates)` key
+     across 155 entries; the 5 same-venue/same-dates groups it did find all had
+     different titles and were ruled out as duplicates on that basis. This path is
+     a precaution against a case that has not actually been observed in the live
+     registry, not a fix for one that has -- it must still be an affirmative
+     reviewer decision, not a default, precisely because it is expected to be rare.
    - **"Actually a duplicate"** -- the create does not proceed; the submission's
      evidence is instead used to reattach the *existing* record's `exhibition_id` to
      this row (mechanism 3's `pending_review` resolution path), not to mint a second

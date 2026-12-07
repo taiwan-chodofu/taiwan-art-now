@@ -1,0 +1,4205 @@
+{
+  "schema_version": 1,
+  "scope": "draft inventory only; no runtime reader; source IDs are seed identifiers, not permanent identities",
+  "master_blob_sha": "676b10979c3beb11a9241321eb1a7633adc13c35",
+  "venues": [
+    {
+      "venue_id": "honggah",
+      "region": "taipei",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "honggah:url",
+          "source_url": "https://hong-gah.org.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tfam",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "tfam:url",
+          "source_url": "https://www.tfam.museum",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "moca",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "moca:url",
+          "source_url": "https://www.moca.taipei",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ncpi",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "ncpi:url",
+          "source_url": "https://ncpi.ntmofa.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        },
+        {
+          "source_id": "ncpi:exhibition_url",
+          "source_url": "https://ncpi.ntmofa.gov.tw/News_OnlineExhibitionPic_str.aspx?n=8006&sms=15632",
+          "platform": "web",
+          "origin_field": "exhibition_url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "clab",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "clab:url",
+          "source_url": "https://clab.org.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "thecube",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "thecube:url",
+          "source_url": "https://thecubespace.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "kdmofa",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "kdmofa:url",
+          "source_url": "https://kdmofa.tnua.edu.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ntmofa",
+      "region": "taichung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "ntmofa:url",
+          "source_url": "https://www.ntmofa.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "chiayi",
+      "region": "chiayi",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "chiayi:url",
+          "source_url": "https://chiayiartmuseum.chiayi.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "fotoaura",
+      "region": "tainan",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "fotoaura:url",
+          "source_url": "https://www.facebook.com/fotoaura.tw",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "mumugallery",
+      "region": "tainan",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "mumugallery:url",
+          "source_url": "https://www.mumugallery.com/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tnam",
+      "region": "tainan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "tnam:url",
+          "source_url": "https://www.tnam.museum",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "kmfa",
+      "region": "kaohsiung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "kmfa:url",
+          "source_url": "https://www.kmfa.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        },
+        {
+          "source_id": "kmfa:exhibition_url",
+          "source_url": "https://www.kmfa.gov.tw/exhibition",
+          "platform": "web",
+          "origin_field": "exhibition_url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ntcart",
+      "region": "new_taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "ntcart:url",
+          "source_url": "https://ntcart.museum",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "hengshan",
+      "region": "taoyuan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "hengshan:url",
+          "source_url": "https://tmofa.tycg.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ttam",
+      "region": "taitung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "ttam:url",
+          "source_url": "https://www.facebook.com/taitungartmuseum",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "hcam",
+      "region": "hualien",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "hcam:url",
+          "source_url": "https://www.hccc.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "hcfam",
+      "region": "hsinchu",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "hcfam:url",
+          "source_url": "https://culture.hccg.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "lym",
+      "region": "yilan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "lym:url",
+          "source_url": "https://www.lym.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tcma",
+      "region": "taichung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "tcma:url",
+          "source_url": "https://www.tcam.museum",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "frees",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "frees:url",
+          "source_url": "https://www.facebook.com/freesartspace",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "absolute",
+      "region": "tainan",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "absolute:url",
+          "source_url": "https://www.absoluteart.space",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "goodug",
+      "region": "hualien",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "goodug:url",
+          "source_url": "https://goodunderground.weebly.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tav",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "tav:url",
+          "source_url": "https://www.artistvillage.org",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "lightbox",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "lightbox:url",
+          "source_url": "https://www.lightboxlib.org",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "fuzhong15",
+      "region": "new_taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "fuzhong15:url",
+          "source_url": "https://www.fuzhong15.ntpc.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ponding",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "ponding:url",
+          "source_url": "https://www.instagram.com/pondingspace/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "art182",
+      "region": "tainan",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "art182:url",
+          "source_url": "https://www.facebook.com/182artspace",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tinakeng",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "tinakeng:url",
+          "source_url": "https://www.tinakenggallery.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tkgplus",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "tkgplus:url",
+          "source_url": "https://www.tkgplus.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        },
+        {
+          "source_id": "tkgplus:exhibition_url",
+          "source_url": "https://www.tkgplus.com/en/exhibitions",
+          "platform": "web",
+          "origin_field": "exhibition_url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "linlin",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "linlin:url",
+          "source_url": "https://www.linlingallery.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "asiaart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "asiaart:url",
+          "source_url": "https://www.asiaartcenter.org",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "chiwen",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "chiwen:url",
+          "source_url": "https://chiwengallery.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "liang",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "liang:url",
+          "source_url": "https://www.lianggallery.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        },
+        {
+          "source_id": "liang:exhibition_url",
+          "source_url": "https://www.lianggallery.com/en/?cat=112",
+          "platform": "web",
+          "origin_field": "exhibition_url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "eachmodern",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "eachmodern:url",
+          "source_url": "https://www.eachmodern.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        },
+        {
+          "source_id": "eachmodern:exhibition_url",
+          "source_url": "https://www.eachmodern.com/exhibitions",
+          "platform": "web",
+          "origin_field": "exhibition_url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "taoart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "taoart:url",
+          "source_url": "https://www.taoartspace.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "michaelku",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "michaelku:url",
+          "source_url": "https://www.michaelkugallery.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "aki",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "aki:url",
+          "source_url": "https://www.galleryaki.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "soka",
+      "region": "tainan",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "soka:url",
+          "source_url": "https://www.facebook.com/soka.tainan/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "g333",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "g333:url",
+          "source_url": "https://www.facebook.com/333gallery",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "yiyun",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "yiyun:url",
+          "source_url": "https://www.yiyun-art.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "moon",
+      "region": "taichung",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "moon:url",
+          "source_url": "https://www.facebook.com/MoonGallery.Taichung/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "jut",
+      "region": "taipei",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "jut:url",
+          "source_url": "https://jam.jutfoundation.org.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "fubon",
+      "region": "taipei",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "fubon:url",
+          "source_url": "https://www.fubonartmuseum.org/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "juming",
+      "region": "new_taipei",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "juming:url",
+          "source_url": "https://www.juming.org.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "yuhsiu",
+      "region": "nantou",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "yuhsiu:url",
+          "source_url": "https://www.yu-hsiu.org",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "alien",
+      "region": "kaohsiung",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "alien:url",
+          "source_url": "https://www.alien.com.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "daxin",
+      "region": "tainan",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "daxin:url",
+          "source_url": "https://www.facebook.com/DaXinArtMuseum/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "huashan",
+      "region": "taipei",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "huashan:url",
+          "source_url": "https://www.huashan1914.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "songshan",
+      "region": "taipei",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "songshan:url",
+          "source_url": "https://www.songshanculturalpark.org",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "zhengbin",
+      "region": "keelung",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "zhengbin:url",
+          "source_url": "https://zhengbinart.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "projectfulfill",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "projectfulfill:url",
+          "source_url": "https://projectfulfill.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "yiriarts",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "yiriarts:url",
+          "source_url": "https://yiriarts.com.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "pingtung",
+      "region": "pingtung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "pingtung:url",
+          "source_url": "https://www.cultural.pthg.gov.tw/pt1936/Default.aspx",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "montue",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "montue:url",
+          "source_url": "https://montue.ntue.edu.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "sssart",
+      "region": "new_taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "sssart:url",
+          "source_url": "https://www.facebook.com/ssspacespace",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "nmtl",
+      "region": "tainan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "nmtl:url",
+          "source_url": "https://www.nmtl.gov.tw/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        },
+        {
+          "source_id": "nmtl:exhibition_url",
+          "source_url": "https://www.nmtl.gov.tw/News_actives.aspx?n=3821&sms=13367",
+          "platform": "web",
+          "origin_field": "exhibition_url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "nmth",
+      "region": "tainan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "nmth:url",
+          "source_url": "https://www.nmth.gov.tw/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        },
+        {
+          "source_id": "nmth:exhibition_url",
+          "source_url": "https://www.nmth.gov.tw/News2.aspx?n=4105&sms=13791",
+          "platform": "web",
+          "origin_field": "exhibition_url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "donnaart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "donnaart:url",
+          "source_url": "https://www.donnaart.com.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "daxiangart",
+      "region": "taichung",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "daxiangart:url",
+          "source_url": "https://www.daxiang.com.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "1839cg",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "1839cg:url",
+          "source_url": "https://www.1839cg.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        },
+        {
+          "source_id": "1839cg:exhibition_url",
+          "source_url": "https://www.1839cg.com/exhibition/",
+          "platform": "web",
+          "origin_field": "exhibition_url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "chinigallery",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "chinigallery:url",
+          "source_url": "https://www.chinigallery.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        },
+        {
+          "source_id": "chinigallery:exhibition_url",
+          "source_url": "https://www.chinigallery.com/load_page/get_exhibition_current",
+          "platform": "web",
+          "origin_field": "exhibition_url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "maisonacme",
+      "region": "taipei",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "maisonacme:url",
+          "source_url": "https://acmetaipei.com/pages/maison-acme_",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "soulangh",
+      "region": "tainan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "soulangh:url",
+          "source_url": "https://soulangh.tnc.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ntnuart",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "ntnuart:url",
+          "source_url": "https://www.artmuse.ntnu.edu.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "yuanru",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "yuanru:url",
+          "source_url": "https://yuanru.gallery",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        },
+        {
+          "source_id": "yuanru:exhibition_url",
+          "source_url": "https://yuanru.gallery/exhibitions/",
+          "platform": "web",
+          "origin_field": "exhibition_url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "redgold",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "redgold:url",
+          "source_url": "https://www.redgoldfineart.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "mindset",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "mindset:url",
+          "source_url": "https://www.art-msac.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "dynasty",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "dynasty:url",
+          "source_url": "https://www.dynastyart.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "simpleobject",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "simpleobject:url",
+          "source_url": "https://www.facebook.com/simpleobjectofficial/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "glitch",
+      "region": "taichung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "glitch:url",
+          "source_url": "https://www.facebook.com/profile.php?id=61556692779891",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "soka_taipei",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "soka_taipei:url",
+          "source_url": "https://www.facebook.com/SokaTaipei/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "hakkapark",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "hakkapark:url",
+          "source_url": "https://www.facebook.com/TaipeiHakkaPark/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "taiwanbooks",
+      "region": "chiayi",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "taiwanbooks:url",
+          "source_url": "https://www.instagram.com/taiwanlib/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "nhrm",
+      "region": "new_taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "nhrm:url",
+          "source_url": "https://www.nhrm.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "absence",
+      "region": "tainan",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "absence:url",
+          "source_url": "https://www.facebook.com/AbsenceSpace",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ffffff",
+      "region": "kaohsiung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "ffffff:url",
+          "source_url": "https://www.facebook.com/ffffffblank/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "nwac",
+      "region": "kaohsiung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "nwac:url",
+          "source_url": "https://www.nwac.org.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ajian",
+      "region": "kaohsiung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "ajian:url",
+          "source_url": "https://www.facebook.com/p/A-jian-space-%E4%B8%80%E8%8F%85%E7%A9%BA%E9%96%93-61572469571593/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "doublesquare",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "doublesquare:url",
+          "source_url": "https://www.doublesquare.com.tw/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "nunufineart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "nunufineart:url",
+          "source_url": "https://www.nunufineart.com/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "eslite",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "eslite:url",
+          "source_url": "https://www.eslitegallery.com/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "artemin",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "artemin:url",
+          "source_url": "https://www.artemingallery.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tmofa_kids",
+      "region": "taoyuan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "tmofa_kids:url",
+          "source_url": "https://tmofa.tycg.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "winsing",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "winsing:url",
+          "source_url": "https://www.facebook.com/winsing19",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "nmh",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "nmh:url",
+          "source_url": "https://www.nmh.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "orogeny",
+      "region": "kaohsiung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "orogeny:url",
+          "source_url": "https://www.facebook.com/orogeny.art",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "asiamoma",
+      "region": "taichung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "asiamoma:url",
+          "source_url": "https://www.facebook.com/ASIAMOMA/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "carp",
+      "region": "taichung",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "carp:url",
+          "source_url": "https://www.facebook.com/p/%E9%AF%89%E9%AD%9ACarp-Gallery-100070045041049/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "sleepark",
+      "region": "tainan",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "sleepark:url",
+          "source_url": "https://www.facebook.com/sleeparkbook",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "yao",
+      "region": "taichung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "yao:url",
+          "source_url": "https://www.facebook.com/story.php?story_fbid=122320940372225287&id=61556758625583",
+          "platform": "facebook_post",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "moolah",
+      "region": "tainan",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "moolah:url",
+          "source_url": "https://www.facebook.com/themoolahart",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "852art",
+      "region": "taichung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "852art:url",
+          "source_url": "https://www.facebook.com/photo.php?fbid=122182914674800793&set=pb.61574023807656.-2207520000&type=3",
+          "platform": "facebook_post",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "fugui",
+      "region": "new_taipei",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "fugui:url",
+          "source_url": "https://www.facebook.com/FugueiArtCulture",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "yistar",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "yistar:url",
+          "source_url": "https://artemperor.tw/tidbits/20029",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "typl",
+      "region": "taoyuan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "typl:url",
+          "source_url": "https://www.typl.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "sinpink",
+      "region": "kaohsiung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "sinpink:url",
+          "source_url": "https://www.facebook.com/sinpinpier",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "elevenart",
+      "region": "taoyuan",
+      "category": "private",
+      "sources": [
+        {
+          "source_id": "elevenart:url",
+          "source_url": "https://www.facebook.com/11ElevenArtGallery/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "cksmh",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "cksmh:url",
+          "source_url": "https://www.cksmh.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "guanglongxing",
+      "region": "kaohsiung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "guanglongxing:url",
+          "source_url": "https://www.facebook.com/p/光隆行Hamasen-61583270716729/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tnnua",
+      "region": "tainan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "tnnua:url",
+          "source_url": "https://www.tnnua.edu.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "grassland",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "grassland:url",
+          "source_url": "https://www.instagram.com/grassland_tw/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "openwide",
+      "region": "new_taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "openwide:url",
+          "source_url": "https://www.facebook.com/OPENWIDE55",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "slyartspace",
+      "region": "taoyuan",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "slyartspace:url",
+          "source_url": "https://www.instagram.com/slyartspace/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "xirong23",
+      "region": "chiayi",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "xirong23:url",
+          "source_url": "https://xirongart23.wixsite.com/website",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "funyearart",
+      "region": "taichung",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "funyearart:url",
+          "source_url": "https://www.funyearart.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "gallery80a",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "gallery80a:url",
+          "source_url": "https://instagram.com/gallery80a",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "zitdim",
+      "region": "tainan",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "zitdim:url",
+          "source_url": "https://www.facebook.com/Zit.Dim.Art.space/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ocac",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "ocac:url",
+          "source_url": "https://www.facebook.com/opencontemporary",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "piecetw",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "piecetw:url",
+          "source_url": "https://www.instagram.com/piece.tw/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "springbao",
+      "region": "taichung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "springbao:url",
+          "source_url": "https://www.springbao.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "pttspace",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "pttspace:url",
+          "source_url": "https://www.instagram.com/ptt_space/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "hcrailway",
+      "region": "hsinchu",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "hcrailway:url",
+          "source_url": "https://www.facebook.com/Hsinchuwarehouse",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "waleyart",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "waleyart:url",
+          "source_url": "https://www.facebook.com/WaleyArt",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "mezzoart",
+      "region": "tainan",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "mezzoart:url",
+          "source_url": "https://www.mezzoart.net",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "vpzoneart",
+      "region": "taoyuan",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "vpzoneart:url",
+          "source_url": "https://www.instagram.com/vpzoneart/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "99dac",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "99dac:url",
+          "source_url": "https://99dac.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "weimingming",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "weimingming:url",
+          "source_url": "https://www.facebook.com/weimingmingwmm",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "fishart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "fishart:url",
+          "source_url": "http://www.fishart.com.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "chishangbarn",
+      "region": "hualien_taitung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "chishangbarn:url",
+          "source_url": "https://artchishang.lovelytaiwan.org.tw/barn/home",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "daxiagallery",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "daxiagallery:url",
+          "source_url": "https://cacc.sce.pccu.edu.tw/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "the201art",
+      "region": "taichung",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "the201art:url",
+          "source_url": "https://www.sweeten.com.tw/the201/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "taishinart",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "taishinart:url",
+          "source_url": "https://www.taishinart.org.tw/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tartch",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "tartch:url",
+          "source_url": "https://tartch.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "getart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "getart:url",
+          "source_url": "https://www.getart.com.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "blueriderart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "blueriderart:url",
+          "source_url": "https://www.blueriderart.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "capitalart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "capitalart:url",
+          "source_url": "https://www.capitalart.com.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "artshubbq",
+      "region": "new_taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "artshubbq:url",
+          "source_url": "https://youth.ntpc.gov.tw/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "unionart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "unionart:url",
+          "source_url": "http://www.ubot.org.tw/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "axisgallery",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "axisgallery:url",
+          "source_url": "https://www.instagram.com/axisgallery.tw/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "middleart",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "middleart:url",
+          "source_url": "https://www.instagram.com/the_middle_art_space/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "harvestart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "harvestart:url",
+          "source_url": "https://www.facebook.com/HarvestTW/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "74artcenter",
+      "region": "taichung",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "74artcenter:url",
+          "source_url": "https://www.74artcenter.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "sunwayart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "sunwayart:url",
+          "source_url": "https://www.facebook.com/profile.php?id=100083413963501",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "keepingart",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "keepingart:url",
+          "source_url": "https://www.instagram.com/keepingart/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "vaikuntha",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "vaikuntha:url",
+          "source_url": "https://www.instagram.com/vaikunthakala/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "mingshan",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "mingshan:url",
+          "source_url": "https://www.mingshanart.com/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "yitobia",
+      "region": "hualien",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "yitobia:url",
+          "source_url": "https://artemperor.tw/tidbits/20396",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "gatherart",
+      "region": "kaohsiung",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "gatherart:url",
+          "source_url": "https://www.instagram.com/gatherartkhh/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "joyfulart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "joyfulart:url",
+          "source_url": "https://www.instagram.com/joyfulart_gallery/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "hirohiro",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "hirohiro:url",
+          "source_url": "https://artemperor.tw/tidbits/20388",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "everharvest",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "everharvest:url",
+          "source_url": "https://www.everharvestart.com.tw/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "yipingbookroom",
+      "region": "kaohsiung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "yipingbookroom:url",
+          "source_url": "https://www.instagram.com/3.3058m2book/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "placeo",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "placeo:url",
+          "source_url": "https://www.instagram.com/the.place.o/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "zegallery",
+      "region": "hsinchu",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "zegallery:url",
+          "source_url": "https://www.instagram.com/nhcue_artspace/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "pier2",
+      "region": "kaohsiung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "pier2:url",
+          "source_url": "https://pier2.org/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "artweekchiayi",
+      "region": "chiayi",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "artweekchiayi:url",
+          "source_url": "https://www.instagram.com/artweekchiayi2026/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "panyu",
+      "region": "taichung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "panyu:url",
+          "source_url": "https://www.facebook.com/goldenjade.tw",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "vinegallery",
+      "region": "hsinchu",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "vinegallery:url",
+          "source_url": "https://www.instagram.com/vine_the_art_gallery/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "xinbangallery",
+      "region": "new_taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "xinbangallery:url",
+          "source_url": "https://www.facebook.com/newtaipei.gallery/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "chensart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "chensart:url",
+          "source_url": "https://www.chensart.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "knowphotogallery",
+      "region": "taichung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "knowphotogallery:url",
+          "source_url": "https://www.instagram.com/knowphotogallery/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "apollogallery",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "apollogallery:url",
+          "source_url": "https://www.instagram.com/apollo_art_gallery/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "guangdianart",
+      "region": "new_taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "guangdianart:url",
+          "source_url": "https://www.facebook.com/yinggo18",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "banqiao435",
+      "region": "new_taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "banqiao435:url",
+          "source_url": "https://www.435.culture.ntpc.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "galeriepierre",
+      "region": "taichung",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "galeriepierre:url",
+          "source_url": "https://www.instagram.com/gp_group1990/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "songshanairportgallery",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "songshanairportgallery:url",
+          "source_url": "https://www.tsa.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "kingcarchengde",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "kingcarchengde:url",
+          "source_url": "https://www.kingcarart.org.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "asirartmuseum",
+      "region": "tainan",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "asirartmuseum:url",
+          "source_url": "https://www.instagram.com/asirartmuseum/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "gallerydesol",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "gallerydesol:url",
+          "source_url": "https://gallerydesol.com",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "alleyart",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "alleyart:url",
+          "source_url": "https://www.instagram.com/alley_art_gallery/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "taiyu",
+      "region": "chiayi",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "taiyu:url",
+          "source_url": "https://www.instagram.com/taiyu.arts/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "rung",
+      "region": "taoyuan",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "rung:url",
+          "source_url": "https://www.instagram.com/rung.ceramics/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ntm",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "ntm:url",
+          "source_url": "https://www.ntm.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tpac",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "tpac:url",
+          "source_url": "https://tpac.org.taipei",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "sangallery",
+      "region": "tainan",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "sangallery:url",
+          "source_url": "https://www.san-gallery.com.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "guirenculture",
+      "region": "tainan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "guirenculture:url",
+          "source_url": "https://gueirencultural.tainan.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "xinyingculture",
+      "region": "tainan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "xinyingculture:url",
+          "source_url": "https://culture.tainan.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tkcc",
+      "region": "tainan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "tkcc:url",
+          "source_url": "https://tkcc.tnc.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "xinhuaarthall",
+      "region": "tainan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "xinhuaarthall:url",
+          "source_url": "https://xinhua.tmcc.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tyart",
+      "region": "tainan",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "tyart:url",
+          "source_url": "https://tyart.tnc.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "woodworklab",
+      "region": "chiayi",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "woodworklab:url",
+          "source_url": "https://www.facebook.com/chiayiwoodlab",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "khcc",
+      "region": "kaohsiung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "khcc:url",
+          "source_url": "https://khcc.kcg.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "yinart",
+      "region": "taoyuan",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "yinart:url",
+          "source_url": "https://www.yinartspace.org",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "livinglab",
+      "region": "taoyuan",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "livinglab:url",
+          "source_url": "https://livinglabgallery.wixsite.com/livinglabgallery",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "showartgallery",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "showartgallery:url",
+          "source_url": "https://www.facebook.com/show.art.gallery/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ontheroad",
+      "region": "kaohsiung",
+      "category": "commercial",
+      "sources": []
+    },
+    {
+      "venue_id": "poma",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "poma:url",
+          "source_url": "https://www.instagram.com/pomaproject/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "iartgallery",
+      "region": "hsinchu",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "iartgallery:url",
+          "source_url": "https://www.instagram.com/iart_gallery/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "onestation",
+      "region": "hsinchu",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "onestation:url",
+          "source_url": "https://www.facebook.com/onewetland",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "kcmaa",
+      "region": "kaohsiung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "kcmaa:url",
+          "source_url": "https://www.facebook.com/maak1987/",
+          "platform": "facebook",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ruomu",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "ruomu:url",
+          "source_url": "https://www.ruomugallery.com/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "shape-art",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "shape-art:url",
+          "source_url": "https://www.shape-art.com/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "insian",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "insian:url",
+          "source_url": "https://www.insiangallery.com/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "linartprojects",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "linartprojects:url",
+          "source_url": "https://www.instagram.com/linartprojects.tw/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "honggenshen-penghu",
+      "region": "penghu",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "honggenshen-penghu:url",
+          "source_url": "https://www.phhcc.gov.tw/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "neverland",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "neverland:url",
+          "source_url": "https://www.instagram.com/neverland.gallery/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "mengjiao",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "mengjiao:url",
+          "source_url": "https://www.mengjiaogallery.com/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "nccu-art",
+      "region": "taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "nccu-art:url",
+          "source_url": "https://artist.nccu.edu.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "qidustation",
+      "region": "keelung",
+      "category": "public",
+      "sources": []
+    },
+    {
+      "venue_id": "pu-artcenter",
+      "region": "taichung",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "pu-artcenter:url",
+          "source_url": "https://art.pu.edu.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "space102",
+      "region": "tainan",
+      "category": "commercial",
+      "sources": []
+    },
+    {
+      "venue_id": "ssairport",
+      "region": "taipei",
+      "category": "public",
+      "sources": []
+    },
+    {
+      "venue_id": "wakaoplot",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "wakaoplot:url",
+          "source_url": "https://www.instagram.com/nowstudio.tw/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "nowcoffee",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "nowcoffee:url",
+          "source_url": "https://www.instagram.com/nowstudio.tw/",
+          "platform": "instagram",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ctwm",
+      "region": "nantou",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "ctwm:url",
+          "source_url": "https://www.ctwm.org.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "tongli",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": []
+    },
+    {
+      "venue_id": "wocultural",
+      "region": "hsinchu",
+      "category": "alternative",
+      "sources": []
+    },
+    {
+      "venue_id": "yingcai",
+      "region": "taichung",
+      "category": "public",
+      "sources": []
+    },
+    {
+      "venue_id": "inriver",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": []
+    },
+    {
+      "venue_id": "miaobeiac",
+      "region": "miaoli",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "miaobeiac:url",
+          "source_url": "https://www.miaobeiac.org",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "nhclac",
+      "region": "hsinchu",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "nhclac:url",
+          "source_url": "https://www.nhclac.gov.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "studiotang",
+      "region": "kaohsiung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "studiotang:url",
+          "source_url": "https://studiotang.com.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "ntuamuseum",
+      "region": "new_taipei",
+      "category": "public",
+      "sources": [
+        {
+          "source_id": "ntuamuseum:url",
+          "source_url": "https://museum.ntua.edu.tw",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "acmeplusart",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "acmeplusart:url",
+          "source_url": "https://artemperor.tw/tidbits/20741",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "dactw",
+      "region": "taipei",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "dactw:url",
+          "source_url": "https://artemperor.tw/tidbits/20735",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "wer",
+      "region": "kaohsiung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "wer:url",
+          "source_url": "https://artemperor.tw/tidbits/20727",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "n0gallery",
+      "region": "kaohsiung",
+      "category": "alternative",
+      "sources": [
+        {
+          "source_id": "n0gallery:url",
+          "source_url": "http://n0gallery.com/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    },
+    {
+      "venue_id": "artjulia",
+      "region": "taipei",
+      "category": "commercial",
+      "sources": [
+        {
+          "source_id": "artjulia:url",
+          "source_url": "http://www.artjulia.com.tw/",
+          "platform": "web",
+          "origin_field": "url",
+          "verification_status": "unverified",
+          "access_status": "unchecked",
+          "verified_at": null,
+          "last_checked_at": null,
+          "last_success_at": null,
+          "latest_post_url": null,
+          "review_interval_days": null
+        }
+      ]
+    }
+  ]
+}
