@@ -671,7 +671,7 @@ different, concurrently-running exhibition, not a duplicate.
   "description_ja": "海映森林油画協会のメンバーは背景もさまざまだが、油彩の温度と厚みに魅せられている点は共通する。パレットの上で色を試し、絵具を重ねながら、光と影が生み出す瞬間を捉え、日常の断片や感情の起伏を一筆ごとに画布へ描き出す。彼らにとって絵を描くことは、表現であると同時に心を落ち着けるための行為でもあり、静かで集中した喜びをもたらしながら、知らぬ間に視野を広げていく。",
   "dates": "2026.11.27 – 2026.12.20",
   "link": "https://gueirencultural.tainan.gov.tw/calendar/31Q7TrKYVLZt",
-  "location": "歸仁文化中心",
+  "location": "歸仁文化中心第二畫廊",
   "added_at": null
 }
 ```
@@ -682,13 +682,17 @@ different, concurrently-running exhibition, not a duplicate.
   romanization, so it is kept in the original Chinese characters alongside
   an editorial English/Japanese gloss rather than an invented romanization.
   The existing `description` (zh) is real, sourced text, not a placeholder.
-- `location`/coordinates: confirmed (lat 22.9640771, lng 120.2980553, addr
-  711臺南市歸仁區信義南路78號) — matches.
+- `location`: **upgraded this pass from the generic `歸仁文化中心` to
+  `歸仁文化中心第二畫廊`** — re-fetched the candidate's own detail page live
+  on 2026-12-07 and it names the room explicitly ("第二畫廊"). Coordinates
+  confirmed (lat 22.9640771, lng 120.2980553, addr 711臺南市歸仁區信義南路78號)
+  — matches, room-level detail is additive, not a correction of the venue.
 - `added_at`: corrected from batch5's fabricated today's-date value to null.
 - Dedup: existing `guirenculture` row in `manual_exhibitions.json`
-  (影像背後的真相－高雄市影之路攝影藝術學會會員聯展, same date range) confirmed
-  as a **different**, concurrently-running exhibition in a different
-  gallery room — not a duplicate.
+  (影像背後的真相－高雄市影之路攝影藝術學會會員聯展, same date range) is at
+  `歸仁文化中心第一畫廊` — confirmed, via the live re-fetch above, as a
+  **different** room from this candidate's `第二畫廊`, i.e. a genuinely
+  distinct, concurrently-running exhibition, not a duplicate.
 - Classification: **accepted-but-incomplete** — all fields now populated
   (editorial en/ja added this pass), but `added_at` is still null by
   design until manual copy-in, so not publication-ready by the validator's
