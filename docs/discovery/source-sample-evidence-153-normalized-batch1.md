@@ -536,7 +536,7 @@ different, concurrently-running exhibition, not a duplicate.
   "description_ja": "《博物館即劇場－全場入戲（博物館は劇場である）》は、國立臺灣藝術大學有章藝術博物館と同校表演藝術學院の共同企画で、博物館そのものを舞台に変え、収蔵研究・創作・舞台実践を観客が見て感じる経験へと転化する。会場構成は、稽古場・舞台裏・客席・舞台前・舞台という劇場の空間配置をなぞる。副テーマ《江戶物語：浮世繪的娛樂與想像》は、江戸時代の娯楽・流行・著名人文化を描く浮世絵を扱う。出品作は彫刻・インスタレーション・映像・絵画・写真・衣裳など多岐にわたる。",
   "dates": "2026.10.28 – 2026.12.19",
   "link": "https://museum.ntua.edu.tw/c01.asp?kk=5118",
-  "location": "國立臺灣藝術大學有章藝術博物館",
+  "location": "國立臺灣藝術大學有章藝術博物館主館2、3樓",
   "added_at": null
 }
 ```
@@ -558,12 +558,20 @@ different, concurrently-running exhibition, not a duplicate.
   not part of a quoted title — the quoted sub-exhibition title 《江戶物語：
   浮世繪的娛樂與想像》 itself is kept verbatim in its original traditional
   characters, since it is the venue's own proper title, not translated.
-- `location`/coordinates: confirmed (lat 25.0060786, lng 121.4488318, addr
-  新北市板橋區大觀路一段59號) — matches.
+- `location`: **enriched this pass** from the generic venue name to
+  `國立臺灣藝術大學有章藝術博物館主館2、3樓` — re-fetched live on 2026-12-07,
+  the page names the exhibition's own space as "主館2、3樓" (main building,
+  2nd/3rd floors; opening reception on the 3rd floor). Coordinates
+  confirmed (lat 25.0060786, lng 121.4488318, addr 新北市板橋區大觀路一段59號)
+  — matches.
 - `added_at`: corrected from batch4's fabricated today's-date value to null.
 - Dedup: existing `ntuamuseum` row in `manual_exhibitions.json`
-  (【2026第九屆「古漕新韻」海峽兩岸青年文化藝術匯】, 2026.11.30–2026.12.13) is a
-  different, concurrently-running exhibition — not a duplicate.
+  (【2026第九屆「古漕新韻」海峽兩岸青年文化藝術匯】, 2026.11.30–2026.12.13,
+  `location`: 大漢藝廊、大觀藝廊、真善美藝廊) was already distinguishable by
+  title and names three different, specifically-named galleries — not the
+  "主館" (main building) this candidate uses — confirming non-duplicate
+  independent of this pass's location enrichment, which is additive
+  precision, not a correctness fix.
 - Classification: **accepted-but-incomplete** (fallback link resolved;
   all fields now filled via a dedicated official source + editorial
   translation; still pending reviewer sign-off).
