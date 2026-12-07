@@ -1734,3 +1734,21 @@ Committed `b3a2a73`, pushed to `fix/validator-hardening-dup-blank-unknown-classi
 **Not done, by design**: no merge, no mark-ready-for-review, no settings/branch-protection change, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call, no minting/backfill/migration.
 
 **Current state / awaiting**: owner's/ChatGPT's own review of `b3a2a73` and merge decision on PR #163; independently, PR #164 (package 3, `nhclac`/`moca`/`pingtung`) and PR #159 (identity coverage-arithmetic correction, branch-protection/trust-root design options) both already reported in earlier entries, also awaiting owner/ChatGPT review — no new action taken on either in this entry.
+
+## 2026-12-07 (follow-up 23) — Claude Code: PR #163 final bounded hardening — 4 remaining eligibility gaps closed, CI green (7/7)
+
+Per owner's `issuecomment-7484727988` on PR #163 (coordinated with `issuecomment-7484726938` on PR #164): "Final bounded review-only hardening: address remaining eligibility gaps for museum/date mismatch, missing/extra keys, whitespace-only optional fields in content_ready, and invalid non-null added_at; add focused report-count tests. Keep draft, no merge."
+
+**Closed exactly the four named gaps, no broader expansion**, in `scripts/validate_source_inventory_batches.py`:
+1. `MUSEUM MISMATCH` / `DATE MISMATCH` were reported as issues but did not exclude the record from `eligible` — now folded in.
+2. `MISSING KEY` / `EXTRA KEY` (schema violations) similarly didn't affect `eligible` — a missing *optional* key (`title_ja`, `description*`) in particular passed through untouched since it isn't in `REQUIRED_NONBLANK_KEYS`. Now any missing-or-extra-key record is excluded from `eligible`.
+3. `content_ready`'s per-field check used plain Python truthiness; a whitespace-only *optional* field (e.g. `title_ja: "   "`) counted as filled in. Now requires `.strip()` truthiness for every non-`added_at` field, same discipline already used for required fields.
+4. A non-null `added_at` of the wrong type, or a string not matching the real `YYYY-MM-DDTHH:MM:SS+HH:MM` shape, was never validated — `content_ready` only checked `is not None`. New `ADDED_AT_RE` check adds an `[INVALID ADDED_AT]` issue and excludes the record from `eligible`.
+
+**11 new focused tests** (`ValidatorHardeningRound3Tests`) — one per gap plus non-regression and `report()`-output eligible-count assertions, same discipline as round 2. **46/46 tests pass.** Real validator run against the actual batch files produces **byte-identical output** to before this change (0 issues, same 13/23 eligible counts) — confirms zero real-data regression, since neither batch file currently has any of these four defects.
+
+Committed `d2d559b`, pushed to `fix/validator-hardening-dup-blank-unknown-classification`. **CI confirmed directly: 7/7 green** at `d2d559b`. PR #163 confirmed: `state: open`, `draft: true` (kept Draft), `mergeable_state: clean`, head `d2d559b`.
+
+**Not done, by design**: no broad expansion beyond the four named gaps, no merge, no mark-ready-for-review, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call.
+
+**Current state / awaiting**: owner's/ChatGPT's own review of `d2d559b` and merge decision on PR #163.
