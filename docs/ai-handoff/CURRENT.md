@@ -1841,3 +1841,44 @@ Per owner's `issuecomment-7484726938` on PR #164, approving the bounded investig
 **Not done, by design**: no merge, no mark-ready-for-review, no `scraper.py` change, no persisted-baseline snapshot, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call.
 
 **Current state / awaiting**: owner's/ChatGPT's own review of `0fd7edd` and merge decision on PR #164; separately, a future decision on whether the persisted-baseline mechanism (described in the investigation doc) is worth building to eventually include `nhclac`.
+
+## 2026-12-08 — Claude Code: read-only fuzzy duplicate-candidate survey (owner-approved #165 sprint follow-up)
+
+Per the owner's #165-sprint directive: confirmed the preserve/manual-wins/latest-wins policy in `scripts/duplicate_resolution_policy_prototype.py` already only applies *after* `corroborate()` returns `verified=True` (see `resolve_pair()`'s early `if not corr.verified: return ... verdict="ambiguous"` before any winner-picking logic runs) — no wording fix was needed, this constraint was already structurally correct. Preserve-issued-ID and quarantine-conflicting-IDs behavior unchanged, confirmed still correct.
+
+**New work: read-only fuzzy survey, no auto-merges.** New scratch script `scripts/duplicate_fuzzy_candidate_survey.py` groups all 657 rows (190 manual + 467 archive) by museum, then scores every same-museum pair for fuzzy title similarity (SequenceMatcher ratio + subtitle-prefix/subset detection, tolerant of the punctuation/whitespace/subtitle variance that hid the 3rd exact-match pair) plus link/date/artist corroboration, reusing the existing policy's normalizers. Found and fixed two false-positive mechanisms while building it before trusting any output: (1) a naive raw-link-equality fallback resurrected exactly the generic-venue-homepage false-positive the existing KDMOFA negative-control test already guards against (kdmofa/asiamoma/xinyingculture/etc. all reuse one bare domain or social-page-root link across many genuinely distinct shows) — fixed by requiring the shared link to point at a specific item (a query string or an Instagram-style `/p/<shortcode>/` post), not a bare page root; (2) stripping a URL `#fragment` before comparing would have falsely equated `fubon`'s two different `#resonance`/`#sanyu` anchors on one page — fragment is now deliberately preserved in the raw-equality check.
+
+**Confirmed groups (exact match, from the prior pass, unchanged): 3** — soulangh/沿線定位 (`manual[91]`/`archive[324]`), 99dac/維度游移Ⅱ (`archive[124]`/`archive[329]`), 99dac/朴劭妍創作個展 (`archive[125]`/`archive[330]`). **654 remains the provisional baseline from these 3.**
+
+**New fuzzy candidates found, manually reviewed (not just the script's naive label), NONE merged or quarantined — reported only:**
+
+*same-exhibition-likely (12 groups, 13 records — would collapse to 641 if ALL confirmed):*
+- `ntm` manual[177]/manual[178] (天主教來臺四百年特展) — raw link byte-identical (`actId=60220`, missed by the existing `_normalize_link`'s `id=`-only regex — a real gap in that normalizer, noted but not changed here, out of this survey's scope), same start date. Caveat for owner: titles name two distinct halves ("風落之地"/"眾聲成光") of what may be one registration-shared two-part exhibition, not necessarily a literal single-identity duplicate — flagged, not resolved.
+- `axisgallery` archive[389]/[396] (BODY!BODY!BODY!, 李宸安) — same artist, same dates, title differs only in spacing.
+- `carp` archive[301]/[307] (呂玫慧個展) — identical title content under different bracket styles, same dates.
+- `alleyart` archive[287]/[290] (蔡汶澄個展) — same artist, same dates, near-identical title.
+- `keepingart` archive[418]/[422] (陳肇彤, Stratigraphic Stitches) — same artist, same dates, reordered title.
+- `waleyart` archive[339]/[344] (謝其軒個展, Right There) — same artist, same dates, one title has an added prefix clause.
+- `gatherart` archive[315]/[322] (黃海蒂個展, Heidi & Heidi) — same artist, same dates, reordered title.
+- `elevenart` archive[367]/[377] (FLOW 心流) — exact same dates; artist overlap initially read `False` only because the existing `_normalize_artist` strips parenthetical romanizations but not a space-appended one (`郭家秀 Chia-Hsiu Kuo` vs `郭家秀`) — manually confirmed same artists.
+- `artweekchiayi` archive[369]/[378] (在場證明) — same event-series name, same dates, bracket/word-order only difference.
+- `vinegallery` archive[441]/[442] (殘留敘事, 李文謙個展) — artist overlap + dates both match; script's raw title-ratio (0.49) undercounted this because the full-string ratio is penalized by a bracketed English subtitle (`｜Residual Narratives`) that's otherwise just dropped — manually elevated from the script's "inconclusive" label.
+- `ajian` archive[410]/[412] (Sujin Moon) — same artist + same dates but near-zero lexical title overlap (one title is in Chinese, the other appears to be the show's separate English/alternate name "Driftroot") — manually elevated from "inconclusive"; corroborated on 2 independent non-title signals per the existing ≥2-signal bar.
+- `showartgallery` **3-way group**: manual[107] + archive[288] + archive[291] (all reference "周成樑、蕭北辰", 2-person show) — likely one real-world show captured under 3 evolving caption titles, not just a pairwise case.
+
+*inconclusive (3 pairs — insufficient signal either way, left for manual owner review, could lower the count further to 638 if confirmed):*
+- `ncpi` archive[241]/[311] (黯像：看見不見-, two different endings) — shared series prefix, dates not close; could be 2 chapters of one themed program or 2 distinct related shows.
+- `ncpi` manual[76]/[77] (時尚流聲：, two different subtitles) — shared series prefix, 15-day date stagger, very different artist-roster sizes (17 vs none listed); reads like 2 staggered chapters of one larger fashion exhibition, not confirmed either way.
+- `ttam` manual[110]/archive[200] (2026泛太平洋國際駐村交流展) — archive version is the bare annual-series name, manual version adds a full thematic subtitle; could be the same edition with a finalized title, or the base listing vs. a themed sub-part.
+
+*probably-coincidental (reviewed near-misses, NOT real candidates — reported for transparency only):*
+- `fubon` manual[7]/[8] (富邦典藏展-, two different permanent-collection sub-displays with different page anchors `#resonance`/`#sanyu` and only one side crediting 常玉) — same shared museum-program prefix, genuinely distinct sub-exhibits.
+- `ntcart` manual[37]/archive[3] (廊道計畫：, two different installments) — different exhibition-detail IDs (`H2604003` vs `H2504002`), different years, different artist rosters — different installments of a recurring corridor-project series.
+- `absence` archive[100]/[210] (萬物生長｜行為單元1+1, 八月場 vs 九月場) — explicitly labeled August-session vs. September-session of the same recurring performance piece, not a duplicate.
+- `gallerydesol` archive[254]/[461] ("1111 project", two different subtitles) — different editions/artists of a recurring themed project.
+
+**Revised provisional range: 654 (if none of the new candidates confirm) down to as low as 638 (if all 12 same-exhibition-likely groups AND all 3 inconclusive pairs confirm).** No automatic merges were made for any of these; every candidate beyond the original 3 stays exactly as-is in the real data files pending explicit owner review.
+
+Files: `scripts/duplicate_fuzzy_candidate_survey.py` (new, read-only, no `bootstrap()` call, no write to `manual_exhibitions.json`/`archive.json`/any identity registry).
+
+**Not done, by design**: no merge, no identity mint, no automatic quarantine/merge action on any of the new candidates, no change to the existing exact-match policy prototype or its already-passing 12 tests, no production write, no `#146` change, no paid API call.
