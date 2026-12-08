@@ -1,0 +1,62 @@
+# ENABLED ON THIS DRAFT BRANCH ONLY — docs/identity-owner-approval-options.
+#
+# This file was moved here (from docs/proposals/owner-approval-prototype-ci.yml,
+# which remains as the historical proposal record) per explicit owner approval
+# to enable it, but ONLY on this branch. It does not exist on main, so it can
+# never run for main or for any other branch/PR — only for pushes to this
+# branch and the PR open from it. This is not production CI activation: no
+# merge of this file into main is authorized by this round's directive ("no
+# production dependency or actual infrastructure/settings change").
+#
+# What it does: runs the owner-approval prototype's test suite
+# (scripts/owner_approval_prototype.py, scripts/owner_approval_nonce_ledger.py)
+# whenever those files, their tests, or this workflow itself change on this
+# branch, including the nonce-ledger's genuine multiprocessing concurrency
+# test. Installs requirements-test.txt (pinned cryptography==50.0.1,
+# pytest==9.2.0) IN ADDITION TO requirements.txt — cryptography/pytest are
+# still not added to production requirements.txt by this or any other change.
+#
+# Minimal permissions (contents: read only, no write, no secrets block) —
+# matches this round's directive exactly.
+#
+# DEVIATION FROM THIS REPO'S CONVENTION, found and fixed while drafting the
+# original proposal: every existing workflow in .github/workflows/ runs
+# tests via `python -m unittest discover`, because every other test file in
+# tests/ is a unittest.TestCase subclass. These two files are NOT — they are
+# bare pytest-style `def test_...` functions (0 TestCase classes, 18 test
+# functions combined). Verified directly on real Linux (WSL):
+# `python3 -m unittest discover -s tests -t . -p "test_owner_approval*.py"`
+# reports "Ran 0 tests in 0.000s, NO TESTS RAN" with exit 0 — it finds the
+# files but collects nothing, which would be an invisible, always-green,
+# always-no-op CI job, not a working one. This workflow therefore runs
+# `pytest` directly instead.
+
+name: Owner approval prototype tests (draft branch only)
+on:
+  push:
+    branches:
+      - 'docs/identity-owner-approval-options'
+  pull_request:
+    paths:
+      - 'scripts/owner_approval_prototype.py'
+      - 'scripts/owner_approval_nonce_ledger.py'
+      - 'tests/test_owner_approval_prototype.py'
+      - 'tests/test_owner_approval_nonce_ledger.py'
+      - 'requirements-test.txt'
+      - '.github/workflows/owner-approval-prototype-tests.yml'
+permissions:
+  contents: read
+jobs:
+  owner-approval-prototype:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-test.txt
+      - run: git config --global user.email "test@example.com"
+      - run: git config --global user.name "test"
+      - name: Run prototype + nonce-ledger tests (includes real multiprocessing concurrency test)
+        run: python -m pytest tests/test_owner_approval_prototype.py tests/test_owner_approval_nonce_ledger.py -v

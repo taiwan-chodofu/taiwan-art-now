@@ -1,10 +1,12 @@
-# PROPOSAL ONLY — NOT AN ACTIVE WORKFLOW.
+# HISTORICAL PROPOSAL RECORD — SUPERSEDED BY A DRAFT-BRANCH-ONLY ACTIVATION.
 #
-# This file deliberately lives under docs/proposals/, not .github/workflows/,
-# so GitHub Actions never picks it up. It is a draft the owner can review and,
-# if approved, copy verbatim into .github/workflows/owner-approval-prototype-tests.yml
-# to activate it. No workflow activation is authorized by this round's directive
-# ("no production dependency or actual infrastructure/settings change").
+# Per owner approval in a later round, this workflow is now actually enabled,
+# but ONLY on the docs/identity-owner-approval-options branch — see
+# .github/workflows/owner-approval-prototype-tests.yml on that branch (the
+# file does not exist on main, so it cannot run there). This file is kept
+# unchanged as the original proposal record; it still deliberately lives
+# under docs/proposals/, not .github/workflows/, so it itself is never
+# picked up by GitHub Actions.
 #
 # What it would do if activated: run the owner-approval prototype's test suite
 # (scripts/owner_approval_prototype.py, scripts/owner_approval_nonce_ledger.py)
