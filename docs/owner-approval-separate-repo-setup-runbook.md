@@ -92,6 +92,12 @@ Two distinct Ed25519 keypairs are needed, per the design doc's bypass-proof sect
 
 **Revised recommendation: poll every 60 minutes (Step 2.2 above), not every 10–15 minutes.** At 720 billed minutes/month (36% of the ≈2,000-minute-equivalent budget), there is ample headroom left over for: (a) the rare real verification run when the owner actually submits an approval or checkpoint, and (b) the occasional CI run on `tan-identity-verifier`'s own test suite, without ever approaching the included-usage ceiling for a single-owner, non-urgent approval workflow. **The owner should still glance at `https://github.com/settings/billing` once after Step 2 is live**, since plan terms and included-usage amounts are the kind of detail that changes over time and this agent has no live, authenticated way to check the owner's actual plan/usage from here.
 
+**Hard spending cap — set this BEFORE Step 2's workflow goes live, not after, per this round's explicit instruction.** The $12/month included-usage figure above is a budget, not a hard ceiling by itself — GitHub Actions on a personal account can be configured to allow spending *beyond* the included amount unless a spending limit is explicitly set. Before enabling any real polling workflow:
+1. Go to `https://github.com/settings/billing/spending_limits` (owner's own account).
+2. Set the **Actions spending limit to $0** if the UI allows a literal zero. A $0 limit means: once the $12/month included usage is exhausted, further runs simply fail/queue rather than silently billing the owner's card — the correct fail mode for a background polling job that should never need to exceed the included allowance in the first place (720/2,000 minute-equivalent, per the table above).
+3. If the UI does not accept a literal $0 (some GitHub billing UIs require a minimum non-zero cap to be set at all, as opposed to "unlimited"), set the lowest non-zero value the UI permits, and treat anything beyond $0 actually being spent as a signal to immediately investigate why usage exceeded the 36%-of-budget estimate above — it should not happen under the recommended 60-minute interval, and if it does, that itself indicates something is misconfigured (e.g. a runaway retry loop), not just "pay the overage."
+4. Recommended default cadence given this cap: **hourly scheduled polling, or purely manual on-demand runs** (`workflow_dispatch`, triggered by the owner by hand when an actual approval/checkpoint is pending) — never a sub-hourly interval, and never a continuously-running/long-poll process, both of which would risk the $0 cap being hit during ordinary, non-urgent operation rather than only during a genuine misconfiguration.
+
 ## Step 7 — Bypass tests the owner can run after setup
 
 Each test below should fail to produce a valid approval or a valid checkpoint signature. If any of them succeeds, isolation has not actually been achieved and Steps 1–5 need to be revisited before trusting this setup for anything real.
@@ -119,48 +125,75 @@ Each test below should fail to produce a valid approval or a valid checkpoint si
 
 ## Step 8 — Signed-checkpoint integration contract
 
-This section makes the round-7 checkpoint design (`docs/discovery/signed-checkpoint-provenance-design-round7.md`, on branch `research/identity-creation-evidence-gate`, running in parallel with this round's work — referenced here, not re-implemented here) concrete enough for `tan-identity-verifier` to actually consume once both sides are built. **Nothing in this section is implemented or activated this round.**
+**Reconciled 2026-12-08 (this round) against the ACTUAL round-8 code**, not the round-7 design doc's simplified sketch. The round-7 doc (`docs/discovery/signed-checkpoint-provenance-design-round7.md`) proposed a 2-field `{"seq", "hash"}` checkpoint; the real implementation that was actually built this round, `scripts/exhibition_identity_signed_checkpoint.py` on branch `research/identity-creation-evidence-gate` (commit `6478291`, read directly for this reconciliation, not assumed), signs **five** fields per checkpoint, per the owner's explicit structural requirement, and this section is corrected to match it exactly. **Nothing in this section is implemented or activated this round** — `tan-identity-verifier` itself still does not exist.
 
 **Core principle, restated precisely: `tan-identity-verifier` never signs a digest the main repo merely asserts. It only ever signs a digest it independently recomputed from registry content it independently fetched.** A "trusted checkpoint" is a claim about what `tan-identity-verifier` itself verified, not a notarization of whatever the main repo said.
 
-**1. Checkpoint request (published by the main repo, read by `tan-identity-verifier`'s poll — not pushed, per Step 2's poll-only design):**
+**0. Exact signed fields, per the real `sign_checkpoint()` (do not drift from these again without re-reading the actual code):**
+
+| Field | Lives in | Meaning |
+|---|---|---|
+| `seq` | inner `checkpoint` object | monotonic sequence number — how many records this checkpoint attests to (`records[:seq]`) |
+| `registry_digest` | inner `checkpoint` object | `_registry_snapshot_hash(records[:seq])`, always independently recomputed by the signer, never copied from a caller |
+| `prev_checkpoint_hash` | inner `checkpoint` object | `checkpoint_hash()` (sha256 of the *previous* checkpoint's own canonical bytes) — the hash-chain link; literal sentinel string `"genesis"` for seq 0 |
+| `policy_version` | inner `checkpoint` object | identifies which policy/schema version this checkpoint was signed under |
+| `domain` | inner `checkpoint` object | domain-separation tag (default `"tan-identity-checkpoint-v1"`) — refuses cross-context signature reuse |
+| `signature` | outer envelope, sibling of `checkpoint` | hex-encoded Ed25519 signature over the **canonical bytes of the `checkpoint` object only** (not the envelope) |
+| `key_id` | outer envelope, sibling of `checkpoint` | identifies which signing key produced `signature` — checked against the active/revoked-key lists (Step 4) before trusting the signature at all |
+
+There is no `hash` field (the real field is `registry_digest`), no `signed_at` field (not part of the signed bytes at all — see freshness note in §4 below for why that's a feature, not an omission), and no `verifier_key_id` field (the real field is `key_id`, at the envelope's top level, not nested under `checkpoint`). The prior draft of this section used all three of those incorrect names; this revision replaces every occurrence.
+
+**1. Canonicalization spec (exact, matching the real `_canonicalize()`):** `json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")`, applied to the inner `checkpoint` object only (the envelope's `signature`/`key_id` are never part of the signed bytes). Any float anywhere in the payload — including nested — is refused outright (`CheckpointError`) rather than serialized, the identical floats-forbidden convention PR #159's own `owner_approval_prototype.py` already uses for approval envelopes, for the identical reason: plain JSON float serialization is not guaranteed byte-identical across languages/library versions, which would silently break cross-process verification. Every real field a checkpoint needs (int seq, hex-string digests, string policy/domain tags) is representable without a float, so this costs nothing in practice here. **If `tan-identity-verifier`'s own implementation is ever written in a different language than this repo's Python, it must reproduce this exact canonicalization — sorted keys, these exact separators, UTF-8, floats forbidden — byte-for-byte, or a payload that canonicalizes differently between the two sides will produce a signature that verifies against one implementation and not the other.**
+
+**2. Checkpoint request (published by the main repo, read by `tan-identity-verifier`'s poll — not pushed, per Step 2's poll-only design) — commit/source binding:**
 
 A public file in `taiwan-art-now`, e.g. `docs/checkpoints/pending-checkpoint-request.json`, written whenever a new mint happens:
 ```json
 {
   "proposed_seq": 847,
-  "proposed_hash": "<sha256 hex — the main repo's OWN computation, advisory only, never trusted as-is>",
+  "proposed_registry_digest": "<sha256 hex — the main repo's OWN computation, advisory only, never trusted as-is>",
   "registry_path": "scripts/exhibition_identity_registry.json",
   "registry_commit_sha": "<the exact commit SHA the registry file was read at>",
-  "requested_at": "<ISO-8601 UTC>"
+  "requested_at": "<ISO-8601 UTC — metadata for humans/logs only, NOT part of anything signed>"
 }
 ```
+`registry_commit_sha` is the commit/source binding this checkpoint traces back to: it is what lets a human (or a future audit) answer "which exact main-repo state did checkpoint seq=847 attest to?" without ambiguity — a checkpoint by itself (seq + digest) proves the registry's *content* at that position was genuine, but says nothing about *when* or under *what commit* that content existed without this field. `requested_at` is published alongside for human/log readability but is explicitly **not** part of the signed `checkpoint` object in §0 — timestamps are exactly the kind of field that invites clock-skew/replay confusion if folded into a cryptographically-verified payload; freshness is instead handled structurally, per §4 below.
 
-**2. `tan-identity-verifier`'s independent verification (every field re-derived, nothing copied):**
+**3. `tan-identity-verifier`'s independent verification (every field re-derived, nothing copied) — matching the real `sign_checkpoint()`/`verify_registry_against_checkpoint_history()` logic exactly:**
 1. Fetch `registry_path` at `registry_commit_sha` from `taiwan-art-now`'s **public**, unauthenticated read API: `GET /repos/taiwan-chodofu/taiwan-art-now/contents/{registry_path}?ref={registry_commit_sha}`.
 2. Recompute `_registry_snapshot_hash(records[:proposed_seq])` **using `tan-identity-verifier`'s own vendored/pinned copy of that hashing function** — not by importing or trusting any copy of the function the main repo ships, since a main-repo writer with `contents: write` could otherwise alter the hash function itself to make a bad digest "verify." (The pinned copy in `tan-identity-verifier` would need to be manually kept in sync by the owner if that function's logic ever changes — an explicit, deliberate point of friction, not an oversight.)
-3. Compare the independently recomputed hash to `proposed_hash`. **Mismatch → reject, do not sign, flag for owner review.** Match → proceed.
-4. Sign **`tan-identity-verifier`'s own recomputed `{"seq": proposed_seq, "hash": <its own value>}`** — never the main repo's submitted `proposed_hash` field directly, even when the two are byte-identical; the trust basis is always the independent computation, not the input.
+3. Compare the independently recomputed digest to `proposed_registry_digest`. **Mismatch → reject (the real code's `SignerDigestMismatchError`), do not sign, flag for owner review.** Match → proceed.
+4. Build `checkpoint = {"seq": proposed_seq, "registry_digest": <its own recomputed value>, "prev_checkpoint_hash": checkpoint_hash(the verifier's own last-published checkpoint, or the literal string "genesis" if this is seq 0), "policy_version": <current policy version>, "domain": "tan-identity-checkpoint-v1"}` and sign **that exact object's canonical bytes** (per §1) with the Step 3.2 verdict-signing key — never the main repo's submitted digest field directly, even when the two are byte-identical; the trust basis is always the independent computation, not the input.
 
-**3. Published trusted-checkpoint format (`tan-identity-verifier` → public, read-only for the main repo):**
+**4. Published trusted-checkpoint format (`tan-identity-verifier` → public, read-only for the main repo) — exact real shape:**
 ```json
 {
-  "seq": 847,
-  "hash": "<sha256 hex, tan-identity-verifier's own recomputed value>",
-  "signed_at": "<ISO-8601 UTC>",
-  "verifier_key_id": "<key id — Step 3.2's keypair>",
-  "signature": "<base64 Ed25519 signature over the canonical {seq, hash} envelope>"
+  "checkpoint": {
+    "seq": 847,
+    "registry_digest": "<sha256 hex, tan-identity-verifier's own recomputed value>",
+    "prev_checkpoint_hash": "<sha256 hex of the immediately preceding published checkpoint's own canonical bytes, or \"genesis\" at seq 0>",
+    "policy_version": "<e.g. \"v1\">",
+    "domain": "tan-identity-checkpoint-v1"
+  },
+  "signature": "<hex Ed25519 signature over the canonical bytes of \"checkpoint\" above — see §1>",
+  "key_id": "<Step 3.2's verdict-signing keypair's id>"
 }
 ```
-Published at `checkpoints/latest.json` (most recent only) and appended to `checkpoints/log.jsonl` (full history, append-only) in `tan-identity-verifier`.
+Published at `checkpoints/latest.json` (most recent only, used as the pin a real verifier like the real code's `TrustedCheckpointPin` advances monotonically — rejecting any seq that isn't strictly greater than what's already pinned, and any `prev_checkpoint_hash` that doesn't chain correctly) and appended to `checkpoints/log.jsonl` (full ordered history, append-only — this is what a real mint-time gate needs to check a mismatch at *any* historical seq, not just the latest one, since round 7's truncation/tamper/restore attacks very often target a position that is NOT the latest).
 
-**4. Main repo's future mint-time gate (not built — this is what a later, separately-approved round would add):**
+**Freshness, concretely:** a checkpoint's own signed fields deliberately carry no timestamp (§1) — staleness here is never "is this checkpoint old by the clock," since a genuinely old, correctly-chained checkpoint for an old seq is still perfectly valid for verifying *that* seq. What must be fresh is the **poll cycle that produces new checkpoints at all**: tied to Step 2's 60-minute poll interval (Step 6), a mint-time gate should treat "no new checkpoint has been published covering the registry's current record count within roughly 2–3 poll cycles (≈2–3 hours)" as the operational staleness signal — i.e. the *absence* of an expected new checkpoint, not the age of an existing one, is what should trigger a reject-and-flag per the same fail-closed discipline (`MAX_POLICY_AGE`) already specified for the policy files in §"Separate-repo policy store" of the design doc. This is a distinct check from §3's per-seq digest verification, which has no clock in it at all and needs none.
+
+**5. The verifier maintains its own independent latest-anchor, never derived from caller input — reaffirmed:** `TrustedCheckpointPin` (the real code's own stand-in for this) holds its pin in `tan-identity-verifier`'s own environment, advanced only by checkpoints `tan-identity-verifier` itself signed (§3–4) — never by whatever a caller (including a compromised main-repo writer) merely asserts is "the latest." This is the checkpoint-specific instance of the same "independent deployment gate" argument already made in the design doc's "Verifier deployment" section: downstream enforcement (whether a given registry state is accepted as genuine) happens entirely inside `tan-identity-verifier`'s own Actions run, against its own pinned state, which is structurally outside the main repo writer's reach for exactly the credential-isolation reasons already walked through there (App-installation scoping; poll-not-dispatch; no credential in the main repo that can reach the verifier repo).
+
+**6. Main repo's future mint-time gate (not built — this is what a later, separately-approved round would add):**
 1. Fetch the latest signed checkpoint from `tan-identity-verifier`'s public `checkpoints/latest.json`.
-2. Verify the Ed25519 signature against `tan-identity-verifier`'s known **public** key (safe to hardcode/pin in the main repo, since a public key cannot itself be used to forge anything).
-3. Apply the same staleness discipline already specified for policy fetches (`MAX_POLICY_AGE`) and the same fail-closed rule: missing, unreachable, or stale checkpoint data → reject the mint, never proceed on local self-consistency alone.
-4. Locally recompute `_registry_snapshot_hash(records[:seq])` for every checkpoint `seq` at or below the current record count, and confirm each still matches its signed `hash`. A mismatch at any checkpointed position is exactly how round 7's reorder/tamper/truncate/fabricated-history attacks become detectable (walked through in detail in `docs/discovery/signed-checkpoint-provenance-design-round7.md`) — this gate is the consumption side of that design, not a new detection mechanism.
+2. Verify the Ed25519 signature against `tan-identity-verifier`'s known **public** key (safe to hardcode/pin in the main repo, since a public key cannot itself be used to forge anything), checking `domain` matches the expected signing context first (the real code's `CheckpointDomainMismatchError`).
+3. Apply the freshness discipline from §4 above (missing an expected new checkpoint for ≈2–3 poll cycles) and the same fail-closed rule: missing, unreachable, or stale checkpoint data → reject the mint, never proceed on local self-consistency alone.
+4. Locally recompute `_registry_snapshot_hash(records[:seq])` for every checkpoint `seq` in the full `checkpoints/log.jsonl` history at or below the current record count, and confirm each still matches its signed `registry_digest`, and that the `prev_checkpoint_hash` chain itself is unbroken end to end — exactly what the real code's `verify_registry_against_checkpoint_history()` already does and already has 13 passing tests for. A mismatch at any checkpointed position is exactly how round 7's reorder/tamper/truncate/fabricated-history attacks become detectable (walked through in detail in `docs/discovery/signed-checkpoint-provenance-design-round7.md`) — this gate is the consumption side of that design, not a new detection mechanism.
 
-**5. Explicitly out of scope for this contract:** the caller-supplied `source` trust boundary (whether the *evidence behind a mint* was genuine) is a separate problem from whether the *registry's own history* is genuine — this checkpoint contract only ever answers the second question. See Step 9 below for the first.
+**7. Explicitly out of scope for this contract:** the caller-supplied `source` trust boundary (whether the *evidence behind a mint* was genuine) is a separate problem from whether the *registry's own history* is genuine — this checkpoint contract only ever answers the second question. See Step 9 below for the first.
+
+**8. Synthetic end-to-end integration test (new, this round):** `tests/test_checkpoint_integration_contract_e2e_round9.py` (new file, this branch) exercises this exact §0 field shape end to end — a synthetic stand-in "main repo" proposing a checkpoint request, a synthetic stand-in "verifier" independently recomputing and signing its own checkpoint, and a synthetic stand-in "mint-time gate" checking the published result before accepting it — without importing across branches into the real `research/identity-creation-evidence-gate` module (consistent with that module's own documented no-cross-branch-import convention, since the two branches remain separate and unmerged). It is a test of **this contract's shape being sufficient**, not a re-test of the real module's own internal logic, which already has its own 13 passing tests on its own branch. Results below in "Reconciliation and test results."
 
 ## Step 9 — Source provenance policy (exhibition evidence, not registry/identity data)
 
@@ -184,6 +217,27 @@ This section is distinct from Step 8: Step 8 protects the integrity of the ident
 - (For duplicate/identity-adjacent claims specifically) a fuzzy-match confidence score below the threshold already established this sprint's duplicate-survey work, or any case this sprint's inventory work itself labeled "inconclusive" rather than confirmed.
 
 Any one of these conditions is sufficient on its own to require routing to the owner — this is an OR, not an AND, deliberately making the bar for auto-acceptance narrow rather than the bar for human review narrow.
+
+---
+
+## Owner setup checklist (short derived summary — read Steps 1–9 above for the *why* and the exact commands; this is just the sequence, for a quick second pass)
+
+1. [ ] Create `tan-identity-verifier` (private, owner's personal account, no README yet) — Step 1.
+2. [ ] Verify the ChatGPT connector is NOT installed on it, and no existing token's scope reaches it; confirm no related secret exists in the main repo — Step 1b.
+3. [ ] Add the `schedule:`-triggered, 60-minute, zero-secret, unauthenticated-read-only poll workflow — Step 2.
+4. [ ] Generate the owner's own approval-signing keypair fully offline (private half never touches this agent/chat/main-repo checkout) — Step 3.1.
+5. [ ] Generate `tan-identity-verifier`'s own separate verdict-signing keypair; store its private half as a `tan-identity-verifier`-only Actions secret — Step 3.2.
+6. [ ] Create `policy/active-keys.json`, `policy/revoked-keys.json`, `policy/kill-switch.json`, `checkpoints/latest.json`, `checkpoints/log.jsonl` in `tan-identity-verifier`; note the commit SHA (or cut a signed release) — Step 4.
+7. [ ] Confirm `tan-identity-verifier`'s own workflow is the only place real verification logic runs; wire its signed-verdict publication (public, read-only) — Step 5.
+8. [ ] **Set the Actions spending limit to $0 (or the lowest the UI allows) at `https://github.com/settings/billing/spending_limits` BEFORE enabling the poll workflow for real** — Step 6.
+9. [ ] Run all 6 bypass tests; every one must fail to produce a valid approval/checkpoint — Step 7.
+10. [ ] Once comfortable: rehearse one full dry run with a synthetic/fake submission before signing anything real.
+
+## Reconciliation and test results (this round, 2026-12-08)
+
+- Step 8's checkpoint contract was reconciled against the real `scripts/exhibition_identity_signed_checkpoint.py` (`research/identity-creation-evidence-gate`, commit `6478291`) rather than the round-7 design doc's simplified 2-field sketch — the correct field set is `seq` / `registry_digest` / `prev_checkpoint_hash` / `policy_version` / `domain` inside the signed `checkpoint` object, plus `signature` / `key_id` at the envelope's top level. The prior draft's `hash`, `signed_at`, and `verifier_key_id` field names were wrong and have been replaced throughout Step 8.
+- New synthetic end-to-end test file `tests/test_checkpoint_integration_contract_e2e_round9.py` (this branch) — see its own header for exact scope and the pass/fail count, reported in the commit message and `CURRENT.md` for this round.
+- Free-quota numbers were re-verified (not newly re-derived) against the same figures already established in Step 6; this round's addition is the explicit hard-spending-cap recommendation, not new quota research.
 
 ---
 
