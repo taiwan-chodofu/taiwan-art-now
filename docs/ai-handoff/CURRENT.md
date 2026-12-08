@@ -1,5 +1,41 @@
 # Current AI handoff
 
+## 2026-12-08 — P2.6: 655-record identity baseline recalculation (branch `research/exhibition-identity-inventory-655-recalc`, offline/scratch only)
+
+Baseline SHA: `bb11e3d` (origin/main at fork start). No writes to `manual_exhibitions.json` or
+`archive.json`. Full analysis: `docs/discovery/exhibition-identity-inventory-655-recalc.md`.
+
+**Headline finding**: raw combined row count is **657** (190 manual + 467 archive), not 655 — the
++2 is exactly PR #164's moca+pingtung addition. But `app.py`'s `_stable_key()` finds **2 genuine
+cross-file duplicate pairs** (`soulangh`/沿線定位 across manual+archive; `99dac`/維度游移Ⅱ twice
+within archive, matching that key's own documented precedent). 657 raw rows − 2 duplicate pairs =
+**655 distinct exhibitions** — this almost certainly is the origin of the previously-cited "655"
+figure (a deduplicated count, not a raw row count), and has stayed stable because every real
+addition since has been offset by this same cross-file duplication.
+
+**沿線定位**: confirmed this is `soulangh`'s own exhibition appearing once in each file (stale
+archive snapshot vs. current manual listing, differing only in end date). Explicitly checked
+against P0.2's flag (`docs/production-verification-160-161-164`) that `liang/0`'s
+"沿著各自的地平線" is a separate, unrelated title — not conflated here.
+
+**Correctness implication for any real migration**: `scripts/exhibition_identity_bootstrap.bootstrap()`
+has no dedup logic — run directly on the raw 657 it returns `assignable=657, rejected=0`, which
+would assign **two different `exhibition_id`s** to each duplicate pair. Deduplication via
+`_stable_key()` down to 655 must happen *before* identity assignment, not after. This is the key
+risk this workstream surfaces for P1.3/P1.4's eventual real-migration design.
+
+**Pilot migration (dry-run only, not executed against real data)**: confirmed `bootstrap()` works
+cleanly on 3 sample clean records (valid UUIDv4 ids + valid `public_path()` for every language,
+`rejected=[]`) — no new mechanism needs to be built for the pilot. Proposed procedure, rollback,
+and a 6-item acceptance-criteria checklist are in the discovery doc; none executed.
+
+**Owner decisions needed**: (1) tie-break rule when deduplicating a pair before migration (this
+design assumes "latest `added_at` wins," matching the one observed case, but not confirmed as a
+general rule); (2) whether other cross-file duplicates exist that `_stable_key` can't catch (e.g.
+a title typo fixed between snapshots) — out of scope for this pass.
+
+No CI run triggered by this branch yet (docs-only change). No merge, no production write.
+
 ## Active handoff — 2026-11-25
 Next implementation owner is Claude Code. Read [SYNC_CLAUDE_HANDOFF.md](SYNC_CLAUDE_HANDOFF.md) first for the consolidated state, code map, unresolved issues and verification instructions. Verified implementation baseline is 3953c77, all five jobs passed in Actions run 45581227251. Earlier sections below are historical. ChatGPT has paused implementation for this handoff.
 
