@@ -1,0 +1,60 @@
+# PROPOSAL ONLY — NOT AN ACTIVE WORKFLOW.
+#
+# This file deliberately lives under docs/proposals/, not .github/workflows/,
+# so GitHub Actions never picks it up. It is a draft the owner can review and,
+# if approved, copy verbatim into .github/workflows/owner-approval-prototype-tests.yml
+# to activate it. No workflow activation is authorized by this round's directive
+# ("no production dependency or actual infrastructure/settings change").
+#
+# What it would do if activated: run the owner-approval prototype's test suite
+# (scripts/owner_approval_prototype.py, scripts/owner_approval_nonce_ledger.py)
+# on every PR touching those files, including the nonce-ledger's genuine
+# multiprocessing concurrency test. Installs requirements-test.txt (the pinned
+# cryptography==50.0.1 added this round) IN ADDITION TO requirements.txt —
+# cryptography is still not added to production requirements.txt by this
+# proposal or by any other change this round.
+#
+# Scoped narrowly (paths: filter) to only the files this prototype actually
+# touches, matching this repo's existing convention (see e.g.
+# .github/workflows/exhibition-identity-full-suite-tests.yml) of one
+# narrowly-scoped workflow per feature area rather than one broad test runner.
+#
+# IMPORTANT DEVIATION FROM THAT CONVENTION, found and fixed while drafting
+# this proposal: every existing workflow in .github/workflows/ runs tests via
+# `python -m unittest discover`, because every other test file in tests/ is a
+# unittest.TestCase subclass. These two files are NOT -- they are bare
+# pytest-style `def test_...` functions (0 TestCase classes, 18 test
+# functions combined, confirmed by direct inspection). Verified directly on
+# real Linux (WSL): `python3 -m unittest discover -s tests -t . -p
+# "test_owner_approval*.py"` reports "Ran 0 tests in 0.000s, NO TESTS RAN"
+# with exit 0 -- it finds the files but collects nothing from them, which
+# would be an invisible, always-green, always-no-op CI job, not a working
+# one. This proposal therefore runs `pytest` directly instead, and
+# requirements-test.txt pins pytest==9.2.0 accordingly.
+
+name: Owner approval prototype tests (PROPOSAL - not active)
+on:
+  pull_request:
+    paths:
+      - 'scripts/owner_approval_prototype.py'
+      - 'scripts/owner_approval_nonce_ledger.py'
+      - 'tests/test_owner_approval_prototype.py'
+      - 'tests/test_owner_approval_nonce_ledger.py'
+      - 'requirements-test.txt'
+      - 'docs/proposals/owner-approval-prototype-ci.yml'
+permissions:
+  contents: read
+jobs:
+  owner-approval-prototype:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-test.txt
+      - run: git config --global user.email "test@example.com"
+      - run: git config --global user.name "test"
+      - name: Run prototype + nonce-ledger tests (includes real multiprocessing concurrency test)
+        run: python -m pytest tests/test_owner_approval_prototype.py tests/test_owner_approval_nonce_ledger.py -v
