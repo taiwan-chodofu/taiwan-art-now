@@ -39,6 +39,7 @@ from scripts.exhibition_identity_creation_evidence import (
     CrossPathRegistryConflictError,
     DuplicateResolutionRequiredError,
     MalformedCreationEvidenceError,
+    MalformedDuplicateResolutionEvidenceError,
     InvalidSubmissionIdError,
     REGISTRY_REPO,
     SelfApprovalActionError,
@@ -1721,6 +1722,126 @@ class MalformedCreationEvidenceShapeTests(unittest.TestCase):
         )
         with self.assertRaises(MalformedCreationEvidenceError):
             gate(corrupt_registry)
+
+
+class MalformedDuplicateResolutionEvidenceShapeTests(unittest.TestCase):
+    """Closes the gap tracked on MalformedDuplicateResolutionEvidenceError:
+    duplicate_resolution_evidence shape was previously validated only for
+    THIS call's own about-to-be-written value (request-shape only), never
+    for an EXISTING, possibly hand-edited/corrupted record elsewhere in the
+    registry -- unlike creation_evidence/approval_evidence (see
+    MalformedCreationEvidenceShapeTests) and reattachment evidence (see
+    scripts.exhibition_identity_reattachment_scan.scan_reattachment_events())."""
+
+    def _gate(self):
+        return build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+
+    def test_non_dict_duplicate_resolution_evidence_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence="not-a-dict"),
+        ]
+        with self.assertRaises(MalformedDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_invalid_resolution_value_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence={
+                     "resolution": "maybe",
+                     "candidate_ids": ["e0"],
+                     "registry_snapshot_hash": "deadbeef",
+                 }),
+        ]
+        with self.assertRaises(MalformedDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_empty_candidate_ids_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence={
+                     "resolution": "confirmed_new",
+                     "candidate_ids": [],
+                     "registry_snapshot_hash": "deadbeef",
+                 }),
+        ]
+        with self.assertRaises(MalformedDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_non_list_candidate_ids_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence={
+                     "resolution": "confirmed_new",
+                     "candidate_ids": frozenset({"e0"}),
+                     "registry_snapshot_hash": "deadbeef",
+                 }),
+        ]
+        with self.assertRaises(MalformedDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_non_string_candidate_id_element_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence={
+                     "resolution": "confirmed_new",
+                     "candidate_ids": [12345],
+                     "registry_snapshot_hash": "deadbeef",
+                 }),
+        ]
+        with self.assertRaises(MalformedDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_empty_registry_snapshot_hash_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence={
+                     "resolution": "confirmed_new",
+                     "candidate_ids": ["e0"],
+                     "registry_snapshot_hash": "   ",
+                 }),
+        ]
+        with self.assertRaises(MalformedDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_non_string_registry_snapshot_hash_on_an_existing_record_is_rejected(self):
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence={
+                     "resolution": "confirmed_new",
+                     "candidate_ids": ["e0"],
+                     "registry_snapshot_hash": None,
+                 }),
+        ]
+        with self.assertRaises(MalformedDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_well_formed_existing_duplicate_resolution_evidence_is_accepted(self):
+        """Negative control: a well-formed existing record's
+        duplicate_resolution_evidence must never itself trigger this scan --
+        only an actually-malformed shape is rejected."""
+        healthy_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence={
+                     "resolution": "confirmed_new",
+                     "candidate_ids": ["e0"],
+                     "registry_snapshot_hash": "deadbeef",
+                 }),
+        ]
+        records = self._gate()(healthy_registry)
+        self.assertEqual(len(records), 2)
 
 
 class CreationAndDuplicateResolutionEvidencePersistedTests(unittest.TestCase):

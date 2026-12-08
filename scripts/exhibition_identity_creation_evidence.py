@@ -406,6 +406,27 @@ class StaleDuplicateResolutionError(ValueError):
     ConfirmedDuplicateRequiresReattachError.)"""
 
 
+class MalformedDuplicateResolutionEvidenceError(ValueError):
+    """Registry-wide shape-integrity check for duplicate_resolution_evidence,
+    same gap-closing discipline as MalformedCreationEvidenceError (round 5)
+    and _scan_registry_for_malformed_submission_evidence(): until now,
+    duplicate_resolution_evidence was shape-validated only on THIS call's
+    own about-to-be-written value (via _validate_duplicate_resolution_shape(),
+    request-shape only, never consulting the registry), and only ever
+    consumed elsewhere via an exact dict-equality replay comparison
+    (CreateReplayEvidenceMismatchError) that happens to also catch a
+    shape mismatch but only for a record sharing THIS call's own
+    submission_id -- a hand-edited or corrupted duplicate_resolution_evidence
+    on any OTHER existing record was never independently caught by any
+    whole-registry scan, unlike creation_evidence/approval_evidence (covered
+    by _scan_for_approval_event_id_reuse()) and reattachment evidence
+    (covered by scripts.exhibition_identity_reattachment_scan.scan_reattachment_events()).
+    This was explicitly tracked as a deliberately-deferred gap across two
+    prior review rounds (kept out to keep those rounds' own fixes targeted
+    rather than open-ended) -- see
+    _scan_registry_for_malformed_duplicate_resolution_evidence()."""
+
+
 class CreateReplayEvidenceMismatchError(ValueError):
     """Raised when a submission_id that is already bound to this exact
     create_request_id (a mechanism-2a-level replay) is presented again, but
@@ -1061,6 +1082,59 @@ def _scan_registry_for_malformed_submission_evidence(records):
             )
 
 
+def _scan_registry_for_malformed_duplicate_resolution_evidence(records):
+    """Whole-registry integrity scan for duplicate_resolution_evidence,
+    closing the gap documented on MalformedDuplicateResolutionEvidenceError:
+    every EXISTING persisted record (not just the record this call is about
+    to write) that carries a non-None duplicate_resolution_evidence must
+    have a well-formed shape -- a dict with:
+      - resolution: "confirmed_new" or "actually_duplicate".
+      - candidate_ids: a non-empty list (the persisted form is always
+        sorted(frozenset_or_tuple), per build_add_mutate_with_evidence()'s
+        own captured["record"]["duplicate_resolution_evidence"] assignment)
+        of non-empty string exhibition ids.
+      - registry_snapshot_hash: a non-empty string.
+    Same NOT-scoped-to-the-current-request discipline as every other scan
+    in this module -- a hand-edited or corrupted duplicate_resolution_evidence
+    sitting on an unrelated record must never be silently treated as valid
+    just because nothing in THIS call's own write path happens to read it."""
+    for record in records:
+        duplicate_resolution_evidence = record.get("duplicate_resolution_evidence")
+        if duplicate_resolution_evidence is None:
+            continue
+        exhibition_id = record.get("exhibition_id")
+        if not isinstance(duplicate_resolution_evidence, dict):
+            raise MalformedDuplicateResolutionEvidenceError(
+                f"record {exhibition_id!r} has a non-dict "
+                f"duplicate_resolution_evidence field: {duplicate_resolution_evidence!r}"
+            )
+        resolution = duplicate_resolution_evidence.get("resolution")
+        if resolution not in ("confirmed_new", "actually_duplicate"):
+            raise MalformedDuplicateResolutionEvidenceError(
+                f"record {exhibition_id!r} has a malformed "
+                "duplicate_resolution_evidence.resolution: must be "
+                f"'confirmed_new' or 'actually_duplicate', got {resolution!r}"
+            )
+        candidate_ids = duplicate_resolution_evidence.get("candidate_ids")
+        if (
+            not isinstance(candidate_ids, list)
+            or not candidate_ids
+            or not all(isinstance(cid, str) and cid for cid in candidate_ids)
+        ):
+            raise MalformedDuplicateResolutionEvidenceError(
+                f"record {exhibition_id!r} has a malformed "
+                "duplicate_resolution_evidence.candidate_ids: must be a "
+                f"non-empty list of non-empty strings, got {candidate_ids!r}"
+            )
+        snapshot_hash = duplicate_resolution_evidence.get("registry_snapshot_hash")
+        if not isinstance(snapshot_hash, str) or not snapshot_hash.strip():
+            raise MalformedDuplicateResolutionEvidenceError(
+                f"record {exhibition_id!r} has a malformed "
+                "duplicate_resolution_evidence.registry_snapshot_hash: must "
+                f"be a non-empty string, got {snapshot_hash!r}"
+            )
+
+
 def _registry_snapshot_hash(records):
     """Deterministic content fingerprint of an entire records snapshot, used
     only to detect that the registry has moved between when a human reviewed
@@ -1338,6 +1412,7 @@ def build_add_mutate_with_evidence(
             captured.clear()
         _scan_for_orphaned_idempotency_fields(records)
         _scan_registry_for_malformed_submission_evidence(records)
+        _scan_registry_for_malformed_duplicate_resolution_evidence(records)
         submission_to_request, request_to_submission = _scan_for_submission_bijection_violations(records)
         approval_event_scan = _scan_for_approval_event_id_reuse(records)
         event_to_request = approval_event_scan["event_to_request"]
