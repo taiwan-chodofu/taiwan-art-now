@@ -145,3 +145,94 @@ rollback is simply restoring those two files from the pre-migration commit (`git
 - Whether there are other cross-file duplicate pairs beyond these 2 that only differ in fields
   `_stable_key` doesn't cover (e.g. a title typo fixed between snapshots) — out of scope for this
   pass, which only checked exact `(museum, title, start_date)` matches.
+
+## 6. Follow-up (owner directive: "stable_key equality alone is not proof"): full-field scrutiny, a 3rd pair, and a dedup/preservation policy
+
+Re-examined every pair by comparing full record fields (description, artists, exact dates, link),
+not just the derived `_stable_key`, and separately scanned the full 657-row combined corpus for
+link-identified duplicate candidates (grouping by normalized `(museum, link-id-param)` rather than
+by title). This surfaced a **3rd genuine cross-file duplicate pair that `_stable_key` misses
+entirely** — reconciling the owner's "one-pair wording" note.
+
+**Note on indices**: `archive.json` has been edited by other concurrent workstreams since this
+doc's §1 was written; the pairs below are at their *current* indices, not the original §1 values
+(soulangh is now `archive[324]`, not `[514]`; `99dac`/維度游移Ⅱ is now `archive[124]`/`archive[329]`,
+not `[314]`/`[519]`). Same real pairs, shifted positions.
+
+### Pair-by-pair verdicts (full-field scrutiny)
+
+**Pair 1 — `soulangh`/沿線定位** (`manual_exhibitions.json[91]` vs `archive.json[324]`).
+Same `link` (exact URL incl. `id=130`), same `title_zh` exactly, artist name variant (`葉馨文
+Yashin` vs `葉馨文` — identical core name, one has a romanization suffix), same start date
+(`2026.07.10`), end date extended (`2026.10.31` → `2027.02.28`). Full Chinese/English/Japanese
+descriptions in both describe the identical concept (decommissioned railway, "Hat Traveler"
+artist persona, cycling residency) in near-identical phrasing. **Verdict: SAME, confident.** This
+is a live listing superseding a stale archived snapshot, not two different shows.
+
+**Pair 2 — `99dac`/維度游移Ⅱ-張可昱創作個展** (`archive.json[124]` vs `archive.json[329]`).
+Same `link` (`id=252`), same `title_zh` exactly, artist name variant (`張可昱（Koyu Chang）` vs
+`張可昱`), same start date, end date extended (`08-29` → `10-31`). The two description texts are
+*written completely differently* (different sentence structure/phrasing in all 3 languages) but
+describe the exact same exhibition: both open by referencing "維度游移Ⅰ (2024)" as the artist's
+prior show at the same venue, and both describe the identical animal-form motifs (bear, elephant,
+bat mirrored-symmetry; monkey/cattle/dog behavioral-trait pieces). **Verdict: SAME, confident.**
+Different press-copy drafts of one exhibition, not evidence of two shows — this is exactly the
+scenario `_stable_key`'s own design note anticipates (end-date-extension re-snapshotting).
+
+**Pair 3 (NEW, not in §1) — `99dac`/朴劭妍創作個展 — the "one-pair wording" issue**
+(`archive.json[125]`, title `朴劭妍創作個展：夢遊石花園`, vs `archive.json[330]`, title
+`朴劭妍創作個展`). Same `link` (`id=253`), same museum, same start date (`2026.08.08`), end date
+extended (`08-29` → `10-31`), artist name variant (`朴劭妍（Park So Yeon）` vs `朴劭妍`) — but
+**`title_zh` differs**: the later snapshot dropped the subtitle "：夢遊石花園" ("Dreamlike Lithic
+Garden"). Because `_stable_key` requires exact `title_zh` equality, **this pair does NOT collide
+under `_stable_key` and was invisible to §1's analysis.** Full-field check resolves the ambiguity:
+both descriptions describe the identical "尋夢－大陸" (Searching for Dreams – Continent) series
+begun in 2024, the identical "stone flower" (石之花) crystallization motif, and the later
+description's body text literally names the dropped subtitle inline ("《夢遊石花園（Dreamlike Lithic
+Garden）》是『尋夢－大陸』系列的作品..."). **Verdict: SAME, confident** — the title change is a
+transcription/scrape variance (subtitle dropped from the title field, retained in the body text),
+not a distinct exhibition.
+
+**Revised baseline implication**: true distinct-exhibition count is **654, not 655** — 657 raw
+rows minus 3 genuine duplicate pairs (not 2). The previously-cited "655" figure under-counts by
+exactly the one pair `_stable_key` cannot see. A link-identified fallback signal (not title
+equality) is required to catch pairs like #3.
+
+**False-positive risk confirmed while scanning by link alone**: the vast majority of venues in
+this corpus reuse one generic Facebook/Instagram/homepage URL (no `id=` query parameter) across
+many genuinely distinct exhibitions — e.g. `kdmofa` has 4 unrelated shows all pointing at
+`https://kdmofa.tnua.edu.tw`. Any dedup signal based on raw `link` string equality, without
+requiring an `id=`-style per-exhibition parameter, would wrongly merge dozens of unrelated shows.
+This is why the policy below requires **two independent corroborating signals**, never link
+equality or title equality alone.
+
+### Pre-issuance dedup/preservation policy (design, scratch-only)
+
+Implemented as a pure-function prototype, not wired into `bootstrap()` or any production path:
+`scripts/duplicate_resolution_policy_prototype.py` (+ tests in
+`tests/test_duplicate_resolution_policy_prototype.py`, 12/12 passing, dry-run only, no I/O).
+
+- **Detection**: a pair is a *candidate* if same museum AND (normalized `link` with an `id=`-style
+  parameter matches, OR `title_zh`+start_date match exactly). A candidate is **verified** only
+  with ≥2 independent corroborating signals (same link / same title / same start_date / overlapping
+  normalized artist name) — same museum alone, or any single signal alone, is never sufficient.
+- **ID preservation**: if either side of a verified pair already carries an issued
+  `exhibition_id`, it is carried forward verbatim — never re-minted. If both sides somehow carry
+  *different* already-issued IDs, that is treated as a conflict and quarantined for manual owner
+  review, not auto-resolved.
+- **Metadata precedence**: `manual_exhibitions.json` (current, live-maintained) wins over
+  `archive.json` (historical snapshot) when merging a verified pair; within the same file, the
+  later `added_at` wins.
+- **Archive provenance retention**: the losing/superseded record's source file, title, dates,
+  `added_at`, and link are preserved in a `provenance` object on the merge decision — never
+  silently dropped.
+- **Quarantine**: anything not meeting the 2-signal verification bar (including the `kdmofa`-style
+  generic-link false positives, and any pair involving two different museums) is returned as
+  `verdict: "ambiguous"` with a reason string, and is never auto-merged.
+
+### Test results
+
+All 3 real pairs above verified as `"same"` by the prototype with the expected winning
+source/merged fields; the `kdmofa` generic-link false-positive case and a synthetic
+different-museum case both correctly quarantine; a synthetic conflicting-already-issued-ID case
+correctly quarantines. **12/12 tests passing.**

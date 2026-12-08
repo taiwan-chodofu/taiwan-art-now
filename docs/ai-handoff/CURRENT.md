@@ -1,5 +1,46 @@
 # Current AI handoff
 
+## 2026-12-08 — P2.6 follow-up: 3rd duplicate pair found, dedup/preservation policy designed (same branch, offline/scratch only)
+
+Owner directive: "stable_key equality alone is not proof" — re-scrutinized both pairs below by
+full field comparison (not just the derived key), and separately scanned the full combined corpus
+by link identity instead of title identity. Full detail:
+`docs/discovery/exhibition-identity-inventory-655-recalc.md` §6.
+
+**Both original pairs reconfirmed SAME exhibition, high confidence** (`soulangh`/沿線定位:
+identical link+title+near-identical description, extension in progress; `99dac`/維度游移Ⅱ:
+identical link+title, two differently-worded but same-content press drafts).
+
+**New finding — a 3rd pair, invisible to `_stable_key`** (the owner's "one-pair wording" note):
+`99dac` `archive.json[125]` "朴劭妍創作個展：夢遊石花園" vs `archive.json[330]` "朴劭妍創作個展" —
+same link/museum/start_date/artist, but the later snapshot dropped the subtitle from `title_zh`,
+so exact-title `_stable_key` equality misses it. Full-field check (descriptions both reference the
+identical "尋夢－大陸" 2024 series and "stone flower" motif; the later description's body text even
+names the dropped subtitle inline) confirms: **same exhibition, confident.**
+
+**Revised headline number: true distinct count is 654, not 655** — 657 raw rows minus 3 genuine
+pairs, not 2. The previously-cited "655" under-counts by exactly this one wording-variant pair.
+
+**Policy designed and tested (scratch-only, not wired into `bootstrap()` or any production path)**:
+`scripts/duplicate_resolution_policy_prototype.py` + `tests/test_duplicate_resolution_policy_prototype.py`
+(12/12 passing). Requires ≥2 independent corroborating signals (link / title / start_date /
+artist-name-overlap) before declaring a pair verified-same — same museum or any single signal
+alone is never sufficient (confirmed necessary: most venues reuse one generic social-media link
+across many genuinely distinct shows, e.g. `kdmofa` has 4 unrelated exhibitions sharing one URL —
+tested as a negative control and correctly quarantined). On verification: preserves any
+already-issued `exhibition_id` from either side (never re-mints; conflicting pre-existing IDs on
+both sides quarantine rather than auto-pick); `manual_exhibitions.json` metadata wins over
+`archive.json`, latest `added_at` wins within the same file; the superseded record's source,
+title, dates, and link are retained in a `provenance` object, never silently dropped.
+
+**Owner decision still needed**: confirm "manual-wins / latest-added_at-wins" as the general
+tie-break rule (this pass found no counterexample, but only checked these 3 pairs); whether any
+further wording-variant pairs exist beyond this one (this pass's link-based scan over the full 657
+rows found only these 3 — no further link-identified candidates — but a title-fuzzy-match pass
+beyond exact/link equality was not attempted and remains open).
+
+No real data touched, no `bootstrap()` call against real data, no merge, no mint.
+
 ## 2026-12-08 — P2.6: 655-record identity baseline recalculation (branch `research/exhibition-identity-inventory-655-recalc`, offline/scratch only)
 
 Baseline SHA: `bb11e3d` (origin/main at fork start). No writes to `manual_exhibitions.json` or
