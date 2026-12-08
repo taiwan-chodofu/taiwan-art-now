@@ -1800,3 +1800,26 @@ Per owner's `issuecomment-7484726938` on PR #164, approving the bounded investig
 **Not done, by design**: no merge, no mark-ready-for-review, no `scraper.py` change, no persisted-baseline snapshot, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call.
 
 **Current state / awaiting**: owner's/ChatGPT's own review of `0fd7edd` and merge decision on PR #164; separately, a future decision on whether the persisted-baseline mechanism (described in the investigation doc) is worth building to eventually include `nhclac`.
+
+## 2026-12-08 — Claude Code: P0.1 final review of PR #163, merge conflict with main resolved, no genuine validator gap found
+
+Per the owner's "TAN — Next Development Sprint" email, workstream P0.1: final review of PR #163 (`scripts/validate_source_inventory_batches.py` hardening for duplicates/blank fields/unknown classification), preparing it for a merge decision (not merging it myself, kept Draft throughout).
+
+**Branch sync and conflict found**: `git fetch` confirmed local/origin both at `5ceca3b`. GitHub API showed PR #163 `mergeable_state: dirty` — a real conflict with `main` (CI at `5ceca3b` was still 7/7 green, but the branch itself had drifted). `git merge-tree` isolated the divergence to exactly 3 files: `docs/ai-handoff/CURRENT.md` (conflicting — both branches had appended different log sections after the same anchor point), `docs/discovery/source-sample-evidence-153-154-publication-package-3.md` (new file from `origin/main`, non-conflicting), `manual_exhibitions.json` (+29 lines from `origin/main` — PR #164's moca/pingtung plus this session's earlier art182/fotoaura additions, non-conflicting).
+
+**Resolution**: merged `origin/main` into this feature branch (an ordinary maintenance merge to keep the branch mergeable — explicitly distinct from "merging the PR #163 itself", which was not done). The one real conflict, in `CURRENT.md`, was resolved by keeping both sides' full log content (no section dropped from either branch's history) — merge commit `9108519`, pushed to `origin/fix/validator-hardening-dup-blank-unknown-classification`.
+
+**Test suite post-merge**: `pytest tests/test_validate_source_inventory_batches.py -v` — **46/46 passed**.
+
+**Targeted exercise of malformed inputs / duplicates / invalid classifications / aggregate output (the directive's explicit ask)**: built a synthetic ad hoc fixture (5 records: 1 clean, 1 with `museum` as an int, 2 identical duplicates of the same museum+title_zh+dates, 1 with an unrecognized classification string) and ran it through the real pipeline.
+   - Calling `validate_batch()` in isolation (one file only) correctly flagged the type error (`[TYPE ERROR]` + `[REQUIRED FIELD BLANK]`, no crash) and the unknown classification (`[UNKNOWN CLASSIFICATION]`, excluded from accepted-set stats) — but did **not** flag the duplicate pair, since duplicate detection isn't part of that function's own job.
+   - Re-ran through the real top-level entry point `run()` (what `main()` actually calls) instead: it correctly flagged the duplicate pair too — `[CROSS-BATCH DUPLICATE] ('museumC', 'Title C') appears in: [('synthB.md', 3), ('synthB.md', 4)]` — because `run()` accumulates a `seen_pairs` dict across every record it processes (by design this also catches two duplicate indices within a single file, not only across separate batch files, despite the check's name). With the duplicate correctly caught, only the 1 clean record came out `eligible`, matching the expected result exactly.
+   - **Conclusion: no genuine validator gap.** My first pass's "duplicate not caught" result was an artifact of testing `validate_batch()` directly instead of through the real `run()`/`main()` code path that the project actually uses. No code change was made (none was warranted) — this is a review, not a feature rewrite, per the directive's own instruction to extend code only on a genuine gap.
+
+**Real validator run against the actual batch files, post-merge**: `py scripts/validate_source_inventory_batches.py` → **0 issues across 40 total records** (14 in batch1, 26 in batch2), matching the known-clean prior state exactly — no regression introduced by the merge.
+
+**CI re-verified at the new head SHA `9108519`**: 7/7 green (`audit`, `seo`, `venue-python`, `venue-browser` chromium+webkit, `holiday-tests`, `browser`). PR #163 re-checked via GitHub API: `state: open`, `draft: true` (kept Draft, not marked ready-for-review), `mergeable: true`, `mergeable_state: clean` (conflict resolved).
+
+**Recommendation**: PR #163 is merge-ready as of `9108519` — clean merge state, 7/7 CI green, 46/46 unit tests passing, real validator output unchanged/clean against the actual batch files, and the duplicate/malformed-type/unknown-classification exercise confirms the hardening behaves correctly through the real entry point. No further code changes identified as necessary. Merge decision remains the owner's/ChatGPT's, per standing constraints.
+
+**Not done, by design**: no merge, no mark-ready-for-review, no production writes/deploys, no change to `#146`/`#157`/`#159`, no paid API call, no force-push or amend (ordinary merge commit only).
