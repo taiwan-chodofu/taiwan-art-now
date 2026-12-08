@@ -4612,6 +4612,55 @@
       "artists": [
         "陳國展"
       ]
+    },
+    {
+      "museum": "galeriepierre",
+      "title_zh": "《極境．向光》吳春山極地攝影愛心義賣展",
+      "title_en": "",
+      "title_ja": "",
+      "dates": "2026.12.05 – 2026.12.26",
+      "location": "臻品藝術中心",
+      "link": "https://www.instagram.com/gp_group1990/",
+      "description": "",
+      "description_en": "",
+      "description_ja": "",
+      "artists": [
+        "吳春山"
+      ],
+      "added_at": "2026-12-08T04:17:13+09:00"
+    },
+    {
+      "museum": "xinbangallery",
+      "title_zh": "凝視日常— 王慶成、簡川特雙個展",
+      "title_en": "Gazing at the Everyday Life — Dual solo exhibition",
+      "title_ja": "",
+      "dates": "2026.11.27 – 2026.12.27",
+      "location": "新板藝廊",
+      "link": "https://www.facebook.com/newtaipei.gallery/",
+      "description": "新板藝廊位於國鼎大樓3樓，隸屬於新北市政府文化局，是隱身於板橋區的城市藝文空間。",
+      "description_en": "",
+      "description_ja": "",
+      "artists": [
+        "王慶成",
+        "簡川特"
+      ],
+      "added_at": "2026-12-08T04:17:13+09:00"
+    },
+    {
+      "museum": "onestation",
+      "title_zh": "風動有時－周伸芳個展",
+      "title_en": "",
+      "title_ja": "",
+      "dates": "2026.11.29 – 2026.12.26",
+      "location": "藝站 One Station",
+      "link": "https://www.facebook.com/onewetland",
+      "description": "",
+      "description_en": "",
+      "description_ja": "",
+      "artists": [
+        "周伸芳"
+      ],
+      "added_at": "2026-12-08T04:17:13+09:00"
     }
   ]
 }

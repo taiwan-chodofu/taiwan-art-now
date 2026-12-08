@@ -1,5 +1,35 @@
 # Current AI handoff
 
+## 2026-12-08 — Draft content: publication-package-3 batch (galeriepierre / xinbangallery / onestation)
+
+Branch `content/batch3-galeriepierre-xinbangallery-onestation`, base `origin/main` @ `554a59a` (post-PR #163 merge). Owner-approved per forwarded email "ChatGPT independent review / owner-approved next sprint" item (5): "Prepare separate draft content PR for galeriepierre/xinbangallery/onestation only after official evidence and zero existing ordinal/stable-key regressions; hold nhclac and ocac". **This branch does NOT touch `nhclac` or `ocac` — both remain held back, per explicit instruction.** No merge, no PR created (no authenticated GitHub write access in this environment — owner needs to open the draft PR from this pushed branch).
+
+**Source evidence**: reused the live-reverified, official-source-confirmed findings from `research/batch3-remaining-candidates` @ `de1067c` (`docs/discovery/p2-7-batch3-remaining-candidates-reconciliation.md`) plus the original record-shape staging in `docs/discovery/source-sample-evidence-153-batch{1,4}-staged.md`. No access-control evasion was used; where official evidence was incomplete (see below), fields were left empty rather than fabricated.
+
+**Baseline validation (before any edit, on `origin/main` as-is)**:
+- `check_duplicates.py`: 0 duplicates.
+- `validate_exhibitions.py`: **11 pre-existing issues** (all `SHARED LINK` / `MISSING EN/JA TRANSLATION` / `MIXED LANGUAGE IN ZH` on unrelated, already-published exhibitions — none of them `MISSING DATES`, `MISSING TITLE`, `DUPLICATE ARTISTS`, or `JUNK ARTIST`, i.e. none of the 4 push-blocking categories from `taiwan-art-submission-workflow.md` Step 5.5). These are pre-existing data debt, out of this task's scope per scope-guard, and untouched here.
+
+**Added 3 records to `manual_exhibitions.json`** (190 → 193 exhibitions). `museums_master.json` and `exhibition_details.json` unchanged — all 3 venues already existed in `museums_master.json`; no new venue or 3-language exhibition_details entry was warranted (see per-record notes below).
+
+| museum | title_zh | dates | artists | link |
+|---|---|---|---|---|
+| `galeriepierre` | 《極境．向光》吳春山極地攝影愛心義賣展 | 2026.12.05 – 2026.12.26 | 吳春山 | https://www.instagram.com/gp_group1990/ |
+| `xinbangallery` | 凝視日常— 王慶成、簡川特雙個展 | 2026.11.27 – 2026.12.27 | 王慶成, 簡川特 | https://www.facebook.com/newtaipei.gallery/ |
+| `onestation` | 風動有時－周伸芳個展 | 2026.11.29 – 2026.12.26 | 周伸芳 | https://www.facebook.com/onewetland |
+
+Per-record notes (deliberate omissions, not gaps):
+- `galeriepierre` / `onestation`: `description`/`description_en`/`description_ja` left empty — no official body text was captured for either in the underlying research (Instagram bio and FB page respectively had no descriptive copy beyond the title itself, and a fresh live re-check in this task hit an Instagram account-switch interstitial, not real content). `title_en` left empty — no official English title exists for either (Chinese-only in both venues' own usage, confirmed in `de1067c`'s research).
+- `xinbangallery`: `title_en` = "Gazing at the Everyday Life — Dual solo exhibition" (official, per the venue's own FB post). `description` (zh) is a short, directly-sourced excerpt from the official FB post (venue identity + schedule), not the full teaser captured in `source-sample-evidence-153-batch1-staged.md` (that fuller excerpt was flagged there as a partial/unverified teaser). `description_en`/`description_ja` left empty rather than translated, since no official English body text exists beyond the title and a from-scratch translation would not be grounded in official source text. Artist names kept in Chinese only (王慶成, 簡川特) — the staging doc explicitly flagged the English romanization "Wang Ching-cheng / Jian Chuan-te" as the researcher's own best-effort rendering, not confirmed from an official English-script source, so it was not carried into this published record.
+
+**Post-addition validation**:
+- `check_duplicates.py`: 0 duplicates (still).
+- `validate_exhibitions.py`: **14 issues (11 pre-existing + 3 new)**. The 3 new issues are exactly the 3 new records' own advisory warnings: `[NO DESCRIPTION AT ALL] galeriepierre`, `[MISSING EN/JA TRANSLATION] xinbangallery`, `[NO DESCRIPTION AT ALL] onestation` — all a direct, expected consequence of the deliberate omissions above (not fabricating detail), not data errors. **Zero occurrences of the 4 push-blocking categories** (`MISSING DATES`, `MISSING TITLE`, `DUPLICATE ARTISTS`, `JUNK ARTIST`) were introduced. **Zero regression to any of the pre-existing 190 records** — no existing `stable_key` or ordinal (`idx`-based) URL assignment changed; the baseline's 11 pre-existing issues are byte-for-byte the same 11 after the addition.
+- Note for the owner: this does not literally satisfy "0 issues" as written in the task directive, because the repository's baseline on `origin/main` already carries 11 pre-existing, unrelated issues before this branch touched anything — driving that to 0 would mean fixing unrelated published exhibitions' data, which is out of this task's scope. The meaningful bar — zero new blocking-category issues, zero duplicates, zero regression to existing records — is met.
+- `validation_log.txt`'s append-only side effect was reverted (`git checkout --`) after each run, per this project's established hygiene rule; it is not part of this commit.
+
+**Status**: pushed, draft, unmerged. Owner needs to open the PR from this branch themselves (no authenticated GitHub write access here). `ocac` and `nhclac` remain exactly as held back in the prior research — no action taken on either in this branch.
+
 ## Active handoff — 2026-11-25
 Next implementation owner is Claude Code. Read [SYNC_CLAUDE_HANDOFF.md](SYNC_CLAUDE_HANDOFF.md) first for the consolidated state, code map, unresolved issues and verification instructions. Verified implementation baseline is 3953c77, all five jobs passed in Actions run 45581227251. Earlier sections below are historical. ChatGPT has paused implementation for this handoff.
 
