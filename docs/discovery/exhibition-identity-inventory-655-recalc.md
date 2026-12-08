@@ -297,3 +297,75 @@ call, no automatic merge or quarantine action anywhere in this section.
 
 No automatic merges, no quarantine actions, no writes to `manual_exhibitions.json`/`archive.json`, no
 `bootstrap()` call against real data, no real identity mint.
+
+## 8. Owner-designated FINAL exhaustive survey: cross-venue, multilingual, and wider date-variant angles (read-only, timeboxed)
+
+Per the owner's "TAN — Signed checkpoint prototype and owner-only verifier setup preparation" directive:
+one final, explicitly timeboxed, read-only survey across all 660 rows (193 manual + 467 archive — unchanged
+since §7, no new `origin/main` commits to merge this round) for three angles the prior museum-scoped
+fuzzy survey (§6/§7) could not see by construction: (1) same/near-identical title+date pairs under
+**different** `museum` ids (cross-venue — a touring show or venue mislabeling), (2) `title_zh` matches but
+`title_en` diverges non-trivially or vice versa (multilingual divergence — invisible to the zh-only prior
+pass), (3) same-museum title matches with start-date drift **beyond** the existing 3-day tolerance, up to
+60 days (date variant — a postponed/corrected start date between a manual and archive copy; end-date-only
+drift is already absorbed by `_stable_key`'s own design, so was not a new angle here).
+
+Script: `scripts/duplicate_final_survey_cross_venue_lang_date.py` — one bounded O(n²) title-similarity
+pre-filter pass across all 660 rows (not a full semantic pairwise check), then classifies survivors into
+the 3 angles above. All 18 record-pairs already examined in §6/§7 are excluded from re-reporting.
+
+**A real bug was found and fixed before trusting the output**: the first run produced 20 "candidates," 19
+of them a cascading false-positive from one title (`nhclac`'s `【（住）在山裡看山】林瑋詩個展`) matching
+~15 unrelated venues. Root cause: the subtitle-stripping regex (reused from §6's script) cuts a title at
+its first punctuation-class character to isolate a "core" title for prefix matching — but for a
+bracket-prefixed title (this dataset's dominant convention), the `（` immediately inside the opening `【`
+was mistaken for a subtitle separator, truncating the core to literally just `【`, which then trivially
+prefix-matched every other bracket-titled exhibition in the corpus. Fixed by preserving any leading
+`【...】` bracket verbatim as the title's anchor and only hunting for a subtitle separator in the text
+*after* the closing bracket. Re-running after the fix collapsed the result from 20 garbage candidates to 4
+real ones — this bug (and its fix) is left in the script's own docstring/comments as a permanent record,
+since the same regex pattern is shared with §6's `duplicate_fuzzy_candidate_survey.py`, which may be
+vulnerable to the same failure mode if ever re-run against bracket-titled rows it hasn't already excluded.
+
+### 4 real candidates, each investigated with the records' own official source fields (link/description/artists)
+
+| Angle | Pair | Verdict | Evidence |
+|---|---|---|---|
+| cross-venue | `manual[69]` museum=`ssairport` / `manual[126]` museum=`songshanairportgallery`, both「療癒停靠站 / Healing Stopover」 | **Same-exhibition-likely, high confidence** | Identical title (zh+en), identical dates (2026.11.01–2027.01.31), identical 5-artist roster (trivial spacing variant only), two independently-worded but clearly same-press-release descriptions. Both `museum` ids resolve to real, distinct `museums_master.json` entries, but both describe a gallery space inside the same physical Taipei Songshan Airport (`ssairport` = "International Terminal, Departure Hall 2F"; `songshanairportgallery` = "Taipei Songshan Airport Culture Gallery") — **open question for the owner**: this may be a genuine exhibition-record duplicate layered on top of a venue-master duplicate (two master records for what could be the same or adjacent spaces at one airport), which is outside this survey's exhibition-only scope to resolve. Not merged. |
+| date-variant | `archive[100]` museum=`absence`「萬物生長｜行為單元1+1（八月場）」(Aug session) / `archive[210]`「萬物生長｜行為單元 1+1 九月場」(Sep session) | **Confirmed DISTINCT** | Different artists entirely (孫士閔/葉子啓 vs 劉凱榛/陳怡儒), different exact dates 42 days apart, and the titles themselves self-identify as different monthly instances ("八月場"/August session vs "九月場"/September session) of `absence`'s own recurring open-call performance program — same pattern as the `ttam`/`ncpi` self-identifying-chapter precedent from §7. No reduction. |
+| cross-venue | `archive[110]` museum=`sssart`「未曾抵達的風景」/ `archive[144]` museum=`asiaart`「未曾抵達的風景」(同字面中文標題) | **Confirmed DISTINCT** | Same Chinese title is a coincidental shared phrase, not a real match: completely different English titles ("The Unreached Landscape" solo show by 廖進祥 vs "Unseen Topographies" duo show by 簡喬倩/Charlotte Keates), different artists, different links (a Facebook page vs. a dedicated Asia Art Center exhibition page), non-identical dates. No reduction. |
+| cross-venue | `archive[111]` museum=`grassland`「她，這裡，然後」開放排練 (2026.07.21) / `archive[112]` museum=`openwide`, same title (2026.08.04) | **Inconclusive — not resolved this round** | Identical title/English title/2-artist roster AND identical `opentix.life` ticketing link, but two different real, distinct venues (confirmed in `museums_master.json`: 雜草町/Grassland vs 掀牆/Open Wide) and dates 14 days apart. Plausibly two genuine tour stops of one touring open-rehearsal sharing one ticketing-platform event listing, or a data-entry duplicate — cannot be distinguished without checking the live opentix page, which was out of this round's timebox. Left exactly as-is pending owner/official-source follow-up. |
+
+**Multilingual-divergence angle: ran, zero candidates found.** No same-museum, close-date, title_zh-matching
+pair had a sufficiently divergent `title_en` to qualify — this angle surfaced nothing new in this corpus.
+
+### Coverage and timebox statement
+
+Covered with confidence: the full 660-row corpus for strong title_zh similarity (ratio ≥0.6 or
+bracket-aware prefix/subset match) combined with each of the 3 angles' own date/museum conditions — this
+is exhaustive over title-similar pairs, not over all 660×659/2 ≈ 217,470 possible pairs regardless of
+title. **Not covered, given the timebox**: pairs where titles are weakly or not at all similar in
+`title_zh` but could still be the same show under a completely different working title in `title_en` (the
+multilingual angle only triggered for already title_zh-similar pairs, by design, to stay within one bounded
+pass); and no live re-verification of the 4 candidates' official sources beyond what the records' own
+stored link/description fields already contain (e.g. the `grassland`/`openwide` opentix page was not
+opened live).
+
+### Recalculated distinct count
+
+- Raw total: unchanged at **660** (no `manual_exhibitions.json`/`archive.json` change since §7).
+- New confirmed reduction this round: **1** (`ssairport`/`songshanairportgallery` pair) — the other 3
+  candidates are confirmed distinct or left inconclusive, contributing **0** reduction either way until
+  resolved.
+- **Revised distinct count: 660 − 3 (§6) − 11 (§7) − 1 (this section, provisional pending the owner's view
+  on the venue-duplication question) = 645**, with the `grassland`/`openwide` pair still open and able to
+  move this to 644 if later confirmed same-exhibition.
+- This is explicitly the **final round** of this read-only survey line per the owner's directive — no
+  further automated fuzzy/cross-venue/multilingual/date-variant passes are planned without a new owner
+  directive. Any further reduction beyond 645/644 would require either live official-source re-verification
+  of the one remaining inconclusive pair, or a genuinely different detection angle not covered above.
+
+Files: `scripts/duplicate_final_survey_cross_venue_lang_date.py` (new, read-only, no `bootstrap()` call, no
+write to `manual_exhibitions.json`/`archive.json`/any identity registry).
+
+No automatic merges, no quarantine actions, no real data writes, no identity mint.

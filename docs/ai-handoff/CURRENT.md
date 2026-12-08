@@ -2029,3 +2029,35 @@ Per the owner's "TAN — Next Development Sprint" email, workstream P0.1: final 
 **Recommendation**: PR #163 is merge-ready as of `9108519` — clean merge state, 7/7 CI green, 46/46 unit tests passing, real validator output unchanged/clean against the actual batch files, and the duplicate/malformed-type/unknown-classification exercise confirms the hardening behaves correctly through the real entry point. No further code changes identified as necessary. Merge decision remains the owner's/ChatGPT's, per standing constraints.
 
 **Not done, by design**: no merge, no mark-ready-for-review, no production writes/deploys, no change to `#146`/`#157`/`#159`, no paid API call, no force-push or amend (ordinary merge commit only).
+
+## 2026-12-08 — Claude Code: final exhaustive cross-venue/multilingual/date-variant duplicate survey (owner-timeboxed, read-only)
+
+Per the owner's "TAN — Signed checkpoint prototype and owner-only verifier setup preparation" directive:
+final, timeboxed, read-only survey across all 660 rows for 3 angles the prior museum-scoped fuzzy survey
+(§6/§7 in `docs/discovery/exhibition-identity-inventory-655-recalc.md`) could not see — cross-venue
+matches, multilingual title divergence, and wider (up to 60-day) date-variant drift. Full writeup:
+`docs/discovery/exhibition-identity-inventory-655-recalc.md` §8.
+
+**Found and fixed a real bug in the survey script before trusting its output**: a naive subtitle-stripping
+regex (shared with §6's script) truncated bracket-prefixed titles (e.g. `【（住）在山裡看山】林瑋詩個展`)
+down to just `【`, causing one title to falsely "prefix-match" ~15 unrelated venues in the first run (20
+garbage candidates). Fixed by treating a leading `【...】` bracket as the title's anchor; re-run collapsed
+to 4 real candidates.
+
+**Verdicts**: 1 confirmed same-exhibition-likely (`ssairport`/`songshanairportgallery`「療癒停靠站」—
+identical title/dates/artists/near-identical description, though both venues map to real, distinct
+`museums_master.json` records at the same airport — an open venue-duplication question flagged for the
+owner, outside this survey's exhibition-only scope). 2 confirmed DISTINCT (`absence`'s Aug/Sep recurring
+performance sessions — self-identified as different monthly instances; `sssart`/`asiaart`'s coincidentally
+identical Chinese title over two otherwise unrelated shows). 1 left INCONCLUSIVE (`grassland`/`openwide`
+sharing an identical title and `opentix.life` link but 14 days apart at two real distinct venues — could
+be two genuine tour stops or a data-entry duplicate; not resolved without a live check outside this
+round's timebox). Multilingual-divergence angle ran, found 0 candidates.
+
+**Revised distinct count: 660 − 3 (§6) − 11 (§7) − 1 (this round) = 645**, provisional on the owner's view
+of the venue-duplication question, with the one inconclusive pair able to move it to 644 if later
+confirmed. This is the explicitly final round of this survey line per the owner's directive.
+
+No automatic merges, no quarantine actions, no writes to `manual_exhibitions.json`/`archive.json`, no
+`bootstrap()` call, no real identity mint. File: `scripts/duplicate_final_survey_cross_venue_lang_date.py`
+(new, read-only).
