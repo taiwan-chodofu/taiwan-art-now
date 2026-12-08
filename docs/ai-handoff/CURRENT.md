@@ -1767,7 +1767,7 @@ Go/no-go checklist updated to reflect exactly what the prototype proves vs. what
 
 **Full local test run**: `pytest tests/` — 6 pre-existing `ModuleNotFoundError: No module named 'fcntl'` collection errors (Windows-only limitation, already known from every prior pass on this project this session, unrelated to this change) excluded via `--ignore`; remaining suite: **557 passed, 18 skipped, 0 failed**. Reverted unintended side-effect changes to `exhibition_details.json`/`validation_log.txt` from running the suite, same discipline as every other branch this session.
 
-Committed [commit sha to be filled after commit], pushed to `docs/identity-owner-approval-options`.
+Committed `9efc5e6`, pushed to `docs/identity-owner-approval-options`.
 
 **Not done, by design**: no merge, no mark-ready-for-review (PR #159 stays Draft), no real key/credential/signing device, no real ID mint, no backfill, no migration execution, no production write or deployment, no `#146`/`#157` change (the prototype's nonce/single-use logic is explicitly noted as not yet reusing `#157`'s own pattern, per the sprint's own instruction to reuse rather than reinvent — that reuse is future work, not done here), no paid API calls or sign-ups (the third-party signing-service option is documented and explicitly excluded, not adopted).
 
