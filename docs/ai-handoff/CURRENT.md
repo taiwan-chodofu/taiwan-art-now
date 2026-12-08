@@ -1,5 +1,36 @@
 # Current AI handoff
 
+## 2026-12-08 — PR #157 round 7: adversarial reorder/tamper/truncate/restore/fabrication tests + signed-checkpoint design proposal
+
+Owner-directed follow-up to round 6 (`ab21f1e`, merged `origin/main` @ `3faf4b2` — PR #165's merge `3c53094` + `Auto-archive expired exhibitions` `82c924e`, clean merge, no conflicts, `validation_log.txt`'s 16-line diff came from `origin/main`'s own auto-archive commit, not a local side-effect, so nothing was reverted). Per forwarded email "TAN — #165 merged; duplicate review and independent verifier CI", item "P1 #157": adversarial scratch tests for registry reorder, tampering, truncation, restore and historical snapshot authenticity; document append-order and caller-source trust limitations; propose independent signed checkpoint/source provenance design; no production wiring.
+
+**Scope note**: this round's directive also mentioned assessing TTAM/AJIAN/Art Week/three-way Showart duplicate candidates and a P0 live-deployment check of the 3 new exhibitions — that work belongs to the duplicate-inventory and production-verification branches respectively, not this one, and is not addressed here.
+
+**Five adversarial tests, each executed for real against the actual `_scan_registry_for_malformed_duplicate_resolution_evidence()` (no mocking)** — new file `tests/test_exhibition_identity_evidence_tamper_round7.py`, 6 tests (truncation and tampering each get 2: a plain case and the escalated case):
+
+| Attack | Result against current code |
+|---|---|
+| Reorder (swap two records' physical positions, content unchanged) | Genuine evidence misclassified `ForgedDuplicateResolutionEvidenceError` — safe, but mislabeled (not actually a forgery) |
+| Tamper (edit an earlier record's content in place, same id/position) | Same — misclassified `Forged`, safe |
+| Tamper + recompute the dependent hash to match | **Succeeds silently, zero exceptions** |
+| Truncate the one record that would have exposed a `Conflicting` payload-reuse | **Succeeds silently** — the stolen payload becomes genuinely authentic once it shifts into the vacated position |
+| Restore from backup after a mint was reverted, then remint fresh | **Not even classifiable as an attack** — the final registry is byte-for-byte identical to one that never branched; proved via `assertEqual` between the restore-path and no-branch-ever-existed path |
+| Fully fabricated, internally self-consistent history (3 records never touched by the real mint path) | **Succeeds silently, zero exceptions** |
+
+3 of 6 scenarios are real, demonstrated successful bypasses today; the design closing them is the proposal below, not a code change in this round (bounded-scratch directive — tests + documentation only).
+
+**Two limitations now documented explicitly** (module-level comment block added to `scripts/exhibition_identity_creation_evidence.py`, directly above `CreateReplayEvidenceMismatchError`, plus a cross-reference in this round's test file docstring):
+1. **Append-order dependency** — the whole round-6 authentication scheme assumes the registry only ever grows by append, in real mint order, via this module's own write path. True today; breaks (per the three successful bypasses above) the moment something else edits the underlying JSON directly.
+2. **Caller-source trust** (pre-existing since round 5/6, unchanged) — nothing here ever verifies a `source` dict against a real external GitHub Events API call; this is a separate boundary from #1 and is NOT addressed by the checkpoint proposal below.
+
+**Design proposal (not implemented)**: `docs/discovery/signed-checkpoint-provenance-design-round7.md` — periodic signed checkpoints (`{"seq": N, "hash": _registry_snapshot_hash(records[:N])}`) held in the SAME separate, owner-only repo + Actions verifier already proposed for PR #159 (`docs/exhibition-identity-owner-approval-options.md`), reusing that design's credential-isolation argument. Walks through exactly how checkpoint verification would close the 3 successful bypasses (tamper+recompute fails because the signed hash can't itself be forged; truncation is caught because a checkpointed `seq` position goes missing; restore becomes checkable, as a policy decision, because the checkpoint sequence itself would show the discontinuity) and explicitly does not claim to close the caller-source trust boundary.
+
+**Tests**: new file 6/6 passing (verified on real Linux/WSL — this module requires `fcntl`, unavailable on the Windows interpreter). Full suite re-run twice (once before, once after the docstring-only edit): **841 passed, 18 skipped** both times (up from round 6's 835 baseline; net +6, matching the new test file's own count — the docstring addition changed no test outcomes).
+
+Commits: (see below). No merge, no real keys, no checkpoint actually signed/stored, no production wiring, PR #157 stays Draft.
+
+---
+
 ## 2026-12-08 — PR #165 independent verification (owner-opened draft, head `a34b2cb`)
 
 Owner opened PR #165 as a draft from this branch at `a34b2cb` (no commits added beyond that — confirmed by diffing local vs. `origin/content/batch3-galeriepierre-xinbangallery-onestation`). Owner-directed independent verification, per forwarded email "TAN — #165 draft opened; evidence integrity and independent verifier sprint": verify final-head CI, mergeability, official source evidence, ordinal mappings and stable keys, new-row timestamps only; keep draft.

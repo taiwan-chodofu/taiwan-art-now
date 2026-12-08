@@ -525,6 +525,68 @@ class ConflictingDuplicateResolutionEvidenceError(ValueError):
     isolation."""
 
 
+# Round 7 (owner-directed adversarial follow-up to round 6, see
+# tests/test_exhibition_identity_evidence_tamper_round7.py for the five
+# executed attacks behind each claim below): round 6's fix authenticates
+# duplicate_resolution_evidence against records[:index] -- but that is
+# only ever the prior-state SLICE OF WHATEVER LIST THIS FUNCTION IS HANDED
+# AT CALL TIME. It has no memory across calls and no external reference
+# point. Two distinct, concretely-tested limitations follow from that:
+#
+# 1. APPEND-ORDER DEPENDENCY. The entire authentication scheme assumes the
+#    registry only ever grows by appending at the end, in the order mints
+#    actually happened, and that nothing already-persisted is ever
+#    reordered, edited in place, or removed. When that assumption holds
+#    (the only way this codebase's own write path, build_add_mutate_with_
+#    evidence(), ever touches the registry), the fix works exactly as
+#    round 6 intended. When it doesn't -- i.e. the registry's underlying
+#    JSON file is edited by something OTHER than this module's own write
+#    path -- round 7 found:
+#      - Reorder alone, tamper-content alone: genuine evidence is
+#        misclassified ForgedDuplicateResolutionEvidenceError. Safe
+#        (nothing bad is accepted) but mislabeled (it is not actually a
+#        forgery).
+#      - Tamper content AND recompute the dependent hash to match:
+#        SUCCEEDS SILENTLY. Nothing in this module can tell a genuinely
+#        historical state from a self-consistently-rewritten one, because
+#        _registry_snapshot_hash() is a pure function of whatever bytes
+#        it is given -- it has no opinion on whether those bytes are the
+#        TRUE past.
+#      - Truncating the one record that would have exposed a conflict
+#        (ConflictingDuplicateResolutionEvidenceError) between two
+#        records sharing one payload: SUCCEEDS SILENTLY. Removing the
+#        genuine owner of a payload both shifts the thief into a new
+#        list position AND removes the only other copy the conflict
+#        check could have compared against -- the stolen payload can
+#        become genuinely, retroactively authentic for its new position.
+#      - Restore-from-backup after a mint was later reverted: not even
+#        classifiable as an attack by this function, because a restored-
+#        then-continued registry's final content is byte-for-byte
+#        identical to one that never branched at all. There is no data
+#        left anywhere for a content-only scan to notice a branch was
+#        ever taken.
+#
+# 2. CALLER-SOURCE TRUST (pre-existing since round 5/6, unchanged by this
+#    module): even granting perfect append-order discipline, nothing in
+#    this scan -- or anywhere else in this module -- verifies that the
+#    `source` dict handed to retrieve_verified_event() actually came from
+#    a real GitHub Events API call. A fully self-consistent but entirely
+#    FABRICATED history (every evidence dict correctly authenticating
+#    against every other fabricated record, none of it ever touched by
+#    this module's real mint path) passes this scan with zero exceptions.
+#    This is a DIFFERENT boundary than append-order dependency above: #1
+#    is about the registry's own historical integrity; #2 is about
+#    whether the registry's CONTENTS were ever genuine in the first
+#    place. Closing #1 (e.g. via independent signed checkpoints, see
+#    docs/discovery/signed-checkpoint-provenance-design-round7.md -- a
+#    design proposal only, not implemented) would not by itself close #2.
+#
+# Both limitations are scoped to what this module can do with ONLY the
+# registry's own JSON content as input; closing either requires an
+# external, independently-controlled reference point this module's own
+# write path (and anyone who can write to it) cannot also control.
+
+
 class CreateReplayEvidenceMismatchError(ValueError):
     """Raised when a submission_id that is already bound to this exact
     create_request_id (a mechanism-2a-level replay) is presented again, but
