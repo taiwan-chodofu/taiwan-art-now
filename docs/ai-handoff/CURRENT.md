@@ -1,5 +1,21 @@
 # Current AI handoff
 
+## 2026-12-08 — PR #165 live production verification (post-merge, `3c53094`)
+
+Owner merged PR #165 into `main` at `3c53094` (per forwarded email "TAN — #165 merged; duplicate review and independent verifier CI": "after exact 190-row preservation and final-head 7/7 workflow verification"). This entry independently verifies the 3 new exhibitions are actually live in production, under normal deployment/cache refresh — no forced cache reset, no manual redeploy, no service restart performed.
+
+**Results — all checks PASS, no waiting required (already propagated on first check):**
+- Confirmed `3c53094` is on `origin/main` (fetch); `main` has since advanced to `82c924e` ("Auto-archive expired exhibitions"), unrelated to this verification.
+- **CI for `3c53094`**: polled GitHub check-runs API directly — **7/7 green** (`archive`, `deploy`, `report-build-status`, `build`, plus 3 `echo` jobs skipped by design), matching the owner's reported figure.
+- **Production reachability**: `GET https://taiwan-art-now.onrender.com/exhibition/<museum>/0?lang=zh` returned HTTP 200 for all 3 (`galeriepierre`, `xinbangallery`, `onestation`) on the very first check — deployment had already propagated, no wait/recheck cycle was needed.
+- **Detail-page content**: each page's `<title>` and body independently confirmed to contain the correct exhibition title, museum name, and artist name(s) (e.g. `galeriepierre` shows 吳春山 only, not the other two venues' artists — no cross-contamination), plus correct `dates` and `link` values matching `manual_exhibitions.json` exactly.
+- **"Recently added" UI flag**: confirmed via the homepage's real rendered HTML (not the JSON) that each of the 3 exhibition items has `data-recently-added="1"` anchored directly to its own `href="/exhibition/<museum>/0"` — the real UI feature, driven by `added_at` being within 7 days (`app.py` `recently_added` logic), is genuinely active for all 3.
+- **Venue-mapping integrity**: confirmed on the homepage's rendered HTML that all 3 venue cards render correctly with correct name/address/hours and `data-has-ex="yes"`. All 3 venues are new to the live exhibition list (each had exactly 0 prior manual-exhibition entries; `archive.json`'s existing entries for `galeriepierre`/`xinbangallery`/`onestation` are NOT merged into the live site — confirmed `load_archive()` in `scraper.py` is unused by `fetch_all_exhibitions()`), so there is no pre-existing exhibition that could have been displaced; idx is correctly 0 for all 3 with no collision risk.
+
+No code or data changes made — this is a read-only production verification. No merge, no forced cache action, no redeploy triggered.
+
+---
+
 ## 2026-12-08 — PR #165 independent verification (owner-opened draft, head `a34b2cb`)
 
 Owner opened PR #165 as a draft from this branch at `a34b2cb` (no commits added beyond that — confirmed by diffing local vs. `origin/content/batch3-galeriepierre-xinbangallery-onestation`). Owner-directed independent verification, per forwarded email "TAN — #165 draft opened; evidence integrity and independent verifier sprint": verify final-head CI, mergeability, official source evidence, ordinal mappings and stable keys, new-row timestamps only; keep draft.
