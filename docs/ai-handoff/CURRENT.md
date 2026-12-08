@@ -1,5 +1,22 @@
 # Current AI handoff
 
+## 2026-12-08 — P2.7 research: "Batch 3 remaining candidates" reconciliation (research-only, no production writes)
+
+Branch `research/batch3-remaining-candidates`, base `origin/main` @ `bb11e3d` (merge of PR #164). Full findings: `docs/discovery/p2-7-batch3-remaining-candidates-reconciliation.md`. **No `manual_exhibitions.json` change, no merge, no production write.**
+
+Summary:
+- The owner's "Batch 3" (email: "five remaining exhibition candidates from Batch 3") does **not** match the #153/#154 candidate-sourcing Batch 3 (that one is fully dispositioned, zero remaining). It is reconciled as **"publication package 3"** (branch `content/publication-package-3-batch1-reverify`) — the branch name's own `batch1` substring is the likely source of the naming mix-up.
+- "Five remaining" = the 4 package-3 candidates previously left "not reverified" (`galeriepierre`, `xinbangallery`, `onestation`, `ocac`) + `nhclac` (verified, held back for an unrelated dedup/ordinal-shift reason) = 5 not-yet-live items.
+- **Pre-existing finding**: all 4 "blocked" candidates were already fully verified one day earlier in `source-sample-evidence-153-batch{1,4,5}-staged.md` — the package-3 round never cross-referenced them before re-attempting (then-failing) live checks.
+- **Fresh 2026-12-08 live reverification** (via persistent logged-in Chrome CDP :9444, per `taiwan-art-chrome-cdp-prereq.md`):
+  - ✅ `galeriepierre` — confirmed current, 2026/12/5–12/26
+  - ✅ `xinbangallery` — confirmed current, 2026/11/27–12/27
+  - ✅ `onestation` — confirmed via dedicated venue event post
+  - ⚠️ `ocac` — **unconfirmed**, not negative: live FB read repeatedly returned only 556 chars (same reduced-view signature documented in `taiwan-art-chrome-cdp-setup.md` for art182/2026-12-08). Reload, scroll, and `m.facebook.com` retries did not help. Remaining documented recovery step (manual user interaction with the Chrome window) was not performed — out of scope for this research-only, no-questions fork.
+  - ✅ `nhclac` — confirmed current directly on the venue's own site, 2026-12-02~2026-12-27; its hold-back is unrelated to data accuracy.
+- **Flag for the dispatcher**: the shared CDP Chrome had ~24 open tabs during this task (mostly duplicate `sim.amazon.com` tabs plus one unrelated `facebook.com/182artspace` tab), consistent with other concurrently-running forks driving the same shared browser. This task read/navigated strictly sequentially and touched no tab it didn't open; if sibling forks from the same dispatch round used the browser concurrently, their results may warrant a collision check.
+- Next step (not done here, needs explicit owner approval before any write): if `ocac` is independently reconfirmed (manual Chrome check or user-provided screenshot), all 5 package-3 candidates would be ready for a future, separately-approved publish decision.
+
 ## Active handoff — 2026-11-25
 Next implementation owner is Claude Code. Read [SYNC_CLAUDE_HANDOFF.md](SYNC_CLAUDE_HANDOFF.md) first for the consolidated state, code map, unresolved issues and verification instructions. Verified implementation baseline is 3953c77, all five jobs passed in Actions run 45581227251. Earlier sections below are historical. ChatGPT has paused implementation for this handoff.
 
