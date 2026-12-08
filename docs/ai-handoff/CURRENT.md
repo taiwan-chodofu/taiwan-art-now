@@ -1,5 +1,26 @@
 # Current AI handoff
 
+## Branch handoff — 2026-12-08 — `research/permanent-exhibition-url-architecture`
+Author: Claude Code (fork, P1.5 of owner's "TAN — Next Development Sprint" email). Research/proposed only — no production route, redirect, or write.
+
+Branched from `origin/main` at `bb11e3d` (190-row `manual_exhibitions.json`, post-PR#164).
+
+**Scope:** design a permanent, stable per-exhibition URL decoupled from venue-relative `idx`, building on `research/dedup-winner-vs-ordering-separation` (commit `304b0ce`, `docs/discovery/dedup-winner-selection-vs-ordering-investigation.md`) and the existing identity scheme (`scripts/exhibition_public_routes.py`, `scripts/exhibition_public_url.py`, `scripts/exhibition_identity.py`, `docs/exhibition-identity-contract.md`, `docs/exhibition-identity-cutover-gates.md` — all pre-existing, unmodified).
+
+**Delivered this branch:**
+- `docs/discovery/permanent-exhibition-url-architecture-design.md` — full design writeup (scheme, backward-compat approach, 4 concrete ambiguous-URL examples from real data, want/seen/Discover keying findings, sitemap.xml SEO-exposure finding, test results, explicit "not done" list).
+- `tests/test_permanent_url_regression_add_remove_dedup_reorder_extend.py` — 5 new tests proving identity-URL stability across add/remove/dedup/reorder/date-extension against the real, unmodified `scraper._dedup_exhibitions`. All 5 pass locally (`5 passed in 0.60s`); not yet run through GitHub Actions CI on this branch — do that before relying on this as a merge gate.
+- Re-ran `scripts/audit_exhibition_identity.py` against current `main` data: `shared_urls` = `[[50,51,52,53],[76,77],[112,113,131,132],[177,178]]` (4 groups, unchanged from the stale pre-PR#164 worktree check — the two PR#164 rows didn't add new collisions). `migration_authorized: False`, as always.
+- Reconfirmed pre-existing suites unaffected (no code under test touched): `test_exhibition_identity_public_routes.py`, `test_exhibition_identity_public_url.py`, `test_ordinal_url_identity_risk.py` — 8/8 passing.
+
+**Key finding requiring owner/ChatGPT attention before any further step:** the sprint instruction's literal phrasing ("redirect/alias layer: old idx-based URL → resolves via a lookup table") conflicts with this project's own already-adopted, stricter rule (`docs/exhibition-identity-cutover-gates.md` Gate 4: "Do not infer past identity from current ordinal... only verified historical aliases may redirect"; `docs/exhibition-identity-production-acceptance-plan.md`: "No historical ordinal redirects without evidence."). A blanket inferred redirect would be unsafe given real cross-venue URL collisions found in current data (see design doc §3, esp. the `artemperor.tw/tidbits` link shared by 4 different venues). This branch does NOT implement a redirect layer of any kind; it proposes old routes stay untouched and new identity routes are added in parallel, with true legacy aliasing deferred to the already-planned evidence-gated Gate 4 step. This resolution is a judgment call, not a unilateral change — flagging for explicit owner/ChatGPT sign-off before anyone treats "redirect layer" as approved scope.
+
+**Confirmed safe, no action needed:** favorites/visited/Discover state (`templates/index.html`, `templates/discover.html`) is already entirely `stable_key`-keyed (content-derived, not idx-derived) — confirmed by direct code read, not assumption. This surface needs no migration work from this effort.
+
+**Not done / explicitly out of scope this branch:** no scraper.py/app.py change, no blueprint registration in production app, no noindex/no-store lift, no sitemap.xml change (recommended in the design doc as a future step only), no real exhibition_id minted/backfilled, no PR#87 or #146 touch, no merge.
+
+**Next actions for owner/ChatGPT:** (1) confirm/override the Gate-4-consistent backward-compat resolution above; (2) if confirmed, decide when to promote `exhibition_public_routes` into the production app (separate, later, explicitly-gated step); (3) decide on the sitemap.xml canonical-URL recommendation in design doc §4.
+
 ## Active handoff — 2026-11-25
 Next implementation owner is Claude Code. Read [SYNC_CLAUDE_HANDOFF.md](SYNC_CLAUDE_HANDOFF.md) first for the consolidated state, code map, unresolved issues and verification instructions. Verified implementation baseline is 3953c77, all five jobs passed in Actions run 45581227251. Earlier sections below are historical. ChatGPT has paused implementation for this handoff.
 
