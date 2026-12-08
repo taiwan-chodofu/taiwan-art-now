@@ -26,6 +26,7 @@ generate()) and discarded -- never a real or persisted key. FENCED FROM
 PRODUCTION: nothing here touches the real exhibition_identity_registry.json,
 git, or transaction()."""
 import json
+import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -47,12 +48,15 @@ from scripts.exhibition_identity_signed_checkpoint import (
     SignerDigestMismatchError,
     StaleCheckpointChainError,
     TrustedCheckpointPin,
+    TrustedPinRecoveryFailedError,
     UnauthorizedCheckpointExtensionError,
     UnsignedTrailingRecordsError,
+    UnverifiedHistoricalCheckpointError,
     append_checkpoint_durably,
     checkpoint_hash,
     load_checkpoints,
     sign_checkpoint,
+    sign_checkpoint_operational,
     sign_pending_append_authorization,
     verify_registry_against_checkpoint_history,
 )
@@ -516,6 +520,7 @@ class Gap2UnsignedTrailingRecordsNoLongerAcceptedTests(unittest.TestCase):
 
         grant = sign_pending_append_authorization(
             key, key_id="k1", anchor_checkpoint=cp1["checkpoint"], authorized_up_to_seq=2, policy_version="v1",
+            records=[e0, e1_pending], expires_at=int(time.time()) + 3600,
         )
 
         verify_registry_against_checkpoint_history(
@@ -533,6 +538,7 @@ class Gap2UnsignedTrailingRecordsNoLongerAcceptedTests(unittest.TestCase):
 
         grant = sign_pending_append_authorization(
             key, key_id="k1", anchor_checkpoint=cp1["checkpoint"], authorized_up_to_seq=2, policy_version="v1",
+            records=[e0, e1_pending, e2_beyond_grant], expires_at=int(time.time()) + 3600,
         )
 
         with self.assertRaises(UnsignedTrailingRecordsError):
@@ -553,6 +559,7 @@ class Gap2UnsignedTrailingRecordsNoLongerAcceptedTests(unittest.TestCase):
 
         grant_anchored_elsewhere = sign_pending_append_authorization(
             key, key_id="k1", anchor_checkpoint=unrelated_cp["checkpoint"], authorized_up_to_seq=2, policy_version="v1",
+            records=[e0, e1_pending], expires_at=int(time.time()) + 3600,
         )
 
         with self.assertRaises(PendingAppendAuthorizationError):
