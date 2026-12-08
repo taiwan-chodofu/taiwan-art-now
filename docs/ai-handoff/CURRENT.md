@@ -1,5 +1,25 @@
 # Current AI handoff
 
+## 2026-12-08 — Songshan Airport venue canonicalization: design only, RECOMMEND DEFERRING retirement
+
+New branch `research/songshan-venue-canonicalization` (from `origin/main` @ `82c924e`), per owner directive "Songshan airport: separate draft PR or scratch design... choose canonical ID only after reference/history audit; preserve ssairport old URLs and stable keys, no deletion or inferred redirects... If compatibility cannot be guaranteed defer retirement." Full writeup: `docs/discovery/songshan-venue-canonicalization-design.md`.
+
+**Canonical-id audit (not just the owner's stated preference)**: `songshanairportgallery` is the older id (first introduced 2026-10-06, 42 days before `ssairport`'s 2026-11-17 introduction), has more history (2 attached exhibitions vs. `ssairport`'s 1), and has materially richer official metadata (real `url`/`hours` vs. `ssairport`'s empty fields). **Audit supports the owner's preference with evidence.**
+
+**New complication found, not in the original finding**: both ids already have independently-minted, real `exhibition_id` UUIDs in `exhibition_identity_registry.json` (bootstrapped #102/#108) for the SAME real exhibition (`療癒停靠站`) — `songshanairportgallery` → `8983d087-...`, `ssairport` → `9bf3c9fa-...`. This is a quarantine-worthy dual-identity conflict per the inventory workstream's own ≥2-signal/quarantine policy, separate from and blocking on top of the venue-data question.
+
+**Physical-subspace re-verification**: independently re-checked both records' address/hours fields and `songshanairportgallery`'s own official `tsa.gov.tw` URL — consistent with one physical gallery space in the airport's departure hall. No evidence of two distinct spaces found.
+
+**Preserve-old-URLs requirement — confirmed as a REAL break, not hypothetical**, via 2 scratch tests against the actual live code (`tests/test_songshan_venue_canonicalization_compat_round1.py`, 2/2 passing):
+1. `app._stable_key()` embeds `museum_id` — a venue-id rewrite changes the key, silently breaking existing want/seen `localStorage` matches.
+2. `/exhibition/<museum_id>/<idx>` has zero alias fallback — a naive consolidation 404s `/exhibition/ssairport/0` with no recovery, confirmed before (200)/after (404) via a real Flask test-client request.
+
+A compat design (explicit hand-curated `LEGACY_VENUE_ALIASES` map + a server-side fallback route + a client-side one-time key-migration pass, modeled on the existing `museum_name_to_id` localStorage-migration precedent at `app.py:713`) is proposed in the design doc but **NOT implemented or tested end-to-end** this round.
+
+**Recommendation: DEFER retirement.** Compatibility cannot yet be guaranteed — the compat layer is a proposal only, and the dual-minted-identity conflict has no resolution policy decided. No `museums_master.json`/`manual_exhibitions.json`/`archive.json` edit made. No merge, no PR.
+
+---
+
 ## 2026-12-08 — PR #165 independent verification (owner-opened draft, head `a34b2cb`)
 
 Owner opened PR #165 as a draft from this branch at `a34b2cb` (no commits added beyond that — confirmed by diffing local vs. `origin/content/batch3-galeriepierre-xinbangallery-onestation`). Owner-directed independent verification, per forwarded email "TAN — #165 draft opened; evidence integrity and independent verifier sprint": verify final-head CI, mergeability, official source evidence, ordinal mappings and stable keys, new-row timestamps only; keep draft.
