@@ -1764,3 +1764,17 @@ Per owner's `issuecomment-7484726938` on PR #164, approving the bounded investig
 **Not done, by design**: no merge, no mark-ready-for-review, no `scraper.py` change, no persisted-baseline snapshot, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call.
 
 **Current state / awaiting**: owner's/ChatGPT's own review of `0fd7edd` and merge decision on PR #164; separately, a future decision on whether the persisted-baseline mechanism (described in the investigation doc) is worth building to eventually include `nhclac`.
+
+## 2026-12-08 — Claude Code: P0.2 production verification complete (PR #160/#161/#164, 32/32 clean)
+
+Per the owner's "TAN — Next Development Sprint" email, workstream P0.2. Reconciled the claimed 32-exhibition count by diffing each PR's merge commit against its true first parent (not assumed): #160 added 6, #161 added 24, #164 added 2 (moca, pingtung — nhclac remains deliberately untouched/held back). **32 total, exactly matching the owner's figure.**
+
+Ran the real `scraper._dedup_exhibitions` against current `origin/main` (`bb11e3d`) to compute each row's actual ordinal idx, then fetched all 32 `/exhibition/<museum>/<idx>` production URLs (`https://taiwan-art-now.onrender.com`, read-only, no auth) and compared title/dates/artists/link against the repo. **Result: 32/32 match cleanly. Zero discrepancies, zero 404s, zero wrong-exhibition resolutions.** One fetch hit a transient `ECONNRESET` (Render cold-start) and succeeded on immediate retry; no other issues.
+
+Full evidence and the complete 32-row table: `docs/discovery/production-verification-pr160-161-164-20261208.md` (this branch).
+
+Three minor non-actionable observations recorded in that doc (not discrepancies): two rows show "展出中" right at their own start date boundary (internally consistent, not a bug); `ntm/1` and `ntm/2` share one upstream source link for two distinct, correctly-listed exhibitions; `liang/0`'s title "沿著各自的地平線" superficially resembles but is confirmed distinct from "沿線定位," which a separate workstream (P2.6) is asked to investigate — flagged so that workstream doesn't conflate the two.
+
+**Not done, by design**: no production writes, no forced cache reset/redeploy, no identity-registry activation, no merge, no change to `nhclac`'s held-back status, no paid API call.
+
+**Current state / awaiting**: this item is fully resolved, no owner decision needed. Branch: `docs/production-verification-160-161-164`, from `origin/main` `bb11e3d`.
