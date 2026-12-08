@@ -24,7 +24,7 @@ Branch `docs/identity-owner-approval-options`. Owner-approved directive (forward
 
 **Current state / awaiting**: (1) owner decision on whether/when to actually execute this runbook and stand up `tan-identity-verifier`; (2) the app-installation-allowlist tightening (Step 1b) is the one live setting change this runbook recommends on an *existing* installation — owner's call, not yet done; (3) the signed-checkpoint contract (Step 8) needs both sides built — this branch's `tan-identity-verifier`-side consumption logic and `research/identity-creation-evidence-gate`'s round-7 registry-side production — before it does anything real; (4) all prior "Current state / awaiting" items from this file's earlier #159 entries remain open and unaffected by this round.
 
-**Commits, this entry**: pending (see report).
+**Commits, this entry**: `c7444ad`, pushed to `docs/identity-owner-approval-options`.
 
 ---
 
