@@ -6,6 +6,25 @@ public URL from its venue-relative ordinal position (`idx`), consistent with
 the production HOLD on minting real identities and with the existing
 identity-registry effort (PR #157 family, `WRITER_RETIRED` gate).
 
+## 0. Owner approval (2026-12-08, same-day follow-up)
+
+The owner has **explicitly approved the §2 deviation**: parallel UUID routes
+alongside the existing ordinal route, with no inferred historical redirect,
+is the accepted design — not the literal "redirect/alias layer" originally
+relayed. Nothing in §§1–6 below changes as a result; this section records
+the approval and adds the one new binding rule that came with it:
+
+**Activation-gate rule for `sitemap.xml`:** `sitemap.xml` (`app.py:sitemap_xml()`,
+~line 2816) must continue enumerating only the current `/exhibition/<museum>/<idx>`
+ordinal URLs exactly as it does today. It must **not** be switched to list
+identity (`/exhibition/id/<exhibition_id>/<slug>`) URLs now, or as part of
+this round. That switch — named only as a future recommendation in §4 — may
+happen only after real exhibition-identity issuance is actually activated
+(i.e. after the still-pending production-acceptance gate for the PR #157
+family is cleared, not before). This round does not touch `app.py`'s
+`sitemap_xml()` in any way; §5 below adds tests proving the identity route's
+addition doesn't implicitly change what `sitemap_xml()` emits.
+
 Builds directly on prior work in this repo rather than re-designing from
 scratch:
 - `docs/discovery/dedup-winner-selection-vs-ordering-investigation.md`
@@ -210,6 +229,38 @@ unmodified on this branch (no code under test was touched):
 `test_exhibition_identity_public_routes.py`,
 `test_exhibition_identity_public_url.py`,
 `test_ordinal_url_identity_risk.py` — 8/8 passing.
+
+**2026-12-08 follow-up (owner-approved), new file:**
+`tests/test_permanent_url_userstate_and_legacy_risk.py` (9 tests, all
+passing) adds the two proofs the approval asked for:
+
+- `UserStatePreservationTests` (5 tests) — runs the same
+  add/remove/dedup-merge/reorder/date-extension events against
+  `app.py:_stable_key`, the actual key want/seen/watchlist/Discover persist
+  under (confirmed by code read in §4), and asserts it is unaffected by any
+  of them — the server-side half of "introducing the parallel identity
+  route doesn't break existing user state."
+- `LegacyIdxRiskScanTests` (4 tests) — a static scan over `app.py`,
+  `templates/index.html`, and `templates/discover.html` proving: (1) no
+  `localStorage`/cookie write anywhere interpolates an `idx`-named variable
+  into its key; (2) no `lru_cache`/`@cache`/Flask-Caching decorator wraps
+  any idx-resolving function (`fetch_all_exhibitions`,
+  `exhibition_detail`, `og_image_exhibition` all recompute fresh per
+  request, confirmed by direct read — no module-level cache exists for any
+  of them today); (3) every remaining mention of `idx` in `app.py` belongs
+  to an already-enumerated, already-known legacy-route call site (the
+  ordinal route itself, its `og-image` counterpart, or `sitemap_xml()`'s
+  enumeration) — the full allowlist is in the test's source, so a new,
+  unrecognized `idx` usage added later fails this test instead of passing
+  silently; (4) `sitemap_xml()`'s own source builds its exhibition `loc`
+  entries only from the ordinal f-string and contains no reference to the
+  identity-route path or `exhibition_id` — a direct proof backing the
+  activation-gate rule in §0, not just a code-read claim.
+
+```
+$ py -I -X utf8 -m pytest tests/test_permanent_url_userstate_and_legacy_risk.py tests/test_permanent_url_regression_add_remove_dedup_reorder_extend.py tests/test_exhibition_identity_public_routes.py tests/test_exhibition_identity_public_url.py tests/test_ordinal_url_identity_risk.py -q
+22 passed
+```
 
 ## 6. What this document does NOT do
 

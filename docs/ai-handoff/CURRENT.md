@@ -1785,3 +1785,19 @@ Per owner's `issuecomment-7484726938` on PR #164, approving the bounded investig
 **Not done, by design**: no merge, no mark-ready-for-review, no `scraper.py` change, no persisted-baseline snapshot, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call.
 
 **Current state / awaiting**: owner's/ChatGPT's own review of `0fd7edd` and merge decision on PR #164; separately, a future decision on whether the persisted-baseline mechanism (described in the investigation doc) is worth building to eventually include `nhclac`.
+
+## 2026-12-08 (this branch, follow-up) — Claude Code: owner-approved URL-architecture deviation formalized; user-state preservation and legacy-idx-risk tests added
+
+Owner's forwarded sprint follow-up (2026-12-08, same-day) explicitly approved this branch's §2 deviation from the literal "redirect/alias layer" instruction — parallel UUID routes + no inferred historical redirects is now the accepted design, not just a proposal. Directive: formalize the approval in the design doc, add the activation-gate rule for `sitemap.xml`, and add permanent (non-scratch) regression tests for user-state preservation and legacy-idx risk.
+
+**Design doc updated** (`docs/discovery/permanent-exhibition-url-architecture-design.md`, new §0): records the approval and states the binding activation-gate rule — `sitemap.xml` keeps enumerating only `/exhibition/<museum>/<idx>` ordinal URLs until real exhibition-identity issuance is actually activated (i.e. not before the still-pending PR #157 family production-acceptance gate clears). Not touched this round: `app.py`'s `sitemap_xml()` itself.
+
+**New test file** `tests/test_permanent_url_userstate_and_legacy_risk.py` (9 tests, all passing):
+- `UserStatePreservationTests` (5) — proves `app.py:_stable_key` (the actual key want/seen/watchlist/Discover persist under, per this doc's §4 code-read) is unaffected by the same add/remove/dedup-merge/reorder/date-extension events already exercised against the identity URL in the prior regression suite.
+- `LegacyIdxRiskScanTests` (4) — static scan proving: no `localStorage`/cookie write anywhere is keyed by an `idx`-named variable; no cache decorator wraps any idx-resolving function (confirmed by direct read: `fetch_all_exhibitions`, `exhibition_detail`, `og_image_exhibition` all recompute fresh per request, no module-level cache exists for any of them today); every remaining `idx` mention in `app.py` belongs to an already-known legacy-route call site (an explicit allowlist in the test's own source — a new unrecognized usage fails the test); `sitemap_xml()`'s source itself builds its `loc` entries only from the ordinal f-string and contains no reference to the identity-route path — direct proof backing the activation-gate rule above, not just a code-read claim.
+
+**Full suite confirmed green together**: `test_permanent_url_userstate_and_legacy_risk.py` + `test_permanent_url_regression_add_remove_dedup_reorder_extend.py` + `test_exhibition_identity_public_routes.py` + `test_exhibition_identity_public_url.py` + `test_ordinal_url_identity_risk.py` — **22/22 passing**.
+
+**Not done, by design**: no `app.py`/`scraper.py`/route change, no `public_blueprint` registration, no `sitemap.xml` output change, no identity mint/backfill/migration, no merge, no deploy, no `#146` change, no paid API call.
+
+**Current state / awaiting**: this branch's design is now fully formalized per the owner's approval; no further action pending on this specific workstream unless the owner wants the identity-route's `noindex`/`no-store` lift or the `sitemap.xml` switch itself scoped as a future, separately-gated round.
