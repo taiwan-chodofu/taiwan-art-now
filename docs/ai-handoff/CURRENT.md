@@ -1899,7 +1899,7 @@ Per the owner's new directive (not the original sprint email — a follow-up spe
 
 `docs/exhibition-identity-owner-approval-options.md` updated with a new "Separate-repo policy store" section and a "Four verification findings" subsection under Prototype; go/no-go checklist updated per-item to reflect exactly what changed vs. what remains open, plus one new item (dependency/CI gap). Committed and pushed alongside the code changes — see commit list below.
 
-**Commits, this entry**: `d87962b` (merge from `origin/main`, conflict resolved); code/doc/test commit pending push at time of writing — see repo for final SHA on `docs/identity-owner-approval-options`.
+**Commits, this entry**: `d87962b` (merge from `origin/main`, conflict resolved), `a601e35` (canonicalization float-rejection, new durable nonce ledger + tests, separate-repo policy-store design, go/no-go checklist update). Both pushed to `docs/identity-owner-approval-options`.
 
 **Not done, by design**: no merge, no mark-ready-for-review (PR #159 stays Draft), no real key/credential/signing device, no real second repository created, no real ID mint, no backfill, no migration execution, no production write, deployment, or CI workflow change, no `#146` change, no paid API call or sign-up.
 
