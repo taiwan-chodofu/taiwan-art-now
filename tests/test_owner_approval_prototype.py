@@ -4,8 +4,10 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from scripts.owner_approval_prototype import (
+    CanonicalizationError,
     VerificationError,
     VerifierState,
+    canonicalize,
     sign_envelope,
     verify_and_consume,
 )
@@ -101,3 +103,23 @@ def test_unknown_key_id_is_rejected():
     env = sign_envelope(priv, PAYLOAD, nonce="n1", expiry=FUTURE, key_id="k2-not-registered")
     with pytest.raises(VerificationError, match="unknown_key_id"):
         verify_and_consume(state, env)
+
+
+def test_float_in_payload_is_rejected_not_silently_serialized():
+    # RFC 8785 number-canonicalization is not implemented here; rather than
+    # risk a byte sequence that only round-trips within this one process,
+    # canonicalize() refuses floats outright (see CanonicalizationError's
+    # docstring in owner_approval_prototype.py).
+    with pytest.raises(CanonicalizationError):
+        canonicalize({"fee": 12.50})
+
+
+def test_float_nested_in_payload_is_also_rejected():
+    with pytest.raises(CanonicalizationError):
+        canonicalize({"outer": {"inner": [1, 2, 3.0]}})
+
+
+def test_integers_and_strings_are_unaffected_by_float_rejection():
+    # Confirms the guard is float-specific, not a blanket numeric ban --
+    # every real field this design needs is representable without a float.
+    canonicalize({"count": 3, "id": "abc", "ok": True, "n": None})

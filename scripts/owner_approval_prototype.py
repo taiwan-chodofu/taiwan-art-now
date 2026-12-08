@@ -40,13 +40,49 @@ class VerificationError(Exception):
     """Raised for any verification failure. Message names the exact reason."""
 
 
+class CanonicalizationError(Exception):
+    """Raised when a payload cannot be canonicalized unambiguously."""
+
+
+def _reject_floats(value: Any) -> None:
+    """
+    RFC 8785 (JCS) defines a specific ECMAScript-derived number-to-string
+    algorithm specifically because plain JSON float serialization is NOT
+    guaranteed identical across languages/libraries (e.g. 1.0 vs 1,
+    trailing zeros, exponent thresholds). This prototype does not
+    implement that algorithm. Rather than silently emit a form that
+    would only round-trip correctly within this one Python process --
+    which defeats the entire point of an independent, separately-
+    deployed verifier reading the same bytes -- it refuses any float
+    outright. Every real field this design needs (ids, nonces, ISO
+    timestamps, booleans, integers) is representable without one.
+    """
+    if isinstance(value, float):
+        raise CanonicalizationError("float values are not canonicalizable: use an integer or string")
+    if isinstance(value, dict):
+        for v in value.values():
+            _reject_floats(v)
+    elif isinstance(value, list):
+        for v in value:
+            _reject_floats(v)
+
+
 def canonicalize(payload: dict[str, Any]) -> bytes:
     """
     Minimal canonical-JSON encoding sufficient for this prototype: sorted
-    keys, no insignificant whitespace, UTF-8. Mirrors the design doc's
-    choice of RFC 8785 (JCS)-style determinism without pulling in a JCS
-    library, since this is a prototype, not the final implementation.
+    keys (recursively, via sort_keys=True), no insignificant whitespace,
+    UTF-8, and no floats (see _reject_floats) -- the one part of RFC 8785
+    (JCS) this prototype cannot claim to satisfy without a real JCS
+    number-formatting implementation. This still mirrors the design
+    doc's choice of RFC 8785-style determinism, not a full JCS library,
+    since this is a prototype, not the final implementation. A real
+    cross-language verifier (signer in one process/repo, verifier in
+    another) MUST adopt either a real JCS library or this same
+    floats-forbidden convention on both sides, or signatures that verify
+    in one implementation could fail -- or worse, verify against a
+    different byte sequence -- in another.
     """
+    _reject_floats(payload)
     return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
         "utf-8"
     )
@@ -89,13 +125,25 @@ def sign_envelope(
     return Envelope(payload=payload, nonce=nonce, expiry=expiry, key_id=key_id, signature=sig)
 
 
-def verify_and_consume(state: VerifierState, envelope: Envelope) -> dict[str, Any]:
+def verify_and_consume(
+    state: VerifierState, envelope: Envelope, *, ledger_path: str | None = None
+) -> dict[str, Any]:
     """
     The one function an agent workspace is allowed to call. It never has
     access to any private key. Returns the accepted payload on success;
     raises VerificationError naming the exact failed check otherwise.
     Order matters: kill switch is checked first, before any cryptographic
     work, per the design doc's emergency-shutdown requirement.
+
+    `ledger_path`: if given, nonce consumption is checked-and-recorded
+    durably and atomically via owner_approval_nonce_ledger.check_and_record
+    (same flock()-based pattern as scripts/exhibition_identity_transaction.py)
+    instead of state._consumed, an in-memory dict that cannot survive a
+    process restart and cannot protect against two concurrent verifier
+    processes. Omitting it keeps the original in-memory behaviour, kept
+    only so this prototype's existing tests continue to exercise the
+    crypto/kill-switch/revocation logic in isolation without a real
+    filesystem lock file; ledger_path is what a real deployment must use.
     """
     if state.kill_switch:
         raise VerificationError("kill_switch_active")
@@ -115,6 +163,16 @@ def verify_and_consume(state: VerifierState, envelope: Envelope) -> dict[str, An
         pubkey.verify(envelope.signature, expected_digest)
     except InvalidSignature:
         raise VerificationError("invalid_signature") from None
+
+    if ledger_path is not None:
+        from scripts.owner_approval_nonce_ledger import NonceConflict, check_and_record
+
+        try:
+            return check_and_record(
+                ledger_path, envelope.nonce, expected_digest.hex(), envelope.payload
+            )
+        except NonceConflict:
+            raise VerificationError("nonce_reuse_conflict") from None
 
     existing = state._consumed.get(envelope.nonce)
     if existing is not None:
