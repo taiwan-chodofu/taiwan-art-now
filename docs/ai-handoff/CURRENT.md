@@ -1,5 +1,42 @@
 # Current AI handoff
 
+## 2026-12-08 — Owner-directed investigation of all 15 fuzzy-survey groups with official evidence (read-only)
+
+Per the owner's "TAN — #165 merged; duplicate review and independent verifier CI" directive. Merged
+latest `origin/main` into this branch first (non-destructively — `docs/ai-handoff/CURRENT.md` had a
+purely textual conflict from concurrent branches, resolved by keeping both sides' content, no section
+dropped; `manual_exhibitions.json`/`validation_log.txt`/validator script+test changes from other merged
+PRs auto-merged cleanly). Merge commit: `e1d91d4`.
+
+Investigated every one of the §6 fuzzy survey's 15 groups (12 same-exhibition-likely + 3 inconclusive)
+using each record's own officially-sourced description text. Full per-group evidence table:
+`docs/discovery/exhibition-identity-inventory-655-recalc.md` §7.
+
+**Results**: **11 of the 15 groups confirmed as genuine duplicate pairs** (10 full 2-member groups, plus
+1 real pair recovered from inside the `showartgallery` 3-way — its 3rd member, `manual[107]`, is a
+different, later, distinct exhibition by the same artist duo, incorrectly swept in by museum+artist-only
+matching). **4 groups confirmed fully DISTINCT**, matching the owner's explicit expectations: `ntm`
+風落之地/眾聲成光 (separately-visitable chapters, different halls/end-dates, each description
+cross-references the other), both `ncpi` chapter pairs (黯像 — zero artist-roster overlap between the
+two sub-exhibitions; 時尚流聲 — the second record explicitly self-identifies as "第二展區"), and `ttam`
+(the later record explicitly self-identifies as "第二階段" at a relocated venue, 4+ months after the
+other record's non-overlapping run). `ajian` and `artweekchiayi` (owner-flagged for individual
+assessment) both confirmed as genuine duplicates on their own specific evidence.
+
+**Group size vs. reduction, reported separately per owner instruction**: 15 groups / 31 records
+investigated. 11 confirmed-duplicate pairs (22 records) → reduction of **11** (not 15 — the
+`showartgallery` split and the 4 fully-distinct groups mean group-count and reduction-count diverge).
+
+**Recalculated baseline against the current dataset** (raw total is now 660 post-#165, not 657 — 193
+manual + 467 archive): 660 − 3 (§6's carried-forward original pairs) − 11 (this round's newly-confirmed
+pairs) = **646 distinct exhibitions**. No longer provisional for these 15 groups specifically (every one
+now has an official-evidence-backed verdict); still provisional in the sense that §6's fuzzy survey
+itself was not exhaustive over the full 660-row corpus, so further undiscovered pairs may exist beyond
+these 15.
+
+No automatic merges, no quarantine actions, no writes to `manual_exhibitions.json`/`archive.json`, no
+`bootstrap()` call against real data, no real identity mint.
+
 ## 2026-12-08 — P2.6 follow-up: 3rd duplicate pair found, dedup/preservation policy designed (same branch, offline/scratch only)
 
 Owner directive: "stable_key equality alone is not proof" — re-scrutinized both pairs below by

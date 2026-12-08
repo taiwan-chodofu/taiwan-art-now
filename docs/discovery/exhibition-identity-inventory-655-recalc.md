@@ -236,3 +236,64 @@ All 3 real pairs above verified as `"same"` by the prototype with the expected w
 source/merged fields; the `kdmofa` generic-link false-positive case and a synthetic
 different-museum case both correctly quarantine; a synthetic conflicting-already-issued-ID case
 correctly quarantines. **12/12 tests passing.**
+
+## 7. Owner-directed investigation of all 15 fuzzy-survey groups with official evidence (read-only, no merges)
+
+Per the owner's "TAN — #165 merged; duplicate review and independent verifier CI" directive: investigated
+every one of the 15 groups from §6's fuzzy survey (12 same-exhibition-likely + 3 inconclusive) using the
+records' own officially-sourced description text (each description was itself captured from the venue's
+official page/post at collection time — re-reading it in full, rather than only the title/link/date fields
+the fuzzy script scored, is itself an official-source check). Baseline recalculated against the **current**
+dataset: PR #165 merged into `main` since §6 (190 → 193 manual rows), so raw total is now **660** (193
+manual + 467 archive), not 657. No writes to `manual_exhibitions.json`/`archive.json`, no `bootstrap()`
+call, no automatic merge or quarantine action anywhere in this section.
+
+### Verdicts
+
+**Confirmed SAME exhibition (full 2-member group collapses to 1) — 10 groups:**
+
+| Museum | Members | Why |
+|---|---|---|
+| `axisgallery` | `archive[389]`/`[396]` | Same artist, identical dates (2026.10.16–11.22), same title differing only in bracket/spacing; one record is the detailed post, the other the generic profile-root listing. |
+| `carp` | `archive[301]`/`[307]` | Same artist, identical dates (2026.09.12–10.25), same title; detailed post vs. generic profile-root listing. |
+| `alleyart` | `archive[287]`/`[290]` | Same artist, identical dates (2026.09.14–10.23), same title differing only in punctuation; detailed post vs. generic profile-root listing. |
+| `keepingart` | `archive[418]`/`[422]` | Same artist, identical dates (2026.08.22–11.28), same core title reordered; one description names the exact venue address, both describe the same stratification/layering concept. |
+| `waleyart` | `archive[339]`/`[344]` | Same artist, identical dates (2026.10.04–11.01); **both** descriptions independently confirm the same two-venue staging (桃園龍潭 + 水谷藝術) of one show — cross-corroborating, not contradicting. |
+| `gatherart` | `archive[315]`/`[322]` | Same artist, identical dates (2026.09.05–10.30); the detailed record describes one exhibition's own internal two-floor layout (not two separate exhibitions) — the generic record is a thinner write-up of that same single show. |
+| `elevenart` | `archive[367]`/`[377]` | Same 2 artists, identical dates (2026.09.26–11.15); both describe the same touring show's stop at this specific venue (the "6th stop" detail in one record refers to the tour's own numbering at this one venue/date, not a different stop). |
+| `artweekchiayi` | `archive[369]`/`[378]` | Identical program name, theme, and dates (2026.11.01–11.15); detailed post (lists all 7 participating sites) vs. generic profile-root paraphrase of the same citywide program. |
+| `vinegallery` | `archive[441]`/`[442]` | Same artist, identical dates (2026.10.24–11.30), same title; two different promotional Instagram posts for the same single run (opening-period vs. mid-run posts), non-contradicting content. |
+| `ajian` | `archive[410]`/`[412]` | Same artist, identical venue, identical dates (2026.10.23–11.23). Titles differ substantially ("偏移／錯節的=====" vs. "Driftroot"), but `archive[410]`'s own description explicitly names "偏移／錯節的=====｜Sujin Moon（2026年10月23日至11月23日）" as this artist's specific segment of the venue's annual program — confirming that title as this show's formal name, with "Driftroot" as an alternate/promotional title for the same segment. Lower title-match confidence than the others, but artist+venue+exact-date match plus non-contradicting subject matter clears the ≥2-signal bar. |
+
+**Partially same / false triple-count — 1 group:**
+
+- **`showartgallery` 3-way** (`manual[107]`, `archive[288]`, `archive[291]`): the fuzzy survey's own museum+artist-overlap grouping swept in a record that doesn't belong. `archive[288]`/`archive[291]` are the SAME exhibition — identical dates (2026.09.26–10.23), identical title "記憶與夢土" (punctuation variant), one description about the works' conceptual framing, the other about Hsiao Pei-Chen's biography; **confirmed same, 1 genuine pair**. `manual[107]` is a **different, later, distinct exhibition** by the same artist duo at the same gallery: dates 2026.11.14–12.14 (non-overlapping, ~7 weeks later), a different title ("周成樑、蕭北辰雙人展"), and a different theme (flowers/plants/everyday landscape vs. memory/distance/time) — **confirmed distinct**. This is exactly the failure mode the ≥2-signal policy is designed to catch (museum+artist alone, without date or title corroboration, is insufficient) — the fuzzy survey's grouping step itself under-applied that bar when clustering by museum, even though its own stated policy wouldn't have verified this as a pair. Net effect: 1 real duplicate pair, not a 3-way merge.
+
+**Confirmed DISTINCT (0 reduction) — 4 groups, matching the owner's explicit expectations:**
+
+- **`ntm` 風落之地/眾聲成光** (`manual[177]`/`[178]`): owner expected these to be separately-visitable chapters, confirmed. Different halls (1F west vs. 1F east), different end dates (2027.08.29 vs. 2027.05.09), different thematic focus (macro-history vs. individual-story), and **each description explicitly cross-references the other as a separate, co-constituting half of one special exhibition** ("與同館1樓東展間展出之【眾聲成光】...共構整場特展"). Preserved as two separate, individually-visitable entries — no merge.
+- **`ncpi` 黯像：看見不見 — 無視之覺/凝視之界** (`archive[241]`/`[311]`): owner said keep NCPI chapters separate pending proof; found proof of distinctness instead of proof of sameness. Different date ranges (05.22–10.11 vs. 06.11–10.26), **zero artist-roster overlap** (13 named Taiwanese photographers vs. 14 artists from 5 different countries), and distinct NCPI-system page IDs (`s=254387` vs. `s=254627`) — two genuinely separate sub-exhibitions of one themed series.
+- **`ncpi` 時尚流聲：穿在身上的語言/身上的風景** (`manual[76]`/`[77]`): same handling. Different date ranges (10.27–2027.03.10 vs. 11.11–2027.03.14), and `manual[77]`'s own description explicitly self-identifies as "作為「時尚流聲」展覽的第二展區" (the second zone of the 時尚流聲 exhibition) — confirming by its own official text that it is a distinct, second chapter, not a duplicate of the first.
+- **`ttam` 2026泛太平洋國際駐村交流展** (`manual[110]`/`archive[200]`): different subtitles ("Moana" vs. "Archipelagic Encounters"), non-overlapping date ranges 4+ months apart (2026.10.16–2027.02.28 vs. 2026/06/27–2026/09/27), and `manual[110]`'s own description explicitly self-identifies as "展覽第二階段" (the exhibition's second stage, relocated to a different venue because the main museum building is under renovation) — confirming by its own official text that these are different stages/editions of an annual program, not the same single run.
+
+### Recalculated provisional distinct count
+
+- Current raw total (post-#165): 193 manual + 467 archive = **660**.
+- Carried-forward confirmed duplicates from §6: 3 pairs (6 records → 3 identities) = **−3**.
+- This section's newly-confirmed duplicates: 10 full 2-member groups + 1 pair within the `showartgallery`
+  3-way = **11 pairs** (22 records → 11 identities) = **−11**. (The other 1 record in the `showartgallery`
+  group, and all 8 records across the 4 confirmed-distinct groups, are NOT duplicates and contribute no
+  reduction — they stay exactly as they are.)
+- **Group size vs. reduction, stated separately per the owner's instruction**: this section resolved
+  **15 groups** (31 records total investigated). Of those, **11 groups are confirmed genuine duplicate
+  pairs** (22 records involved), each a simple 2-for-1 collapse, producing a **reduction of 11** records
+  (not 15 — group count and reduction count are only equal when every group is an unambiguous, fully-same
+  2-member pair, which is not the case here because of the `showartgallery` split and the 4 fully-distinct
+  groups).
+- **Revised distinct-exhibition count: 660 − 3 − 11 = 646** (no longer provisional for these 15 groups —
+  every one has an official-evidence-backed verdict; still provisional only in the sense that the fuzzy
+  survey in §6 was not exhaustive over the full corpus, so further undiscovered wording-variant pairs may
+  still exist beyond the 15 investigated here).
+
+No automatic merges, no quarantine actions, no writes to `manual_exhibitions.json`/`archive.json`, no
+`bootstrap()` call against real data, no real identity mint.
