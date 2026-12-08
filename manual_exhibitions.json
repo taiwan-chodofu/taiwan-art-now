@@ -4583,6 +4583,35 @@
         "陳漢聲"
       ],
       "added_at": "2026-12-07T16:30:00+09:00"
+    },
+    {
+      "museum": "moca",
+      "title_zh": "2026關渡國際動畫節X台北當代藝術館─藝術串聯計劃",
+      "title_en": "2026 Kuandu International Animation Festival × MoCA Taipei — Art Connection Project",
+      "title_ja": "2026關渡国際アニメーション映画祭×台北當代藝術館 アート連携プロジェクト",
+      "description": "MoCA Video：關渡國際動畫節與台北當代藝術館跨館串聯動畫放映計劃。",
+      "description_en": "MoCA Video is a cross-venue animation screening program connecting the Kuandu International Animation Festival and the Museum of Contemporary Art Taipei (MoCA Taipei).",
+      "description_ja": "MoCA Videoは、關渡国際アニメーション映画祭と台北當代藝術館（MoCA Taipei）を結ぶ、館を越えたアニメーション上映連携プログラムである。",
+      "dates": "2026.11.14 – 2026.12.13",
+      "link": "https://www.moca.taipei/tw/ExhibitionAndEvent/Info/2026%E9%97%9C%E6%B8%A1%E5%9C%8B%E9%9A%9B%E5%8B%95%E7%95%AB%E7%AF%80X%E5%8F%B0%E5%8C%97%E7%95%B6%E4%BB%A3%E8%97%9D%E8%A1%93%E9%A4%A8%E2%94%80%E8%97%9D%E8%A1%93%E4%B8%B2%E8%81%AF%E8%A8%88%E5%8A%83",
+      "location": "台北當代藝術館",
+      "added_at": "2026-12-07T21:50:00+09:00"
+    },
+    {
+      "museum": "pingtung",
+      "title_zh": "版同造化：陳國展特展",
+      "title_en": "Prints in Harmony with Creation — 陳國展 Special Exhibition",
+      "title_ja": "版と造化—陳國展 特別展",
+      "description": "《版同造化：陳國展藝術創作特展》為版畫藝術家陳國展之特展。展期內舉辦「週週抽真跡版畫」活動，贈送藝術家原作版畫。",
+      "description_en": "Prints in Harmony with Creation — 陳國展 Special Exhibition is devoted to the printmaking artist 陳國展. During the run, the venue holds a weekly giveaway of the artist's original prints.",
+      "description_ja": "《版同造化：陳國展藝術創作特展》は、版画作家陳國展による特別展である。会期中、毎週原作の版画を抽選で贈る企画が行われている。",
+      "dates": "2026.09.24 – 2026.12.20",
+      "link": "https://www.cultural.pthg.gov.tw/pt1936/Default.aspx",
+      "location": "屏東縣立美術館",
+      "added_at": "2026-12-07T21:50:00+09:00",
+      "artists": [
+        "陳國展"
+      ]
     }
   ]
 }
