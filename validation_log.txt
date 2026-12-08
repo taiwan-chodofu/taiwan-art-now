@@ -1707,3 +1707,19 @@
 [SHARED LINK] 4 exhibitions share link: https://kdmofa.tnua.edu.tw
 [SHARED LINK] 2 exhibitions share link: https://ncpi.ntmofa.gov.tw/
 [SHARED LINK] 4 exhibitions share link: https://artemperor.tw/tidbits
+
+--- Validation 2026-12-08 13:29 ---
+[SHARED LINK] 4 exhibitions share link: https://kdmofa.tnua.edu.tw
+[SHARED LINK] 2 exhibitions share link: https://ncpi.ntmofa.gov.tw/
+[SHARED LINK] 4 exhibitions share link: https://artemperor.tw/tidbits
+[SHARED LINK] 2 exhibitions share link: https://event.culture.tw/mocweb/reg/NTM/Detail.init.ctr?actI
+[MISSING EN/JA TRANSLATION] asiaart: '沈勤·陳琦' has zh description but no EN/JA
+[NO DESCRIPTION AT ALL] yuanru: '鏡像・神經元——台灣當代藝術家聯展' has no description in any language
+[MISSING EN/JA TRANSLATION] alien: '在世界之間（劉文瑄、莊昀）' has zh description but no EN/JA
+[MISSING EN/JA TRANSLATION] fubon: '現代藝術百年：莫內到馬諦斯─托雷多美術館珍藏展 II' has zh description but no EN/JA
+[NO DESCRIPTION AT ALL] ffffff: '《壁癌像狗》鄒享想個展' has no description in any language
+[MISSING JA TRANSLATION] nwac: '《世紀首登：聖母峰1953》VR沉浸大展' has zh description but no JA
+[NO DESCRIPTION AT ALL] galeriepierre: '《極境．向光》吳春山極地攝影愛心義賣展' has no description in any language
+[MISSING EN/JA TRANSLATION] xinbangallery: '凝視日常— 王慶成、簡川特雙個展' has zh description but no EN/JA
+[NO DESCRIPTION AT ALL] onestation: '風動有時－周伸芳個展' has no description in any language
+[MIXED LANGUAGE IN ZH] yuhsiu: '光をなぞる｜浮現的形' description field contains Japanese kana
