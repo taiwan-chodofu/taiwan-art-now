@@ -35,15 +35,18 @@ from pathlib import Path
 from scripts.exhibition_identity_creation_evidence import (
     ApprovalEventReuseError,
     ConfirmedDuplicateRequiresReattachError,
+    ConflictingDuplicateResolutionEvidenceError,
     CreateReplayEvidenceMismatchError,
     CrossPathRegistryConflictError,
     DuplicateResolutionRequiredError,
+    ForgedDuplicateResolutionEvidenceError,
     MalformedCreationEvidenceError,
     MalformedDuplicateResolutionEvidenceError,
     InvalidSubmissionIdError,
     REGISTRY_REPO,
     SelfApprovalActionError,
     StaleDuplicateResolutionError,
+    StaleDuplicateResolutionEvidenceError,
     SubmissionBijectionConflictError,
     SubmissionEvidenceFingerprintMismatchError,
     SubmissionNotRepoScopedError,
@@ -1828,10 +1831,56 @@ class MalformedDuplicateResolutionEvidenceShapeTests(unittest.TestCase):
             self._gate()(corrupt_registry)
 
     def test_well_formed_existing_duplicate_resolution_evidence_is_accepted(self):
-        """Negative control: a well-formed existing record's
-        duplicate_resolution_evidence must never itself trigger this scan --
-        only an actually-malformed shape is rejected."""
+        """Negative control: a well-formed AND historically-authentic
+        existing record's duplicate_resolution_evidence must never itself
+        trigger this scan -- only an actually-malformed shape, or (round 6)
+        evidence that does not authenticate against this registry's own
+        real history, is rejected. candidate_ids/registry_snapshot_hash
+        below are the REAL values build_add_mutate_with_evidence() itself
+        would have computed and verified at the moment "e1" was minted
+        (records[:1], i.e. the state consisting of just "e0") -- not a
+        placeholder like the old "deadbeef", which round 6 correctly now
+        rejects as forged (see DuplicateResolutionEvidenceHistoricalAuthenticationTests)."""
+        e0 = dict(FIELDS_B, exhibition_id="e0", create_request_id="req-W",
+                  create_request_fingerprint=_fingerprint_fields(FIELDS_B))
+        prior_records = [e0]
         healthy_registry = [
+            e0,
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence={
+                     "resolution": "confirmed_new",
+                     "candidate_ids": ["e0"],
+                     "registry_snapshot_hash": _registry_snapshot_hash(prior_records),
+                 }),
+        ]
+        records = self._gate()(healthy_registry)
+        self.assertEqual(len(records), 3)
+
+
+class DuplicateResolutionEvidenceHistoricalAuthenticationTests(unittest.TestCase):
+    """Round 6 (owner-directed adversarial fix): the owner's independent
+    review fed a fabricated candidate_ids entry and a nonsense
+    registry_snapshot_hash into the shape-only scan and it passed with no
+    exception. These tests prove the exact original exploit now fails,
+    plus the three distinct failure classes
+    (Forged/Stale/Conflicting)DuplicateResolutionEvidenceError the fix
+    introduces, each checked independently of the others."""
+
+    def _gate(self):
+        return build_add_mutate_with_evidence(
+            FIELDS_A, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:1", approval=_trusted_approval(FIELDS_A),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+
+    def test_original_exploit_candidate_ids_and_hash_now_fails(self):
+        """The EXACT case the owner's adversarial probe used against round
+        5: a candidate_ids entry ('e0') that never existed anywhere in the
+        registry, and a nonsense registry_snapshot_hash ('deadbeef') that
+        is not the real digest of any state this registry ever actually
+        held. Round 5 accepted this silently; round 6 must reject it."""
+        corrupt_registry = [
             dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
                  create_request_fingerprint=_fingerprint_fields(FIELDS_B),
                  duplicate_resolution_evidence={
@@ -1840,8 +1889,134 @@ class MalformedDuplicateResolutionEvidenceShapeTests(unittest.TestCase):
                      "registry_snapshot_hash": "deadbeef",
                  }),
         ]
-        records = self._gate()(healthy_registry)
+        with self.assertRaises(ForgedDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_forged_candidate_id_that_never_existed_anywhere_is_rejected(self):
+        """candidate_ids names an exhibition_id that never appears anywhere
+        in the registry, at any position -- membership check must fail
+        even though registry_snapshot_hash alone happens to be a real
+        digest of SOME real prior state (the empty registry)."""
+        corrupt_registry = [
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence={
+                     "resolution": "confirmed_new",
+                     "candidate_ids": ["ghost-exhibition-never-existed"],
+                     "registry_snapshot_hash": _registry_snapshot_hash([]),
+                 }),
+        ]
+        with self.assertRaises(ForgedDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_forged_hash_with_real_candidate_id_is_rejected(self):
+        """candidate_ids correctly names a real, genuinely-prior exhibition
+        ('e0'), but registry_snapshot_hash is fabricated rather than the
+        real digest of records[:index] -- digest check alone must still
+        catch this even though membership passes."""
+        e0 = dict(FIELDS_B, exhibition_id="e0", create_request_id="req-W",
+                  create_request_fingerprint=_fingerprint_fields(FIELDS_B))
+        corrupt_registry = [
+            e0,
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence={
+                     "resolution": "confirmed_new",
+                     "candidate_ids": ["e0"],
+                     "registry_snapshot_hash": "not-the-real-digest",
+                 }),
+        ]
+        with self.assertRaises(ForgedDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_authentic_payload_attached_to_the_wrong_record_is_stale(self):
+        """candidate_ids/registry_snapshot_hash are a GENUINE historical
+        payload -- they authenticate records[:1] (the state right before
+        e1) -- but they are persisted on e2, not e1. The payload is real
+        evidence of a real past moment; it just does not authenticate the
+        record it is attached to."""
+        e0 = dict(FIELDS_B, exhibition_id="e0", create_request_id="req-W",
+                  create_request_fingerprint=_fingerprint_fields(FIELDS_B))
+        e1 = dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                  create_request_fingerprint=_fingerprint_fields(FIELDS_B))
+        genuine_payload_for_e1_position = {
+            "resolution": "confirmed_new",
+            "candidate_ids": ["e0"],
+            "registry_snapshot_hash": _registry_snapshot_hash([e0]),
+        }
+        corrupt_registry = [
+            e0,
+            e1,
+            dict(FIELDS_B, exhibition_id="e2", create_request_id="req-Y",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence=genuine_payload_for_e1_position),
+        ]
+        with self.assertRaises(StaleDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_identical_payload_on_two_different_records_is_conflicting(self):
+        """The exact same (candidate_ids, registry_snapshot_hash) payload
+        persisted on two different records' exhibition_id -- a single real
+        historical snapshot can only ever have authenticated one record's
+        append, never two, regardless of whether either individually would
+        otherwise authenticate against its own position."""
+        e0 = dict(FIELDS_B, exhibition_id="e0", create_request_id="req-W",
+                  create_request_fingerprint=_fingerprint_fields(FIELDS_B))
+        shared_payload = {
+            "resolution": "confirmed_new",
+            "candidate_ids": ["e0"],
+            "registry_snapshot_hash": _registry_snapshot_hash([e0]),
+        }
+        corrupt_registry = [
+            e0,
+            dict(FIELDS_B, exhibition_id="e1", create_request_id="req-X",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence=shared_payload),
+            dict(FIELDS_B, exhibition_id="e2", create_request_id="req-Y",
+                 create_request_fingerprint=_fingerprint_fields(FIELDS_B),
+                 duplicate_resolution_evidence=dict(shared_payload)),
+        ]
+        with self.assertRaises(ConflictingDuplicateResolutionEvidenceError):
+            self._gate()(corrupt_registry)
+
+    def test_real_mint_time_evidence_authenticates_and_is_accepted(self):
+        """End-to-end positive control: a confirmed_new resolution actually
+        verified and persisted by build_add_mutate_with_evidence() itself
+        (not hand-constructed) must authenticate cleanly against this
+        scan -- round 6 must not reject genuine evidence this gate itself
+        produced."""
+        seeded = [dict(FIELDS_A, exhibition_id="e0", create_request_id="req-seed",
+                       create_request_fingerprint=_fingerprint_fields(FIELDS_A))]
+        duplicate_fields = dict(FIELDS_A)
+        resolution = {
+            "resolution": "confirmed_new",
+            "candidate_ids": frozenset({"e0"}),
+            "registry_snapshot_hash": _registry_snapshot_hash(seeded),
+        }
+        mutate = build_add_mutate_with_evidence(
+            duplicate_fields, create_request_id="req-1", creation_event_id="event-create-1",
+            submission_id="github_issue:2",
+            approval=_trusted_approval(
+                duplicate_fields, duplicate_resolution=resolution,
+                submission_id="github_issue:2", create_request_id="req-1",
+            ),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+            duplicate_resolution=resolution,
+        )
+        records = mutate(seeded)
         self.assertEqual(len(records), 2)
+        # Re-running the scan (via a second, unrelated gate call) over the
+        # resulting registry must not raise -- the real evidence authenticates.
+        second_gate = build_add_mutate_with_evidence(
+            dict(FIELDS_B), create_request_id="req-2", creation_event_id="event-create-2",
+            submission_id="github_issue:3",
+            approval=_trusted_approval(
+                dict(FIELDS_B), submission_id="github_issue:3", create_request_id="req-2",
+            ),
+            creation_action_kind="issue_opened", reviewer_allowlist=ALLOWLIST,
+        )
+        final_records = second_gate(records)
+        self.assertEqual(len(final_records), 3)
 
 
 class CreationAndDuplicateResolutionEvidencePersistedTests(unittest.TestCase):

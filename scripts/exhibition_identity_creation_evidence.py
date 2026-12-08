@@ -174,7 +174,64 @@ tests -- it requires its own separate, future, explicitly owner-approved
 acceptance gate (its own review, its own sign-off, before any such
 integration is wired in), exactly like every other "promote to production"
 boundary this module's docstring already names above. No such integration
-exists anywhere in this codebase today."""
+exists anywhere in this codebase today.
+
+REVIEW ROUND 6, addressed in this revision: the owner's independent review
+of round 5 fed a fabricated `duplicate_resolution_evidence` directly into
+_scan_registry_for_malformed_duplicate_resolution_evidence() -- a
+non-existent `candidate_ids` entry and a nonsense `registry_snapshot_hash`
+-- and it passed with no exception. The function validated SHAPE only
+(resolution is one of two literals, candidate_ids is a non-empty list of
+non-empty strings, registry_snapshot_hash is a non-empty string); it never
+checked that either claim corresponded to anything that was ever real.
+Fixed by recognizing that this registry's own records list is, by
+construction, append-only for every record this gate itself mints (see
+build_add_mutate() itself, and `minted_fresh = len(new_records) ==
+before_count + 1` above) -- so for any record at list position `index`,
+`records[:index]` IS an authenticated historical snapshot: the exact
+registry state that genuinely existed immediately before that record was
+appended, independent of and not deducible from anything the record's own
+evidence dict claims. This is exactly the state
+build_add_mutate_with_evidence()'s own mutate() closure checked
+`duplicate_resolution["registry_snapshot_hash"]` and candidate_ids against
+at the moment it verified and minted that record (see the
+StaleDuplicateResolutionError handling above) -- the scan now simply
+re-derives that same historical reference point from the registry's own
+real data, rather than trusting the caller's claim about what it was.
+Three distinct, independently-tested failure modes are now raised, never
+merely MalformedDuplicateResolutionEvidenceError's shape check:
+  - ForgedDuplicateResolutionEvidenceError: the persisted candidate_ids/
+    registry_snapshot_hash do not match `records[:index]` for this
+    record's own true position, AND do not match any OTHER position in
+    the registry either -- this evidence was never genuinely computed
+    against any real historical state this registry actually passed
+    through. This is the exact round-6 exploit case.
+  - StaleDuplicateResolutionEvidenceError: the persisted payload DOES
+    match some OTHER position's real historical snapshot, just not this
+    record's own -- evidence that was once real somewhere in this
+    registry's history but does not authenticate the record it is
+    attached to.
+  - ConflictingDuplicateResolutionEvidenceError: the exact same
+    (candidate_ids, registry_snapshot_hash) payload is persisted on two
+    DIFFERENT records -- a single real historical snapshot can only ever
+    have authenticated the one record whose append it genuinely preceded;
+    the same payload legitimately backing two different records is
+    impossible and must never be silently accepted as if it were.
+Deliberately NOT a new parameter on any public function and NOT a new
+persisted ledger file -- this reuses the registry's own existing ordering
+as the historical record, so every pre-existing caller of
+build_add_mutate_with_evidence() and
+_scan_registry_for_malformed_duplicate_resolution_evidence() keeps working
+unmodified; only a record whose persisted evidence does not authenticate
+against real history now (correctly) fails where it previously (wrongly)
+passed. Known limitation, same honest-scope discipline as every prior
+round's own documented limitation: this reasoning depends on this
+registry's records list staying append-ordered for every record this gate
+mints (true for every writer in this codebase today); a hypothetical
+future writer that reorders or rewrites the records list in place after
+the fact would invalidate the position-based historical reference this
+check relies on -- closing THAT gap is its own separate, future concern,
+not something round 6 claims to address."""
 import copy
 import hashlib
 import json
@@ -425,6 +482,47 @@ class MalformedDuplicateResolutionEvidenceError(ValueError):
     prior review rounds (kept out to keep those rounds' own fixes targeted
     rather than open-ended) -- see
     _scan_registry_for_malformed_duplicate_resolution_evidence()."""
+
+
+class ForgedDuplicateResolutionEvidenceError(ValueError):
+    """Round 6 review: raised by
+    _scan_registry_for_malformed_duplicate_resolution_evidence() when a
+    record's duplicate_resolution_evidence is well-formed (passes
+    MalformedDuplicateResolutionEvidenceError's shape check) but its
+    candidate_ids/registry_snapshot_hash do not authenticate against
+    records[:index] for this record's own true list position, AND do not
+    match ANY other position in the registry either -- this is evidence
+    that was never genuinely computed against any real historical state
+    this registry actually passed through, i.e. fabricated. This is the
+    exact failure mode the owner's round-6 adversarial test exposed: a
+    non-existent candidate_ids entry and a nonsense registry_snapshot_hash
+    previously passed shape validation undetected."""
+
+
+class StaleDuplicateResolutionEvidenceError(ValueError):
+    """Round 6 review: raised when a record's persisted
+    duplicate_resolution_evidence payload (candidate_ids +
+    registry_snapshot_hash together) DOES authenticate against some real
+    historical registry snapshot (records[:j] for some index j), but NOT
+    against records[:index] for this record's own true position (index).
+    The payload is genuine -- it corresponds to a real moment this
+    registry's history actually passed through -- but it does not
+    authenticate the specific record it is attached to. Distinct from
+    ForgedDuplicateResolutionEvidenceError (which never matches anything,
+    anywhere)."""
+
+
+class ConflictingDuplicateResolutionEvidenceError(ValueError):
+    """Round 6 review: raised when the exact same (candidate_ids,
+    registry_snapshot_hash) payload is persisted as duplicate_resolution_evidence
+    on two DIFFERENT records' exhibition_id. A single real historical
+    registry snapshot can only ever have genuinely preceded and
+    authenticated the one record whose append it actually came before --
+    the identical payload legitimately backing two different records is
+    impossible, and a corrupt/hand-edited/copy-pasted registry must never
+    be silently trusted just because each individual record's evidence
+    happens to pass the per-record shape and historical-match checks in
+    isolation."""
 
 
 class CreateReplayEvidenceMismatchError(ValueError):
@@ -1084,21 +1182,55 @@ def _scan_registry_for_malformed_submission_evidence(records):
 
 def _scan_registry_for_malformed_duplicate_resolution_evidence(records):
     """Whole-registry integrity scan for duplicate_resolution_evidence,
-    closing the gap documented on MalformedDuplicateResolutionEvidenceError:
-    every EXISTING persisted record (not just the record this call is about
-    to write) that carries a non-None duplicate_resolution_evidence must
-    have a well-formed shape -- a dict with:
-      - resolution: "confirmed_new" or "actually_duplicate".
-      - candidate_ids: a non-empty list (the persisted form is always
-        sorted(frozenset_or_tuple), per build_add_mutate_with_evidence()'s
-        own captured["record"]["duplicate_resolution_evidence"] assignment)
-        of non-empty string exhibition ids.
-      - registry_snapshot_hash: a non-empty string.
+    closing the gap documented on MalformedDuplicateResolutionEvidenceError
+    AND the round-6 gap documented on ForgedDuplicateResolutionEvidenceError/
+    StaleDuplicateResolutionEvidenceError/ConflictingDuplicateResolutionEvidenceError.
+    Every EXISTING persisted record (not just the record this call is about
+    to write) that carries a non-None duplicate_resolution_evidence must:
+
+    1. Have a well-formed SHAPE -- a dict with:
+       - resolution: "confirmed_new" or "actually_duplicate".
+       - candidate_ids: a non-empty list (the persisted form is always
+         sorted(frozenset_or_tuple), per build_add_mutate_with_evidence()'s
+         own captured["record"]["duplicate_resolution_evidence"] assignment)
+         of non-empty string exhibition ids.
+       - registry_snapshot_hash: a non-empty string.
+       (MalformedDuplicateResolutionEvidenceError -- unchanged from the
+       prior round.)
+
+    2. AUTHENTICATE against this registry's own real history (round 6):
+       candidate_ids/registry_snapshot_hash together must match
+       `records[:index]` -- the exact registry state that genuinely
+       existed immediately before THIS record's own list position, which
+       is exactly what build_add_mutate_with_evidence()'s mutate() closure
+       itself checked at mint time. Three distinct outcomes, each its own
+       error so a caller/test can tell them apart:
+       - matches records[:index] exactly (membership: every candidate_id
+         is an exhibition_id found in records[:index]; digest: the hash
+         equals _registry_snapshot_hash(records[:index]) exactly) -> OK.
+       - matches NO position at all in the registry -> forged
+         (ForgedDuplicateResolutionEvidenceError) -- the exact round-6
+         exploit case (a fabricated candidate_ids entry and a nonsense
+         registry_snapshot_hash that previously passed shape validation
+         undetected).
+       - matches some OTHER position j != index exactly -> stale
+         (StaleDuplicateResolutionEvidenceError) -- genuine historical
+         evidence, just not for this record.
+
+    3. Never be the exact same (candidate_ids, registry_snapshot_hash)
+       payload as a DIFFERENT record's own evidence
+       (ConflictingDuplicateResolutionEvidenceError) -- checked
+       independently of and before the per-record historical-match
+       classification above, since two records sharing one payload is a
+       conflict regardless of which (if either) of them it actually
+       authenticates.
+
     Same NOT-scoped-to-the-current-request discipline as every other scan
     in this module -- a hand-edited or corrupted duplicate_resolution_evidence
     sitting on an unrelated record must never be silently treated as valid
     just because nothing in THIS call's own write path happens to read it."""
-    for record in records:
+    seen_payload_owners = {}
+    for index, record in enumerate(records):
         duplicate_resolution_evidence = record.get("duplicate_resolution_evidence")
         if duplicate_resolution_evidence is None:
             continue
@@ -1133,6 +1265,70 @@ def _scan_registry_for_malformed_duplicate_resolution_evidence(records):
                 "duplicate_resolution_evidence.registry_snapshot_hash: must "
                 f"be a non-empty string, got {snapshot_hash!r}"
             )
+
+        # Round 6: historical authentication. Shape alone (above) is
+        # exactly what the owner's adversarial test proved insufficient --
+        # a fabricated candidate_ids/registry_snapshot_hash passed shape
+        # validation with no exception. Everything below cross-checks the
+        # claim against this registry's own real, independently-derived
+        # data, never against anything the evidence dict itself asserts.
+        payload_key = (frozenset(candidate_ids), snapshot_hash)
+        prior_owner = seen_payload_owners.get(payload_key)
+        if prior_owner is not None and prior_owner != exhibition_id:
+            raise ConflictingDuplicateResolutionEvidenceError(
+                f"record {exhibition_id!r} and record {prior_owner!r} both "
+                f"persist the identical duplicate_resolution_evidence "
+                f"payload (candidate_ids={sorted(candidate_ids)!r}, "
+                f"registry_snapshot_hash={snapshot_hash!r}) -- a single real "
+                "historical registry snapshot can only ever have genuinely "
+                "preceded and authenticated one record's append, never two"
+            )
+        seen_payload_owners[payload_key] = exhibition_id
+
+        prior_records = records[:index]
+        prior_exhibition_ids = {r.get("exhibition_id") for r in prior_records}
+        authenticates_own_position = (
+            all(cid in prior_exhibition_ids for cid in candidate_ids)
+            and snapshot_hash == _registry_snapshot_hash(prior_records)
+        )
+        if authenticates_own_position:
+            continue
+
+        authenticates_elsewhere = False
+        for other_index in range(len(records)):
+            if other_index == index:
+                continue
+            other_prior_records = records[:other_index]
+            other_prior_ids = {r.get("exhibition_id") for r in other_prior_records}
+            if (
+                all(cid in other_prior_ids for cid in candidate_ids)
+                and snapshot_hash == _registry_snapshot_hash(other_prior_records)
+            ):
+                authenticates_elsewhere = True
+                break
+
+        if authenticates_elsewhere:
+            raise StaleDuplicateResolutionEvidenceError(
+                f"record {exhibition_id!r}'s duplicate_resolution_evidence "
+                f"(candidate_ids={sorted(candidate_ids)!r}, "
+                f"registry_snapshot_hash={snapshot_hash!r}) does not match "
+                "this registry's real historical state immediately before "
+                "this record's own position, but DOES match the registry's "
+                "real historical state at a different position -- this is "
+                "genuine evidence of a real past moment, just not for the "
+                "record it is attached to"
+            )
+        raise ForgedDuplicateResolutionEvidenceError(
+            f"record {exhibition_id!r}'s duplicate_resolution_evidence "
+            f"(candidate_ids={sorted(candidate_ids)!r}, "
+            f"registry_snapshot_hash={snapshot_hash!r}) does not authenticate "
+            "against this registry's real historical state at ANY position "
+            "-- every candidate_id must be an exhibition_id that genuinely "
+            "existed before this record, and registry_snapshot_hash must "
+            "equal the real digest of that exact prior state; this evidence "
+            "was never actually computed against any real state this "
+            "registry passed through"
+        )
 
 
 def _registry_snapshot_hash(records):
