@@ -1717,6 +1717,42 @@ Owner reported opening the PR via the compare link; independently confirmed dire
 
 **Current state / awaiting**: all four PRs above are open and awaiting the owner's/ChatGPT's own review and merge decisions — nothing further blocking on this session's end for any of them at this point, aside from the still-open ChatGPT-comment discrepancy from follow-up 17.
 
+## 2026-12-07 (follow-up 22) — Claude Code: PR #163 review-round-2 fixes implemented, tested, pushed, CI green (7/7); kept Draft
+
+Per owner's forwarded "TAN — PR #164 opened; #163 fixes authorized (no merge)" instruction and ChatGPT's own review comments `issuecomment-7480352558` and `issuecomment-7482664372`: "#163: HOLD means no merge, not no edits. Implement the prior review fixes now and rerun CI... Keep draft... Report via CURRENT.md with exact SHAs."
+
+**Fixed both production bugs the review identified in `scripts/validate_source_inventory_batches.py`**:
+1. **Crash sites**: `.strip()`/string-comparison/cross-batch dedup hash-key code paths assumed `museum`/`dates`/`title_zh` JSON values were always strings. A malformed (non-string) value in any of these fields previously crashed the validator outright. Fixed by type-checking each value before use, with a new `has_type_error` flag raised instead of crashing.
+2. **Stats/exclusion drift**: `report()`'s own printed "excluded from accepted-set stats" claim did not match what it actually excluded — it filtered only on `classification`, while other code paths (duplicate index, blank required field, type error) were flagged as issues but not actually removed from the accepted/stats denominator. Fixed by introducing one consolidated `eligible` flag (disposed-out OR classification-mismatch OR duplicate-index OR type-error OR blank-required-field) computed once per record, now consumed identically by both `report()`'s stats and `content_ready`, so the two can no longer drift apart.
+
+**Tests**: added a full regression battery to `tests/test_validate_source_inventory_batches.py` for every crash site and every new exclusion reason, plus `report()`-output assertions (via `contextlib.redirect_stdout`) that check the actual printed eligible/publication-ready counts, not just `validate_batch`'s return value. One test-fixture bug found and fixed along the way (two new positive-control tests reused the intentionally-incomplete `DEFAULT_FIELDS` base fixture, which has several blank fields by design — added a `_fully_filled_fields()` helper for tests that need `content_ready` to actually reach `True`). **35/35 tests pass.**
+
+**Real-data check**: `py -I -X utf8 scripts/validate_source_inventory_batches.py` against the actual batch files (`docs/discovery/source-sample-evidence-153-normalized-batch1.md`, `batch2.md`) still runs clean — 0 issues across 40 records, same result shape as before this fix (13 eligible/batch1, 23 eligible/batch2), confirming the fix didn't change real-world output, only the crash/drift bugs on malformed-input paths that the real data doesn't happen to trigger.
+
+Committed `b3a2a73`, pushed to `fix/validator-hardening-dup-blank-unknown-classification`. **CI confirmed directly at `b3a2a73`: 7/7 green** (`audit`, `browser`, `holiday-tests`, `seo`, `venue-browser` ×2, `venue-python`) — only 7 ran, not 9, because this commit touches no `manual_exhibitions.json`, so the path-filtered `ordinal-url-identity-risk`/`identity-full-suite` jobs correctly did not trigger (consistent with the distinction already noted on the package-3 track). PR #163 confirmed directly: `state: open`, **`draft: true`** (kept Draft per instruction), `mergeable_state: clean`, head SHA `b3a2a73`.
+
+**Not done, by design**: no merge, no mark-ready-for-review, no settings/branch-protection change, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call, no minting/backfill/migration.
+
+**Current state / awaiting**: owner's/ChatGPT's own review of `b3a2a73` and merge decision on PR #163; independently, PR #164 (package 3, `nhclac`/`moca`/`pingtung`) and PR #159 (identity coverage-arithmetic correction, branch-protection/trust-root design options) both already reported in earlier entries, also awaiting owner/ChatGPT review — no new action taken on either in this entry.
+
+## 2026-12-07 (follow-up 23) — Claude Code: PR #163 final bounded hardening — 4 remaining eligibility gaps closed, CI green (7/7)
+
+Per owner's `issuecomment-7484727988` on PR #163 (coordinated with `issuecomment-7484726938` on PR #164): "Final bounded review-only hardening: address remaining eligibility gaps for museum/date mismatch, missing/extra keys, whitespace-only optional fields in content_ready, and invalid non-null added_at; add focused report-count tests. Keep draft, no merge."
+
+**Closed exactly the four named gaps, no broader expansion**, in `scripts/validate_source_inventory_batches.py`:
+1. `MUSEUM MISMATCH` / `DATE MISMATCH` were reported as issues but did not exclude the record from `eligible` — now folded in.
+2. `MISSING KEY` / `EXTRA KEY` (schema violations) similarly didn't affect `eligible` — a missing *optional* key (`title_ja`, `description*`) in particular passed through untouched since it isn't in `REQUIRED_NONBLANK_KEYS`. Now any missing-or-extra-key record is excluded from `eligible`.
+3. `content_ready`'s per-field check used plain Python truthiness; a whitespace-only *optional* field (e.g. `title_ja: "   "`) counted as filled in. Now requires `.strip()` truthiness for every non-`added_at` field, same discipline already used for required fields.
+4. A non-null `added_at` of the wrong type, or a string not matching the real `YYYY-MM-DDTHH:MM:SS+HH:MM` shape, was never validated — `content_ready` only checked `is not None`. New `ADDED_AT_RE` check adds an `[INVALID ADDED_AT]` issue and excludes the record from `eligible`.
+
+**11 new focused tests** (`ValidatorHardeningRound3Tests`) — one per gap plus non-regression and `report()`-output eligible-count assertions, same discipline as round 2. **46/46 tests pass.** Real validator run against the actual batch files produces **byte-identical output** to before this change (0 issues, same 13/23 eligible counts) — confirms zero real-data regression, since neither batch file currently has any of these four defects.
+
+Committed `d2d559b`, pushed to `fix/validator-hardening-dup-blank-unknown-classification`. **CI confirmed directly: 7/7 green** at `d2d559b`. PR #163 confirmed: `state: open`, `draft: true` (kept Draft), `mergeable_state: clean`, head `d2d559b`.
+
+**Not done, by design**: no broad expansion beyond the four named gaps, no merge, no mark-ready-for-review, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call.
+
+**Current state / awaiting**: owner's/ChatGPT's own review of `d2d559b` and merge decision on PR #163.
+
 ## 2026-12-07 (follow-up 2) — Claude Code: #159 coverage-arithmetic correction, minimal branch-protection/trust-root options; package 3 (3/7) staged on new draft branch `content/publication-package-3-batch1-reverify`; #163/#157 confirmed unchanged
 
 Per the owner's `issuecomment-7482056195` on PR #159 (quoted in full): "Owner requested next step. Prepare package 3 on a separate draft branch from latest main: reverify all seven candidates against current official sources, dates, venue, artists and exhibition eligibility; exclude expired/uncertain/non-exhibition items, no fabricated fields. Preserve existing 188 rows; report exact stable-key/ordinal changes, dedup, visibility, tests and evidence; no merge or deployment. Separately correct coverage arithmetic (133+54=187 manual, 22+445=467 archive, yet ambiguous row described as archive); independently reconcile exact rows and flag soulangh without assigning identity. Propose minimal practical branch protection and independent trust-root options, design only; no settings changes, keys or production activation. Keep #157 unchanged pending independent review; #163 prior HOLD remains. Report via CURRENT.md."
@@ -1764,3 +1800,26 @@ Per owner's `issuecomment-7484726938` on PR #164, approving the bounded investig
 **Not done, by design**: no merge, no mark-ready-for-review, no `scraper.py` change, no persisted-baseline snapshot, no identity-registry touch, no `#146`/`#157` change, no production activation, no paid API call.
 
 **Current state / awaiting**: owner's/ChatGPT's own review of `0fd7edd` and merge decision on PR #164; separately, a future decision on whether the persisted-baseline mechanism (described in the investigation doc) is worth building to eventually include `nhclac`.
+
+## 2026-12-08 — Claude Code: P0.1 final review of PR #163, merge conflict with main resolved, no genuine validator gap found
+
+Per the owner's "TAN — Next Development Sprint" email, workstream P0.1: final review of PR #163 (`scripts/validate_source_inventory_batches.py` hardening for duplicates/blank fields/unknown classification), preparing it for a merge decision (not merging it myself, kept Draft throughout).
+
+**Branch sync and conflict found**: `git fetch` confirmed local/origin both at `5ceca3b`. GitHub API showed PR #163 `mergeable_state: dirty` — a real conflict with `main` (CI at `5ceca3b` was still 7/7 green, but the branch itself had drifted). `git merge-tree` isolated the divergence to exactly 3 files: `docs/ai-handoff/CURRENT.md` (conflicting — both branches had appended different log sections after the same anchor point), `docs/discovery/source-sample-evidence-153-154-publication-package-3.md` (new file from `origin/main`, non-conflicting), `manual_exhibitions.json` (+29 lines from `origin/main` — PR #164's moca/pingtung plus this session's earlier art182/fotoaura additions, non-conflicting).
+
+**Resolution**: merged `origin/main` into this feature branch (an ordinary maintenance merge to keep the branch mergeable — explicitly distinct from "merging the PR #163 itself", which was not done). The one real conflict, in `CURRENT.md`, was resolved by keeping both sides' full log content (no section dropped from either branch's history) — merge commit `9108519`, pushed to `origin/fix/validator-hardening-dup-blank-unknown-classification`.
+
+**Test suite post-merge**: `pytest tests/test_validate_source_inventory_batches.py -v` — **46/46 passed**.
+
+**Targeted exercise of malformed inputs / duplicates / invalid classifications / aggregate output (the directive's explicit ask)**: built a synthetic ad hoc fixture (5 records: 1 clean, 1 with `museum` as an int, 2 identical duplicates of the same museum+title_zh+dates, 1 with an unrecognized classification string) and ran it through the real pipeline.
+   - Calling `validate_batch()` in isolation (one file only) correctly flagged the type error (`[TYPE ERROR]` + `[REQUIRED FIELD BLANK]`, no crash) and the unknown classification (`[UNKNOWN CLASSIFICATION]`, excluded from accepted-set stats) — but did **not** flag the duplicate pair, since duplicate detection isn't part of that function's own job.
+   - Re-ran through the real top-level entry point `run()` (what `main()` actually calls) instead: it correctly flagged the duplicate pair too — `[CROSS-BATCH DUPLICATE] ('museumC', 'Title C') appears in: [('synthB.md', 3), ('synthB.md', 4)]` — because `run()` accumulates a `seen_pairs` dict across every record it processes (by design this also catches two duplicate indices within a single file, not only across separate batch files, despite the check's name). With the duplicate correctly caught, only the 1 clean record came out `eligible`, matching the expected result exactly.
+   - **Conclusion: no genuine validator gap.** My first pass's "duplicate not caught" result was an artifact of testing `validate_batch()` directly instead of through the real `run()`/`main()` code path that the project actually uses. No code change was made (none was warranted) — this is a review, not a feature rewrite, per the directive's own instruction to extend code only on a genuine gap.
+
+**Real validator run against the actual batch files, post-merge**: `py scripts/validate_source_inventory_batches.py` → **0 issues across 40 total records** (14 in batch1, 26 in batch2), matching the known-clean prior state exactly — no regression introduced by the merge.
+
+**CI re-verified at the new head SHA `9108519`**: 7/7 green (`audit`, `seo`, `venue-python`, `venue-browser` chromium+webkit, `holiday-tests`, `browser`). PR #163 re-checked via GitHub API: `state: open`, `draft: true` (kept Draft, not marked ready-for-review), `mergeable: true`, `mergeable_state: clean` (conflict resolved).
+
+**Recommendation**: PR #163 is merge-ready as of `9108519` — clean merge state, 7/7 CI green, 46/46 unit tests passing, real validator output unchanged/clean against the actual batch files, and the duplicate/malformed-type/unknown-classification exercise confirms the hardening behaves correctly through the real entry point. No further code changes identified as necessary. Merge decision remains the owner's/ChatGPT's, per standing constraints.
+
+**Not done, by design**: no merge, no mark-ready-for-review, no production writes/deploys, no change to `#146`/`#157`/`#159`, no paid API call, no force-push or amend (ordinary merge commit only).
