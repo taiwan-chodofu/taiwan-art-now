@@ -369,3 +369,41 @@ Files: `scripts/duplicate_final_survey_cross_venue_lang_date.py` (new, read-only
 write to `manual_exhibitions.json`/`archive.json`/any identity registry).
 
 No automatic merges, no quarantine actions, no real data writes, no identity mint.
+
+## 9. Owner-scoped follow-up: `ssairport`/`songshanairportgallery` venue identity and `grassland`/`openwide` tour-stop ambiguity (read-only, investigation of exactly these 2 items, no corpus resurvey)
+
+Per the owner's "TAN — Independent round 8 review" directive: investigate only these 2 items left open by §8, with real official evidence. No resurvey of the broader corpus was performed.
+
+### 9.1 `ssairport` / `songshanairportgallery` — venue-identity verdict: **data error, same physical venue**
+
+Checked both IDs' full `museums_master.json` records:
+
+| Field | `ssairport` | `songshanairportgallery` |
+|---|---|---|
+| `lat`/`lng` | 25.0675657 / 121.5526993 | 25.0675657 / 121.5526993 (identical to 7 decimal places) |
+| address (zh) | 台北市松山區敦化北路340之9號 | 台北市松山區敦化北路340-9號（臺北松山機場出境大廳內） |
+| name (en) | "Taipei Songshan Airport (International Terminal, Departure Hall 2F)" | "Taipei Songshan Airport Culture Gallery" |
+| `url` | (empty) | https://www.tsa.gov.tw |
+| `hours` | (empty, all languages) | filled in all 3 languages |
+
+Coordinates matching to 7 decimal places is not something that happens by independent data entry from two different sources — this is the same single point, used twice. The addresses are the same street number written two different ways ("340之9號" vs "340-9號"), both explicitly describing the departure-hall/international-terminal gallery space. `songshanairportgallery` is the more complete, named record (official `tsa.gov.tw` URL, filled hours); `ssairport` reads as an earlier, sparser duplicate master record for the exact same space.
+
+Checked `tsa.gov.tw` directly (WebFetch): the airport's own homepage does not separately name or distinguish a "文化藝廊"/Culture Gallery from a departure-hall-2F space — it doesn't describe any exhibition space in enough detail to either confirm or rule out a second, physically distinct gallery. This is not fully airport-official-source-confirmed, but the internal coordinate/address match is already conclusive on its own: this is one venue-master duplicate, not two distinct physical spaces.
+
+**Downstream effect**: because the venue-master records are duplicated, the one real exhibition («療癒停靠站 / Healing Stopover», confirmed same show per §8) is *correctly* recorded twice as a result — once under each duplicate venue ID (`manual[69]` under `ssairport`, `manual[126]` under `songshanairportgallery`). Fixing the exhibition duplicate without first resolving which venue-master ID is canonical would be fixing a symptom, not the cause.
+
+**Flagged for the owner, not performed here**: this needs a real fix at the venue-master level (retire one of `ssairport`/`songshanairportgallery` as the canonical id and re-point its exhibition(s) to the other), which is a `museums_master.json` edit outside this task's read-only exhibition-inventory scope and outside what this round was authorized to do. No merge, no edit, made to either file.
+
+### 9.2 `grassland` / `openwide` — tour-stop verdict: **confirmed DISTINCT, two genuine fringe-festival tour stops**
+
+Checked both IDs' `museums_master.json` records: `grassland` (雜草町/Grassland) is at No. 52, Sec. 3, Yanping N. Rd., Datong Dist., **Taipei**; `openwide` (掀牆/Open Wide) is at 2F, No. 55, Zhongxing N. St., Sanchong Dist., **New Taipei** — different streets, different districts, different cities, each with its own distinct Instagram/Facebook account. These are two real, independently-operated alternative art/performance spaces, not a venue-master duplicate.
+
+Checked the shared `opentix.life/event/2069611694253621249` link live (WebFetch): the program has since been taken down from sale ("本節目已下架"), but the page still identifies it as part of the **2026 Taipei Fringe Festival (2026臺北藝穗節)**, produced by 劉凱榛 (who is also the first-listed artist on both records). Fringe-festival productions routinely run multiple dates across several independently-run host venues under one umbrella festival listing/ticketing event — exactly the pattern here: the same open-rehearsal/pre-show-talk event for one production, 14 days apart, at two different real fringe-festival host venues.
+
+**Verdict: confirmed distinct, not a duplicate.** No merge needed; both records are correctly kept separate. This closes the item `grassland`/`openwide` was carried as "inconclusive" in §8 — it should now be read as resolved-distinct, not merely unresolved.
+
+### 9.3 Updated distinct-count effect
+
+§8's count (645) already counted `grassland`/`openwide` as non-reducing (inconclusive, contributing 0). Since §9.2 confirms it as distinct, this round contributes **no additional reduction**: the figure stays **645**. §9.1's `ssairport`/`songshanairportgallery` finding does not change this count either — it was already counted as 1 reduction in §8, and §9.1 only adds the root-cause explanation (a venue-master duplicate) without changing the exhibition-level count itself.
+
+No automatic merges, no quarantine actions, no writes to `manual_exhibitions.json`/`archive.json`/`museums_master.json`, no `bootstrap()` call, no real identity mint. Both items were investigation-and-report only, per the owner's explicit scope.

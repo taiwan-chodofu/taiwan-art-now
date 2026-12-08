@@ -2061,3 +2061,15 @@ confirmed. This is the explicitly final round of this survey line per the owner'
 No automatic merges, no quarantine actions, no writes to `manual_exhibitions.json`/`archive.json`, no
 `bootstrap()` call, no real identity mint. File: `scripts/duplicate_final_survey_cross_venue_lang_date.py`
 (new, read-only).
+
+## 2026-12-08 — Claude Code: scoped follow-up on `ssairport`/`songshanairportgallery` and `grassland`/`openwide` (read-only, no corpus resurvey)
+
+Per the owner's "TAN — Independent round 8 review" directive: investigate exactly these 2 items left open by the final survey (§8), nothing else. Full writeup: `docs/discovery/exhibition-identity-inventory-655-recalc.md` §9.
+
+**`ssairport`/`songshanairportgallery`**: confirmed a genuine venue-master duplicate, not two distinct spaces — both `museums_master.json` records resolve to identical coordinates (25.0675657/121.5526993, matching to 7 decimal places) and the same street address written two ways, both describing the Songshan Airport departure-hall gallery. The exhibition-level duplicate («療癒停靠站», §8) is a correct downstream symptom of this venue-master duplicate, not a separate problem. **Flagged for the owner**: needs a `museums_master.json`-level fix (retire one venue id) outside this task's exhibition-only scope — not performed here.
+
+**`grassland`/`openwide`**: confirmed CONFIRMED DISTINCT, resolving §8's "inconclusive" status. Both are real, independently-run venues (Taipei Datong Dist. vs. New Taipei Sanchong Dist., distinct social accounts). The shared `opentix.life` event page (checked live) identifies the production as part of the 2026 Taipei Fringe Festival — a pattern of one production running open-rehearsal/pre-show-talk dates at multiple independently-run host venues 14 days apart, not a data-entry duplicate.
+
+**Distinct-count effect: none** — stays at **645**. `grassland`/`openwide` was already non-reducing in §8's count; confirming it distinct doesn't change that. `ssairport`/`songshanairportgallery`'s reduction was already counted in §8; §9 only explains its root cause.
+
+No automatic merges, no quarantine actions, no writes to `manual_exhibitions.json`/`archive.json`/`museums_master.json`, no `bootstrap()` call, no real identity mint. Scoped to exactly these 2 items, no corpus resurvey performed.
