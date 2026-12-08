@@ -1,5 +1,26 @@
 # Current AI handoff
 
+## 2026-12-08 — PR #165 independent verification (owner-opened draft, head `a34b2cb`)
+
+Owner opened PR #165 as a draft from this branch at `a34b2cb` (no commits added beyond that — confirmed by diffing local vs. `origin/content/batch3-galeriepierre-xinbangallery-onestation`). Owner-directed independent verification, per forwarded email "TAN — #165 draft opened; evidence integrity and independent verifier sprint": verify final-head CI, mergeability, official source evidence, ordinal mappings and stable keys, new-row timestamps only; keep draft.
+
+**Results — all checks PASS:**
+- **Head SHA**: `a34b2cbded4e9bbb585b109184b4f4c0f525e3d1` (no further commits by owner).
+- **CI**: polled GitHub check-runs API directly — **9/9 green** (`ordinal-url-identity-risk`, `venue-browser` ×2, `browser`, `seo`, `audit`, `venue-python`, `dry-run-pipeline`, `holiday-tests`).
+- **Mergeable state**: polled GitHub pulls API — `state: open`, `draft: true`, `mergeable: true`, `mergeable_state: clean`.
+- **190-row prefix preservation**: `manual_exhibitions.json`'s first 190 entries are byte-for-byte/field-for-field identical to `origin/main`'s 190 entries (full equality check, not a sample). Total row count: exactly 193.
+- **Official-source re-verification (fresh live check, not reusing prior citations)**:
+  - `galeriepierre` (Instagram): bio confirms "Current｜2026/12/5-12/26《極境．向光》吳春山極地攝影愛心義賣展" — title/dates/artist match exactly.
+  - `xinbangallery` (Facebook): bio + pinned post confirm title, English title "Gazing at the Everyday Life Dual solo exhibition", dates "2026/11/27–12/27", both artists (王慶成, 簡川特), and the file's short description is consistent with (a paraphrase of) the live bio text.
+  - `onestation` (Facebook): initial read returned only 13 chars (failed the `taiwan-art-chrome-cdp-prereq.md` Step-2 content-sufficiency check); recovery step 1 (reload + 3s wait) succeeded — 4510 chars, venue's own event post confirms title "風動有時－周伸芳個展" / "Wind, Moving in Time", artist 周伸芳 (CHOU Shen-Fang), start date 11/29 matching the file. No further recovery steps were needed.
+- **Ordinal mapping**: checked all 190 pre-existing `(museum, idx)` ordinal pairs against `origin/main` — 0 mismatches, none shifted or collided. The 3 new records are each their venue's first-ever entry (idx 0), so no collision is possible.
+- **Stable keys**: recomputed via the project's real `_stable_key(museum_id, exhibition)` (`app.py`) across all 193 records — 0 duplicate-key groups; each new record's key is unique in the dataset.
+- **Timestamps**: all 190 existing rows' `added_at` (and every other field, per the prefix-equality check above) unchanged; all 3 new rows have a valid ISO-8601-with-offset `added_at` (`2026-12-08T04:17:13+09:00`), present only on the new rows.
+
+No merge, no approval action, no PR state change — PR #165 remains draft, as instructed.
+
+---
+
 ## 2026-12-08 — Draft content: publication-package-3 batch (galeriepierre / xinbangallery / onestation)
 
 Branch `content/batch3-galeriepierre-xinbangallery-onestation`, base `origin/main` @ `554a59a` (post-PR #163 merge). Owner-approved per forwarded email "ChatGPT independent review / owner-approved next sprint" item (5): "Prepare separate draft content PR for galeriepierre/xinbangallery/onestation only after official evidence and zero existing ordinal/stable-key regressions; hold nhclac and ocac". **This branch does NOT touch `nhclac` or `ocac` — both remain held back, per explicit instruction.** No merge, no PR created (no authenticated GitHub write access in this environment — owner needs to open the draft PR from this pushed branch).
