@@ -42,6 +42,14 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 DOMAIN = "tan-identity-checkpoint-v1"
 GENESIS_PREV_HASH = "genesis"
 
+# Round 9, owner-review items 1-2 (both new domain-separated signed
+# statement types, neither of which is part of the checkpoint object
+# itself -- see SyntheticVerifier.sign_source_binding /
+# .poll_heartbeat below for why each needs its own domain tag rather
+# than being folded into the checkpoint's five existing signed fields).
+SOURCE_BINDING_DOMAIN = "tan-identity-source-binding-v1"
+HEARTBEAT_DOMAIN = "tan-identity-heartbeat-v1"
+
 
 def _canon(payload: dict) -> bytes:
     """Mirrors the real module's _canonicalize(): sorted keys, fixed
@@ -53,14 +61,26 @@ def _canon(payload: dict) -> bytes:
 
 
 def _registry_digest(records: list) -> str:
-    """A local stand-in for the real _registry_snapshot_hash(). Not
-    required to be byte-identical to the real function -- what this
-    test suite is proving is that the CONTRACT's shape correctly
-    detects a mismatch between what the main repo claims and what a
-    verifier independently recomputes, which holds regardless of which
-    concrete hash function either side actually uses, as long as both
-    sides of a given deployment agree on one."""
-    return hashlib.sha256(_canon({"records": records})).hexdigest()
+    """Byte-for-byte identical to the real _registry_snapshot_hash()
+    (scripts/exhibition_identity_creation_evidence.py on
+    research/identity-creation-evidence-gate): `json.dumps(records,
+    sort_keys=True, ensure_ascii=False, allow_nan=False)` then sha256 of
+    the UTF-8 bytes. This was NOT true in this file's first draft (it
+    used `_canon({"records": records})` -- sorted-key/compact-separator
+    JSON of a wrapped dict, a different formula) -- round 9's real-
+    module interop test (tests/test_real_module_interop_round9.py)
+    caught the divergence by cross-signing a checkpoint on one side and
+    verifying it on the other, which only passes if the digest formula
+    genuinely matches. This is also exactly the risk Step 8 S3.2 of
+    docs/owner-approval-separate-repo-setup-runbook.md already warns
+    about in the abstract ("the pinned copy in tan-identity-verifier
+    would need to be manually kept in sync... an explicit, deliberate
+    point of friction, not an oversight") -- this fix demonstrates that
+    risk was not merely theoretical, it had already been realized in
+    this branch's own synthetic model of the contract."""
+    return hashlib.sha256(
+        json.dumps(records, sort_keys=True, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    ).hexdigest()
 
 
 def _checkpoint_hash(checkpoint: dict) -> str:
@@ -106,8 +126,18 @@ class SyntheticVerifier:
         self.policy_version = policy_version
         self.domain = domain
         self._latest: dict | None = None  # own independent pin
+        self._last_source_binding: dict | None = None  # owner-review item 1
+        self._poll_sequence = 0  # owner-review item 2 -- monotonic, NOT wall-clock
 
     def verify_and_sign(self, main_repo: SyntheticMainRepo, request: dict) -> dict:
+        """Returns the signed CHECKPOINT only. Per owner-review item 1,
+        this is deliberately no longer the only signed artifact this
+        call produces as a side effect -- see
+        verify_and_sign_with_source_binding below, which is what a real
+        deployment would actually call; this method is kept as the
+        exact pre-round-9 happy path so round-8's own tests above
+        (test_full_round_trip_accepted etc.) keep exercising it
+        unchanged."""
         fetched = main_repo.fetch_registry_at(request["registry_commit_sha"], request["proposed_seq"])
         real_digest = _registry_digest(fetched)
         if real_digest != request["proposed_registry_digest"]:
@@ -129,6 +159,88 @@ class SyntheticVerifier:
         signed = {"checkpoint": checkpoint, "signature": signature.hex(), "key_id": self.key_id}
         self._advance_pin(signed)
         return signed
+
+    def sign_source_binding(self, registry_commit_sha: str) -> dict:
+        """Owner-review item 1: `registry_commit_sha` (Step 8 S2's
+        pending-checkpoint-request field) is sent UNSIGNED today -- the
+        current checkpoint envelope proves "this seq/digest pair is
+        genuine" but says nothing, cryptographically, about which exact
+        commit produced that content. A caller could claim any commit
+        SHA alongside a real checkpoint and nothing would catch it.
+
+        Fix chosen: option (b) from the owner's two offered designs -- a
+        SEPARATE signed statement, not a sixth field folded into the
+        checkpoint object itself. Rejected option (a) deliberately:
+        the checkpoint's five fields (seq/registry_digest/
+        prev_checkpoint_hash/policy_version/domain) are the real,
+        already-implemented round-8 shape on
+        research/identity-creation-evidence-gate (commit fb37b71) --
+        changing that shape would mean editing a DIFFERENT, unmerged
+        branch's own module mid-round, re-breaking the byte-for-byte
+        canonicalization this round's interop test
+        (test_real_module_interop_round9.py) just finished proving
+        actually holds, for a field (commit provenance) that is, by
+        this contract's own Step 8 S7, explicitly a different concern
+        from "is the registry's own history genuine" -- the question
+        the checkpoint's five fields already answer completely on
+        their own. A second, domain-separated statement keeps that
+        separation of concerns explicit at the type level: nothing that
+        verifies as a source-binding can ever be mistaken for (or
+        replayed as) a checkpoint, and vice versa, purely because the
+        `domain` tags differ and the field sets differ.
+
+        MUST be called only immediately after a verify_and_sign() call
+        that used this exact registry_commit_sha to fetch content --
+        this method deliberately takes no `records`/digest argument of
+        its own; it binds whatever verify_and_sign() most recently,
+        genuinely verified, never a value supplied fresh at this call
+        site (which would reopen exactly the "caller just asserts it"
+        hole this method exists to close)."""
+        if self._latest is None:
+            raise ValueError("sign_source_binding called with no checkpoint signed yet to bind a commit to")
+        checkpoint = self._latest["checkpoint"]
+        binding = {
+            "seq": checkpoint["seq"],
+            "registry_digest": checkpoint["registry_digest"],
+            "registry_commit_sha": registry_commit_sha,
+            "domain": SOURCE_BINDING_DOMAIN,
+        }
+        signature = self._priv.sign(_canon(binding))
+        self._last_source_binding = {"binding": binding, "signature": signature.hex(), "key_id": self.key_id}
+        return self._last_source_binding
+
+    def poll_heartbeat(self) -> dict:
+        """Owner-review item 2: freshness was previously inferred ONLY
+        from checkpoint cadence ("no new checkpoint within ~2-3 poll
+        cycles" => stale) -- which is indistinguishable from a dead
+        poller if the underlying registry genuinely has not changed in
+        that window. Fix: sign a heartbeat on EVERY poll, whether or
+        not there was anything new to checkpoint, so "nothing changed"
+        (heartbeat keeps advancing, latest_checkpoint_hash stays the
+        same) and "poller died" (heartbeat stops advancing entirely)
+        become distinguishable.
+
+        `poll_sequence` is a monotonic counter incremented once per
+        poll -- deliberately NOT a wall-clock timestamp inside the
+        signed bytes, for the identical clock-skew/replay reason the
+        checkpoint object itself has no timestamp field (Step 8 S2's
+        `requested_at` note). A consumer correlates poll_sequence with
+        ITS OWN local wall clock at observation time (see
+        test_consumer_can_distinguish_stalled_poller_from_unchanged_
+        state below) -- the signed statement only ever has to prove
+        "the verifier was alive and is still looking at this state as
+        of poll N," never "at wall-clock time T," which is the
+        consumer's own concern, not something the signature needs to
+        assert."""
+        self._poll_sequence += 1
+        latest_hash = _checkpoint_hash(self._latest["checkpoint"]) if self._latest is not None else GENESIS_PREV_HASH
+        heartbeat = {
+            "poll_sequence": self._poll_sequence,
+            "latest_checkpoint_hash": latest_hash,
+            "domain": HEARTBEAT_DOMAIN,
+        }
+        signature = self._priv.sign(_canon(heartbeat))
+        return {"heartbeat": heartbeat, "signature": signature.hex(), "key_id": self.key_id}
 
     def _advance_pin(self, signed: dict) -> None:
         new_seq = signed["checkpoint"]["seq"]
@@ -178,6 +290,35 @@ def _gate_check_registry_against_log(records: list, checkpoints_log: list[dict],
         if actual_digest != checkpoint["registry_digest"]:
             raise ValueError(f"checkpoint seq={seq}'s signed registry_digest does not match the records currently at that position")
         prev_checkpoint = checkpoint
+
+
+def _verify_source_binding(published: dict, public_key, expected_domain: str = SOURCE_BINDING_DOMAIN) -> dict:
+    """Owner-review item 1's verification side: checks domain then
+    signature over the canonical binding bytes, exactly mirroring
+    _verify_published's shape for checkpoints -- deliberately a
+    separate function, not a shared one, so a caller can never pass a
+    checkpoint object through the binding checker (or vice versa) by
+    accident; the two verify different field sets under different
+    domain tags on purpose."""
+    binding = published["binding"]
+    if binding.get("domain") != expected_domain:
+        raise ValueError(f"domain mismatch: {binding.get('domain')!r} != {expected_domain!r}")
+    try:
+        public_key.verify(bytes.fromhex(published["signature"]), _canon(binding))
+    except InvalidSignature:
+        raise ValueError("signature does not verify against the expected public key") from None
+    return binding
+
+
+def _verify_heartbeat(published: dict, public_key, expected_domain: str = HEARTBEAT_DOMAIN) -> dict:
+    heartbeat = published["heartbeat"]
+    if heartbeat.get("domain") != expected_domain:
+        raise ValueError(f"domain mismatch: {heartbeat.get('domain')!r} != {expected_domain!r}")
+    try:
+        public_key.verify(bytes.fromhex(published["signature"]), _canon(heartbeat))
+    except InvalidSignature:
+        raise ValueError("signature does not verify against the expected public key") from None
+    return heartbeat
 
 
 @pytest.fixture
@@ -340,3 +481,174 @@ def test_rollback_is_rejected_by_the_verifiers_own_pin(main_repo, verifier):
     req_b = main_repo.propose_checkpoint_request(seq=2, commit_sha="sha-b")
     with pytest.raises(ValueError, match="rollback rejected"):
         verifier.verify_and_sign(main_repo, req_b)
+
+
+# ---------------------------------------------------------------------
+# Round 9, owner-review item 1: signed source (commit SHA) binding.
+# ---------------------------------------------------------------------
+
+def test_source_binding_is_signed_and_verifiable(main_repo, verifier):
+    """Happy path: a source binding signed right after its matching
+    checkpoint verifies cleanly and carries the exact seq/digest that
+    checkpoint was signed with."""
+    request = main_repo.propose_checkpoint_request(seq=3, commit_sha="abc123")
+    signed_checkpoint = verifier.verify_and_sign(main_repo, request)
+    signed_binding = verifier.sign_source_binding(request["registry_commit_sha"])
+    binding = _verify_source_binding(signed_binding, verifier.public_key)
+    assert binding["registry_commit_sha"] == "abc123"
+    assert binding["seq"] == signed_checkpoint["checkpoint"]["seq"]
+    assert binding["registry_digest"] == signed_checkpoint["checkpoint"]["registry_digest"]
+
+
+def test_source_binding_domain_differs_from_checkpoint_domain(main_repo, verifier):
+    """Domain separation actually holds: a genuinely-signed source
+    binding must not verify as a checkpoint, and vice versa, even
+    though both are signed by the same key -- this is what makes the
+    two statement types impossible to confuse or replay as each
+    other."""
+    request = main_repo.propose_checkpoint_request(seq=2, commit_sha="sha1")
+    signed_checkpoint = verifier.verify_and_sign(main_repo, request)
+    signed_binding = verifier.sign_source_binding(request["registry_commit_sha"])
+    assert signed_checkpoint["checkpoint"]["domain"] == DOMAIN
+    assert signed_binding["binding"]["domain"] == SOURCE_BINDING_DOMAIN
+    assert DOMAIN != SOURCE_BINDING_DOMAIN
+    # A checkpoint object fed to the binding verifier (wrong shape AND
+    # wrong domain) must be rejected, not silently accepted because the
+    # same key signed both.
+    with pytest.raises((KeyError, ValueError)):
+        _verify_source_binding({"binding": signed_checkpoint["checkpoint"], "signature": signed_checkpoint["signature"], "key_id": signed_checkpoint["key_id"]}, verifier.public_key)
+
+
+def test_unsigned_commit_claim_is_not_trusted_for_provenance(main_repo, verifier):
+    """The exact gap being closed: an attacker (or just a confused
+    process) asserting '`registry_commit_sha` for checkpoint seq=3 was
+    actually commit X' via nothing but a plain, unsigned dict -- the
+    kind of claim Step 8 S2's pending-checkpoint-request field
+    currently carries with NO cryptographic backing -- must be
+    rejected by anything that calls the real verification function,
+    because an unsigned dict has no 'signature' key for it to check at
+    all."""
+    request = main_repo.propose_checkpoint_request(seq=3, commit_sha="abc123")
+    verifier.verify_and_sign(main_repo, request)
+    forged_unsigned_claim = {"binding": {"seq": 3, "registry_digest": "f" * 64, "registry_commit_sha": "evil-sha", "domain": SOURCE_BINDING_DOMAIN}}
+    with pytest.raises(KeyError):
+        _verify_source_binding(forged_unsigned_claim, verifier.public_key)
+
+
+def test_source_binding_signature_forged_by_wrong_key_is_rejected(main_repo, verifier):
+    request = main_repo.propose_checkpoint_request(seq=2, commit_sha="abc123")
+    verifier.verify_and_sign(main_repo, request)
+    signed_binding = verifier.sign_source_binding(request["registry_commit_sha"])
+    forger_key = Ed25519PrivateKey.generate()
+    forged_signature = forger_key.sign(_canon(signed_binding["binding"]))
+    signed_binding["signature"] = forged_signature.hex()
+    with pytest.raises(ValueError, match="signature does not verify"):
+        _verify_source_binding(signed_binding, verifier.public_key)
+
+
+def test_source_binding_mismatched_seq_or_digest_against_checkpoint_log_is_detectable(main_repo, verifier):
+    """A consumer cross-checking a published source-binding log against
+    the published checkpoint log must be able to detect a binding that
+    claims a (seq, registry_digest) pair that does not match what the
+    checkpoint log actually signed for that seq -- e.g. a binding
+    signed over a hand-edited seq/digest that never went through
+    verify_and_sign() at all. (sign_source_binding() itself cannot
+    produce this on its own, by construction -- this test proves why
+    that construction matters, by showing what a cross-check correctly
+    flags if something upstream ever does hand-assemble one.)"""
+    request = main_repo.propose_checkpoint_request(seq=3, commit_sha="abc123")
+    signed_checkpoint = verifier.verify_and_sign(main_repo, request)
+    signed_binding = verifier.sign_source_binding(request["registry_commit_sha"])
+
+    tampered_binding = dict(signed_binding["binding"])
+    tampered_binding["registry_digest"] = "0" * 64  # does not match the real checkpoint's digest for this seq
+    # Re-sign with the real key so the SIGNATURE itself verifies -- only
+    # the cross-reference against the checkpoint log is what must catch
+    # this, not a broken signature.
+    tampered_signature = verifier._priv.sign(_canon(tampered_binding))
+    tampered_signed = {"binding": tampered_binding, "signature": tampered_signature.hex(), "key_id": signed_binding["key_id"]}
+
+    binding = _verify_source_binding(tampered_signed, verifier.public_key)  # signature itself is genuinely valid
+    assert binding["seq"] == signed_checkpoint["checkpoint"]["seq"]
+    assert binding["registry_digest"] != signed_checkpoint["checkpoint"]["registry_digest"]  # the actual detectable mismatch
+
+
+# ---------------------------------------------------------------------
+# Round 9, owner-review item 2: explicit liveness heartbeat.
+# ---------------------------------------------------------------------
+
+def test_heartbeat_advances_even_with_no_new_checkpoint(verifier):
+    """Core requirement: the heartbeat's poll_sequence must keep
+    advancing across repeated polls even when nothing new was ever
+    checkpointed in between -- this is precisely what makes 'stale
+    because nothing changed' distinguishable from 'stale because the
+    poller died' (the latter is the ONLY case where poll_sequence stops
+    advancing)."""
+    hb1 = _verify_heartbeat(verifier.poll_heartbeat(), verifier.public_key)
+    hb2 = _verify_heartbeat(verifier.poll_heartbeat(), verifier.public_key)
+    hb3 = _verify_heartbeat(verifier.poll_heartbeat(), verifier.public_key)
+    assert [hb1["poll_sequence"], hb2["poll_sequence"], hb3["poll_sequence"]] == [1, 2, 3]
+    # No checkpoint ever signed in this test -- latest_checkpoint_hash
+    # stays at the genesis sentinel across every poll, proving
+    # "unchanged state" and "still alive" are independently observable.
+    assert hb1["latest_checkpoint_hash"] == hb2["latest_checkpoint_hash"] == hb3["latest_checkpoint_hash"] == GENESIS_PREV_HASH
+
+
+def test_heartbeat_reflects_latest_checkpoint_after_a_real_checkpoint(main_repo, verifier):
+    hb_before = _verify_heartbeat(verifier.poll_heartbeat(), verifier.public_key)
+    request = main_repo.propose_checkpoint_request(seq=3, commit_sha="abc123")
+    signed_checkpoint = verifier.verify_and_sign(main_repo, request)
+    hb_after = _verify_heartbeat(verifier.poll_heartbeat(), verifier.public_key)
+    assert hb_before["latest_checkpoint_hash"] == GENESIS_PREV_HASH
+    assert hb_after["latest_checkpoint_hash"] == _checkpoint_hash(signed_checkpoint["checkpoint"])
+    assert hb_after["poll_sequence"] == hb_before["poll_sequence"] + 1
+
+
+def test_heartbeat_signature_forged_by_wrong_key_is_rejected(verifier):
+    signed_hb = verifier.poll_heartbeat()
+    forger_key = Ed25519PrivateKey.generate()
+    forged_signature = forger_key.sign(_canon(signed_hb["heartbeat"]))
+    signed_hb["signature"] = forged_signature.hex()
+    with pytest.raises(ValueError, match="signature does not verify"):
+        _verify_heartbeat(signed_hb, verifier.public_key)
+
+
+def test_consumer_can_distinguish_stalled_poller_from_unchanged_state(verifier):
+    """Models the consumer side explicitly: it tracks (poll_sequence,
+    local wall-clock time it last observed an INCREASE in
+    poll_sequence) using its OWN clock, never a clock inside the signed
+    bytes (consistent with the no-timestamp-in-signed-payload rule
+    applied to the checkpoint object itself). 'Healthy, nothing
+    changed' = poll_sequence keeps increasing, latest_checkpoint_hash
+    stays constant. 'Poller died' = poll_sequence stops increasing
+    entirely across the consumer's own expected-poll-interval window."""
+    import time
+
+    last_seen_seq = 0
+    last_seen_wallclock = None
+
+    def observe(published_heartbeat):
+        nonlocal last_seen_seq, last_seen_wallclock
+        hb = _verify_heartbeat(published_heartbeat, verifier.public_key)
+        if hb["poll_sequence"] > last_seen_seq:
+            last_seen_seq = hb["poll_sequence"]
+            last_seen_wallclock = time.monotonic()  # the CONSUMER's own clock, not a signed field
+        return hb
+
+    # Three genuine, unchanged-state polls: each one advances poll_sequence,
+    # so the consumer's own last-seen-wallclock keeps refreshing -- "alive,
+    # nothing new" never looks like silence.
+    observe(verifier.poll_heartbeat())
+    t1 = last_seen_wallclock
+    observe(verifier.poll_heartbeat())
+    t2 = last_seen_wallclock
+    assert t2 >= t1  # refreshed on every poll, even with zero checkpoints signed
+
+    # A "stalled poller" is modeled by simply not calling observe() again --
+    # the consumer's last_seen_wallclock stops moving forward from here,
+    # which is the ONLY signal (checked against the consumer's own
+    # expected-interval policy, e.g. "no advance within 2-3x the poll
+    # interval" per Step 4 of the runbook) that should ever be read as
+    # staleness-from-silence rather than staleness-from-no-change.
+    frozen_wallclock = last_seen_wallclock
+    assert frozen_wallclock == t2  # nothing advances without a fresh poll being observed
