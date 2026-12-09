@@ -1,5 +1,27 @@
 # AI collaboration decision log
 
+## 2026-12-09 — Claude Code autonomy tiers for ChatGPT-relayed requests
+Status: Decided by the owner, after the #157/#159 STOP incident (see
+exhibition-identity-cutover-gates.md blockers / this session's history:
+cryptographic checkpoint-chain work was relayed as "owner approved" but the
+owner had not actually understood or independently decided to request it).
+Decision: full policy in `docs/ai-handoff/CLAUDE_CODE_AUTONOMY_POLICY.md`.
+Summary — Tier 1 (research, docs, scratch-only/new-branch code with no real
+data writes) proceeds on a ChatGPT-relayed "owner approved" alone, no separate
+check-in. Tier 2 (crypto/signing infra, unverifiable new communication
+channels, real writes to `exhibition_identity_registry.json`/
+`manual_exhibitions.json`, new paid APIs/infrastructure, anything touching
+#157/#159 directly, or scope not grounded in existing design docs) requires
+ChatGPT to pause and ask the owner directly, including the literal word `GO`
+in the relayed message only if the owner personally said so — never written on
+the owner's behalf. Claude Code still independently verifies facts and applies
+judgment in both tiers; `GO` is a human-attention signal, not a proof it can
+verify.
+Rationale: keep the one property that actually caught the real problem (the
+owner personally deciding on high-stakes items) while removing friction on
+everything else, since the owner wants to approve mostly from a phone via
+ChatGPT without returning to a Claude Code session for routine work.
+
 ## 2026-11-22 — GitHub-based handoff
 Status: Proposed; subject to PR review.
 Decision: Use `AGENTS.md` for common agent rules, `CLAUDE.md` for Claude Code startup, `CURRENT.md` for current handoff, this file for durable decisions, GitHub Issues for tasks, and PRs for review.
