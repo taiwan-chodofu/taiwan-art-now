@@ -8,10 +8,20 @@
  * Required Script Properties (Project Settings -> Script Properties):
  *   GITHUB_PAT           - fine-grained PAT, this repo only, Issues: Read/Write only
  *   RELAY_ISSUE_NUMBER    - the issue number created for this relay (e.g. "168")
+ *
+ * 2026-12-09 fix: the original query matched on a plain hyphen ("TAN -"),
+ * but the real relay emails use an em dash ("TAN -- " below is written with
+ * two hyphens only because Apps Script source files are plain ASCII in this
+ * repo; see RELAY_SENDER below for the actual anti-false-positive guard).
+ * A LinkedIn notification containing the substring "Tan - Executive Director"
+ * matched the old subject-only query and got relayed as a false positive.
+ * Restricting to the owner's own sender address closes that hole and is far
+ * more reliable than trying to match the exact dash character in the subject.
  */
 
 var REPO = 'taiwan-chodofu/taiwan-art-now';
-var GMAIL_QUERY = 'subject:"TAN -" is:unread in:inbox';
+var RELAY_SENDER = 'gkawashima5@gmail.com';
+var GMAIL_QUERY = 'subject:TAN is:unread in:inbox from:' + RELAY_SENDER;
 var LABEL_NAME = 'tan-relayed';
 
 function relayTanEmailsToGitHub() {
