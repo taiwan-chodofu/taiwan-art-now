@@ -1,5 +1,24 @@
 # Current AI handoff
 
+## 2026-12-09 — Songshan dual-UUID canonical+alias policy: documented + scratch-prototyped, QUARANTINED pending owner approval
+
+Owner approved the SHAPE of a policy for §5's dual-minted-identity conflict (both `songshanairportgallery` and `ssairport` already have real, independently-minted `exhibition_id` UUIDs for the same exhibition) and authorized building/testing a prototype — a separate decision from applying it to real data. Full writeup: `docs/discovery/songshan-venue-canonicalization-design.md` §8.
+
+**Policy documented**: both UUIDs preserved forever (neither retired/deleted); `songshanairportgallery`'s UUID (`8983d087-...`) canonical per the §2 audit; `ssairport`'s UUID (`9bf3c9fa-...`) an alias to the same verified exhibition; an explicit `AliasProvenance` record states when/why/under-what-audit this was established, with `approval_status="quarantined_pending_owner_approval"` — **not** `"owner_approved"`, since applying this to real data is still a separate, later decision.
+
+**Scratch prototype built and tested** (`scripts/songshan_dual_identity_prototype.py`, `tests/test_songshan_dual_identity_prototype_round2.py`) — real code, no real data file touched:
+1. Exact historical ordinal mapping, no inferred redirects — `build_ordinal_mapping()`, 2/2 tests.
+2. Idempotent, lossless stable-key want/seen migration — `migrate_want_seen_keys()`, 4/4 tests (never drops a legacy key, never overwrites a real existing canonical value, byte-identical on a second run).
+3. Both UUIDs resolve to the same verified exhibition via `DualIdentityRegistry.resolve()`, while both ids remain independently present — 3/3 tests.
+4. No cycles or reuse — `add_relation()` rejects a direct 2-cycle, a chained alias-of-an-alias, and reuse of an already-aliased-away id for a different canonical; re-adding the identical relation is an idempotent no-op — 4/4 tests.
+5. Rollback — `rollback_migration()` cleanly restores the exact pre-migration state and raises if the lossless invariant was ever violated — 2/2 tests.
+
+**Test results**: 17/17 passing. Full-suite regression check: 560 run, 11 errors (all pre-existing `fcntl`-on-Windows, not a regression), 18 skipped — unchanged baseline.
+
+**Still not done, by design**: not wired into `app.py`/`scripts/exhibition_identity.py`/any production route; `exhibition_identity_registry.json`/`museums_master.json`/`manual_exhibitions.json`/`archive.json` all untouched. §4's server-side-fallback-route + client-side-migration design is still the plan for the application layer once the owner separately approves real application — this round only builds and proves the identity-relation layer underneath it. No merge, no PR, no real mint/backfill, `#146` untouched.
+
+---
+
 ## 2026-12-08 — Songshan Airport venue canonicalization: design only, RECOMMEND DEFERRING retirement
 
 New branch `research/songshan-venue-canonicalization` (from `origin/main` @ `82c924e`), per owner directive "Songshan airport: separate draft PR or scratch design... choose canonical ID only after reference/history audit; preserve ssairport old URLs and stable keys, no deletion or inferred redirects... If compatibility cannot be guaranteed defer retirement." Full writeup: `docs/discovery/songshan-venue-canonicalization-design.md`.

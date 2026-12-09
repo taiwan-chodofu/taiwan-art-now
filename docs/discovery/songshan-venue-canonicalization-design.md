@@ -57,3 +57,28 @@ Compatibility cannot yet be guaranteed:
 - `test_old_ordinal_url_404s_after_naive_consolidation` — confirms break #2 (before: 200; after a simulated naive consolidation: 404; canonical id's own URL: still 200).
 
 No production/data-file writes. No regression check against the full suite was run this round (this branch adds one new, isolated test file and two new docs; no existing code was touched).
+
+## 8. Owner-approved dual-UUID policy — design + scratch prototype (quarantined, not applied)
+
+The owner approved the SHAPE of a policy for §5's dual-minted-identity conflict, and authorized building/testing a prototype of it. This is a separate decision from applying it to real data — see `approval_status` below.
+
+### 8.1 Policy
+
+- **Both already-issued UUIDs are preserved forever.** Neither `8983d087-5576-4d42-94b6-5d82b0650763` (`songshanairportgallery`) nor `9bf3c9fa-1a8d-47c4-a372-1eb7fd78c0d8` (`ssairport`) is ever retired or deleted.
+- `songshanairportgallery`'s UUID is **canonical** — per §2's audit (older id, more history, richer official metadata).
+- `ssairport`'s UUID is an **alias** pointing to the same real, independently-verified exhibition.
+- The relation carries an explicit `AliasProvenance` record (`scripts/songshan_dual_identity_prototype.py`): when established, what evidence/audit it rests on, and an `approval_status` field. That field is deliberately `"quarantined_pending_owner_approval"`, **not** `"owner_approved"` — the owner approved what the policy should look like and authorized this prototype; applying it to the real registry/data files is a separate, later decision this round does not make.
+
+### 8.2 Scratch prototype (`scripts/songshan_dual_identity_prototype.py`, `tests/test_songshan_dual_identity_prototype_round2.py`)
+
+Real working code and tests, exercised against synthetic records standing in for `exhibition_identity_registry.json` and a user's want/seen `localStorage` bucket — **no real data file is read or written anywhere in this module or its tests.**
+
+1. **Exact historical ordinal mapping, no inferred redirects** — `build_ordinal_mapping()` derives `(museum_id, idx) -> exhibition_id` purely from one real, already-recorded snapshot's own order (the same ordering `app.py`'s route uses), and never fabricates an entry for a pair that was not actually observed. 2/2 tests passing.
+2. **Idempotent, lossless stable-key want/seen migration** — `migrate_want_seen_keys()` is additive only: never drops the legacy key, never overwrites an existing, different canonical-key value, and running it twice on its own output is byte-for-byte identical to running it once. Tested against a realistic synthetic dataset including unrelated keys. 4/4 tests passing.
+3. **Both UUIDs resolve to the same verified exhibition** — `DualIdentityRegistry.resolve()` returns the one real exhibition record for either id once the relation is added, while both ids remain independently present in the registry (neither is deleted). 3/3 tests passing.
+4. **No cycles or reuse** — `add_relation()` rejects a direct 2-cycle, a chained alias-of-an-alias, and reusing an already-aliased-away id for a different canonical (`AliasCycleError`/`AliasReuseError`); re-adding the identical relation is an idempotent no-op, not an error. 4/4 tests passing.
+5. **Rollback** — `rollback_migration()` cleanly restores the exact pre-migration state (migration is purely additive, so rollback is just discarding what it added) and raises if the lossless invariant was ever violated. 2/2 tests passing.
+
+**Test results**: 17/17 passing (`py -m pytest tests/test_songshan_dual_identity_prototype_round2.py -v`). Full-suite regression check (`py -m unittest discover -s tests`): 560 run, 11 errors (all pre-existing `ModuleNotFoundError: fcntl` on Windows — the same pre-existing Windows limitation flagged in every prior round, not a regression from this change), 18 skipped — identical baseline to before this round's 2 new files were added.
+
+**Still not done, by design**: this prototype is not wired into `app.py`, `scripts/exhibition_identity.py`, or any production route; the real `exhibition_identity_registry.json`/`museums_master.json`/`manual_exhibitions.json`/`archive.json` are untouched. §4's server-side-fallback-route-plus-client-side-migration design is still the plan for the *application* layer once the owner separately approves real application — this round only builds and proves the *identity-relation* layer underneath it.
