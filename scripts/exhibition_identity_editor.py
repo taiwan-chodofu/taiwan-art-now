@@ -15,6 +15,14 @@ def create_record(fields, reserved_ids):
 
 _IMMUTABLE_IDEMPOTENCY_FIELDS = ("create_request_id", "create_request_fingerprint")
 
+# Phase 2A (owner-approved scratch-only increment, 2026-12-09): `source` is
+# a create-time provenance reference (see
+# scripts/exhibition_identity_lifecycle.py's _is_well_formed_source()) and
+# gets the exact same immutability protection as the pre-existing
+# idempotency fields -- an ordinary edit/archive must never add, change, or
+# strip it, even to set the same value it already has.
+_IMMUTABLE_PROVENANCE_FIELDS = ("source",)
+
 def update_record(original, changes):
     identity = original.get("exhibition_id")
     if not valid_id(identity):
@@ -23,7 +31,7 @@ def update_record(original, changes):
         raise ValueError("Identity is immutable")
     if 'slugs' in changes and changes['slugs'] != original.get('slugs'):
         raise ValueError('Stored slugs require a separate migration')
-    for field in _IMMUTABLE_IDEMPOTENCY_FIELDS:
+    for field in _IMMUTABLE_IDEMPOTENCY_FIELDS + _IMMUTABLE_PROVENANCE_FIELDS:
         if field in changes:
             raise ValueError(
                 f"{field} is immutable once set by the create path -- ordinary "
