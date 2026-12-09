@@ -144,3 +144,49 @@ separate approval before any code is written) would be: collect the missing
 legacy-URL evidence for section 2, since that is the one blocker with no
 existing design answer yet. Everything else above already has a written
 design; it has simply not been implemented or deployed.
+
+## Evidence-collection findings for section 2 (research only, 2026-12-09)
+
+Checked where any historical "old URL pointed at this exhibition" evidence
+might already exist, before concluding it needs to be collected from scratch.
+No code or data was changed; this is a read-only look at what's already in
+the repo plus one external check.
+
+- **`manual_exhibitions.json` has 370 commits touching it.** This confirms,
+  concretely, the concern already written in `exhibition-identity-cutover-gates.md`:
+  the file (and therefore the ordinal position any `/exhibition/<museum_id>/<idx>`
+  URL depends on) has changed a very large number of times. Today's position
+  cannot be assumed to match any URL that was actually shared or indexed in
+  the past.
+- **The 155-record identity registry stores no positional/URL history.** Each
+  record holds `museum`, `title_zh/en/ja`, `dates`, `link`, descriptions,
+  `slugs`, `exhibition_id`, and `added_at` — nothing that records which
+  `idx` value(s) that exhibition's URL ever had, or when. So there is
+  currently **no internal data source** that can answer "what URL pointed at
+  this ID in the past" — it was never captured, not merely unexamined.
+- **No sitemap history is kept.** `app.py`'s `/sitemap.xml` route builds the
+  sitemap live from current data on every request; no sitemap file is
+  committed to git, so there's no version-controlled trail of past URLs either.
+- **External check (Wayback Machine) attempted, inconclusive.** Queried
+  `web.archive.org`'s CDX API for archived captures of this site's exhibition
+  pages, to see if a third-party archive could substitute for the missing
+  internal history. The service returned "Internet Archive: Temporarily
+  Offline" at the time of this check — not a real answer either way. This is
+  worth retrying later; it is not ruled out, just unconfirmed today.
+- **A separate factor likely limits how much this path can recover anyway:**
+  this project's own earlier SEO investigation found organic search traffic
+  near zero and most pages never indexed by Google. If Google itself rarely
+  crawled individual exhibition pages, there may be little third-party
+  evidence (search engine caches, archives) to recover even once an archive
+  service is reachable.
+
+**Conclusion, consistent with the existing design (not a new rule):**
+`exhibition-identity-contract.md` already says ambiguous aliases stay
+unresolved rather than being inferred. The practical result of the above is
+that for most or all existing old URLs, there may simply be no recoverable
+evidence — and per the existing design, that is not an error to fix, it is
+the designed fail-closed outcome: an old URL with no verified evidence of
+which ID it belonged to is left exactly as it is, unredirected, rather than
+guessed. The one remaining open action is retrying the Wayback Machine check
+once that service is reachable again, purely to see whether it adds anything;
+nothing else is pending for this section.
