@@ -23,12 +23,27 @@
  * got relayed. Read/unread status has been removed from the query entirely;
  * the LABEL_NAME label (applied only after a successful GitHub post) is now
  * the sole "already relayed" signal.
+ *
+ * 2026-12-09 fix #3: removing is:unread (fix #2) had a side effect -- the
+ * query then matched every "TAN" email ever sent in this project's history
+ * (none of them had the tan-relayed label yet, since the label is new).
+ * The script started bulk-relaying that entire backlog in one run, hammered
+ * the GitHub API in a tight loop, and failed partway with
+ * "Exception: Address unavailable" (api.github.com). No backlog item
+ * actually got posted (verified: comment count on the issue stayed at 1),
+ * but this was an unintended near-backfill, not a design goal. RELAY_SINCE
+ * bounds the query to emails from the day this relay went live, and
+ * MAX_THREADS_PER_RUN caps the worst case for any future run regardless of
+ * query, so a bug like this fails small instead of large.
  */
 
 var REPO = 'taiwan-chodofu/taiwan-art-now';
 var RELAY_SENDER = 'gkawashima5@gmail.com';
 var LABEL_NAME = 'tan-relayed';
-var GMAIL_QUERY = 'subject:TAN from:' + RELAY_SENDER + ' in:inbox -label:' + LABEL_NAME;
+var RELAY_SINCE = '2026/12/09'; // relay went live this day; do not relay older history
+var MAX_THREADS_PER_RUN = 20; // safety cap, independent of the query above
+var GMAIL_QUERY = 'subject:TAN from:' + RELAY_SENDER + ' in:inbox -label:' + LABEL_NAME +
+  ' after:' + RELAY_SINCE;
 
 function relayTanEmailsToGitHub() {
   var props = PropertiesService.getScriptProperties();
@@ -41,7 +56,7 @@ function relayTanEmailsToGitHub() {
   }
 
   var label = GmailApp.getUserLabelByName(LABEL_NAME) || GmailApp.createLabel(LABEL_NAME);
-  var threads = GmailApp.search(GMAIL_QUERY);
+  var threads = GmailApp.search(GMAIL_QUERY).slice(0, MAX_THREADS_PER_RUN);
 
   threads.forEach(function (thread) {
     var messages = thread.getMessages();
