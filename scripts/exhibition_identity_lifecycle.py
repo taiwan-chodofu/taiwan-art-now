@@ -10,6 +10,7 @@ exhibition_identity_registry.json, is reachable from any registered route,
 or runs under any production cron/workflow today. Promoting any of it to a
 real production writer requires its own separate, explicit owner review and
 approval -- nothing here pre-authorizes that."""
+import difflib
 import hashlib
 import json
 import re
@@ -75,6 +76,139 @@ class CorruptIdempotencyRecordError(ValueError):
     key/fingerprint pair copied verbatim onto the wrong record). Treat a
     clean pass through this check as "no corruption of the shapes this
     function knows how to recognize," not as a general correctness proof."""
+
+
+class InvalidSourceError(ValueError):
+    """Phase 2A (owner-approved scratch-only increment, 2026-12-09): raised
+    by add_exhibition_for_submission() -- and by build_add_mutate()/
+    add_exhibition() whenever a caller supplies a non-None `source` that is
+    structurally malformed -- when `source` is missing or does not have the
+    shape {"kind": <one of _SOURCE_KINDS>, "reference": <non-empty str>}.
+    Same family/fail-closed posture as InvalidCreateRequestError, kept as a
+    distinct class so a caller can tell "bad request id" apart from "bad
+    source reference" programmatically.
+
+    `source` is deliberately OPTIONAL on build_add_mutate()/add_exhibition()
+    itself (default None, never validated when None) so every pre-existing
+    caller and test of those two functions keeps working completely
+    unchanged -- this increment does not retrofit a new required parameter
+    onto the general-purpose safe-create path. The NEW, stricter
+    requirement ("a new editorial submission must carry a source") lives
+    only in the new, separate add_exhibition_for_submission() entry point
+    below, which requires source unconditionally and then simply forwards
+    it into build_add_mutate(). Existing registry records minted before
+    this increment existed, which have no `source` field at all, are
+    unaffected either way: absence of the field is never treated as
+    malformance by _is_well_formed_source() (that function is only ever
+    called on a caller-supplied value about to be used in a NEW create
+    request, never against a stored record's possibly-absent field)."""
+
+
+class DuplicateSourceError(ValueError):
+    """Phase 2A: raised when a create request's `source` value already
+    appears, verbatim, on another existing record -- even under a
+    DIFFERENT create_request_id than the one that minted that record. This
+    is a cross-request check, deliberately broader than mechanism 1's
+    existing same-create_request_id idempotency (which only recognizes a
+    retried create_request_id, not a reused source under a fresh one):
+    the same submission must not be able to mint twice merely because the
+    caller (or a retrying/confused client) generated a new
+    create_request_id for what is, by its own cited source, the identical
+    submission. Fails closed -- never silently mints a second record, never
+    silently returns the pre-existing one (the caller passed a different
+    create_request_id, so this is a reported conflict for a human to
+    resolve, not an automatic resolution either way)."""
+
+
+class LikelyDuplicateRequiresReviewError(ValueError):
+    """Phase 2A: raised when a create request's `fields` resemble an
+    existing record closely enough (exact museum+title+dates match, or a
+    conservative fuzzy title match within the same museum and dates) that
+    _detect_likely_duplicate() flags it, and the caller did not pass the
+    explicit `duplicate_review_confirmed=True` acknowledgement. Mirrors
+    docs/exhibition-identity-idempotency-design-proposal.md section 2b:
+    detection is informational and never authorizes or denies a create by
+    itself -- it only ever forces an explicit, recorded human choice before
+    the create may proceed. Passing duplicate_review_confirmed=True records
+    that choice and allows the create to continue despite the resemblance;
+    the absence of that explicit flag fails closed to this error rather
+    than silently creating or silently rejecting."""
+
+
+_SOURCE_KINDS = frozenset({"github_issue", "manual_review"})
+
+
+def _is_well_formed_source(value):
+    """A `source` reference is well-formed only if it is a dict with
+    exactly the two keys {"kind", "reference"}, `kind` is one of the fixed,
+    closed _SOURCE_KINDS set (not caller-chosen free text), and `reference`
+    is a non-empty, non-whitespace-only string. This is PROVENANCE
+    METADATA, not authenticated proof -- nothing here verifies that the
+    cited github_issue number or manual_review reference actually exists
+    or was actually approved; it only records what the caller asserts, the
+    same way docs/exhibition-identity-idempotency-design-proposal.md's
+    "Minimal next increment: durable source authorization" section
+    describes. Deliberately does NOT implement that document's larger,
+    separate section 2a (fingerprint-bound, authenticated-reviewer,
+    allowlisted approval records) -- that remains its own, separate,
+    unimplemented, future increment."""
+    if not isinstance(value, dict):
+        return False
+    if set(value.keys()) != {"kind", "reference"}:
+        return False
+    if value.get("kind") not in _SOURCE_KINDS:
+        return False
+    reference = value.get("reference")
+    return isinstance(reference, str) and bool(reference.strip())
+
+
+def _legacy_key(fields):
+    """Same (museum, title, dates) tuple shape
+    sync_exhibition_identity_registry.py's own _legacy_key() already uses
+    for its dedup matching -- reused here only for the exact-match half of
+    _detect_likely_duplicate()'s informational check, never imported from
+    that module directly (this lifecycle module stays independent of the
+    retired writer; duplicating this 2-line tuple shape locally is cheaper
+    and safer than adding a cross-module import to a module that is
+    explicitly fenced off from any further changes in this increment)."""
+    title = fields.get("title_zh") or fields.get("title_en") or ""
+    return (fields.get("museum"), title, fields.get("dates"))
+
+
+_FUZZY_TITLE_SIMILARITY_THRESHOLD = 0.8
+
+
+def _detect_likely_duplicate(fields, records):
+    """Conservative, INFORMATIONAL-ONLY duplicate-likelihood check run
+    against existing records before a genuinely new mint. Returns
+    "exact_match_candidate", "fuzzy_match_candidate", or None. Never
+    authorizes or denies anything by itself -- see
+    LikelyDuplicateRequiresReviewError's docstring and
+    docs/exhibition-identity-idempotency-design-proposal.md section 2b,
+    whose sequencing/labels this mirrors in miniature (full detection
+    pipeline deliberately out of scope here; this is the smallest version
+    that can still gate a create on an explicit human choice)."""
+    candidate_key = _legacy_key(fields)
+    for existing in records:
+        if _legacy_key(existing) == candidate_key:
+            return "exact_match_candidate"
+    candidate_title = candidate_key[1]
+    candidate_museum = fields.get("museum")
+    candidate_dates = fields.get("dates")
+    if not candidate_title or not candidate_museum:
+        return None
+    for existing in records:
+        if existing.get("museum") != candidate_museum:
+            continue
+        if existing.get("dates") != candidate_dates:
+            continue
+        existing_title = existing.get("title_zh") or existing.get("title_en") or ""
+        if not existing_title or existing_title == candidate_title:
+            continue
+        ratio = difflib.SequenceMatcher(None, candidate_title, existing_title).ratio()
+        if ratio >= _FUZZY_TITLE_SIMILARITY_THRESHOLD:
+            return "fuzzy_match_candidate"
+    return None
 
 
 def _fingerprint_fields(fields):
@@ -204,18 +338,70 @@ def _scan_for_orphaned_idempotency_fields(records):
         seen_keys[key] = record.get("exhibition_id")
 
 
-def add_exhibition(path, fields, *, create_request_id=None, authorize_create=False):
+def add_exhibition(
+    path, fields, *, create_request_id=None, authorize_create=False,
+    source=None, duplicate_review_confirmed=False,
+):
     """Safe create path. Requires create_request_id to be a non-empty
     string (raises InvalidCreateRequestError otherwise, including when
     omitted/None/empty/wrong-typed) and defaults to denying authorization
     to mint a genuinely new record (authorize_create defaults to False;
     see CreateNotAuthorizedError). For the pre-idempotency manual-entry
-    behavior, call add_exhibition_legacy() instead -- see its docstring."""
+    behavior, call add_exhibition_legacy() instead -- see its docstring.
+
+    Phase 2A additions (both default to an inert no-op, so every
+    pre-existing caller is unaffected): `source`, an optional structured
+    provenance reference (see _is_well_formed_source()'s docstring --
+    provenance metadata, not authenticated proof); and
+    `duplicate_review_confirmed`, an explicit acknowledgement required only
+    when _detect_likely_duplicate() flags the candidate as resembling an
+    existing record. See add_exhibition_for_submission() for the dedicated,
+    source-required entry point new editorial submissions should actually
+    use."""
     captured = {}
     transaction(path, build_add_mutate(
         fields, captured, create_request_id=create_request_id, authorize_create=authorize_create,
+        source=source, duplicate_review_confirmed=duplicate_review_confirmed,
     ))
     return captured["record"]
+
+
+def add_exhibition_for_submission(
+    path, fields, *, create_request_id, source, authorize_create=False,
+    duplicate_review_confirmed=False,
+):
+    """Phase 2A (owner-approved scratch-only increment, 2026-12-09): the
+    one entry point intended for an actual new editorial submission --
+    "ordinary recorded GitHub editorial approval ... deliberate manual
+    invocation" per the directive, not a scheduled/automatic writer (the
+    retired cron stays retired; this function is never called from any
+    workflow, route, or schedule in this change). Unlike add_exhibition()/
+    build_add_mutate(), `source` here is UNCONDITIONALLY REQUIRED -- a
+    missing or malformed source fails closed with InvalidSourceError before
+    anything else is checked, including before create_request_id/
+    authorize_create validation, since a submission with no provenance
+    reference at all should never reach this specific entry point in the
+    first place. Callers that genuinely have no submission reference should
+    use add_exhibition() instead, where source stays optional.
+
+    Still scratch-only, still fenced from production, same as every other
+    function in this module: this does not write the real
+    exhibition_identity_registry.json, is not reachable from any registered
+    route, and does not reinstate or modify the retired writer
+    (sync_exhibition_identity_registry.py / WRITER_RETIRED) in any way.
+    Promoting this to a real production entry point requires its own
+    separate, explicit owner review and approval, same as every other path
+    in this module."""
+    if not _is_well_formed_source(source):
+        raise InvalidSourceError(
+            "add_exhibition_for_submission() requires a well-formed source "
+            "({'kind': one of " + repr(sorted(_SOURCE_KINDS)) + ", 'reference': "
+            f"<non-empty str>}}), got {source!r}"
+        )
+    return add_exhibition(
+        path, fields, create_request_id=create_request_id, authorize_create=authorize_create,
+        source=source, duplicate_review_confirmed=duplicate_review_confirmed,
+    )
 
 
 def add_exhibition_legacy(path, fields):
@@ -283,7 +469,10 @@ def build_add_mutate_legacy(fields, captured=None):
     return mutate
 
 
-def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize_create=False):
+def build_add_mutate(
+    fields, captured=None, *, create_request_id=None, authorize_create=False,
+    source=None, duplicate_review_confirmed=False,
+):
     """Returns a transaction()-compatible mutate(records)->records closure
     implementing the SAFE create path -- the exact same mutation logic
     add_exhibition() uses internally. Exposed as its own function (rather
@@ -389,9 +578,42 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
         CorruptIdempotencyRecordError. This should be unreachable if every
         caller of this function goes through the fail-closed paths above,
         but a corrupt/hand-edited registry must never be silently resolved
-        by picking one arbitrarily."""
+        by picking one arbitrarily.
+
+    Phase 2A additions (owner-approved scratch-only increment, 2026-12-09),
+    both OPTIONAL here -- default None/False, never checked when absent, so
+    every pre-existing caller/test of this function is completely
+    unaffected. For the dedicated, source-required entry point, see
+    add_exhibition_for_submission() instead.
+      - source: if not None, must be well-formed (_is_well_formed_source())
+        or this raises InvalidSourceError immediately, at call time, same
+        as create_request_id/authorize_create. On the "no existing match"
+        mint branch, a non-None source is additionally checked against
+        every OTHER existing record's own stored `source` field (not just
+        the one matching create_request_id): an exact match anywhere raises
+        DuplicateSourceError -- the same submission must not mint twice
+        merely because a second call used a fresh create_request_id. On the
+        "matches an existing record" replay branch, a stored source that
+        differs from the one just supplied raises IdempotencyConflictError
+        (source is part of what must stay consistent across a true replay
+        of create_request_id, same spirit as the existing fields-fingerprint
+        check, implemented as a separate equality check rather than folding
+        source into _fingerprint_fields() itself, which would have changed
+        that function's existing hash shape for every pre-existing caller).
+      - duplicate_review_confirmed: only consulted on the "no existing
+        match" mint branch. _detect_likely_duplicate() runs first,
+        unconditionally (regardless of whether source was supplied); if it
+        flags the candidate and duplicate_review_confirmed is not literally
+        True, raises LikelyDuplicateRequiresReviewError rather than silently
+        minting or silently refusing. See that class's docstring."""
     if captured is None:
         captured = {}
+    if source is not None and not _is_well_formed_source(source):
+        raise InvalidSourceError(
+            "source must be None or a well-formed {'kind': one of "
+            + repr(sorted(_SOURCE_KINDS)) + ", 'reference': <non-empty str>} "
+            f"mapping, got {source!r}"
+        )
     if not _is_well_formed_key(create_request_id):
         raise InvalidCreateRequestError(
             f"create_request_id must be a non-empty, non-whitespace-only string on "
@@ -431,6 +653,15 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
                     f"create_request_id={create_request_id!r} was already used for a "
                     "different create payload"
                 )
+            # Phase 2A: a true replay of the same create_request_id must
+            # also carry the same source -- source is not folded into
+            # _fingerprint_fields() (that would change its hash shape for
+            # every pre-existing caller), so it is checked separately here.
+            if prior.get("source") != source:
+                raise IdempotencyConflictError(
+                    f"create_request_id={create_request_id!r} was already used with a "
+                    f"different source ({prior.get('source')!r} vs {source!r})"
+                )
             captured["record"] = deepcopy(prior)
             return records
         if authorize_create is not True:
@@ -438,6 +669,21 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
                 f"create_request_id={create_request_id!r} has no existing record and "
                 "authorize_create was not explicitly True -- refusing to mint"
             )
+        duplicate_label = _detect_likely_duplicate(fields, records)
+        if duplicate_label is not None and duplicate_review_confirmed is not True:
+            raise LikelyDuplicateRequiresReviewError(
+                f"candidate resembles an existing record ({duplicate_label}); pass "
+                "duplicate_review_confirmed=True explicitly to proceed anyway, or "
+                "resolve it as an actual duplicate instead of minting a new record"
+            )
+        if source is not None:
+            for existing in records:
+                if existing.get("source") is not None and existing.get("source") == source:
+                    raise DuplicateSourceError(
+                        f"source={source!r} already appears on record "
+                        f"{existing.get('exhibition_id')!r} -- the same submission must "
+                        "not mint twice under a different create_request_id"
+                    )
         new, rejected = bootstrap([fields])
         if rejected or len(new) != 1:
             raise ValueError("Invalid new exhibition")
@@ -445,6 +691,8 @@ def build_add_mutate(fields, captured=None, *, create_request_id=None, authorize
         record["identity_lifecycle"] = "active"
         record["create_request_id"] = create_request_id
         record["create_request_fingerprint"] = _fingerprint_fields(fields)
+        if source is not None:
+            record["source"] = source
         captured["record"] = record
         return records + [record]
     return mutate
