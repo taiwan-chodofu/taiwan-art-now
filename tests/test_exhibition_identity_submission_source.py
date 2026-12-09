@@ -27,6 +27,8 @@ from scripts.exhibition_identity_lifecycle import (
     IdempotencyConflictError,
     InvalidSourceError,
     LikelyDuplicateRequiresReviewError,
+    _normalize_source,
+    _scan_for_orphaned_idempotency_fields,
     add_exhibition,
     add_exhibition_for_submission,
     add_exhibition_legacy,
@@ -155,6 +157,91 @@ class SourceValidationTests(_RealRegistryUntouchedMixin):
             self.assertEqual(len(load_snapshot(path)), 1)
 
 
+class SourceNormalizationTests(_RealRegistryUntouchedMixin):
+    """Item 1 (bounded review-fix round, 2026-12-09): whitespace is trimmed
+    and a 'github_issue' reference's surface form ("151" vs "#151" vs
+    " #151 ") is canonicalized, so two submissions citing the same issue in
+    different spellings are correctly recognized as the SAME source."""
+
+    def test_normalize_source_trims_whitespace_for_manual_review(self):
+        self.assertEqual(
+            _normalize_source({"kind": "manual_review", "reference": "  note-7  "}),
+            {"kind": "manual_review", "reference": "note-7"},
+        )
+
+    def test_normalize_source_canonicalizes_hash_prefixed_github_issue(self):
+        self.assertEqual(
+            _normalize_source({"kind": "github_issue", "reference": "#151"}),
+            {"kind": "github_issue", "reference": "151"},
+        )
+
+    def test_normalize_source_canonicalizes_whitespace_and_hash_together(self):
+        self.assertEqual(
+            _normalize_source({"kind": "github_issue", "reference": "  #151  "}),
+            {"kind": "github_issue", "reference": "151"},
+        )
+
+    def test_normalize_source_rejects_non_numeric_github_issue_reference(self):
+        """Deliberate tightening: a non-numeric reference for kind=
+        'github_issue' used to be silently accepted (any non-empty string
+        passed _is_well_formed_source()); it must now fail closed."""
+        with self.assertRaises(InvalidSourceError):
+            _normalize_source({"kind": "github_issue", "reference": "abc"})
+
+    def test_bare_and_hash_prefixed_same_issue_are_recognized_as_the_same_source(self):
+        """End-to-end regression: a submission citing "#151" and a second
+        submission citing "151" for the same museum/title must be treated
+        as the SAME source by the cross-request duplicate-source check,
+        even though the two surface forms are textually different strings
+        before normalization."""
+        first_mutate = build_add_mutate(
+            dict(_FIELDS_X), create_request_id="req-norm-1", authorize_create=True,
+            source={"kind": "github_issue", "reference": "#151"},
+        )
+        records = first_mutate([])
+        self.assertEqual(records[0]["source"], {"kind": "github_issue", "reference": "151"})
+
+        second_mutate = build_add_mutate(
+            {"museum": "m1", "title_zh": "展覽X（換了標題）", "dates": "2026.02.01 - 2026.02.28"},
+            create_request_id="req-norm-2", authorize_create=True,
+            source={"kind": "github_issue", "reference": "151"},
+        )
+        with self.assertRaises(DuplicateSourceError):
+            second_mutate(records)
+        self.assertEqual(len(records), 1, "no second record minted -- '#151' and '151' are the same source")
+
+    def test_replay_recognizes_differently_spelled_same_source_as_consistent(self):
+        """The idempotent-replay source-consistency check must also compare
+        NORMALIZED forms -- a replay citing "151" against an original mint
+        that stored "#151" (normalized to "151" internally) must be treated
+        as consistent, not as a source mismatch."""
+        first_mutate = build_add_mutate(
+            dict(_FIELDS_X), create_request_id="req-norm-3", authorize_create=True,
+            source={"kind": "github_issue", "reference": "#151"},
+        )
+        records = first_mutate([])
+
+        captured = {}
+        retry_mutate = build_add_mutate(
+            dict(_FIELDS_X), captured, create_request_id="req-norm-3",
+            source={"kind": "github_issue", "reference": "151"},
+        )
+        replayed = retry_mutate(records)
+        self.assertEqual(replayed, records, "idempotent replay with an equivalent source spelling must not mutate")
+
+
+class RealRegistryReadOnlyCompatibilityTests(_RealRegistryUntouchedMixin):
+    """Item 5: the real, frozen 155-record registry (no record has a
+    `source` field -- all predate this increment) must still pass existing
+    integrity checks cleanly. Read-only: load_snapshot() never writes."""
+
+    def test_real_registry_records_pass_orphan_scan_cleanly(self):
+        records = load_snapshot(REAL_REGISTRY_PATH)
+        self.assertEqual(len(records), 155)
+        self.assertTrue(all("source" not in r for r in records), "no real record predates `source`")
+        _scan_for_orphaned_idempotency_fields(records)  # must not raise
+
+
 class RetryAndConflictTests(_RealRegistryUntouchedMixin):
     """Retry resolves to the same record; a changed create_request_id with
     the same source is a cross-request duplicate conflict; a changed
@@ -246,9 +333,13 @@ class LikelyDuplicateReviewGateTests(_RealRegistryUntouchedMixin):
     explicit, recorded human choice."""
 
     def test_exact_duplicate_content_without_confirmation_fails_closed(self):
+        """The duplicate-review gate applies to submission-style
+        (source-bearing) calls (bounded review-fix round, item 2)."""
         existing = dict(_FIELDS_X)
         existing["exhibition_id"] = "11111111-1111-4111-8111-111111111111"
-        mutate = build_add_mutate(dict(_FIELDS_X), create_request_id="req-dup-1", authorize_create=True)
+        mutate = build_add_mutate(
+            dict(_FIELDS_X), create_request_id="req-dup-1", authorize_create=True, source=_SOURCE_A,
+        )
         with self.assertRaises(LikelyDuplicateRequiresReviewError):
             mutate([existing])
 
@@ -257,7 +348,7 @@ class LikelyDuplicateReviewGateTests(_RealRegistryUntouchedMixin):
         existing["exhibition_id"] = "11111111-1111-4111-8111-111111111111"
         mutate = build_add_mutate(
             dict(_FIELDS_X), create_request_id="req-dup-2", authorize_create=True,
-            duplicate_review_confirmed=True,
+            source=_SOURCE_A, duplicate_review_confirmed=True,
         )
         records = mutate([existing])
         self.assertEqual(len(records), 2, "explicit confirmation allows the second, genuinely-distinct record")
@@ -272,7 +363,9 @@ class LikelyDuplicateReviewGateTests(_RealRegistryUntouchedMixin):
             "museum": "m1", "title_zh": "再現漢本-國定blihun考古遺址主題展覽",  # near-identical title
             "dates": "2026.04.16 - 2026.12.29",
         }
-        mutate = build_add_mutate(candidate, create_request_id="req-fuzzy-1", authorize_create=True)
+        mutate = build_add_mutate(
+            candidate, create_request_id="req-fuzzy-1", authorize_create=True, source=_SOURCE_A,
+        )
         with self.assertRaises(LikelyDuplicateRequiresReviewError):
             mutate([existing])
 
@@ -281,9 +374,66 @@ class LikelyDuplicateReviewGateTests(_RealRegistryUntouchedMixin):
             "exhibition_id": "33333333-3333-4333-8333-333333333333",
             "museum": "m1", "title_zh": "完全不同的展覽標題",
         }
-        mutate = build_add_mutate(dict(_FIELDS_X), create_request_id="req-no-dup", authorize_create=True)
+        mutate = build_add_mutate(
+            dict(_FIELDS_X), create_request_id="req-no-dup", authorize_create=True, source=_SOURCE_A,
+        )
         records = mutate([existing])
         self.assertEqual(len(records), 2, "genuinely unrelated content must mint without requiring confirmation")
+
+    def test_source_less_call_is_never_subject_to_duplicate_review_gate(self):
+        """Item 2 regression: a source-less add_exhibition()/build_add_mutate()
+        call -- how every pre-existing caller/test behaves -- must never be
+        affected by the duplicate-review gate, even when its content exactly
+        matches an existing record. Confinement to the submission path is
+        implemented as "only checked when source is not None", since no
+        pre-Phase-2A caller ever supplied source at all. This is the
+        regression this round's fix was specifically written to satisfy."""
+        existing = dict(_FIELDS_X)
+        existing["exhibition_id"] = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        mutate = build_add_mutate(dict(_FIELDS_X), create_request_id="req-no-source-dup", authorize_create=True)
+        records = mutate([existing])
+        self.assertEqual(len(records), 2, "source-less callers are never subject to the duplicate-review gate")
+
+    def test_source_less_call_is_never_subject_to_duplicate_source_check(self):
+        """Mirror of the above for the cross-request duplicate-SOURCE check
+        specifically: two source-less calls with identical content must
+        both mint without ever touching the DuplicateSourceError path
+        (which only exists for source-bearing calls)."""
+        existing = dict(_FIELDS_X)
+        existing["exhibition_id"] = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        mutate = build_add_mutate(
+            dict(_FIELDS_X), create_request_id="req-no-source-dup-2",
+            authorize_create=True, duplicate_review_confirmed=True,
+        )
+        records = mutate([existing])
+        self.assertEqual(len(records), 2)
+        self.assertNotIn("source", records[-1])
+
+
+class FuzzyDuplicateDetectionLimitationTests(_RealRegistryUntouchedMixin):
+    """Item 3: characterization test for the documented exact-dates-only
+    limitation of _detect_likely_duplicate() (see its docstring) -- locks in
+    today's actual, deliberately-limited behavior, not a fix. A
+    near-identical title with a CHANGED dates string must NOT be flagged by
+    either the exact or fuzzy branch; this is expected to be caught by
+    ordinary human editorial review, not a smarter matcher."""
+
+    def test_near_identical_title_with_changed_dates_is_not_flagged_known_limitation(self):
+        existing = dict(_FIELDS_X)
+        existing["exhibition_id"] = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        candidate = dict(_FIELDS_X)
+        candidate["dates"] = "2026.02.01 - 2026.02.28"  # same title, different dates
+        mutate = build_add_mutate(
+            candidate, create_request_id="req-known-gap-dates", authorize_create=True, source=_SOURCE_A,
+        )
+        records = mutate([existing])
+        self.assertEqual(
+            len(records), 2,
+            "KNOWN LIMITATION: a dates change defeats both the exact and fuzzy "
+            "duplicate-detection branches, even with an identical title -- "
+            "ordinary editorial review, not a smarter matcher, is expected to "
+            "catch this case (see _detect_likely_duplicate()'s docstring)",
+        )
 
 
 class ImmutabilityTests(_RealRegistryUntouchedMixin):

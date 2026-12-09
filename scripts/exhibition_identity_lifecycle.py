@@ -162,6 +162,61 @@ def _is_well_formed_source(value):
     return isinstance(reference, str) and bool(reference.strip())
 
 
+def _normalize_source(value):
+    """Bounded review-fix round (owner-approved, 2026-12-09, item 1): the
+    one place in this module that validates AND normalizes a caller-supplied
+    `source` reference. build_add_mutate() and add_exhibition_for_submission()
+    both call this instead of calling _is_well_formed_source() directly, so
+    a stored/compared `source` is always already in its canonical form.
+
+    Normalization: `reference` has surrounding whitespace trimmed. For
+    kind="github_issue", `reference` may be given as a bare non-negative
+    integer string or the same thing '#'-prefixed (e.g. "151", "#151", or
+    " #151 "); all three canonicalize to the same bare-digit string
+    ("151"). Without this, "#151" and "151" would wrongly look like two
+    DIFFERENT sources to the cross-request duplicate-source check
+    (DuplicateSourceError) and the idempotent-replay source-consistency
+    check, letting the same real submission mint twice merely because one
+    call happened to spell its issue reference differently than another. A
+    kind="github_issue" reference that does not reduce to digits after
+    stripping an optional leading '#' is REJECTED (InvalidSourceError) -- a
+    deliberate tightening versus this module's prior behavior, which
+    accepted any non-empty string reference for this kind regardless of
+    shape. kind="manual_review" only has its reference trimmed; no numeric
+    constraint applies to that kind.
+
+    Raises InvalidSourceError for anything not well-formed even after
+    normalization, including value=None -- so this function alone is
+    sufficient for add_exhibition_for_submission()'s "source is
+    unconditionally required" check. Returns the normalized
+    {"kind", "reference"} dict on success; never mutates `value` itself."""
+    if not isinstance(value, dict) or set(value.keys()) != {"kind", "reference"}:
+        raise InvalidSourceError(
+            "source must be a dict with exactly the keys {'kind', 'reference'}, "
+            f"got {value!r}"
+        )
+    kind = value.get("kind")
+    if kind not in _SOURCE_KINDS:
+        raise InvalidSourceError(
+            f"source['kind'] must be one of {sorted(_SOURCE_KINDS)!r}, got {kind!r}"
+        )
+    reference = value.get("reference")
+    if not isinstance(reference, str):
+        raise InvalidSourceError(f"source['reference'] must be a string, got {reference!r}")
+    reference = reference.strip()
+    if not reference:
+        raise InvalidSourceError("source['reference'] must not be empty or whitespace-only")
+    if kind == "github_issue":
+        digits = reference[1:] if reference.startswith("#") else reference
+        if not digits.isdigit():
+            raise InvalidSourceError(
+                "source['reference'] for kind='github_issue' must be a bare or "
+                f"'#'-prefixed non-negative integer after trimming, got {value.get('reference')!r}"
+            )
+        reference = str(int(digits))
+    return {"kind": kind, "reference": reference}
+
+
 def _legacy_key(fields):
     """Same (museum, title, dates) tuple shape
     sync_exhibition_identity_registry.py's own _legacy_key() already uses
@@ -187,7 +242,27 @@ def _detect_likely_duplicate(fields, records):
     docs/exhibition-identity-idempotency-design-proposal.md section 2b,
     whose sequencing/labels this mirrors in miniature (full detection
     pipeline deliberately out of scope here; this is the smallest version
-    that can still gate a create on an explicit human choice)."""
+    that can still gate a create on an explicit human choice).
+
+    KNOWN LIMITATION (documented per owner-approved bounded review-fix
+    round, 2026-12-09, item 3): both branches below require the
+    candidate's `dates` string to be EXACTLY equal to an existing record's
+    stored `dates` string (see the `existing.get("dates") != candidate_dates`
+    guard in the fuzzy branch, and _legacy_key()'s tuple shape for the exact
+    branch). An exhibition whose dates were corrected by ordinary editorial
+    review -- even a trivial change such as extending an end date by one
+    day -- will no longer be recognized as resembling its own earlier
+    submission by either branch, even with an identical or near-identical
+    title. This is a deliberate, accepted limitation, not a bug to work
+    around here: it is the smallest version of this check that can still
+    gate a create on an explicit human choice, and extending it to
+    recognize overlapping-but-not-identical date ranges (or to re-run
+    detection after an edit) would be a new matching subsystem -- explicitly
+    out of scope for this bounded increment. A submission whose dates were
+    corrected after the fact is expected to be caught by ordinary human
+    editorial review of the submission queue, not by a smarter automated
+    matcher. See FuzzyDuplicateDetectionLimitationTests for a
+    characterization test locking in this exact behavior."""
     candidate_key = _legacy_key(fields)
     for existing in records:
         if _legacy_key(existing) == candidate_key:
@@ -392,12 +467,7 @@ def add_exhibition_for_submission(
     Promoting this to a real production entry point requires its own
     separate, explicit owner review and approval, same as every other path
     in this module."""
-    if not _is_well_formed_source(source):
-        raise InvalidSourceError(
-            "add_exhibition_for_submission() requires a well-formed source "
-            "({'kind': one of " + repr(sorted(_SOURCE_KINDS)) + ", 'reference': "
-            f"<non-empty str>}}), got {source!r}"
-        )
+    source = _normalize_source(source)
     return add_exhibition(
         path, fields, create_request_id=create_request_id, authorize_create=authorize_create,
         source=source, duplicate_review_confirmed=duplicate_review_confirmed,
@@ -601,19 +671,19 @@ def build_add_mutate(
         source into _fingerprint_fields() itself, which would have changed
         that function's existing hash shape for every pre-existing caller).
       - duplicate_review_confirmed: only consulted on the "no existing
-        match" mint branch. _detect_likely_duplicate() runs first,
-        unconditionally (regardless of whether source was supplied); if it
-        flags the candidate and duplicate_review_confirmed is not literally
-        True, raises LikelyDuplicateRequiresReviewError rather than silently
-        minting or silently refusing. See that class's docstring."""
+        match" mint branch, and ONLY when source is not None (bounded
+        review-fix round, 2026-12-09, item 2 -- confines this gate to
+        submission-style calls so a plain, source-less add_exhibition()
+        call never trips it). When source is not None, _detect_likely_duplicate()
+        runs first; if it flags the candidate and duplicate_review_confirmed
+        is not literally True, raises LikelyDuplicateRequiresReviewError
+        rather than silently minting or silently refusing. See that class's
+        docstring, and _detect_likely_duplicate()'s own docstring for a
+        documented limitation (exact-dates-only matching)."""
     if captured is None:
         captured = {}
-    if source is not None and not _is_well_formed_source(source):
-        raise InvalidSourceError(
-            "source must be None or a well-formed {'kind': one of "
-            + repr(sorted(_SOURCE_KINDS)) + ", 'reference': <non-empty str>} "
-            f"mapping, got {source!r}"
-        )
+    if source is not None:
+        source = _normalize_source(source)
     if not _is_well_formed_key(create_request_id):
         raise InvalidCreateRequestError(
             f"create_request_id must be a non-empty, non-whitespace-only string on "
@@ -669,14 +739,29 @@ def build_add_mutate(
                 f"create_request_id={create_request_id!r} has no existing record and "
                 "authorize_create was not explicitly True -- refusing to mint"
             )
-        duplicate_label = _detect_likely_duplicate(fields, records)
-        if duplicate_label is not None and duplicate_review_confirmed is not True:
-            raise LikelyDuplicateRequiresReviewError(
-                f"candidate resembles an existing record ({duplicate_label}); pass "
-                "duplicate_review_confirmed=True explicitly to proceed anyway, or "
-                "resolve it as an actual duplicate instead of minting a new record"
-            )
+        # Bounded review-fix round (owner-approved, 2026-12-09, item 2): the
+        # likely-duplicate review gate and the cross-request duplicate-source
+        # check both apply ONLY when source is not None -- i.e. only to
+        # submission-style calls (add_exhibition_for_submission() always
+        # supplies source; add_exhibition()/build_add_mutate() leave it None
+        # by default, and no pre-Phase-2A caller of this function ever
+        # supplied source at all). Gating on source's presence exactly
+        # confines this round's new failure modes to the new submission
+        # path, leaving every existing source-less caller's behavior
+        # completely unaffected. The PRIOR round's mistake (now fixed here)
+        # was running _detect_likely_duplicate() unconditionally, which
+        # could raise LikelyDuplicateRequiresReviewError for a plain,
+        # pre-existing add_exhibition() call that never opted into source
+        # tracking at all -- see
+        # LikelyDuplicateReviewGateTests.test_source_less_call_is_never_subject_to_duplicate_review_gate.
         if source is not None:
+            duplicate_label = _detect_likely_duplicate(fields, records)
+            if duplicate_label is not None and duplicate_review_confirmed is not True:
+                raise LikelyDuplicateRequiresReviewError(
+                    f"candidate resembles an existing record ({duplicate_label}); pass "
+                    "duplicate_review_confirmed=True explicitly to proceed anyway, or "
+                    "resolve it as an actual duplicate instead of minting a new record"
+                )
             for existing in records:
                 if existing.get("source") is not None and existing.get("source") == source:
                     raise DuplicateSourceError(
