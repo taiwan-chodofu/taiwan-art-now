@@ -97,3 +97,37 @@ deployed and triggered by the owner in their own account first, and the
 `CronCreate` job will only be started once the owner confirms the Issue is
 live. No production route, data write, or #157/#159 branch is touched by any
 of this.
+
+## Known gaps / trust boundary, stated explicitly (not glossed over)
+
+Added 2026-12-10 after comparing this design against an older, separate
+"Phase 0" GitHub Actions echo/ACK pilot (PRs #139-144, `phase0-echo.yml`,
+2026-12-05) that was found still live on `main` and documents its own trust
+boundaries in unusual detail. The comparison surfaced no functional gap big
+enough to require a design change here, but it's worth stating this
+pipeline's own boundaries with the same rigor rather than leaving them
+implicit:
+
+1. **Sender authentication is Gmail's own `from:` match, not a cryptographic
+   signature.** The relay trusts any email that is, per Gmail, from
+   `gkawashima5@gmail.com`. If the owner's own Gmail account were ever
+   compromised, this check provides no additional protection — but that is
+   true of essentially anything gated on "the owner's own account," not a
+   gap specific to this relay.
+2. **Non-atomic post-then-label, same accepted shape as Phase 0's dedup
+   gap.** `gmail_to_github_relay.gs` posts to GitHub, then labels the Gmail
+   thread `tan-relayed`. A crash between those two steps would leave the
+   thread unlabeled and cause a duplicate, but harmless, repost on the next
+   run — not an atomicity guarantee, deliberately not built, for the same
+   reason Phase 0 didn't build one (the cost of a real state store outweighs
+   the harm of an occasional duplicate comment).
+3. **The relay carries arbitrary free-text content, unlike Phase 0's
+   fixed-format ping/ack protocol.** This is a deliberate tradeoff, not an
+   oversight: Phase 0's narrow protocol can't carry real instructions at
+   all, so it can't be mistaken for authorization no matter what happens.
+   This relay's higher bandwidth (real message bodies) is exactly why
+   `CLAUDE_CODE_AUTONOMY_POLICY.md`'s Tier 1/Tier 2 classification exists as
+   a second, independent gate downstream of the relay — the relay's own
+   authentication is intentionally not treated as sufficient authorization
+   by itself, same posture Phase 0 states explicitly for its own identity
+   check.
