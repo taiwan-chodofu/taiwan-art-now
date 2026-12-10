@@ -23,6 +23,13 @@ adding many exhibitions (for example 24) in one reviewed PR. Revision 2:
 - reuses revision 1's 33 scratch tests where they still apply, and adds 8 small scratch tests only for
   failure modes that batches introduce (section 12).
 
+**Revision 3 (2026-12-10), final bounded gap check.** Section 15 checks the design against the real
+daily writer on `main` (`.github/workflows/archive-expired.yml` → `archive_expired.py`), duplicate
+detection against unidentified and archived rows, the two properties "immutable approval" and
+"exact two-file staging", and backup options. It found three gaps in the revision 2 prototype, adds 8
+scratch tests, gives the 1–3-exhibition pilot shape, and **supersedes section 13 with the consolidated
+open-decisions list in 15.8**. Sections 1–14 are otherwise unchanged.
+
 The owner asked, in a live session, for a non-cryptographic alternative: tie approval of new
 permanent `exhibition_id`s to ordinary GitHub editorial review of exact reviewed content, with
 immutable submission IDs. The companion test file
@@ -420,3 +427,228 @@ This branch changes only this document and the scratch-only test file. Not touch
 `docs/exhibition-identity-cutover-gates.md`, the acceptance plan, `docs/ai-handoff/outbox.md`, the #157
 and #159 branches, user storage, routes, accounts, tokens, and repository permissions. Nothing was
 merged and no PR was opened.
+
+## 15. Final bounded gap check (revision 3)
+
+Written against `main` at `4532650` (itself an `Auto-archive expired exhibitions` commit by
+`github-actions[bot]`, which shows the job is live). Scope: the existing A1 design only. No new
+framework, no production code, and no change to sections 1–14 beyond the pointer at the top.
+
+### 15.1 The real daily writer (read from `main`, not assumed)
+
+`.github/workflows/archive-expired.yml` runs daily at `0 17 * * *` UTC (01:00 Taiwan) and on
+`workflow_dispatch`. It runs `python archive_expired.py || true`, then `python validate_exhibitions.py
+|| true`, then `git add manual_exhibitions.json archive.json validation_log.txt` and, if anything is
+staged, commits as `github-actions[bot]` and runs a plain `git push`, with **no fetch and no retry**.
+
+`archive_expired.py` `run()`:
+- reads `manual_exhibitions.json` as `{"generated", "exhibitions": [...]}` and `archive.json` as `{"exhibitions": [...]}`;
+- for every row whose end date (second date in `dates`) is before today in Taiwan: re-fetches `link`
+  to look for a possible extension. If it finds one, the row stays; a failed fetch or a missing link
+  returns `None`, and the row is archived;
+- **moves the row dict as-is**, so `exhibition_id` and any other field go with it, sets `status = "ended"`, and appends it to
+  `archive.json`. The exception: if the row is already archived it is only dropped from manual. "Already archived"
+  means **identity match if the row has an `exhibition_id`**, otherwise a `(museum, title, dates)` match;
+- rewrites both files with `json.dump(..., ensure_ascii=False, indent=2)`. That is byte-identical to how
+  `main`'s `manual_exhibitions.json` is serialized today (checked);
+- never reads or writes the registry.
+
+So it is a second writer of `manual_exhibitions.json`, independent of any mint. Today on `main`
+there are 192 manual rows and 468 archive rows, **none with an `exhibition_id`**, and a 155-record
+registry. 60 manual rows and 445 archive rows match no registry record by `(museum, title, dates)`.
+
+### 15.2 How it was simulated (throwaway only)
+
+A fresh WSL clone `~/tan_editorial_final_throwaway` was checked out at `8689ec6` with `origin`
+removed, and the revised test file was copied in. Each new test (class `FinalGapCheckTests`) builds a
+temporary bare remote seeded in the **real** file formats (manual dict with `generated`, archive
+dict, registry). It copies the **unmodified** `archive_expired.py` into a scratch clone, runs it as a
+subprocess, then runs the workflow's own `git add` / `commit` / plain `git push`. The YAML is
+not copied or executed, and `validate_exhibitions.py` is not run. Seed rows have no `link`, so the
+network recheck returns early. Races are injected right after the mint's local commit and right
+before its first `git push`. The new mint wrapper `mint_final()` reuses revision 2's
+`verify_batch_merge()`, `build_batch_mint_mutate()`, `stage_manual_too()` and the stock
+`attempt_with_retry()` unchanged. The only change to revision 2 code is an optional `project=` hook
+whose default keeps the old behaviour, so all 41 earlier tests are unaffected.
+
+### 15.3 Race results (scenarios from the request)
+
+| # | Scenario | Result | Test |
+|---|---|---|---|
+| 1a | Archive job lands on `main` between the mint's commit and push | Mint push rejected → `attempt_with_retry()` fetch + `reset --hard @{u}` → mutate re-run on the archive commit (asserted: attempt-2 base == archive commit; final tip's parent == archive commit) → pushed. The archive result is kept (`archive.json` at tip byte-equal to the archive commit's). Nothing is overwritten | `test_archive_job_lands_between_mint_commit_and_push_retry_rebases_on_it_and_loses_nothing` |
+| 1b | Mint lands while the archive job is mid-run | The job's plain `git push` is **rejected** (the run goes red). It cannot clobber the mint. The next run archives normally and keeps the minted rows. Cost: one day's archiving is delayed, no data loss | `test_mint_lands_while_archive_job_is_running_archive_push_is_rejected_and_next_run_catches_up` |
+| 1c | An A0 content edit lands between commit and push | Preserved after the retry (this closes revision 2's "not separately scratch-tested" item in 5.5) | `test_manual_edit_lands_between_mint_commit_and_push_is_preserved` |
+| 1d | The pending batch file is **retired (deleted) on `main`** between commit and push | **GAP 1.** Revision 2 checks the approved blob **once**, before `attempt_with_retry()`. The retry re-runs only the mutate, so the retired batch **still minted** (negative control). Fix (prototype): re-check `HEAD:<batch path>` == approved blob **inside the mutate**, so on every attempt and against the exact base it writes on. Result: `StaleApproval`, no mint commit, remote registry unchanged | `test_batch_retired_on_main_during_retry_GAP_without_per_attempt_blob_revalidation` |
+| 2 | A minted exhibition that the job then ends | It moves to `archive.json` **with its `exhibition_id`** and `status: ended`. The registry is byte-identical across the archive commit, so `editorial_approval` is untouched. | `test_minted_row_archived_by_real_job_keeps_its_id_and_is_not_republished` |
+| 2' | …followed by another batch mint | **GAP 2.** Revision 2's projection ("append every approved record not present in manual") ignores `archive.json`, so it **re-published the ended exhibition as current** (negative control). The next nightly run drops it again by identity, without a duplicate archive row, so the damage lasts until 01:00. Fix (prototype): the projection treats IDs in `archive.json` as present | same test |
+| 3 | Archive continuity | For every mint commit: `git diff <c>^ <c> -- archive.json` is empty. The pre-existing archive row is unchanged in every scenario | all tests via `assert_mint_commits_two_files_archive_untouched_pure_append` |
+| 4 | Unrelated rows | For every mint commit, every pre-existing manual row is unchanged by value and position, only ID-bearing rows are appended, and the only removed diff line is at most the old last row's `    }` (which gains a comma). This needs the projection to use the archive job's serializer. Revision 2's toy wrote a sorted, unindented list. Real wiring must keep the `{"generated", "exhibitions"}` dict. By code reading, a list would make `archive_expired.py` raise a `TypeError` on `manual["exhibitions"]`, which the workflow's `|| true` would silently swallow every night. That case was not executed | all tests |
+
+### 15.4 Retry revalidation (request item 3)
+
+`attempt_with_retry()` re-runs **only the mutate** after `fetch` + `reset --hard @{u}`. Everything
+inside the mutate is therefore revalidated against the latest base on every attempt:
+`build_add_mutate` duplicate and source checks against the current registry, `BatchConflict`, the
+consumed-merge replay check, and the projection. Revision 2's **approval** checks
+(`verify_batch_merge`: merged, allowlist, blob unchanged on `main`) sit **outside** that loop, which
+is GAP 1. Rule for real wiring: every check that depends on repository content (the batch blob and
+the duplicate guard below) runs inside the mutate. The GitHub merge-record facts (`merged`,
+`merged_by`, `merge_commit_sha`) cannot change after a merge, so checking them once is enough.
+Permission revocation in the seconds between attempts is accepted (section 7). No failure mode
+silently overwrites data: a stale base becomes a rejected push, then a full re-run. A failed
+revalidation raises inside the transaction, and the reset leaves the clone at the remote state.
+
+### 15.5 Duplicate detection vs. unidentified and archived rows (request item 4)
+
+**GAP 3.** `build_add_mutate` compares only against **registry** records. A batch item identical to
+an active manual row without an ID (60 such rows today) or an archived row (445) is invisible to it.
+In the negative control it minted, and a **second publication row** for the same exhibition landed
+(`test_unregistered_manual_or_archived_duplicate_GAP_without_guard`). Section 9's "reject an exact
+match against an unidentified row" rule was unverified until now, and is now shown to be required.
+
+Prototype fix `guard_against_unregistered_rows()`: it reuses PR #166's own
+`_detect_likely_duplicate()` over all manual and archive rows that lack `exhibition_id`, and runs
+inside the mutate (so it is re-checked on retry):
+- **exact** `(museum, title, dates)` match → `UnregisteredDuplicateRefused`, **not overridable even
+  with `duplicate_review_confirmed: true`**, because minting it would be a backfill;
+- **fuzzy** match (same museum and dates, title similarity ≥ 0.8) → `LikelyDuplicateRequiresReviewError`
+  unless the reviewed batch file itself sets `duplicate_review_confirmed: true` for that item. That is an explicit reviewed choice,
+  never an automatic one.
+
+`test_unregistered_duplicate_guard_fails_closed_exact_and_fuzzy_on_manual_and_archive` covers exact
+active, exact archived, exact archived *with* confirmation, fuzzy active inside a 2-item batch (whole batch
+rejected), fuzzy archived, and the one allowed path (fuzzy + confirmation). All rejections have no mint
+commit and an unchanged remote registry.
+`test_duplicate_guard_is_revalidated_on_retry_against_a_row_published_mid_race`: an A0 PR publishes
+the same exhibition without an ID between commit and push → the retry refuses it. No minting or
+backfill touched real data. Same documented limit as 5.4: a different `dates` string defeats both
+matchers.
+
+### 15.6 The two properties (request item 5)
+
+**Immutable editorial approval.** It holds for the *mint path*: a recorded approval cannot be reused for another
+batch (`ReplayedApproval`), extended or altered (`BatchConflict` / `IdempotencyConflictError`), or
+honoured after the batch file changed or was retired (`StaleApproval`, now also mid-retry). A replay
+gives `no_changes` with the original IDs. The archive job never touches the registry (asserted byte-equal),
+and publication or archive rows do not carry `editorial_approval`. It does **not** hold for the
+*edit path*: `test_editorial_approval_is_NOT_yet_immutable_under_update_record_KNOWN_GAP` still
+passes, so an ordinary edit can overwrite the stamp. That stays change 6.1. Separately, anyone with push
+access can hand-edit the registry JSON (risk 8.2). Audit is possible by re-deriving from GitHub. It is not
+prevented.
+
+**Exact two-file staging.** It holds with the prototype's second-path staging. Every mint commit in all 8
+new tests touches exactly `manual_exhibitions.json` + `registry.json`, never `archive.json`, including
+after a retry on top of an archive commit. `test_mint_commit_contains_registry_and_manual_together`
+passes. The negative control `test_negative_control_stock_commit_and_push_splits_the_two_files` still shows
+that the **stock** `commit_and_push()` splits the two files, so change 6.2 is still required. Note: the archive job
+commits manual + archive without the registry, which is correct because it never changes identity data.
+Mint commits use the same `github-actions[bot]` committer name as the archive job (stock
+`commit_and_push()`), so audit should key on the commit message, not the author.
+
+### 15.7 Backup and restore with what exists today (request item 6; nothing built or transferred)
+
+| Resource | What it really gives | What it does not |
+|---|---|---|
+| `<registry>.backup` (`transaction()`) | Previous generation of the registry, in the same directory, for a failed or crashed local mutation | Independence (same filesystem, untracked, never pushed, one generation). It does not cover manual or archive (section 11) |
+| Git history on GitHub | The only durable copy. Every mint, archive run, and edit is a commit, so restore = check out or revert to a known commit. An issued ID can be recovered from any later commit (`test_working_clone_total_loss_recovers_every_id_from_remote`). The archive job's daily commits are themselves a history of `manual`/`archive` | Independence from GitHub (account loss or compromise, force-push, repository deletion). A force-push to `main` could erase IDs everywhere at once |
+| Local clones and worktrees on the owner's PC | Incidental copies of history as of their last fetch | Independence: one disk, not scheduled, staleness unknown. Not a backup by policy |
+
+Real independent backup would need, at minimum, a periodic copy of the repository (for example
+`git bundle` or `clone --mirror`) to storage that a GitHub-credential holder cannot delete, kept for
+more than one generation, plus one recorded restore drill. Protecting `main` against force-pushes is a
+repository setting. **None of this is proposed as built.** These are owner decisions (15.8 c).
+Gate 1's "independent backup / restore drill" stays open.
+
+### 15.8 Consolidated open decisions (supersedes section 13; nothing decided here)
+
+**(a) Gate B / shared credential**
+1. *(was Q1)* Accept "the owner account merged it" as verified human approval, given that agents push
+   and can merge with the same credential? This needs an explicit Gate B amendment under its **own** GO.
+   **Gate B is not amended here.** If the answer is no, no ID creation is unblocked.
+2. *(was Q2)* Separate the agent credential from the approving one (restricted agent credential,
+   PRs from another account, or accept risk 8.1)? Includes the read-scoped credential for the
+   permission check (6.3). No token was created.
+
+**(b) Exact-reviewed-head binding mechanics**
+3. *(was Q3)* A1 (merge = approval) or A2 (an additional pre-merge review keyword bound to the reviewed `commit_id`, which
+   closes the "late push before merge" residual in 5.1)?
+4. *(was Q11)* The verifier accepts squash and merge-commit merges only, and rejects rebase merges?
+5. *(was Q4)* Batch rows in a separate pending file (tested) or directly in `manual_exhibitions.json` (untested;
+   the rows go live without IDs, and 15.5's guard would then see the batch's own rows as unidentified
+   duplicates, so that option needs a different exclusion rule)?
+6. *(was Q5)* All-or-nothing per batch?
+7. *(was Q6)* Derived per-item `manual_review` source, or a later lifecycle change for one shared real source?
+8. *(was Q7, extended)* Is a `duplicate_review_confirmed: true` inside the reviewed file acceptable for
+   **fuzzy** matches, and is "exact match against an unidentified/archived row is never overridable"
+   (15.5) the right rule?
+9. *(was Q9)* Is a manual read-only dry-run with its output pasted into the PR acceptable as "shown before
+   approval"? It should now also show 15.5's guard labels.
+10. *(was Q8)* Copy the merge record into the mint commit message?
+11. *(new)* Accept the three revision 3 rules as design requirements for any real wiring: per-attempt
+    blob revalidation inside the mutate (GAP 1), archive-aware real-format projection with the archive job's
+    serializer (GAP 2 and 15.3 #4), and the unregistered-row guard (GAP 3)?
+12. *(new)* Run the mint only outside the archive window (avoid roughly 00:45–01:30 Taiwan), or rely on the
+    tested retry? The retry is sufficient for the mint. The cost of a collision is a red archive run that is
+    delayed one day.
+13. *(was Q10)* Should the section 6 items plus 11 be the next scratch-only increment, separate from production?
+
+**(c) Backup / durability**
+14. *(new, was implicit in Gate 1)* Is git history on GitHub accepted as the only durable copy for a
+    1–3-item pilot, or is an independent copy plus restore drill (15.7) required first?
+15. *(new)* Protect `main` against force-pushes and deletion (a repository setting, not changed here)?
+
+### 15.9 Smallest real pilot (recommendation only; not run, nothing real touched)
+
+Only after (a)1 or (a)2 and the 6.1/6.2 + 15.8 #11 changes are approved and built under their own
+Tier-2 GO:
+
+1. One batch PR adds `submissions/pending/<file>.json` with **1 item** (at most 3). The exhibition must be
+   **genuinely new**, still running well past the next 01:00 archive run, and absent from `manual`, `archive`, and the
+   registry. The dry-run output (digest, keys, duplicate and guard labels, all "none") goes in the PR
+   body. The owner reviews the diff and squash-merges it. That merge is the only approval act.
+2. Mint by hand once, from a fresh clone, outside the archive window. Expected result: one commit touching exactly
+   `registry.json` + `manual_exhibitions.json`, with an empty `archive.json` diff and one appended row.
+3. Check right after: replay gives `no_changes`. Re-derive `batch_sha256` and the merge record from GitHub and compare
+   them with the stamp. All other manual and archive rows are unchanged (`git diff` shows only the append).
+4. Check after the next nightly archive run: it succeeds, and the row and its ID are untouched. When the
+   exhibition later ends, check that the row moves to `archive.json` with the same ID and is never re-published.
+5. Abort criteria: any refusal or unexpected diff stops the pilot. Never discard an issued ID (rollback rule).
+   Restore is from git history only (15.7).
+
+### 15.10 Verification evidence for this revision
+
+In `~/tan_editorial_final_throwaway` (Python 3.12.3, real `fcntl`, `origin` removed):
+
+```
+python3 -m unittest tests.test_exhibition_identity_editorial_approval_verification.FinalGapCheckTests -v
+Ran 8 tests in 9.498s
+OK
+python3 -m unittest tests.test_exhibition_identity_editorial_approval_verification
+Ran 49 tests in 31.949s        (33 revision-1 + 8 batch + 8 final gap check)
+OK
+python3 -m unittest discover -s tests -t . -p "test_exhibition_identity_*.py"
+Ran 233 tests in 40.833s       (184 pre-existing + 49)
+OK
+```
+
+Sabotage check (throwaway only, not committed). Each change made `FinalGapCheckTests` fail:
+- disabling per-attempt blob revalidation → 1 failure;
+- disabling the unregistered-row guard → 2 failures;
+- archive-blind projection → 1 failure;
+- making exact matches overridable → 1 failure;
+- letting the mint also rewrite and stage `archive.json` → 3 failures and 1 error.
+
+Real `exhibition_identity_registry.json`, `manual_exhibitions.json`, and `archive.json`: `sha256sum -c`
+was OK before and after, and `tearDown` guards the registry and manual. **Not verified:** real GitHub API
+responses, the real Actions runner (only the script and the workflow's git commands were run), the
+`validate_exhibitions.py` step, a network recheck that finds an extension, and a mint whose item ends
+before the next archive run.
+
+### 15.11 Scope
+
+This revision changes only this document and the scratch test file. Unchanged: `WRITER_RETIRED`
+(`True`), the real registry, manual and archive data, all `.github/workflows/*.yml` (read only),
+`archive_expired.py`, `docs/exhibition-identity-cutover-gates.md` (Gate B not amended), the acceptance
+plan, `docs/ai-handoff/outbox.md`, and the #157/#159 branches. Nothing was merged, no PR was opened, no
+pilot was run, and no backup was made. This is intended as the last gap check in this line of work.
+It is ready for independent review.

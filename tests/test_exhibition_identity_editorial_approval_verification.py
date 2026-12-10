@@ -909,9 +909,11 @@ def verify_batch_merge(repo, merge_record, pr_number, policy=POLICY):
                    "batch_sha256": batch_sha256(batch_id, items)}
 
 
-def build_batch_mint_mutate(items, approval, manual_path, captured):
+def build_batch_mint_mutate(items, approval, manual_path, captured, project=project_manual):
     """All-or-nothing: every item is minted in ONE mutation (one transaction,
-    one commit), or the mutation raises and nothing is written."""
+    one commit), or the mutation raises and nothing is written. `project` is
+    the publication projection (default: revision 2's list-format toy;
+    FinalGapCheckTests passes the real-format, archive-aware one)."""
     bid = approval["batch_id"]
     prefix = f"editorial:{bid}/"
     want = {prefix + i["key"] for i in items}
@@ -938,7 +940,7 @@ def build_batch_mint_mutate(items, approval, manual_path, captured):
                 out[-1]["editorial_approval"] = dict(approval, submission_id=f"{bid}/{item['key']}")
                 cap["record"] = deepcopy(out[-1])
             captured["records"].append(cap["record"])
-        project_manual(manual_path, out)
+        project(manual_path, out)
         return out
     return mutate
 
@@ -1090,6 +1092,374 @@ class BatchTests(_Guard):
         self.assertEqual(len([r for r in reg if r.get("title_zh") == "重複展"]), 1)
         self.assertFalse([r for r in reg if str(r.get("create_request_id", "")).startswith("editorial:github_pr:81/")])
         self.assert_invariant_every_commit()
+
+
+# ===================================================================
+# FINAL BOUNDED GAP CHECK (doc section 15). The REAL daily writer on main is
+# .github/workflows/archive-expired.yml -> `python archive_expired.py`, which
+# moves ended rows from manual_exhibitions.json to archive.json and plain
+# `git push`es as github-actions[bot] (no retry). Here the UNMODIFIED
+# archive_expired.py from this checkout is copied into scratch clones and
+# run as a subprocess, followed by the workflow's own commit/push commands.
+# The workflow YAML itself is not copied or executed. validate_exhibitions.py
+# is not run (it only adds validation_log.txt). Rows carry no `link`, so the
+# script's network recheck returns early and nothing leaves the machine.
+# Seed dates are relative to the real Taiwan "today" the script uses:
+# ended = 2026.10-11, active = 2027 (valid while 2026-11-30 < today < 2027).
+# ===================================================================
+import shutil  # noqa: E402
+import sys  # noqa: E402
+from scripts.exhibition_identity_lifecycle import _detect_likely_duplicate  # noqa: E402
+
+ARCHIVE_SCRIPT = REAL_REGISTRY_PATH.parent / "archive_expired.py"
+BOT = ["-c", "user.name=github-actions[bot]", "-c", "user.email=github-actions[bot]@users.noreply.github.com"]
+ROW_UNRELATED = {"museum": "u1", "title_zh": "無関係の現行展", "title_en": "Unrelated", "title_ja": "",
+                 "dates": "2027.01.01 - 2027.03.01", "description": "触れてはいけない行", "status": "current"}
+ROW_ENDING = {"museum": "u2", "title_zh": "期限切れ未登録展", "dates": "2026.10.01 - 2026.11.15", "status": "current"}
+ROW_ARCHIVED = {"museum": "a1", "title_zh": "過去の展示", "dates": "2026.01.01 - 2026.02.01", "status": "ended"}
+
+
+class UnregisteredDuplicateRefused(ApprovalRejected):
+    """Exact match against a manual/archive row that has no permanent ID yet:
+    minting it would be a backfill (doc section 9). Never overridable."""
+
+
+def dump_like_archive_job(data):
+    # byte-for-byte the serializer archive_expired.py uses (and that real main uses today)
+    return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+def write_like_archive_job(path, data):
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".manual-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(dump_like_archive_job(data))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def project_manual_real(manual_path, records, archive_path=None):
+    """Real-format projection ({"generated", "exhibitions": [...]}), preserving
+    every existing row and key order. archive_path=None reproduces revision 2's
+    archive-blind behaviour (negative control); with it, an ID that already
+    lives in archive.json is never re-published."""
+    doc = json.loads(Path(manual_path).read_text(encoding="utf-8"))
+    present = {r.get("exhibition_id") for r in doc["exhibitions"] if r.get("exhibition_id")}
+    if archive_path is not None and Path(archive_path).exists():
+        present |= {r.get("exhibition_id") for r in json.loads(Path(archive_path).read_text(encoding="utf-8"))["exhibitions"]
+                    if r.get("exhibition_id")}
+    added = False
+    for rec in records:
+        if rec.get("editorial_approval") and rec["exhibition_id"] not in present:
+            row = {k: rec[k] for k in ("museum", "title_zh", "dates") if k in rec}
+            row["exhibition_id"] = rec["exhibition_id"]
+            doc["exhibitions"].append(row)
+            added = True
+    if added:
+        write_like_archive_job(manual_path, doc)
+
+
+def guard_against_unregistered_rows(items, manual_path, archive_path):
+    """Duplicate detection the registry cannot do: rows in manual_exhibitions.json
+    or archive.json that carry no exhibition_id are invisible to build_add_mutate.
+    Reuses PR #166's own _detect_likely_duplicate(). Exact -> refuse outright
+    (backfill); fuzzy -> fail closed unless the reviewed batch file itself says
+    duplicate_review_confirmed: true."""
+    legacy = [r for r in json.loads(Path(manual_path).read_text(encoding="utf-8"))["exhibitions"] if not r.get("exhibition_id")]
+    if Path(archive_path).exists():
+        legacy += [r for r in json.loads(Path(archive_path).read_text(encoding="utf-8"))["exhibitions"] if not r.get("exhibition_id")]
+    for item in items:
+        label = _detect_likely_duplicate(item["payload"], legacy)
+        if label == "exact_match_candidate":
+            raise UnregisteredDuplicateRefused(f"item {item['key']} exactly matches an unidentified manual/archive row")
+        if label == "fuzzy_match_candidate" and item.get("duplicate_review_confirmed") is not True:
+            raise LikelyDuplicateRequiresReviewError(f"item {item['key']} resembles an unidentified manual/archive row")
+
+
+def before_first_push(action):
+    """run_wrap: perform `action` (a racing writer) right after the mint has
+    committed locally and right before its first `git push`."""
+    def wrap(run):
+        fired = []
+
+        def wrapped(args, check=False):
+            if args[:2] == ["git", "push"] and not fired:
+                fired.append(True)
+                action()
+            return run(args, check=check)
+        return wrapped
+    return wrap
+
+
+def mint_final(clone, pr, record, *, run_wrap=None, revalidate=True, archive_aware=True, guard=True, max_attempts=3):
+    """mint_batch() plus the three things this gap check found missing:
+    per-attempt revalidation of the approved batch blob against the base the
+    attempt writes on, the unregistered-row duplicate guard (also per
+    attempt), and an archive-aware real-format projection. Each can be
+    switched off to serve as a negative control."""
+    clone = Path(clone)
+    git(clone, "fetch")
+    git(clone, "merge", "--ff-only", "origin/main")
+    items, approval = verify_batch_merge(clone, record, pr)
+    mc = approval["merge_commit"]
+    path = [p for p in git(clone, "diff", "--name-only", "--diff-filter=A", f"{mc}^", mc, "--", PENDING_DIR).stdout.splitlines() if p][0]
+    blob = git(clone, "rev-parse", f"{mc}:{path}").stdout.strip()
+    manual, archive = clone / "manual_exhibitions.json", clone / "archive.json"
+    captured, attempts_seen = {}, []
+    inner = build_batch_mint_mutate(
+        items, approval, manual, captured,
+        project=lambda mp, recs: project_manual_real(mp, recs, archive if archive_aware else None))
+
+    def mutate(records):  # re-run by attempt_with_retry() on EVERY attempt, after fetch + reset --hard @{u}
+        attempts_seen.append(git(clone, "rev-parse", "HEAD").stdout.strip())
+        if revalidate and git(clone, "rev-parse", f"HEAD:{path}", check=False).stdout.strip() != blob:
+            raise StaleApproval("approved batch blob is not on the base this attempt would write on")
+        if guard:
+            guard_against_unregistered_rows(items, manual, archive)
+        return inner(records)
+    run = stage_manual_too(runner(clone), manual)
+    if run_wrap:
+        run = run_wrap(run)
+    result = attempt_with_retry(clone / "registry.json", mutate,
+                                f"identity: create batch {approval['batch_id']}", run=run, max_attempts=max_attempts)
+    return captured["records"], dict(result, bases=attempts_seen)
+
+
+class FinalGapCheckTests(_Guard):
+    squash_merge_batch = BatchTests.squash_merge_batch
+
+    def setUp(self):
+        super().setUp()
+        w = self.s.work
+        write_like_archive_job(w / "manual_exhibitions.json",
+                               {"generated": "2026-12-01T00:00:00+08:00", "exhibitions": [ROW_UNRELATED, ROW_ENDING]})
+        write_like_archive_job(w / "archive.json", {"exhibitions": [ROW_ARCHIVED]})
+        git(w, "add", "manual_exhibitions.json", "archive.json")
+        git(w, *GIT_ID, "commit", "-m", "real-format seed")
+        git(w, "push")
+        self.seed_commit = git(w, "rev-parse", "HEAD").stdout.strip()
+
+    # ---------- helpers
+    def archive_job(self, name, *, push=True, clone=None):
+        """archive_expired.py (unmodified copy) + the workflow's commit/push step."""
+        c = clone or self.s.clone(name)
+        shutil.copy(ARCHIVE_SCRIPT, c / "archive_expired.py")  # untracked; never added
+        subprocess.run([sys.executable, "archive_expired.py"], cwd=c, capture_output=True, text=True,
+                       env=dict(os.environ, MESSENGER_PAGE_TOKEN=""))  # `|| true` in the workflow
+        git(c, "add", "manual_exhibitions.json", "archive.json")
+        if git(c, "diff", "--cached", "--quiet", check=False).returncode == 0:
+            return c, None
+        git(c, *BOT, "commit", "-m", "Auto-archive expired exhibitions")
+        return c, (git(c, "push", check=False) if push else None)
+
+    def at(self, commit, path):
+        shown = git(self.s.bare, "show", f"{commit}:{path}", check=False)
+        if shown.returncode != 0:
+            return None
+        data = json.loads(shown.stdout)
+        return data["exhibitions"] if isinstance(data, dict) else data
+
+    def tip(self):
+        return self.s.remote_commits()[0]
+
+    def files_in(self, commit):
+        return sorted(git(self.s.bare, "show", "--name-only", "--format=", commit).stdout.split())
+
+    def mint_commits(self):
+        return [c for c in self.s.remote_commits()
+                if git(self.s.bare, "log", "-1", "--format=%s", c).stdout.startswith("identity: create batch")]
+
+    def assert_real_invariant_every_commit(self):
+        """approved IDs == IDs published in manual ∪ archive, each exactly once."""
+        for c in self.s.remote_commits():
+            reg = json.loads(git(self.s.bare, "show", f"{c}:registry.json").stdout)["exhibitions"]
+            rows = (self.at(c, "manual_exhibitions.json") or []) + (self.at(c, "archive.json") or [])
+            ids = [r["exhibition_id"] for r in rows if r.get("exhibition_id")]
+            self.assertEqual(len(ids), len(set(ids)), f"ID published twice at {c[:10]}")
+            self.assertEqual({r["exhibition_id"] for r in reg if r.get("editorial_approval")}, set(ids), f"split-brain at {c[:10]}")
+
+    def assert_mint_commits_two_files_archive_untouched_pure_append(self):
+        for c in self.mint_commits():
+            self.assertEqual(self.files_in(c), ["manual_exhibitions.json", "registry.json"], "exact two-file staging")
+            self.assertEqual(git(self.s.bare, "diff", f"{c}^", c, "--", "archive.json").stdout, "", "archive continuity")
+            diff = git(self.s.bare, "diff", "-U0", f"{c}^", c, "--", "manual_exhibitions.json").stdout.splitlines()
+            removed = [l for l in diff if l.startswith("-") and not l.startswith("---")]
+            self.assertIn(removed, ([], ["-    }"]), "mint may only append rows (at most the old last '}' gains a ',')")
+            old, new = self.at(f"{c}^", "manual_exhibitions.json"), self.at(c, "manual_exhibitions.json")
+            self.assertEqual(new[:len(old)], old, "every pre-existing row unchanged and in place")
+            self.assertTrue(all(r.get("exhibition_id") for r in new[len(old):]), "only ID-bearing rows appended")
+
+    def assert_zero_action(self, exc, fn):
+        """No mint commit and an unchanged remote registry (a racing writer's
+        own commit may legitimately land meanwhile)."""
+        mints, reg = self.mint_commits(), git(self.s.bare, "show", "main:registry.json").stdout
+        with self.assertRaises(exc):
+            fn()
+        self.assertEqual(self.mint_commits(), mints, "no mint commit may be pushed")
+        self.assertEqual(git(self.s.bare, "show", "main:registry.json").stdout, reg, "remote registry unchanged")
+
+    # ---------- scenario 1: stale push (archive job / manual edit lands between approval and push)
+    def test_archive_job_lands_between_mint_commit_and_push_retry_rebases_on_it_and_loses_nothing(self):
+        mc = self.squash_merge_batch(90, items_for(2, "b90"))
+        bot_commit = {}
+
+        def race():
+            c, push = self.archive_job("bot")
+            self.assertEqual(push.returncode, 0)
+            bot_commit["sha"] = git(c, "rev-parse", "HEAD").stdout.strip()
+        recs, res = mint_final(self.s.clone("a"), 90, merge_record(90, mc), run_wrap=before_first_push(race))
+        self.assertEqual(res["attempts"], 2, "first push must be rejected (stale), second lands")
+        self.assertEqual(res["bases"][1], bot_commit["sha"], "attempt 2 re-ran the mutate on top of the archive commit")
+        tip = self.tip()
+        self.assertEqual(git(self.s.bare, "rev-parse", f"{tip}^").stdout.strip(), bot_commit["sha"])
+        manual, archive = self.at(tip, "manual_exhibitions.json"), self.at(tip, "archive.json")
+        self.assertEqual(git(self.s.bare, "show", f"{tip}:archive.json").stdout,
+                         git(self.s.bare, "show", f"{bot_commit['sha']}:archive.json").stdout, "archive result kept")
+        self.assertNotIn(ROW_ENDING["title_zh"], [r["title_zh"] for r in manual], "archive job's removal kept")
+        self.assertEqual(archive[0], ROW_ARCHIVED)
+        self.assertEqual(archive[1], dict(ROW_ENDING, status="ended"))
+        self.assertEqual(manual[0], ROW_UNRELATED, "unrelated row byte-identical in value and position")
+        self.assertEqual({r["exhibition_id"] for r in recs}, {r.get("exhibition_id") for r in manual} - {None})
+        self.assert_mint_commits_two_files_archive_untouched_pure_append()
+        self.assert_real_invariant_every_commit()
+
+    def test_mint_lands_while_archive_job_is_running_archive_push_is_rejected_and_next_run_catches_up(self):
+        mc = self.squash_merge_batch(91, items_for(2, "b91"))
+        bot = self.s.clone("bot")  # job checked out main before the mint
+        mint_final(self.s.clone("a"), 91, merge_record(91, mc))
+        minted_tip = self.tip()
+        _, push = self.archive_job("bot", clone=bot)
+        self.assertNotEqual(push.returncode, 0, "plain `git push` in the workflow is rejected: the job goes red")
+        self.assertEqual(self.tip(), minted_tip, "the archive job cannot clobber the mint")
+        _, push2 = self.archive_job("bot-next-day")
+        self.assertEqual(push2.returncode, 0)
+        manual = self.at(self.tip(), "manual_exhibitions.json")
+        self.assertEqual(len([r for r in manual if r.get("exhibition_id")]), 2, "minted rows survive the next archive run")
+        self.assertEqual(self.at(self.tip(), "archive.json")[1], dict(ROW_ENDING, status="ended"))
+        self.assert_real_invariant_every_commit()
+
+    def test_manual_edit_lands_between_mint_commit_and_push_is_preserved(self):
+        mc = self.squash_merge_batch(92, items_for(1, "b92"))
+
+        def race():
+            e = self.s.clone("editor")
+            doc = json.loads((e / "manual_exhibitions.json").read_text(encoding="utf-8"))
+            doc["exhibitions"][0]["description"] = "A0で訂正"
+            write_like_archive_job(e / "manual_exhibitions.json", doc)
+            git(e, *GIT_ID, "commit", "-am", "A0 content fix")
+            git(e, "push")
+        _, res = mint_final(self.s.clone("a"), 92, merge_record(92, mc), run_wrap=before_first_push(race))
+        self.assertEqual(res["attempts"], 2)
+        self.assertEqual(self.at(self.tip(), "manual_exhibitions.json")[0]["description"], "A0で訂正")
+        self.assert_mint_commits_two_files_archive_untouched_pure_append()
+        self.assert_real_invariant_every_commit()
+
+    def test_batch_retired_on_main_during_retry_GAP_without_per_attempt_blob_revalidation(self):
+        def retire(pr):
+            def race():
+                r = self.s.clone(f"retire-{pr}")
+                git(r, "rm", "-q", f"{PENDING_DIR}batch-{pr}.json")
+                git(r, *GIT_ID, "commit", "-m", f"retire batch {pr}")
+                git(r, "push")
+            return race
+        # negative control: revision 2's flow verifies the blob ONCE, before attempt_with_retry()
+        mc93 = self.squash_merge_batch(93, items_for(1, "b93"))
+        _, res = mint_final(self.s.clone("a"), 93, merge_record(93, mc93), run_wrap=before_first_push(retire(93)),
+                            revalidate=False)
+        self.assertEqual(res["attempts"], 2)
+        reg, _ = self.s.remote_state()
+        self.assertTrue([r for r in reg if str(r.get("create_request_id", "")).startswith("editorial:github_pr:93/")],
+                        "GAP confirmed: a batch retired on main mid-retry still mints")
+        # fix: the same check inside the mutate, i.e. on every attempt, fails closed
+        mc94 = self.squash_merge_batch(94, items_for(1, "b94"))
+        self.assert_zero_action(StaleApproval, lambda: mint_final(
+            self.s.clone("b"), 94, merge_record(94, mc94), run_wrap=before_first_push(retire(94))))
+        reg, _ = self.s.remote_state()
+        self.assertFalse([r for r in reg if str(r.get("create_request_id", "")).startswith("editorial:github_pr:94/")])
+
+    # ---------- scenario 2 + 3: an exhibition the archive job ends keeps its ID; archive continuity
+    def test_minted_row_archived_by_real_job_keeps_its_id_and_is_not_republished(self):
+        items = [{"key": "01", "payload": {"museum": "n1", "title_zh": "終了済み新展", "dates": "2026.11.01 - 2026.11.30"}},
+                 {"key": "02", "payload": {"museum": "n2", "title_zh": "開催中新展", "dates": "2027.02.01 - 2027.04.01"}}]
+        mc = self.squash_merge_batch(95, items)
+        recs, _ = mint_final(self.s.clone("a"), 95, merge_record(95, mc))
+        ended_id = next(r["exhibition_id"] for r in recs if r["title_zh"] == "終了済み新展")
+        before_job = self.tip()
+        _, push = self.archive_job("bot")
+        self.assertEqual(push.returncode, 0)
+        job = self.tip()
+        self.assertEqual(git(self.s.bare, "show", f"{before_job}:registry.json").stdout,
+                         git(self.s.bare, "show", f"{job}:registry.json").stdout,
+                         "archive job never touches the registry, so editorial_approval cannot change")
+        archived = [r for r in self.at(job, "archive.json") if r.get("exhibition_id") == ended_id]
+        self.assertEqual(len(archived), 1)
+        self.assertEqual(archived[0]["status"], "ended")
+        self.assertNotIn(ended_id, [r.get("exhibition_id") for r in self.at(job, "manual_exhibitions.json")])
+        self.assertEqual(self.at(job, "archive.json")[0], ROW_ARCHIVED, "pre-existing archive row untouched")
+        self.assert_real_invariant_every_commit()
+
+        # GAP (negative control): revision 2's archive-blind projection re-publishes the archived ID
+        mc96 = self.squash_merge_batch(96, items_for(1, "b96"))
+        mint_final(self.s.clone("b"), 96, merge_record(96, mc96), archive_aware=False)
+        self.assertIn(ended_id, [r.get("exhibition_id") for r in self.at(self.tip(), "manual_exhibitions.json")],
+                      "GAP confirmed: an ended, archived exhibition is re-published as current")
+        _, push = self.archive_job("bot2")  # the next nightly run drops it again by identity, no duplicate archive row
+        self.assertEqual(len([r for r in self.at(self.tip(), "archive.json") if r.get("exhibition_id") == ended_id]), 1)
+        self.assertNotIn(ended_id, [r.get("exhibition_id") for r in self.at(self.tip(), "manual_exhibitions.json")])
+
+        # fix: archive-aware projection keeps it archived
+        mc97 = self.squash_merge_batch(97, items_for(1, "b97"))
+        mint_final(self.s.clone("c"), 97, merge_record(97, mc97))
+        self.assertNotIn(ended_id, [r.get("exhibition_id") for r in self.at(self.tip(), "manual_exhibitions.json")])
+        self.assertEqual(git(self.s.bare, "diff", f"{self.tip()}^", self.tip(), "--", "archive.json").stdout, "")
+
+    # ---------- duplicate detection vs unidentified manual rows and archived rows
+    def test_unregistered_manual_or_archived_duplicate_GAP_without_guard(self):
+        mc = self.squash_merge_batch(98, [{"key": "01", "payload": {k: ROW_UNRELATED[k] for k in ("museum", "title_zh", "dates")}}])
+        mint_final(self.s.clone("a"), 98, merge_record(98, mc), guard=False)
+        manual = self.at(self.tip(), "manual_exhibitions.json")
+        self.assertEqual(len([r for r in manual if r["title_zh"] == ROW_UNRELATED["title_zh"]]), 2,
+                         "GAP confirmed: build_add_mutate only sees the registry, so a duplicate publication row lands")
+
+    def test_unregistered_duplicate_guard_fails_closed_exact_and_fuzzy_on_manual_and_archive(self):
+        def key3(row, **over):
+            return dict({k: row[k] for k in ("museum", "title_zh", "dates")}, **over)
+        cases = [
+            (100, [{"key": "01", "payload": key3(ROW_UNRELATED)}], UnregisteredDuplicateRefused),
+            (101, [{"key": "01", "payload": key3(ROW_ARCHIVED)}], UnregisteredDuplicateRefused),
+            (102, [{"key": "01", "payload": key3(ROW_ARCHIVED), "duplicate_review_confirmed": True}], UnregisteredDuplicateRefused),
+            (103, items_for(1, "b103") + [{"key": "02", "payload": key3(ROW_UNRELATED, title_zh="無関係の現行展。")}],
+             LikelyDuplicateRequiresReviewError),
+            (104, [{"key": "01", "payload": key3(ROW_ARCHIVED, title_zh="過去の展示会")}], LikelyDuplicateRequiresReviewError),
+        ]
+        for pr, items, exc in cases:
+            mc = self.squash_merge_batch(pr, items)
+            self.assert_zero_action(exc, lambda pr=pr, mc=mc: mint_final(self.s.clone(f"m{pr}"), pr, merge_record(pr, mc)))
+        # an explicit, reviewed "not a duplicate" on a FUZZY match is the only way through
+        mc = self.squash_merge_batch(105, [{"key": "01", "payload": key3(ROW_UNRELATED, title_zh="無関係の現行展。"),
+                                            "duplicate_review_confirmed": True}])
+        recs, _ = mint_final(self.s.clone("m105"), 105, merge_record(105, mc))
+        self.assertEqual(len(recs), 1)
+        self.assert_real_invariant_every_commit()
+
+    def test_duplicate_guard_is_revalidated_on_retry_against_a_row_published_mid_race(self):
+        item = {"museum": "n3", "title_zh": "競合中に公開された展示", "dates": "2027.05.01 - 2027.06.01"}
+        mc = self.squash_merge_batch(106, [{"key": "01", "payload": item}])
+
+        def race():  # an A0 PR publishes the same exhibition, without an ID, between commit and push
+            e = self.s.clone("editor")
+            doc = json.loads((e / "manual_exhibitions.json").read_text(encoding="utf-8"))
+            doc["exhibitions"].append(dict(item))
+            write_like_archive_job(e / "manual_exhibitions.json", doc)
+            git(e, *GIT_ID, "commit", "-am", "A0 publishes the same exhibition")
+            git(e, "push")
+        self.assert_zero_action(UnregisteredDuplicateRefused, lambda: mint_final(
+            self.s.clone("a"), 106, merge_record(106, mc), run_wrap=before_first_push(race)))
 
 
 if __name__ == "__main__":
