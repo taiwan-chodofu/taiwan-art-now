@@ -565,9 +565,17 @@ Gate 1's "independent backup / restore drill" stays open.
 1. *(was Q1)* Accept "the owner account merged it" as verified human approval, given that agents push
    and can merge with the same credential? This needs an explicit Gate B amendment under its **own** GO.
    **Gate B is not amended here.** If the answer is no, no ID creation is unblocked.
+   **RESOLVED 2026-12-10 (owner, directly in a live session): accepted.** The owner's words: "GOでよいです。承認"
+   ("GO is fine. Approved."). The amendment is recorded, scoped to this mechanism only, under "Gate B amendment"
+   in `docs/exhibition-identity-production-acceptance-plan.md` on branch
+   `docs/exhibition-identity-gate-b-owner-merge-decision` (commit `36f70b12e034e11add90dbd62b51e594666a59df`;
+   not merged to `main`). It does not resume or satisfy #157/#159.
 2. *(was Q2)* Separate the agent credential from the approving one (restricted agent credential,
    PRs from another account, or accept risk 8.1)? Includes the read-scoped credential for the
    permission check (6.3). No token was created.
+   **RESOLVED 2026-12-10 (owner, directly): no separation.** The owner's words: "わけなくてよい" ("no need to separate
+   them"). The single shared account is kept and risk 8.1 is accepted. No new account, bot account or token was created
+   and no permissions were changed. Recorded in the same Gate B amendment (branch and commit above).
 
 **(b) Exact-reviewed-head binding mechanics**
 3. *(was Q3)* A1 (merge = approval) or A2 (an additional pre-merge review keyword bound to the reviewed `commit_id`, which
