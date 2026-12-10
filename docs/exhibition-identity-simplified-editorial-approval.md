@@ -586,7 +586,8 @@ Gate 1's "independent backup / restore drill" stays open.
 
 *The owner answered items 3–13 on 2026-12-10. The answers and their firmness are in **15.12**. Some
 of them are conditional, and item 4's rebase part and items 5 and 8 remain open there. The questions
-below are kept unchanged as asked.*
+below are kept unchanged as asked. A second round (items 5, 8, 14, 15 and the 6.3 token question) is
+recorded in **15.14**.*
 
 3. *(was Q3)* A1 (merge = approval) or A2 (an additional pre-merge review keyword bound to the reviewed `commit_id`, which
    closes the "late push before merge" residual in 5.1)?
@@ -783,3 +784,163 @@ Scope is unchanged from 15.11. Only this document and the scratch test file chan
 `WRITER_RETIRED` (`True`), the real registry, manual and archive data, all workflows,
 `docs/ai-handoff/outbox.md`, and the #157 and #159 branches. Nothing was merged and no PR was opened.
 Ready for independent review.
+
+### 15.14 Owner decisions on items 5, 8, 14, 15 and 6.3 (recorded 2026-12-10)
+
+The owner answered the remaining open items directly, in a live session, by choosing one option per
+question. Each option text is quoted exactly. Status labels follow 15.12.
+
+| # | Question (short) | Owner's choice (verbatim option text) | Status |
+|---|---|---|---|
+| 5 | Pending file or direct write to `manual_exhibitions.json` | 「承認待ち用の別ファイルに一時置く（推奨）」 | **RESOLVED, firm.** This confirms the design's existing default (4.1, `submissions/pending/`). The conditional "direct write" lean in 15.12 is superseded. No code changed. |
+| 8 | Fuzzy-duplicate handling (`duplicate_review_confirmed`) | 「差分表示を実装してから最終決定（推奨）」 | **Decision recorded; condition now built in scratch; final rule still pending the owner.** The owner made the final decision depend on a diff display existing first. That display now exists as a scratch prototype (below). The fuzzy-match-with-confirm-flag rule is **not yet finalized**. That needs the owner to look at this display and confirm. The rule "an exact match against an unidentified or archived row is never overridable" (15.5) is unchanged. |
+| 14 | Git history on GitHub as the only durable copy | 「認める（パイロット規模なので十分）」 | **RESOLVED, firm-with-caveat.** Accepted **only for the 1–3-exhibition pilot (15.9)**. This is **not** a general backup policy. Before any larger scale, an independent copy plus a restore drill (15.7) is required again. Gate 1's "independent backup / restore drill" stays open beyond the pilot. |
+| 15 | Protect `main` against force-push and deletion | (owner decided to enable it) | **Owner-decided, PENDING MANUAL EXECUTION BY THE OWNER. Not done.** The owner wants branch protection on `main` that blocks force-pushes and deletion. This needs repository admin rights through GitHub Settings → Branches (or an authenticated API call). No agent session in this environment has that access, and executing it is **explicitly out of scope for any agent here**. No write API call was attempted. **Read-only check (unauthenticated, 2026-12-10):** `GET /repos/taiwan-chodofu/taiwan-art-now/branches/main` returns `"protected": false` and `protection.enabled: false`. After the owner enables it, the same public call can confirm `"protected": true`. (`GET .../branches/main/protection`, which shows the detailed rules, returns `401` without auth.) |
+| 6.3 | Permission check: read-scoped token or not | 「認証なしの公開 APIで代替（推奨）」 | **RESOLVED, with a narrower guarantee than the token check.** No token is created. A scratch prototype derives the merger's permission from unauthenticated public responses. It works only in the single case described below, and it fails closed in every other case. |
+
+#### Item 8: diff display (scratch prototype)
+
+New pure functions sit next to `guard_against_unregistered_rows()` in the scratch test file:
+
+- `describe_duplicate_diff(new_item, candidate_item) -> dict` compares the two field by field. The
+  primary fields come first (`museum`, `title_zh`, `title_en`, `dates`), then all other keys sorted
+  (`exhibition_id` is ignored). Each field gets one status: `same`, `formatting_only` (the values differ
+  only in whitespace, full-width/half-width form, or dash/tilde variants), `differs`, `only_in_new`, or
+  `only_in_candidate`. The result also carries the title similarity ratio and `substantive`. That flag is
+  true if any field `differs` or the new item carries a primary field that the candidate lacks.
+  Candidate-only fields, such as `description` and `status` on a real row, are listed but are not
+  substantive. Formatting normalization is used **only** to label a difference. It never decides
+  whether something is a duplicate.
+- `render_duplicate_diff()` turns the result into plain text for a dry-run report or a PR body.
+- `duplicate_guard_report(items, manual, archive)` is a **read-only** dry-run report. It lists every
+  unidentified manual or archive row that PR #166's unchanged `_detect_likely_duplicate()` labels as a
+  candidate, with file, row index, label, the diff, and whether the reviewed file already set
+  `duplicate_review_confirmed`. Confirmed items are listed too, so the reviewer sees the diff before
+  trusting the confirmation.
+- **Wiring:** `guard_against_unregistered_rows()` makes the same accept/refuse decision as before (all
+  earlier tests pass unchanged). When it refuses, the exception now carries `duplicate_diffs` and has
+  the rendered diff in its message.
+
+**Limitation (unchanged detector):** `_detect_likely_duplicate()` flags a fuzzy match only when `museum`
+and `dates` are equal. A near-duplicate that differs only in dates or only in venue is therefore never
+surfaced by the guard or the report, even though `describe_duplicate_diff()` handles such pairs when
+called directly. `test_dates_or_venue_only_difference_is_not_surfaced_by_guard_LIMITATION` records
+this. Widening the detector would be a new matching subsystem and was not done.
+
+| Test | Shows |
+|---|---|
+| `DuplicateDiffDisplayTests` (7) | Dates-only, venue-only and multi-field differences; whitespace/full-width/dash-only differences labelled `formatting_only` and not substantive; identical rows; one-sided fields; list fields such as `artists` |
+| `test_fuzzy_refusal_carries_field_by_field_diff` | A refused fuzzy item carries a diff naming `manual_exhibitions.json` row #0, `differs: [title_zh]`, `same: [museum, dates]`, with zero identity action |
+| `test_exact_refusal_against_archive_shows_identical_diff` | An exact match against `archive.json` is still refused, and the diff shows no substantive difference |
+| `test_formatting_only_near_duplicate_is_labelled_as_such` | A title differing only by a trailing space is still refused (fuzzy, unconfirmed), and the diff says "substantive difference: NO" |
+| `test_dry_run_report_shows_diff_for_confirmed_item_and_is_read_only` | The report shows the diff for an already-confirmed item, lists nothing for a genuinely new item, and leaves all three files byte-identical |
+| `test_dates_or_venue_only_difference_is_not_surfaced_by_guard_LIMITATION` | The limitation above |
+
+#### 6.3: what the unauthenticated public API can and cannot establish
+
+**Empirical findings, real `curl` / `urllib` GETs without any token against this repository on
+2026-12-10:**
+
+| Endpoint (under `/repos/taiwan-chodofu/taiwan-art-now`) | Status | Usable data |
+|---|---|---|
+| `/` | 200 | `private: false`, `visibility: public`, `owner.login: taiwan-chodofu`, `owner.id: 272108177`, `owner.type: User`, `default_branch` |
+| `/collaborators`, `/collaborators/taiwan-chodofu`, `/collaborators/{u}/permission` (owner and a non-owner) | **401** "Requires authentication" | none |
+| `/pulls/166` | 200 | `merged: true`, `merged_at`, `merge_commit_sha`, `merged_by` (`login`, `id`, `type: User`), `head.sha`, `base.ref`, and `author_association: OWNER` (for the PR **author** only; there is no association field for the merger) |
+| `/pulls/166/reviews` | 200 | `[]` (no reviews) |
+| `/issues/166/events` | 200 | exactly one `merged` event: actor `taiwan-chodofu`, `commit_id` = the merge commit, `performed_via_github_app: null` |
+| `/issues/166/comments` | 200 | `author_association` per comment (`OWNER`) |
+| `/commits/f4086ea…` (the merge commit) | 200 | committer `web-flow`, `verification.verified: true` (`valid`), 2 parents |
+| `/branches/main` | 200 | `protected: false` |
+| `/branches/main/protection` | **401** | none |
+| `POST https://api.github.com/graphql` | **403** (returned a rate-limit message) | none; not usable without auth |
+
+The unauthenticated REST limit is 60 requests per hour **per IP address**. The remaining count was seen
+falling from 54 to 45 during this check, and this egress IP may be shared with other users. Any
+`401/403/404/429` is treated as "not approved", never as "approved".
+
+**What the prototype does.** `merge_record_from_public_api(fetch, owner, repo, pr)` never reads a
+permission level, because no unauthenticated endpoint provides one. It derives `admin` for exactly one
+case, the case GitHub's permission model fixes for personal-account repositories: the repository is
+**public** and **owned by a User account**, and the PR's `merged_by` has the **same numeric user id** as
+the repository owner (the id is compared, not the renameable login). It also requires:
+
+- exactly one `merged` event, whose actor id and `commit_id` agree with the PR;
+- a merge commit created and signed by GitHub (committer `web-flow`, `verified: true`);
+- a merge into the default branch.
+
+It returns a record in the shape `verify_batch_merge()` and `mint_owner()` already use, with
+`merged_by_permission: "admin"` and `permission_basis: "public-api:owner-of-user-repo"`. A
+`performed_via_github_app` value is passed through, and `verify_batch_merge()` refuses it as before.
+**Live run (read-only, 2026-12-10) on real PR #166:** it returned `merged_by: taiwan-chodofu`,
+`merged_by_permission: admin`, `merge_commit_sha: f4086ea120080f7e039ce6efa84dc443c5594c90`,
+`head_sha: 5bd28aae2f2255fdfbf3c0ed3a51ef06d1314573`, `merged_at: 2026-12-09T10:46:43Z`,
+`performed_via_github_app: null`. Nothing was minted or written.
+
+**What it CAN establish:** that GitHub recorded the owner account (by id) merging this PR into
+`main`, at this merge commit, from this head, not via a GitHub App, through GitHub's own merge
+machinery. For a user-owned repository, the owner always has full control, so write access at merge
+time follows. In addition, GitHub itself refuses a PR merge from an account without write access.
+
+**What it CANNOT establish, compared with the envisioned token-based check:**
+
+- the permission of **any collaborator other than the owner**: this fails closed
+  (`PermissionUndeterminable`), so in practice **only the owner can approve**. That matches the
+  current policy (`approvers = {owner}`), but adding a second approver later would need a token
+  again, or a change of design;
+- the merger's **current** access (only the state at merge time is inferred);
+- anything for a private repository, or for an organization-owned one (both fail closed);
+- that the account is the human (risk 8.1, accepted in 15.8 a2, is unchanged);
+- availability: unauthenticated rate limits can block the check, which then fails closed;
+- the authenticity of the response beyond TLS to `api.github.com`, the same as the token variant.
+
+Tests in `PublicPermissionCheckTests` (3) use dicts shaped like the real responses above. No network
+is used.
+
+| Test | Shows |
+|---|---|
+| `test_owner_merge_derives_admin_and_mints_without_any_token` | Derivation from public shapes only, with no `collaborators` call. The derived record passes `mint_owner()` and mints |
+| `test_real_shape_of_pr_166_derives_owner_admin` | The real PR #166 values derive `admin` |
+| `test_every_undeterminable_or_inconsistent_case_fails_closed` | 14 cases with zero identity action, plus the GitHub App case: private repo, org-owned repo, a collaborator merger, the same login with a different id, a Bot merger, not merged, a non-default base, no or wrong `merged` event, an unverified or non-`web-flow` merge commit, and a public-API failure (simulated 403) |
+
+#### Evidence (throwaway only)
+
+A fresh WSL clone `~/tan_editorial_r2_throwaway` (Python 3.12.3, real `fcntl`) was checked out at
+`a0a9ab8` with `origin` removed. Only the revised test file was copied in.
+
+```
+python3 -m unittest <DuplicateDiffDisplayTests DuplicateDiffGuardWiringTests PublicPermissionCheckTests>
+Ran 15 tests in 2.604s
+OK
+python3 -m unittest tests.test_exhibition_identity_editorial_approval_verification
+Ran 71 tests in 15.842s        (56 earlier + 15 new)
+OK
+python3 -m unittest discover -s tests -t . -p "test_exhibition_identity_*.py"
+Ran 255 tests in 26.072s       (240 earlier + 15)
+OK
+python3 -m unittest discover -s tests -t .
+Ran 790 tests in 44.032s       (the whole tests/ tree; baseline at a0a9ab8: 775)
+OK (skipped=18)
+```
+
+The whole-tree run modifies `exhibition_details.json` and `validation_log.txt` inside the throwaway.
+The same happens at the `a0a9ab8` baseline without the new tests, so this comes from pre-existing tests.
+
+Sabotage check (throwaway only, not committed; the file was restored byte-identical, `cmp`):
+
+- diffs not attached to the refusal → 3 errors;
+- formatting normalization disabled → 3 failures;
+- owner-id check disabled → 1 failure and 1 error;
+- public-repo check disabled → 1 failure;
+- `web-flow` / verified check disabled → 2 failures.
+
+`sha256sum -c` for the real `exhibition_identity_registry.json`, `manual_exhibitions.json` and
+`archive.json` was OK before and after.
+
+**Still open after this round:** the final fuzzy-duplicate rule (item 8, pending the owner's look at
+the diff display), item 4's rebase part (15.12), item 15's manual execution by the owner, and a
+backup policy beyond the pilot scale (item 14).
+
+Scope is unchanged from 15.11. Only this document and the scratch test file changed. Unchanged:
+`WRITER_RETIRED` (`True`), the real registry, manual and archive data, all workflows,
+`docs/ai-handoff/outbox.md`, and the #157 and #159 branches. No GitHub write API call was made, no
+token or account was created, nothing was merged, and no PR was opened. Ready for independent review.

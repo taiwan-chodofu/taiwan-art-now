@@ -1169,16 +1169,129 @@ def guard_against_unregistered_rows(items, manual_path, archive_path):
     or archive.json that carry no exhibition_id are invisible to build_add_mutate.
     Reuses PR #166's own _detect_likely_duplicate(). Exact -> refuse outright
     (backfill); fuzzy -> fail closed unless the reviewed batch file itself says
-    duplicate_review_confirmed: true."""
+    duplicate_review_confirmed: true.
+
+    Item 8 (doc 15.14): the label decision below is unchanged. When it
+    refuses, the exception now also carries `duplicate_diffs` (the
+    field-by-field diff against every candidate row, from
+    duplicate_guard_report()) and the rendered diff is in its message."""
     legacy = [r for r in json.loads(Path(manual_path).read_text(encoding="utf-8"))["exhibitions"] if not r.get("exhibition_id")]
     if Path(archive_path).exists():
         legacy += [r for r in json.loads(Path(archive_path).read_text(encoding="utf-8"))["exhibitions"] if not r.get("exhibition_id")]
     for item in items:
         label = _detect_likely_duplicate(item["payload"], legacy)
         if label == "exact_match_candidate":
-            raise UnregisteredDuplicateRefused(f"item {item['key']} exactly matches an unidentified manual/archive row")
-        if label == "fuzzy_match_candidate" and item.get("duplicate_review_confirmed") is not True:
-            raise LikelyDuplicateRequiresReviewError(f"item {item['key']} resembles an unidentified manual/archive row")
+            exc_type, msg = UnregisteredDuplicateRefused, "exactly matches an unidentified manual/archive row"
+        elif label == "fuzzy_match_candidate" and item.get("duplicate_review_confirmed") is not True:
+            exc_type, msg = LikelyDuplicateRequiresReviewError, "resembles an unidentified manual/archive row"
+        else:
+            continue
+        entries = duplicate_guard_report([item], manual_path, archive_path)
+        exc = exc_type(f"item {item['key']} {msg}\n" + "\n".join(e["text"] for e in entries))
+        exc.duplicate_diffs = entries
+        raise exc
+
+
+# ---- item 8 (doc 15.14): field-by-field diff display for duplicate candidates
+import difflib  # noqa: E402
+import unicodedata  # noqa: E402
+
+DIFF_PRIMARY_FIELDS = ("museum", "title_zh", "title_en", "dates")
+DIFF_IGNORED_FIELDS = frozenset({"exhibition_id"})
+_DASHES = dict.fromkeys(map(ord, "‐‑‒–—―−～〜~"), "-")
+
+
+def _normalize_for_diff(value):
+    """Formatting-insensitive form used ONLY to label a difference as
+    'formatting_only'. NFKC (full-width -> half-width, full-width space ->
+    space), dash/tilde variants -> '-', spacing around '-' and runs of
+    whitespace collapsed, ends trimmed. Never used to decide a duplicate."""
+    if isinstance(value, str):
+        s = unicodedata.normalize("NFKC", value).translate(_DASHES)
+        s = re.sub(r"\s*-\s*", " - ", s)
+        return re.sub(r"\s+", " ", s).strip()
+    if isinstance(value, list):
+        return [_normalize_for_diff(v) for v in value]
+    return value
+
+
+def describe_duplicate_diff(new_item, candidate_item):
+    """Field-by-field comparison of a new submission payload with one
+    near-duplicate candidate row. Pure function; reads nothing, writes
+    nothing. Each field gets one status:
+      same              -- byte-identical value
+      formatting_only   -- differs only in whitespace / full-width / dash form
+      differs           -- a real difference in value
+      only_in_new / only_in_candidate -- the field exists on one side only
+    `substantive` is True if any field `differs`, or the NEW item carries a
+    PRIMARY field (museum, title_zh, title_en, dates) the candidate lacks.
+    Candidate-only fields (title_en, description, status, ... on a real row)
+    are listed but are not substantive: a new payload normally carries only a
+    few fields, and leaving a field out does not contradict the candidate."""
+    keys = set(new_item) | set(candidate_item)
+    order = [f for f in DIFF_PRIMARY_FIELDS if f in keys] + sorted(keys - set(DIFF_PRIMARY_FIELDS) - DIFF_IGNORED_FIELDS)
+    fields, buckets = {}, {s: [] for s in ("same", "formatting_only", "differs", "only_in_new", "only_in_candidate")}
+    for f in order:
+        if f not in candidate_item:
+            status = "only_in_new"
+        elif f not in new_item:
+            status = "only_in_candidate"
+        elif new_item[f] == candidate_item[f]:
+            status = "same"
+        elif _normalize_for_diff(new_item[f]) == _normalize_for_diff(candidate_item[f]):
+            status = "formatting_only"
+        else:
+            status = "differs"
+        fields[f] = {"status": status, "new": new_item.get(f), "candidate": candidate_item.get(f)}
+        buckets[status].append(f)
+    t_new = new_item.get("title_zh") or new_item.get("title_en") or ""
+    t_cand = candidate_item.get("title_zh") or candidate_item.get("title_en") or ""
+    similarity = round(difflib.SequenceMatcher(None, t_new, t_cand).ratio(), 3) if t_new and t_cand else None
+    substantive = bool(buckets["differs"]) or any(f in DIFF_PRIMARY_FIELDS for f in buckets["only_in_new"])
+    return dict(buckets, fields=fields, substantive=substantive, title_similarity=similarity)
+
+
+def render_duplicate_diff(diff, *, header=""):
+    """Plain-text rendering for a dry-run report or a PR body."""
+    lines = [header] if header else []
+    for f, d in diff["fields"].items():
+        s = d["status"]
+        if s == "same":
+            continue
+        tag = {"differs": "DIFFERS", "formatting_only": "FORMATTING ONLY", "only_in_new": "ONLY IN NEW",
+               "only_in_candidate": "ONLY IN CANDIDATE"}[s]
+        lines.append(f"  {tag:<17} {f}: new={d['new']!r} candidate={d['candidate']!r}")
+    lines.append(f"  same: {', '.join(diff['same']) or '(none)'}")
+    lines.append(f"  title similarity: {diff['title_similarity']}  substantive difference: "
+                 f"{'yes' if diff['substantive'] else 'NO (formatting only / identical)'}")
+    return "\n".join(lines)
+
+
+def duplicate_guard_report(items, manual_path, archive_path):
+    """Read-only dry-run report: for every item, every unidentified
+    manual/archive row that _detect_likely_duplicate() (PR #166, unchanged)
+    labels as a candidate when compared on its own, with the field-by-field
+    diff. Also lists items whose fuzzy match the reviewed file already
+    confirmed, so a reviewer sees the diff BEFORE trusting the confirmation."""
+    sources = [("manual_exhibitions.json", manual_path), ("archive.json", archive_path)]
+    out = []
+    for item in items:
+        for fname, path in sources:
+            if not Path(path).exists():
+                continue
+            for idx, row in enumerate(json.loads(Path(path).read_text(encoding="utf-8"))["exhibitions"]):
+                if row.get("exhibition_id"):
+                    continue
+                label = _detect_likely_duplicate(item["payload"], [row])
+                if label is None:
+                    continue
+                diff = describe_duplicate_diff(item["payload"], row)
+                confirmed = item.get("duplicate_review_confirmed") is True
+                header = (f"item {item['key']} vs {fname} row #{idx}: {label}"
+                          f" (duplicate_review_confirmed in reviewed file: {'yes' if confirmed else 'no'})")
+                out.append({"key": item["key"], "label": label, "file": fname, "index": idx,
+                            "confirmed": confirmed, "diff": diff, "text": render_duplicate_diff(diff, header=header)})
+    return out
 
 
 def before_first_push(action):
@@ -1699,6 +1812,341 @@ class OwnerDecisionTests(_Guard):
         self.assertEqual(res["status"], "pushed")
         self.assertEqual(len(recs), 1)
         self.assert_real_invariant_every_commit()
+
+
+# ===================================================================
+# OWNER DECISIONS 2026-12-10, round 2 (doc section 15.14), scratch only.
+#   - item 8: field-by-field diff display (describe_duplicate_diff() etc.,
+#     defined next to guard_against_unregistered_rows() above);
+#   - 6.3: token-free merger-permission check from UNAUTHENTICATED public
+#     REST responses. Empirically (2026-12-10, real curl against this repo):
+#     /collaborators/{u}/permission, /collaborators, /branches/main/protection
+#     -> 401 without auth; GraphQL -> 403 without auth. /repos/{o}/{r},
+#     /pulls/{n}, /issues/{n}/events, /commits/{sha}, /branches/main -> 200.
+#     So the prototype does NOT read a permission level. It derives "admin"
+#     only for the one case GitHub's permission model fixes it: the merger is
+#     the owner (same numeric user id) of a PUBLIC, USER-owned repository.
+#     Every other case fails closed. Tests inject dicts shaped like those
+#     real responses; nothing here touches the network.
+# ===================================================================
+class PermissionUndeterminable(UnauthorizedApprover):
+    """The public API cannot establish the merger's write access."""
+
+
+class PublicApiUnavailable(ApprovalRejected):
+    """A public GET failed (401/403/404/429, rate limit, network)."""
+
+
+def merge_record_from_public_api(fetch, owner, repo, pr_number):
+    """fetch(path) -> parsed JSON for GET https://api.github.com{path}, or raises
+    PublicApiUnavailable. Returns a merge record in the shape
+    verify_batch_merge()/mint_owner() already consume, with
+    merged_by_permission DERIVED (never read). Raises on anything it cannot
+    establish."""
+    base = f"/repos/{owner}/{repo}"
+    meta = fetch(base)
+    pr = fetch(f"{base}/pulls/{pr_number}")
+    if meta.get("private") is not False or meta.get("visibility") != "public":
+        raise PermissionUndeterminable("repository is not public; the public-API reasoning does not apply")
+    if (meta.get("owner") or {}).get("type") != "User":
+        raise PermissionUndeterminable("repository is not owned by a personal account; owner != merger is possible")
+    if not pr.get("merged"):
+        raise MissingApproval(f"PR {pr_number} is not merged")
+    if (pr.get("base") or {}).get("ref") != meta.get("default_branch"):
+        raise AmbiguousApproval("PR was not merged into the default branch")
+    merger = pr.get("merged_by") or {}
+    if merger.get("type") != "User":
+        raise UnauthorizedApprover("merged_by is not a user account")
+    if merger.get("id") is None or merger.get("id") != meta["owner"].get("id"):
+        raise PermissionUndeterminable(
+            "merger is not the repository owner; a collaborator's permission level is not readable without auth (401)")
+    mc = pr.get("merge_commit_sha")
+    merged_events = [e for e in fetch(f"{base}/issues/{pr_number}/events") if e.get("event") == "merged"]
+    if len(merged_events) != 1:
+        raise AmbiguousApproval(f"expected exactly one 'merged' event, found {len(merged_events)}")
+    ev = merged_events[0]
+    if (ev.get("actor") or {}).get("id") != merger["id"] or ev.get("commit_id") != mc:
+        raise AmbiguousApproval("'merged' event actor/commit disagree with the pull request")
+    commit = fetch(f"{base}/commits/{mc}")
+    ver = (commit.get("commit") or {}).get("verification") or {}
+    if not ver.get("verified") or (commit.get("committer") or {}).get("login") != "web-flow":
+        raise AmbiguousApproval("merge commit was not created and signed by GitHub (web-flow)")
+    return {
+        "pr_number": pr_number, "merged": True, "merged_by": merger["login"],
+        "merged_by_permission": "admin",  # derived: owner of a public user-owned repo
+        "permission_basis": "public-api:owner-of-user-repo",
+        "performed_via_github_app": ev.get("performed_via_github_app"),
+        "merge_commit_sha": mc, "head_sha": (pr.get("head") or {}).get("sha"), "merged_at": pr.get("merged_at"),
+    }
+
+
+def fake_public_api(owner_login="owner-login", owner_id=1001, *, mc, head, pr_number, merger=None,
+                    private=False, owner_type="User", merged=True, base_ref="main", events=None,
+                    verified=True, committer="web-flow", fail_path=None):
+    """Dicts shaped like the real unauthenticated responses observed for this
+    repo (PR #166 on 2026-12-10), trimmed to the fields used."""
+    merger = merger or {"login": owner_login, "id": owner_id, "type": "User"}
+    if events is None:
+        events = [{"event": "ready_for_review", "actor": merger, "commit_id": None, "performed_via_github_app": None},
+                  {"event": "merged", "actor": merger, "commit_id": mc, "performed_via_github_app": None},
+                  {"event": "closed", "actor": merger, "commit_id": None, "performed_via_github_app": None}]
+    base = f"/repos/{owner_login}/repo"
+    responses = {
+        base: {"private": private, "visibility": "private" if private else "public", "default_branch": "main",
+               "owner": {"login": owner_login, "id": owner_id, "type": owner_type}},
+        f"{base}/pulls/{pr_number}": {"merged": merged, "merged_at": "2026-12-10T03:00:00Z" if merged else None,
+                                     "merge_commit_sha": mc, "merged_by": merger if merged else None,
+                                     "head": {"sha": head}, "base": {"ref": base_ref}},
+        f"{base}/issues/{pr_number}/events": events,
+        f"{base}/commits/{mc}": {"sha": mc, "committer": {"login": committer},
+                                 "commit": {"verification": {"verified": verified, "reason": "valid" if verified else "unsigned"}}},
+    }
+    calls = []
+
+    def fetch(path):
+        calls.append(path)
+        if path == fail_path:
+            raise PublicApiUnavailable(f"GET {path}: 403 rate limit exceeded")
+        if path not in responses:
+            raise PublicApiUnavailable(f"GET {path}: 404")
+        return deepcopy(responses[path])
+    fetch.calls = calls
+    return fetch
+
+
+def _seed_real_format(w):
+    """Same real-format seed FinalGapCheckTests/OwnerDecisionTests write."""
+    write_like_archive_job(w / "manual_exhibitions.json",
+                           {"generated": "2026-12-01T00:00:00+08:00", "exhibitions": [ROW_UNRELATED, ROW_ENDING]})
+    write_like_archive_job(w / "archive.json", {"exhibitions": [ROW_ARCHIVED]})
+    git(w, "add", "manual_exhibitions.json", "archive.json")
+    git(w, *GIT_ID, "commit", "-m", "real-format seed")
+    git(w, "push")
+
+
+class DuplicateDiffDisplayTests(unittest.TestCase):
+    """Item 8: pure-function behaviour of describe_duplicate_diff()."""
+    BASE = {"museum": "m1", "title_zh": "春の展覧会", "dates": "2027.01.01 - 2027.03.01"}
+
+    def tearDown(self):
+        self.assertEqual(REAL_REGISTRY_PATH.read_bytes(), _REAL_REGISTRY_BYTES_AT_IMPORT)
+        self.assertEqual(REAL_MANUAL_PATH.read_bytes(), _REAL_MANUAL_BYTES_AT_IMPORT)
+
+    def test_dates_only_difference(self):
+        d = describe_duplicate_diff(self.BASE, dict(self.BASE, dates="2027.01.01 - 2027.04.30"))
+        self.assertEqual((d["differs"], d["same"], d["formatting_only"]), (["dates"], ["museum", "title_zh"], []))
+        self.assertTrue(d["substantive"])
+        self.assertEqual(d["fields"]["dates"], {"status": "differs", "new": "2027.01.01 - 2027.03.01",
+                                                "candidate": "2027.01.01 - 2027.04.30"})
+        self.assertEqual(d["title_similarity"], 1.0)
+
+    def test_venue_only_difference(self):
+        d = describe_duplicate_diff(self.BASE, dict(self.BASE, museum="m2"))
+        self.assertEqual((d["differs"], d["same"]), (["museum"], ["title_zh", "dates"]))
+        self.assertTrue(d["substantive"])
+
+    def test_multiple_fields_differ(self):
+        cand = {"museum": "m2", "title_zh": "春の展覧会II", "dates": "2027.02.01 - 2027.03.01"}
+        d = describe_duplicate_diff(self.BASE, cand)
+        self.assertEqual(d["differs"], ["museum", "title_zh", "dates"])
+        self.assertEqual(d["same"], [])
+        self.assertLess(d["title_similarity"], 1.0)
+        text = render_duplicate_diff(d, header="hdr")
+        for f in ("museum", "title_zh", "dates"):
+            self.assertIn(f"DIFFERS           {f}:", text)
+        self.assertIn("substantive difference: yes", text)
+
+    def test_whitespace_and_formatting_only_is_not_substantive(self):
+        cand = {"museum": "m1", "title_zh": "春の展覧会　", "dates": "２０２７.01.01–2027.03.01"}
+        d = describe_duplicate_diff(self.BASE, cand)
+        self.assertEqual(d["differs"], [])
+        self.assertEqual(d["formatting_only"], ["title_zh", "dates"])
+        self.assertEqual(d["same"], ["museum"])
+        self.assertFalse(d["substantive"])
+        text = render_duplicate_diff(d)
+        self.assertIn("FORMATTING ONLY   title_zh:", text)
+        self.assertIn("substantive difference: NO", text)
+
+    def test_identical_rows(self):
+        d = describe_duplicate_diff(self.BASE, dict(self.BASE))
+        self.assertEqual((d["same"], d["differs"], d["substantive"]), (["museum", "title_zh", "dates"], [], False))
+
+    def test_one_sided_fields(self):
+        real_row = dict(self.BASE, description="説明", status="current", exhibition_id="ignored")
+        d = describe_duplicate_diff(dict(self.BASE), real_row)
+        self.assertEqual(d["only_in_candidate"], ["description", "status"], "exhibition_id is ignored")
+        self.assertFalse(d["substantive"], "candidate-only fields are listed, not substantive")
+        d2 = describe_duplicate_diff(dict(self.BASE, title_en="Spring"), self.BASE)
+        self.assertEqual(d2["only_in_new"], ["title_en"])
+        self.assertTrue(d2["substantive"], "a primary field only the new item carries is substantive")
+        d3 = describe_duplicate_diff(self.BASE, dict(self.BASE, title_en="Spring"))
+        self.assertEqual((d3["only_in_candidate"], d3["substantive"]), (["title_en"], False))
+
+    def test_list_fields_compare_by_value(self):
+        d = describe_duplicate_diff(dict(self.BASE, artists=["王 小明"]), dict(self.BASE, artists=["王　小明 "]))
+        self.assertEqual(d["formatting_only"], ["artists"])
+        d = describe_duplicate_diff(dict(self.BASE, artists=["王小明"]), dict(self.BASE, artists=["李小華"]))
+        self.assertEqual(d["differs"], ["artists"])
+
+
+class DuplicateDiffGuardWiringTests(_Guard):
+    """Item 8: the diff reaches the existing guard's refusal and a read-only
+    dry-run report, in the real-format seed (FinalGapCheckTests' rows)."""
+    squash_merge_batch = BatchTests.squash_merge_batch
+    tip = FinalGapCheckTests.tip
+    mint_commits = FinalGapCheckTests.mint_commits
+    assert_zero_action = FinalGapCheckTests.assert_zero_action
+    def setUp(self):
+        super().setUp()
+        _seed_real_format(self.s.work)
+
+    @staticmethod
+    def key3(row, **over):
+        return dict({k: row[k] for k in ("museum", "title_zh", "dates")}, **over)
+
+    def test_fuzzy_refusal_carries_field_by_field_diff(self):
+        items = items_for(1, "b300") + [{"key": "02", "payload": self.key3(ROW_UNRELATED, title_zh="無関係の現行展。")}]
+        mc = self.squash_merge_batch(300, items)
+        caught = {}
+
+        def run():
+            try:
+                mint_final(self.s.clone("m300"), 300, merge_record(300, mc))
+            except LikelyDuplicateRequiresReviewError as e:
+                caught["e"] = e
+                raise
+        self.assert_zero_action(LikelyDuplicateRequiresReviewError, run)
+        [entry] = caught["e"].duplicate_diffs
+        self.assertEqual((entry["key"], entry["label"], entry["file"], entry["index"], entry["confirmed"]),
+                         ("02", "fuzzy_match_candidate", "manual_exhibitions.json", 0, False))
+        self.assertEqual(entry["diff"]["differs"], ["title_zh"])
+        self.assertEqual(entry["diff"]["same"], ["museum", "dates"])
+        self.assertIn("DIFFERS           title_zh: new='無関係の現行展。' candidate='無関係の現行展'", str(caught["e"]))
+
+    def test_exact_refusal_against_archive_shows_identical_diff(self):
+        mc = self.squash_merge_batch(301, [{"key": "01", "payload": self.key3(ROW_ARCHIVED)}])
+        caught = {}
+
+        def run():
+            try:
+                mint_final(self.s.clone("m301"), 301, merge_record(301, mc))
+            except UnregisteredDuplicateRefused as e:
+                caught["e"] = e
+                raise
+        self.assert_zero_action(UnregisteredDuplicateRefused, run)
+        [entry] = caught["e"].duplicate_diffs
+        self.assertEqual((entry["file"], entry["label"]), ("archive.json", "exact_match_candidate"))
+        self.assertEqual(entry["diff"]["differs"], [])
+        self.assertEqual(entry["diff"]["only_in_candidate"], ["status"])
+        self.assertFalse(entry["diff"]["substantive"])
+
+    def test_formatting_only_near_duplicate_is_labelled_as_such(self):
+        mc = self.squash_merge_batch(302, [{"key": "01", "payload": self.key3(ROW_UNRELATED, title_zh="無関係の現行展 ")}])
+        caught = {}
+
+        def run():
+            try:
+                mint_final(self.s.clone("m302"), 302, merge_record(302, mc))
+            except LikelyDuplicateRequiresReviewError as e:
+                caught["e"] = e
+                raise
+        self.assert_zero_action(LikelyDuplicateRequiresReviewError, run)
+        d = caught["e"].duplicate_diffs[0]["diff"]
+        self.assertEqual((d["formatting_only"], d["differs"], d["substantive"]), (["title_zh"], [], False))
+        self.assertIn("substantive difference: NO", str(caught["e"]))
+
+    def test_dry_run_report_shows_diff_for_confirmed_item_and_is_read_only(self):
+        items = [{"key": "01", "payload": self.key3(ROW_UNRELATED, title_zh="無関係の現行展。"), "duplicate_review_confirmed": True},
+                 {"key": "02", "payload": {"museum": "z9", "title_zh": "完全新規", "dates": "2027.05.01 - 2027.06.01"}}]
+        c = self.s.clone("dry")
+        before = {p: (c / p).read_bytes() for p in ("manual_exhibitions.json", "archive.json", "registry.json")}
+        report = duplicate_guard_report(items, c / "manual_exhibitions.json", c / "archive.json")
+        self.assertEqual({p: (c / p).read_bytes() for p in before}, before, "report is read-only")
+        self.assertEqual([(e["key"], e["confirmed"]) for e in report], [("01", True)], "new item has no candidate")
+        self.assertIn("duplicate_review_confirmed in reviewed file: yes", report[0]["text"])
+        guard_against_unregistered_rows(items, c / "manual_exhibitions.json", c / "archive.json")  # confirmed -> passes
+
+    def test_dates_or_venue_only_difference_is_not_surfaced_by_guard_LIMITATION(self):
+        """describe_duplicate_diff() handles these, but PR #166's detector
+        (unchanged) requires equal museum AND dates for a fuzzy match, so the
+        guard never reports them; they are only caught by human review."""
+        c = self.s.clone("lim")
+        for payload in (self.key3(ROW_UNRELATED, dates="2027.01.01 - 2027.03.31"),
+                        self.key3(ROW_UNRELATED, museum="u9")):
+            self.assertEqual(duplicate_guard_report([{"key": "01", "payload": payload}],
+                                                    c / "manual_exhibitions.json", c / "archive.json"), [])
+
+
+class PublicPermissionCheckTests(_Guard):
+    """6.3: token-free merger-permission check from unauthenticated public API shapes."""
+    tip = FinalGapCheckTests.tip
+    mint_commits = FinalGapCheckTests.mint_commits
+    assert_zero_action = FinalGapCheckTests.assert_zero_action
+    merge_pr = OwnerDecisionTests.merge_pr
+    def setUp(self):
+        super().setUp()
+        _seed_real_format(self.s.work)
+    NOON = datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc)
+
+    def _merged(self, pr, method="squash"):
+        return self.merge_pr(pr, [{f"{PENDING_DIR}batch-{pr}.json": items_for(1, f"b{pr}")}], method)
+
+    def test_owner_merge_derives_admin_and_mints_without_any_token(self):
+        pr = 400
+        mc, head = self._merged(pr)
+        fetch = fake_public_api(mc=mc, head=head, pr_number=pr)
+        rec = merge_record_from_public_api(fetch, "owner-login", "repo", pr)
+        self.assertEqual((rec["merged_by"], rec["merged_by_permission"], rec["permission_basis"]),
+                         ("owner-login", "admin", "public-api:owner-of-user-repo"))
+        self.assertEqual((rec["head_sha"], rec["merge_commit_sha"]), (head, mc))
+        self.assertFalse([p for p in fetch.calls if "collaborators" in p], "no permission endpoint is called")
+        recs, res = mint_owner(self.s.clone("m400"), pr, rec, now_utc=self.NOON)
+        self.assertEqual((res["status"], len(recs)), ("pushed", 1))
+
+    def test_real_shape_of_pr_166_derives_owner_admin(self):
+        """Values copied from the real unauthenticated responses (2026-12-10)."""
+        mc, head = "f4086ea120080f7e039ce6efa84dc443c5594c90", "5bd28aae2f2255fdfbf3c0ed3a51ef06d1314573"
+        fetch = fake_public_api("taiwan-chodofu", 272108177, mc=mc, head=head, pr_number=166)
+        rec = merge_record_from_public_api(fetch, "taiwan-chodofu", "repo", 166)
+        self.assertEqual((rec["merged_by"], rec["merged_by_permission"]), ("taiwan-chodofu", "admin"))
+
+    def test_every_undeterminable_or_inconsistent_case_fails_closed(self):
+        pr = 401
+        mc, head = self._merged(pr)
+        collaborator = {"login": "helper", "id": 2002, "type": "User"}
+        bot = {"login": "owner-login", "id": 1001, "type": "Bot"}
+        renamed_impostor = {"login": "owner-login", "id": 9999, "type": "User"}
+        app = {"slug": "x"}
+        cases = [
+            ({"private": True}, PermissionUndeterminable),
+            ({"owner_type": "Organization"}, PermissionUndeterminable),
+            ({"merger": collaborator}, PermissionUndeterminable),
+            ({"merger": renamed_impostor}, PermissionUndeterminable),
+            ({"merger": bot}, UnauthorizedApprover),
+            ({"merged": False}, MissingApproval),
+            ({"base_ref": "release"}, AmbiguousApproval),
+            ({"events": []}, AmbiguousApproval),
+            ({"events": [{"event": "merged", "actor": collaborator, "commit_id": mc, "performed_via_github_app": None}]},
+             AmbiguousApproval),
+            ({"events": [{"event": "merged", "actor": {"id": 1001}, "commit_id": head, "performed_via_github_app": None}]},
+             AmbiguousApproval),
+            ({"verified": False}, AmbiguousApproval),
+            ({"committer": "owner-login"}, AmbiguousApproval),
+            ({"fail_path": "/repos/owner-login/repo/pulls/401"}, PublicApiUnavailable),
+            ({"fail_path": "/repos/owner-login/repo/issues/401/events"}, PublicApiUnavailable),
+        ]
+        for over, exc in cases:
+            with self.subTest(over=over):
+                fetch = fake_public_api(mc=mc, head=head, pr_number=pr, **over)
+                self.assert_zero_action(exc, lambda f=fetch: mint_owner(
+                    self.s.clone(f"m{os.urandom(3).hex()}"), pr, merge_record_from_public_api(f, "owner-login", "repo", pr),
+                    now_utc=self.NOON))
+        # merged via a GitHub App: derivation passes it through, verify_batch_merge() refuses it
+        fetch = fake_public_api(mc=mc, head=head, pr_number=pr, events=[
+            {"event": "merged", "actor": {"login": "owner-login", "id": 1001, "type": "User"}, "commit_id": mc,
+             "performed_via_github_app": app}])
+        self.assert_zero_action(UnauthorizedApprover, lambda: mint_owner(
+            self.s.clone("mapp"), pr, merge_record_from_public_api(fetch, "owner-login", "repo", pr), now_utc=self.NOON))
 
 
 if __name__ == "__main__":
