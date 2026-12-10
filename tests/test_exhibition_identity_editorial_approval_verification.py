@@ -849,5 +849,248 @@ class KnownGapAndStrippedIdTests(_Guard):
         self.assertEqual(again["exhibition_id"], rec["exhibition_id"])
 
 
+# ===================================================================
+# BATCH REVISION (doc section 3B): one merged PR = one reviewed batch of
+# many exhibitions. Approval = GitHub's own merge record for that PR (no
+# hand-typed SHA/digest); binding = the batch file blob at the merge commit.
+# Only the genuinely new batch failure modes are tested here; the persistence
+# properties (P1/P3/P4/P5 above) are reused unchanged by the batch mint.
+# ===================================================================
+BATCH_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+PENDING_DIR = "submissions/pending/"
+
+
+class BatchConflict(ApprovalRejected):
+    pass
+
+
+def batch_sha256(batch_id, items):
+    body = {"batch_id": batch_id, "items": sorted(items, key=lambda i: i["key"])}
+    return hashlib.sha256(
+        json.dumps(body, sort_keys=True, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    ).hexdigest()
+
+
+def item_source(batch_id, item):
+    """An item with no natural source of its own gets a per-item derived one.
+    A source shared by two items would trip PR #166's DuplicateSourceError."""
+    return item.get("source") or {"kind": "manual_review", "reference": f"{batch_id}/{item['key']}"}
+
+
+def verify_batch_merge(repo, merge_record, pr_number, policy=POLICY):
+    """merge_record is shaped like GET /repos/{o}/{r}/pulls/{n} (merged,
+    merged_by, merge_commit_sha) + the merged_by collaborator permission."""
+    if not merge_record.get("merged"):
+        raise MissingApproval(f"PR {pr_number} is not merged")
+    if merge_record.get("pr_number") != pr_number:
+        raise ReplayedApproval("merge record belongs to a different PR")
+    if merge_record.get("performed_via_github_app") is not None:
+        raise UnauthorizedApprover("merged via a GitHub App")
+    if merge_record.get("merged_by") not in policy["approvers"]:
+        raise UnauthorizedApprover(f"{merge_record.get('merged_by')} is not a designated approver")
+    if merge_record.get("merged_by_permission") not in policy["write_permissions"]:
+        raise UnauthorizedApprover("merger lacks write access")
+    mc = merge_record["merge_commit_sha"]
+    if git(repo, "merge-base", "--is-ancestor", mc, "origin/main", check=False).returncode != 0:
+        raise AmbiguousApproval("merge commit is not on main")
+    added = [p for p in git(repo, "diff", "--name-only", "--diff-filter=A", f"{mc}^", mc, "--", PENDING_DIR).stdout.splitlines() if p]
+    modified = [p for p in git(repo, "diff", "--name-only", "--diff-filter=MR", f"{mc}^", mc, "--", PENDING_DIR).stdout.splitlines() if p]
+    if len(added) != 1 or modified:
+        raise AmbiguousApproval(f"merge must ADD exactly one batch file and modify none: added={added} modified={modified}")
+    path = added[0]
+    if git(repo, "rev-parse", f"origin/main:{path}", check=False).stdout.strip() != git(repo, "rev-parse", f"{mc}:{path}").stdout.strip():
+        raise StaleApproval("batch file on main differs from (or is gone since) the merged, reviewed version")
+    items = json.loads(git(repo, "show", f"{mc}:{path}").stdout)["items"]
+    keys = [i.get("key") for i in items]
+    if not items or len(set(keys)) != len(keys) or not all(isinstance(k, str) and BATCH_KEY_RE.match(k) for k in keys):
+        raise AmbiguousApproval("batch items must have unique, well-formed keys")
+    batch_id = f"github_pr:{pr_number}"
+    return items, {"batch_id": batch_id, "merge_commit": mc, "merged_by": merge_record["merged_by"],
+                   "batch_sha256": batch_sha256(batch_id, items)}
+
+
+def build_batch_mint_mutate(items, approval, manual_path, captured):
+    """All-or-nothing: every item is minted in ONE mutation (one transaction,
+    one commit), or the mutation raises and nothing is written."""
+    bid = approval["batch_id"]
+    prefix = f"editorial:{bid}/"
+    want = {prefix + i["key"] for i in items}
+
+    def mutate(records):
+        have = {r["create_request_id"] for r in records if str(r.get("create_request_id", "")).startswith(prefix)}
+        if have and (have != want or any(
+                r["editorial_approval"]["batch_sha256"] != approval["batch_sha256"]
+                for r in records if r.get("create_request_id") in have)):
+            raise BatchConflict(f"{bid} is already (partly) minted with a different item set/payload")
+        for r in records:
+            ea = r.get("editorial_approval") or {}
+            if ea.get("merge_commit") == approval["merge_commit"] and ea.get("batch_id") != bid:
+                raise ReplayedApproval("this merge approval was already consumed by another batch")
+        out, captured["records"] = records, []
+        for item in sorted(items, key=lambda i: i["key"]):
+            cap = {}
+            before = len(out)
+            out = build_add_mutate(
+                deepcopy(item["payload"]), cap, create_request_id=prefix + item["key"], authorize_create=True,
+                source=item_source(bid, item), duplicate_review_confirmed=item.get("duplicate_review_confirmed") is True,
+            )(out)
+            if len(out) > before:
+                out[-1]["editorial_approval"] = dict(approval, submission_id=f"{bid}/{item['key']}")
+                cap["record"] = deepcopy(out[-1])
+            captured["records"].append(cap["record"])
+        project_manual(manual_path, out)
+        return out
+    return mutate
+
+
+def merge_record(pr, sha, **over):
+    rec = {"pr_number": pr, "merged": True, "merged_by": "owner-login", "merged_by_permission": "admin",
+           "performed_via_github_app": None, "merge_commit_sha": sha}
+    rec.update(over)
+    return rec
+
+
+def mint_batch(clone, pr, record, *, max_attempts=3):
+    clone = Path(clone)
+    git(clone, "fetch")
+    items, approval = verify_batch_merge(clone, record, pr)
+    captured = {}
+    result = attempt_with_retry(
+        clone / "registry.json",
+        build_batch_mint_mutate(items, approval, clone / "manual_exhibitions.json", captured),
+        f"identity: create batch {approval['batch_id']} ({len(items)} items, merge {approval['merge_commit'][:10]})",
+        run=stage_manual_too(runner(clone), clone / "manual_exhibitions.json"), max_attempts=max_attempts,
+    )
+    return captured["records"], result
+
+
+def items_for(n, tag):
+    return [{"key": f"{i:02d}", "payload": {"museum": f"{tag}-m{i}", "title_zh": f"{tag}展{i}",
+                                             "dates": "2027.07.01 - 2027.08.01"}} for i in range(1, n + 1)]
+
+
+class BatchTests(_Guard):
+    def squash_merge_batch(self, pr, items, *, path=None):
+        """Simulate: PR branch adds one batch file, owner merges (squash)."""
+        sub = self.s.submitter
+        git(sub, "fetch")
+        git(sub, "checkout", "-B", f"pr-{pr}", "origin/main")
+        f = sub / (path or f"{PENDING_DIR}batch-{pr}.json")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"items": items}, ensure_ascii=False), encoding="utf-8")
+        git(sub, "add", "submissions")
+        git(sub, *GIT_ID, "commit", "-m", f"batch {pr}")
+        git(sub, "checkout", "-B", "main", "origin/main")
+        git(sub, "merge", "--squash", f"pr-{pr}")
+        git(sub, *GIT_ID, "commit", "-m", f"Squash merge PR #{pr}")
+        git(sub, "push", "origin", "main")
+        return git(sub, "rev-parse", "HEAD").stdout.strip()
+
+    def assert_zero_identity_action(self, exc, clone, pr, record):
+        before_remote = self.s.remote_commits()
+        before = (Path(clone) / "registry.json").read_bytes()
+        with self.assertRaises(exc):
+            mint_batch(clone, pr, record)
+        git(clone, "reset", "--hard", "@{u}")
+        self.assertEqual(self.s.remote_commits(), before_remote, "nothing may be pushed")
+        reg, _ = self.s.remote_state()
+        self.assertFalse([r for r in reg if str(r.get("create_request_id", "")).startswith(f"editorial:github_pr:{pr}/")],
+                         "no item of a rejected batch may be minted")
+        return before
+
+    def test_24_item_batch_mints_all_in_one_commit_with_distinct_per_item_ids(self):
+        mc = self.squash_merge_batch(50, items_for(24, "b50"))
+        recs, res = mint_batch(self.s.clone("a"), 50, merge_record(50, mc))
+        self.assertEqual(res["status"], "pushed")
+        self.assertEqual(len({r["exhibition_id"] for r in recs}), 24)
+        self.assertEqual({r["create_request_id"] for r in recs}, {f"editorial:github_pr:50/{i:02d}" for i in range(1, 25)})
+        self.assertEqual({r["editorial_approval"]["batch_sha256"] for r in recs}, {batch_sha256("github_pr:50", items_for(24, "b50"))})
+        self.assertEqual({r["editorial_approval"]["merge_commit"] for r in recs}, {mc})
+        tip = self.s.remote_commits()[0]
+        self.assertEqual(sorted(git(self.s.bare, "show", "--name-only", "--format=", tip).stdout.split()),
+                         ["manual_exhibitions.json", "registry.json"])
+        self.assert_invariant_every_commit()
+        again, res2 = mint_batch(self.s.clone("b"), 50, merge_record(50, mc))  # replay of the same approval
+        self.assertEqual(res2["status"], "no_changes")
+        self.assertEqual([r["exhibition_id"] for r in again], [r["exhibition_id"] for r in recs])
+
+    def test_partial_failure_rejects_whole_batch_then_corrected_batch_mints(self):
+        items = items_for(5, "b60")
+        items[2]["payload"] = {"museum": "m1", "title_zh": "既存A", "dates": "2026.01.01 - 2026.02.01"}  # dup of seed
+        mc = self.squash_merge_batch(60, items)
+        self.assert_zero_identity_action(LikelyDuplicateRequiresReviewError, self.s.clone("a"), 60, merge_record(60, mc))
+        # recovery = a NEW reviewed batch (PR 61) without the bad row; batch 60 can never mint
+        fixed = [i for i in items if i["key"] != "03"]
+        mc61 = self.squash_merge_batch(61, fixed)
+        recs, _ = mint_batch(self.s.clone("b"), 61, merge_record(61, mc61))
+        self.assertEqual(len(recs), 4)
+        self.assert_invariant_every_commit()
+
+    def test_shared_source_across_items_is_rejected_but_derived_per_item_source_works(self):
+        shared = [dict(i, source={"kind": "manual_review", "reference": "sweep-2026-12"}) for i in items_for(3, "b62")]
+        mc = self.squash_merge_batch(62, shared)
+        self.assert_zero_identity_action(DuplicateSourceError, self.s.clone("a"), 62, merge_record(62, mc))
+        mc63 = self.squash_merge_batch(63, items_for(3, "b63"))
+        recs, _ = mint_batch(self.s.clone("b"), 63, merge_record(63, mc63))
+        self.assertEqual(sorted(r["source"]["reference"] for r in recs), [f"github_pr:63/{i:02d}" for i in (1, 2, 3)])
+
+    def test_same_exhibition_twice_in_one_batch_rejects_whole_batch(self):
+        items = items_for(3, "b64")
+        items[2]["payload"] = dict(items[0]["payload"])
+        mc = self.squash_merge_batch(64, items)
+        self.assert_zero_identity_action(LikelyDuplicateRequiresReviewError, self.s.clone("a"), 64, merge_record(64, mc))
+
+    def test_row_changed_on_main_after_merge_is_stale_and_mint_is_refused(self):
+        mc = self.squash_merge_batch(65, items_for(3, "b65"))
+        sub = self.s.submitter
+        f = sub / f"{PENDING_DIR}batch-65.json"
+        data = json.loads(f.read_text(encoding="utf-8"))
+        data["items"][1]["payload"]["title_zh"] = "後から改変"
+        f.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        git(sub, *GIT_ID, "commit", "-am", "edit approved batch after merge")
+        git(sub, "push", "origin", "main")
+        self.assert_zero_identity_action(StaleApproval, self.s.clone("a"), 65, merge_record(65, mc))
+
+    def test_altered_or_extended_batch_after_mint_is_batch_conflict(self):
+        mc = self.squash_merge_batch(66, items_for(2, "b66"))
+        a = self.s.clone("a")
+        mint_batch(a, 66, merge_record(66, mc))
+        items, approval = verify_batch_merge(a, merge_record(66, mc), 66)
+        before = (a / "registry.json").read_bytes()
+        for altered in (items + items_for(3, "b66")[2:], [dict(items[0], payload=dict(items[0]["payload"], title_zh="改"))] + items[1:]):
+            appr = dict(approval, batch_sha256=batch_sha256("github_pr:66", altered))
+            with self.assertRaises((BatchConflict, IdempotencyConflictError)):
+                transaction(a / "registry.json", build_batch_mint_mutate(altered, appr, a / "manual_exhibitions.json", {}))
+            self.assertEqual((a / "registry.json").read_bytes(), before)
+
+    def test_old_or_foreign_approval_cannot_be_replayed_for_another_batch(self):
+        mc70 = self.squash_merge_batch(70, items_for(2, "b70"))
+        mc71 = self.squash_merge_batch(71, items_for(2, "b71"))
+        a = self.s.clone("a")
+        self.assert_zero_identity_action(ReplayedApproval, a, 71, merge_record(70, mc70))  # PR 70's record for 71
+        for bad in ({"merged": False}, {"merged_by": "stranger"}, {"merged_by_permission": "read"},
+                    {"performed_via_github_app": {"slug": "x"}}):
+            exc = MissingApproval if "merged" in bad else UnauthorizedApprover
+            self.assert_zero_identity_action(exc, a, 71, merge_record(71, mc71, **bad))
+        # right PR number, but pointing at PR 70's merge commit: that commit
+        # added batch-70.json, so 70's approval would be consumed by 71 -> refused
+        mint_batch(self.s.clone("b"), 70, merge_record(70, mc70))
+        self.assert_zero_identity_action(ReplayedApproval, self.s.clone("c"), 71, merge_record(71, mc70))
+
+    def test_concurrent_overlapping_batches_from_stale_clones_second_rejected_whole(self):
+        shared = {"museum": "ov-m", "title_zh": "重複展", "dates": "2027.09.01 - 2027.10.01"}
+        a_items = items_for(2, "b80") + [{"key": "03", "payload": shared}]
+        b_items = items_for(2, "b81") + [{"key": "03", "payload": shared}]
+        mc80, mc81 = self.squash_merge_batch(80, a_items), self.squash_merge_batch(81, b_items)
+        a, b = self.s.clone("a"), self.s.clone("b")  # both stale w.r.t. each other's mint
+        mint_batch(a, 80, merge_record(80, mc80))
+        with self.assertRaises(LikelyDuplicateRequiresReviewError):
+            mint_batch(b, 81, merge_record(81, mc81))
+        reg, _ = self.s.remote_state()
+        self.assertEqual(len([r for r in reg if r.get("title_zh") == "重複展"]), 1)
+        self.assertFalse([r for r in reg if str(r.get("create_request_id", "")).startswith("editorial:github_pr:81/")])
+        self.assert_invariant_every_commit()
+
+
 if __name__ == "__main__":
     unittest.main()
