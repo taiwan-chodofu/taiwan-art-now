@@ -34,6 +34,13 @@ Status: research only; no production approval. PR #87 remains Claude Code owned 
   Ambiguous or missing evidence must fail closed. This design explicitly excludes any
   backfill of `exhibition_id` onto the 177 currently-unidentified manual rows -- it
   governs only new submissions arriving through this gate going forward.
+  Cross-reference 2026-12-10: for the editorial-approval mechanism in
+  docs/exhibition-identity-simplified-editorial-approval.md only, the owner directly
+  accepted "the owner's GitHub account merged a reviewed PR" as the human-approval
+  evidence, and declined credential separation. See "Gate B amendment" in
+  docs/exhibition-identity-production-acceptance-plan.md for the exact scope. That
+  amendment does not implement anything, and does not satisfy the remaining items of
+  this blocker. Durable creation evidence must still be implemented and verified first.
 - Historical alias evidence not collected. Current data cannot prove past ordinal meaning.
 - Preview related and venue records need active/archive eligibility and actual browser checks.
 - Existing artist joins by shared official URL need disambiguation.
