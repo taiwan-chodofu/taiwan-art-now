@@ -30,6 +30,11 @@ detection against unidentified and archived rows, the two properties "immutable 
 scratch tests, gives the 1–3-exhibition pilot shape, and **supersedes section 13 with the consolidated
 open-decisions list in 15.8**. Sections 1–14 are otherwise unchanged.
 
+**Owner decisions on 15.8 items 3–13 (2026-12-10).** Recorded verbatim, with how firm each one is,
+in **section 15.12**, plus one more scratch-only increment (7 tests) for items 4, 10 and 12. Items 5 and
+8 stay conditional and unresolved. Items 14, 15 and the 6.3 permission-check token question are not
+addressed.
+
 The owner asked, in a live session, for a non-cryptographic alternative: tie approval of new
 permanent `exhibition_id`s to ordinary GitHub editorial review of exact reviewed content, with
 immutable submission IDs. The companion test file
@@ -578,6 +583,11 @@ Gate 1's "independent backup / restore drill" stays open.
    and no permissions were changed. Recorded in the same Gate B amendment (branch and commit above).
 
 **(b) Exact-reviewed-head binding mechanics**
+
+*The owner answered items 3–13 on 2026-12-10. The answers and their firmness are in **15.12**. Some
+of them are conditional, and item 4's rebase part and items 5 and 8 remain open there. The questions
+below are kept unchanged as asked.*
+
 3. *(was Q3)* A1 (merge = approval) or A2 (an additional pre-merge review keyword bound to the reviewed `commit_id`, which
    closes the "late push before merge" residual in 5.1)?
 4. *(was Q11)* The verifier accepts squash and merge-commit merges only, and rejects rebase merges?
@@ -660,3 +670,116 @@ This revision changes only this document and the scratch test file. Unchanged: `
 plan, `docs/ai-handoff/outbox.md`, and the #157/#159 branches. Nothing was merged, no PR was opened, no
 pilot was run, and no backup was made. This is intended as the last gap check in this line of work.
 It is ready for independent review.
+
+### 15.12 Owner decisions on items 3–13 (recorded 2026-12-10)
+
+The owner answered 15.8 items 3–13 directly, in a live session. Each answer below is quoted exactly
+and then labelled with how firm it is:
+
+- **firm**: decided;
+- **firm-with-caveat**: decided, but with a stated limit;
+- **conditional**: accepted only if a stated condition is met; the condition is not yet shown to hold;
+- **operational**: guidance for the person running the command; the verifier cannot enforce it.
+
+A conditional answer is **not** treated as an unconditional yes anywhere in this document.
+
+| # | Question (short) | Owner's words (verbatim) | Firmness | What it means here |
+|---|---|---|---|---|
+| 3 | A1 or A2 | 「PRをmergeした瞬間が承認」 | **firm** | **A1.** The merge event itself is the approval. No extra pre-merge keyword (A2). The "late push before merge" residual in 5.1 stays accepted, with GitHub's "changes since your last review" view as the mitigation. |
+| 4 | Allowed merge methods | 「squashとmerge commitのみ許可で一旦はよいかな。rebase mergeはどうしようかね。」 | **firm-with-caveat** for squash and merge commit ("for now", 一旦). **Open** for rebase merge: the owner was thinking aloud and did not decide | Squash and merge-commit merges are accepted for now. **Rebase merges are rejected (fail closed). This is implemented as a practical default and is the agent's recommendation, pending the owner's explicit confirmation. It is not a final decision like item 3.** The reason for the recommendation: it matches the design's "fail closed on ambiguous cases" rule. A rebase merge's first-parent diff shows only the last commit, so it can hide part of what was reviewed (shown in `test_rebase_merge_is_rejected_fail_closed`). Revisit if a real need for rebase merges appears. |
+| 5 | Pending file or direct write to `manual_exhibitions.json` | 「事前の自動チェックのクオリティが高ければ直接書いてもよい気がする」 | **conditional** (a soft lean, "気がする") | Direct write is acceptable **only if** the automated pre-check is shown to be high quality. Nothing has shown that yet: the dry-run report (6.4) is not built, and 15.5's guard would need a different exclusion rule for the batch's own rows. **Item 5 is therefore not resolved.** The separate pending file stays the default in the scratch work. Moving to direct write first needs evidence of pre-check quality, then a confirmation from the owner. |
+| 6 | All-or-nothing | 「失敗したのを直してから全パッチするのが矛盾が生じなくて安全かな」 | **firm** | Confirms all-or-nothing. Fix the failing item, then re-submit the **whole** batch as a new reviewed PR (5.2). No partial success. This is already the behaviour of the rev2/rev3 prototype. It was not rebuilt (see 15.13). |
+| 7 | Derived per-item source | 「OKです」 | **firm** | The derived `{"kind": "manual_review", "reference": "github_pr:<N>/<key>"}` per-item source (4.4) is accepted. |
+| 8 | `duplicate_review_confirmed` for fuzzy matches | 「何が異なるのかを明示できるかによって判断」 | **conditional** (depends on a capability that does not exist yet) | Accepted **in principle**, only if the dry-run/review surface clearly shows **what differs** between a new item and its near-duplicate before a reviewer can set `duplicate_review_confirmed: true`. **Remaining gap:** no existing scratch test or design element guarantees that diff display. `guard_against_unregistered_rows()` and `_detect_likely_duplicate()` only return a label (`fuzzy_match_candidate`), not a field-by-field difference, and the dry-run report is not built. **Item 8 is therefore not resolved.** The rule "an exact match against an unidentified or archived row is never overridable" (15.5) was not separately questioned and stays as designed. |
+| 9 | Dry-run pasted into the PR as pre-approval evidence | 「みとめる」 | **firm** | A manually run, read-only dry-run whose output is pasted into the PR body before merge counts as evidence that the reviewer saw it. The helper itself is still unbuilt (6.4). |
+| 10 | Copy the merge record into the mint commit message | 「デメリットがとくにないならやったほうがよいのでは」 | **firm** (the stated condition, "if there is no particular downside", holds: it only adds metadata to a commit message, and the subject line that audit keys on is unchanged) | Implemented in scratch: `mint_commit_message()` adds PR number, `merge_commit_sha`, `merged_by`, `merged_at`, merge method and `batch_sha256` to the commit body. |
+| 11 | GAP1–3 fixes required before implementation | 「認める」 | **firm** | Per-attempt blob revalidation (GAP 1), the archive-aware real-format projection (GAP 2 / 15.3 #4) and the unregistered-row guard (GAP 3) are now **required** for any real wiring, not optional. |
+| 12 | Avoid the archive window when minting | 「避ける」 | **firm** as a decision. **operational**: it cannot be enforced | Run batch mints outside about 00:45–01:30 Taiwan (about 16:45–17:30 UTC; the job runs at `0 17 * * *` UTC). The verifier cannot control when a person runs a command. The scratch tooling therefore only **warns** (`ArchiveWindowWarning`) and **never blocks**. The tested retry (15.3) remains the safety net if the warning is ignored. |
+| 13 | Proceed with the next scratch-only increment | 「進めてよい」 | **firm**, limited to scratch work | This authorizes the scratch-only increment in 15.13 and nothing more: no production implementation, no real mint, no wiring. |
+
+**Not addressed by this owner message, left exactly as they were:** item 14 (git history as the only
+durable copy for a pilot), item 15 (protecting `main` against force-push and deletion), and the
+section 6.3 sub-question of whether to create a read-scoped token for the collaborator-permission
+check. Items 1–2 were already resolved (15.8 a).
+
+**Still open after this round:** item 4's rebase part (practical default in place, owner confirmation
+pending), item 5 (conditional on proven pre-check quality), item 8 (conditional on a diff display that
+does not exist yet), items 14 and 15, and the 6.3 token question.
+
+### 15.13 Scratch-only increment for items 4, 6, 10, 12 (throwaway only)
+
+The new class `OwnerDecisionTests` adds 7 tests. It reuses `mint_final()`, `verify_batch_merge()`, the
+real-format seed and the FinalGapCheck assertion helpers. The only change to existing code is an
+optional `message=` argument on `mint_final()`. Its default keeps the old message, so all 49 earlier
+tests are unaffected. The new wrapper `mint_owner()` runs `verify_batch_merge()`, then
+`classify_merge_method()`, then `mint_final()` with the extended message. It calls
+`archive_window_warning()` first.
+
+**Item 4, merge method.** Merge records now also carry the PR head SHA (GitHub's `head.sha`) and
+`merged_at`. `classify_merge_method()` uses only git plus that SHA:
+
+- 2 parents means a merge commit, and the second parent must be the PR head;
+- 1 parent means a squash, but only if the merge commit's first-parent diff equals the PR's whole diff
+  (`(status, path, blob)` from merge-base to head);
+- otherwise it is a rebase merge, and the result is `RebaseMergeRejected` (a subclass of
+  `AmbiguousApproval`), with zero identity action;
+- a missing head SHA or a wrong second parent also fails closed.
+
+**Documented limitation:** a *single-commit* PR merged by rebase is structurally identical to a squash
+merge. It is classified as squash. Its first-parent diff is the whole PR, so the binding still holds.
+A *multi-commit* rebase merge, the case that can hide reviewed content, is rejected.
+
+| Test | Shows |
+|---|---|
+| `test_squash_and_merge_commit_are_accepted_and_mint` | Positive: a 2-commit PR merged by squash, and one merged by merge commit, both classify correctly and mint. Exact two-file staging and the real invariant hold. Section 4.3's "only squash was scratch-tested" is now also covered for merge commits |
+| `test_rebase_merge_is_rejected_fail_closed` | Negative: a 2-commit PR adding two batch files, rebase-merged. **Negative control:** the rev2/rev3 checks alone (`verify_batch_merge`) accept it, because the first-parent diff shows only the second file. With the new check: `RebaseMergeRejected`, no mint commit, remote registry unchanged |
+| `test_merge_record_must_name_the_pr_head` | A missing head SHA, or a merge commit whose second parent is not the head, fails closed |
+| `test_single_commit_rebase_is_indistinguishable_from_squash_LIMITATION` | Records the limitation above |
+| `test_mint_commit_message_copies_the_merge_record` | Item 10: the commit subject is unchanged, and the body has `pr`, `merge_commit_sha`, `merged_by`, `merged_at`, `merge_method` and `batch_sha256`. A replay adds no commit. A missing `merged_at` fails closed |
+| `test_archive_window_warning_boundaries` | Item 12: warns at 16:45, 17:00 and 17:29 UTC. No warning at 16:44, 17:30 or 03:00 |
+| `test_mint_inside_archive_window_warns_but_is_not_blocked` | Item 12: a mint at 16:50 UTC raises `ArchiveWindowWarning` **and still pushes** |
+
+**Item 6, all-or-nothing: already covered, not rebuilt.** The existing tests still pass:
+`BatchTests.test_partial_failure_rejects_whole_batch_then_corrected_batch_mints` (1 bad row of 5 →
+whole batch rejected → the corrected batch mints),
+`test_same_exhibition_twice_in_one_batch_rejects_whole_batch`,
+`test_concurrent_overlapping_batches_from_stale_clones_second_rejected_whole`, and
+`FinalGapCheckTests.test_unregistered_duplicate_guard_fails_closed_exact_and_fuzzy_on_manual_and_archive`
+(case PR 103: a 2-item batch with one fuzzy item → whole batch rejected). `mint_owner()` only wraps
+`mint_final()`, so the same single-mutation behaviour applies.
+
+**Items 5 and 8 were deliberately not implemented** (15.12). The pending-file layout is unchanged,
+and no diff display was added.
+
+Evidence, in a fresh WSL clone `~/tan_editorial_owner_throwaway` (Python 3.12.3, real `fcntl`). It was
+checked out at `e88c344` with `origin` removed, and the revised test file was copied in:
+
+```
+python3 -m unittest tests.test_exhibition_identity_editorial_approval_verification.OwnerDecisionTests -v
+Ran 7 tests in 2.407s
+OK
+python3 -m unittest tests.test_exhibition_identity_editorial_approval_verification
+Ran 56 tests in 13.674s        (33 revision-1 + 8 batch + 8 final gap check + 7 owner decisions)
+OK
+python3 -m unittest discover -s tests -t . -p "test_exhibition_identity_*.py"
+Ran 240 tests in 17.623s       (184 pre-existing + 56)
+OK
+```
+
+Sabotage check (throwaway only, not committed). Each change made `OwnerDecisionTests` fail, and the
+file was restored byte-identical afterwards (`cmp`):
+
+- rebase rejection disabled → 1 failure;
+- merge record dropped from the message → 2 failures;
+- the window warning turned into a blocking exception → 2 errors;
+- the second-parent head check disabled → 1 failure.
+
+`sha256sum -c` for the real `exhibition_identity_registry.json`, `manual_exhibitions.json` and
+`archive.json` was OK before and after every run. **Not verified:** real GitHub API responses (records
+are injected dicts; GitHub's own rebase merge was simulated with `git rebase --force-rebase` and a
+fast-forward), and the real `head.sha` and `merged_at` fields.
+
+Scope is unchanged from 15.11. Only this document and the scratch test file changed. Unchanged:
+`WRITER_RETIRED` (`True`), the real registry, manual and archive data, all workflows,
+`docs/ai-handoff/outbox.md`, and the #157 and #159 branches. Nothing was merged and no PR was opened.
+Ready for independent review.

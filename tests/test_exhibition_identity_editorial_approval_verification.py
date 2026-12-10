@@ -1196,7 +1196,8 @@ def before_first_push(action):
     return wrap
 
 
-def mint_final(clone, pr, record, *, run_wrap=None, revalidate=True, archive_aware=True, guard=True, max_attempts=3):
+def mint_final(clone, pr, record, *, run_wrap=None, revalidate=True, archive_aware=True, guard=True, max_attempts=3,
+               message=None):
     """mint_batch() plus the three things this gap check found missing:
     per-attempt revalidation of the approved batch blob against the base the
     attempt writes on, the unregistered-row duplicate guard (also per
@@ -1226,7 +1227,8 @@ def mint_final(clone, pr, record, *, run_wrap=None, revalidate=True, archive_awa
     if run_wrap:
         run = run_wrap(run)
     result = attempt_with_retry(clone / "registry.json", mutate,
-                                f"identity: create batch {approval['batch_id']}", run=run, max_attempts=max_attempts)
+                                message or f"identity: create batch {approval['batch_id']}", run=run,
+                                max_attempts=max_attempts)
     return captured["records"], dict(result, bases=attempts_seen)
 
 
@@ -1460,6 +1462,243 @@ class FinalGapCheckTests(_Guard):
             git(e, "push")
         self.assert_zero_action(UnregisteredDuplicateRefused, lambda: mint_final(
             self.s.clone("a"), 106, merge_record(106, mc), run_wrap=before_first_push(race)))
+
+
+# ===================================================================
+# OWNER DECISIONS 2026-12-10 (doc section 15.12), scratch only. Adds, on
+# top of mint_final() (unchanged apart from an optional message= hook):
+#   - item 4: squash merges and merge commits are accepted; rebase merges
+#     are REJECTED (fail closed). This is a practical default pending the
+#     owner's explicit confirmation, not a final decision;
+#   - item 10: the mint commit message carries a copy of the merge record;
+#   - item 12: a soft, NON-blocking warning near the daily archive window.
+# Item 6 (all-or-nothing) is already covered by BatchTests /
+# FinalGapCheckTests and is not rebuilt. Items 5 and 8 are NOT resolved here.
+# ===================================================================
+import warnings  # noqa: E402
+
+ARCHIVE_WINDOW_UTC = ((16, 45), (17, 30))  # Taiwan ~00:45-01:30; archive-expired.yml is cron `0 17 * * *` UTC
+
+
+class RebaseMergeRejected(AmbiguousApproval):
+    """The merge commit's first-parent diff is not the whole PR (rebase merge)."""
+
+
+class ArchiveWindowWarning(UserWarning):
+    pass
+
+
+def _raw_changes(repo, a, b):
+    """{(status, path, new blob)} between two commits (renames off)."""
+    out = git(repo, "diff", "--raw", "--no-abbrev", "--no-renames", a, b).stdout
+    changes = set()
+    for line in out.splitlines():
+        meta, path = line.split("\t", 1)
+        parts = meta.split()
+        changes.add((parts[4][0], path, parts[3]))
+    return changes
+
+
+def classify_merge_method(repo, record):
+    """Structural check from git alone plus the PR head SHA GitHub reports
+    (pulls/{n} `head.sha`). 2 parents -> merge commit (2nd parent must be the
+    PR head). 1 parent -> squash, only if the merge commit's first-parent diff
+    is exactly the PR's whole diff; otherwise it is a rebase merge -> reject.
+    LIMITATION: a single-commit PR merged by rebase is structurally identical
+    to a squash (its first-parent diff IS the whole PR), so it is classified as
+    squash; the binding is intact in that case."""
+    mc, head = record["merge_commit_sha"], record.get("head_sha")
+    if not head:
+        raise AmbiguousApproval("merge record lacks the PR head SHA; cannot tell squash/merge from rebase")
+    parents = git(repo, "rev-list", "--parents", "-n", "1", mc).stdout.split()[1:]
+    if len(parents) == 2:
+        if parents[1] != head:
+            raise AmbiguousApproval("merge commit's second parent is not the PR head")
+        return "merge"
+    if len(parents) != 1:
+        raise AmbiguousApproval(f"unexpected parent count {len(parents)} for the merge commit")
+    base = git(repo, "merge-base", parents[0], head).stdout.strip()
+    if _raw_changes(repo, parents[0], mc) != _raw_changes(repo, base, head):
+        raise RebaseMergeRejected("first-parent diff of the merge commit is not the whole PR (rebase merge)")
+    return "squash"
+
+
+def mint_commit_message(record, approval, method):
+    if not record.get("merged_at"):
+        raise MissingApproval("merge record lacks merged_at")
+    return "\n".join([
+        f"identity: create batch {approval['batch_id']}",
+        "",
+        "Editorial approval (copied from the GitHub merge record):",
+        f"pr: #{record['pr_number']}",
+        f"merge_commit_sha: {record['merge_commit_sha']}",
+        f"merged_by: {record['merged_by']}",
+        f"merged_at: {record['merged_at']}",
+        f"merge_method: {method}",
+        f"batch_sha256: {approval['batch_sha256']}",
+    ])
+
+
+def archive_window_warning(now_utc):
+    """Operational guidance only (item 12): warn, never raise or block."""
+    (h1, m1), (h2, m2) = ARCHIVE_WINDOW_UTC
+    if (h1, m1) <= (now_utc.hour, now_utc.minute) < (h2, m2):
+        msg = (f"mint started at {now_utc:%H:%M} UTC, inside the daily archive window "
+               f"({h1:02d}:{m1:02d}-{h2:02d}:{m2:02d} UTC); the owner decided to avoid it. Not blocking.")
+        warnings.warn(msg, ArchiveWindowWarning, stacklevel=2)
+        return msg
+    return None
+
+
+def mint_owner(clone, pr, record, *, now_utc=None, **kw):
+    clone = Path(clone)
+    git(clone, "fetch")
+    archive_window_warning(now_utc or datetime.now(timezone.utc))
+    _, approval = verify_batch_merge(clone, record, pr)
+    method = classify_merge_method(clone, record)
+    return mint_final(clone, pr, record, message=mint_commit_message(record, approval, method), **kw)
+
+
+def owner_record(pr, mc, head, **over):
+    return merge_record(pr, mc, head_sha=head, merged_at="2026-12-10T03:00:00Z", **over)
+
+
+class OwnerDecisionTests(_Guard):
+    tip = FinalGapCheckTests.tip
+    at = FinalGapCheckTests.at
+    files_in = FinalGapCheckTests.files_in
+    mint_commits = FinalGapCheckTests.mint_commits
+    assert_real_invariant_every_commit = FinalGapCheckTests.assert_real_invariant_every_commit
+    assert_mint_commits_two_files_archive_untouched_pure_append = \
+        FinalGapCheckTests.assert_mint_commits_two_files_archive_untouched_pure_append
+    assert_zero_action = FinalGapCheckTests.assert_zero_action
+
+    def setUp(self):
+        super().setUp()
+        w = self.s.work  # same real-format seed as FinalGapCheckTests
+        write_like_archive_job(w / "manual_exhibitions.json",
+                               {"generated": "2026-12-01T00:00:00+08:00", "exhibitions": [ROW_UNRELATED, ROW_ENDING]})
+        write_like_archive_job(w / "archive.json", {"exhibitions": [ROW_ARCHIVED]})
+        git(w, "add", "manual_exhibitions.json", "archive.json")
+        git(w, *GIT_ID, "commit", "-m", "real-format seed")
+        git(w, "push")
+
+    def merge_pr(self, pr, commits, method):
+        """PR branch with one commit per dict {relpath: items}, pushed (GitHub
+        keeps the PR head), then merged into main by `method`."""
+        sub = self.s.submitter
+        git(sub, "fetch")
+        git(sub, "checkout", "-B", f"pr-{pr}", "origin/main")
+        for n, files in enumerate(commits, 1):
+            for rel, items in files.items():
+                f = sub / rel
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(json.dumps({"items": items}, ensure_ascii=False), encoding="utf-8")
+            git(sub, "add", "submissions")
+            git(sub, *GIT_ID, "commit", "-m", f"pr {pr} commit {n}")
+        head = git(sub, "rev-parse", "HEAD").stdout.strip()
+        git(sub, "push", "-f", "origin", f"pr-{pr}")
+        git(sub, "checkout", "-B", "main", "origin/main")
+        if method == "squash":
+            git(sub, "merge", "--squash", f"pr-{pr}")
+            git(sub, *GIT_ID, "commit", "-m", f"Squash merge PR #{pr}")
+        elif method == "merge":
+            git(sub, *GIT_ID, "merge", "--no-ff", "-m", f"Merge pull request #{pr}", f"pr-{pr}")
+        elif method == "rebase":  # GitHub rewrites every commit (new committer) and fast-forwards main
+            git(sub, "checkout", "-B", f"rebased-{pr}", f"pr-{pr}")
+            git(sub, "-c", "user.name=github-rebase", "-c", "user.email=rebase@example.invalid",
+                "rebase", "--force-rebase", "origin/main")
+            git(sub, "checkout", "main")
+            git(sub, "merge", "--ff-only", f"rebased-{pr}")
+        else:
+            raise ValueError(method)
+        git(sub, "push", "origin", "main")
+        return git(sub, "rev-parse", "HEAD").stdout.strip(), head
+
+    # ---------- item 4: merge method
+    def test_squash_and_merge_commit_are_accepted_and_mint(self):
+        for pr, method in ((200, "squash"), (201, "merge")):
+            items = items_for(2, f"b{pr}")
+            path = f"{PENDING_DIR}batch-{pr}.json"
+            mc, head = self.merge_pr(pr, [{path: items[:1]}, {path: items}], method)  # 2-commit PR
+            self.assertEqual(classify_merge_method(self.s.clone(f"k{pr}"), owner_record(pr, mc, head)), method)
+            recs, res = mint_owner(self.s.clone(f"m{pr}"), pr, owner_record(pr, mc, head),
+                                   now_utc=datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc))
+            self.assertEqual(res["status"], "pushed")
+            self.assertEqual(len(recs), 2)
+            self.assertIn(f"merge_method: {method}", git(self.s.bare, "log", "-1", "--format=%B", self.tip()).stdout)
+        self.assertEqual(len(self.mint_commits()), 2)
+        self.assert_mint_commits_two_files_archive_untouched_pure_append()
+        self.assert_real_invariant_every_commit()
+
+    def test_rebase_merge_is_rejected_fail_closed(self):
+        # A 2-commit PR adding TWO batch files. Squash would show both and be
+        # refused ("exactly one file"); a rebase merge hides the first one.
+        pr = 210
+        mc, head = self.merge_pr(pr, [{f"{PENDING_DIR}batch-210a.json": items_for(1, "b210a")},
+                                      {f"{PENDING_DIR}batch-210b.json": items_for(1, "b210b")}], "rebase")
+        rec = owner_record(pr, mc, head)
+        probe = self.s.clone("probe")
+        items, _ = verify_batch_merge(probe, rec, pr)  # negative control: revision 2/3 checks alone accept it
+        self.assertEqual(items, items_for(1, "b210b"))
+        self.assert_zero_action(RebaseMergeRejected, lambda: mint_owner(
+            self.s.clone("m210"), pr, rec, now_utc=datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc)))
+        reg, _ = self.s.remote_state()
+        self.assertFalse([r for r in reg if str(r.get("create_request_id", "")).startswith(f"editorial:github_pr:{pr}/")])
+
+    def test_merge_record_must_name_the_pr_head(self):
+        pr = 220
+        mc, head = self.merge_pr(pr, [{f"{PENDING_DIR}batch-{pr}.json": items_for(1, f"b{pr}")}], "merge")
+        c = self.s.clone("m220")
+        for bad in (owner_record(pr, mc, None), owner_record(pr, mc, mc)):  # missing head / 2nd parent != head
+            self.assert_zero_action(AmbiguousApproval, lambda bad=bad: mint_owner(
+                c, pr, bad, now_utc=datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc)))
+
+    def test_single_commit_rebase_is_indistinguishable_from_squash_LIMITATION(self):
+        pr = 230
+        mc, head = self.merge_pr(pr, [{f"{PENDING_DIR}batch-{pr}.json": items_for(1, f"b{pr}")}], "rebase")
+        self.assertEqual(len(git(self.s.bare, "rev-list", "--parents", "-n", "1", mc).stdout.split()), 2, "one parent")
+        # classified as squash: its first-parent diff is the whole (single-commit) PR, so the binding holds
+        self.assertEqual(classify_merge_method(self.s.clone("k230"), owner_record(pr, mc, head)), "squash")
+
+    # ---------- item 10: merge record copied into the mint commit message
+    def test_mint_commit_message_copies_the_merge_record(self):
+        pr = 240
+        mc, head = self.merge_pr(pr, [{f"{PENDING_DIR}batch-{pr}.json": items_for(2, f"b{pr}")}], "squash")
+        rec = owner_record(pr, mc, head)
+        _, res = mint_owner(self.s.clone("m240"), pr, rec, now_utc=datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc))
+        self.assertEqual(res["status"], "pushed")
+        body = git(self.s.bare, "log", "-1", "--format=%B", self.tip()).stdout.splitlines()
+        self.assertEqual(body[0], f"identity: create batch github_pr:{pr}", "subject unchanged (audit keys on it)")
+        for line in (f"pr: #{pr}", f"merge_commit_sha: {mc}", "merged_by: owner-login",
+                     "merged_at: 2026-12-10T03:00:00Z", "merge_method: squash",
+                     f"batch_sha256: {batch_sha256(f'github_pr:{pr}', items_for(2, f'b{pr}'))}"):
+            self.assertIn(line, body)
+        tip = self.tip()
+        _, res2 = mint_owner(self.s.clone("m240b"), pr, rec, now_utc=datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc))
+        self.assertEqual((res2["status"], self.tip()), ("no_changes", tip), "replay adds no commit")
+        self.assert_zero_action(MissingApproval, lambda: mint_owner(
+            self.s.clone("m240c"), pr, dict(rec, merged_at=None), now_utc=datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc)))
+
+    # ---------- item 12: archive window = soft warning, never a block
+    def test_archive_window_warning_boundaries(self):
+        def warned(h, m):
+            with warnings.catch_warnings(record=True) as w:
+                warnings.simplefilter("always")
+                archive_window_warning(datetime(2026, 12, 10, h, m, tzinfo=timezone.utc))
+            return any(issubclass(x.category, ArchiveWindowWarning) for x in w)
+        self.assertEqual([warned(*t) for t in ((16, 44), (16, 45), (17, 0), (17, 29), (17, 30), (3, 0))],
+                         [False, True, True, True, False, False])
+
+    def test_mint_inside_archive_window_warns_but_is_not_blocked(self):
+        pr = 250
+        mc, head = self.merge_pr(pr, [{f"{PENDING_DIR}batch-{pr}.json": items_for(1, f"b{pr}")}], "squash")
+        with self.assertWarns(ArchiveWindowWarning):
+            recs, res = mint_owner(self.s.clone("m250"), pr, owner_record(pr, mc, head),
+                                   now_utc=datetime(2026, 12, 10, 16, 50, tzinfo=timezone.utc))
+        self.assertEqual(res["status"], "pushed")
+        self.assertEqual(len(recs), 1)
+        self.assert_real_invariant_every_commit()
 
 
 if __name__ == "__main__":
