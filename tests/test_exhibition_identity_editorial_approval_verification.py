@@ -1310,12 +1310,14 @@ def before_first_push(action):
 
 
 def mint_final(clone, pr, record, *, run_wrap=None, revalidate=True, archive_aware=True, guard=True, max_attempts=3,
-               message=None):
+               message=None, item_gate=None):
     """mint_batch() plus the three things this gap check found missing:
     per-attempt revalidation of the approved batch blob against the base the
     attempt writes on, the unregistered-row duplicate guard (also per
     attempt), and an archive-aware real-format projection. Each can be
-    switched off to serve as a negative control."""
+    switched off to serve as a negative control. `item_gate(items, records)`,
+    if given, also runs on every attempt (the pilot's override-evidence gate,
+    doc section 17); default None leaves behavior unchanged."""
     clone = Path(clone)
     git(clone, "fetch")
     git(clone, "merge", "--ff-only", "origin/main")
@@ -1333,6 +1335,8 @@ def mint_final(clone, pr, record, *, run_wrap=None, revalidate=True, archive_awa
         attempts_seen.append(git(clone, "rev-parse", "HEAD").stdout.strip())
         if revalidate and git(clone, "rev-parse", f"HEAD:{path}", check=False).stdout.strip() != blob:
             raise StaleApproval("approved batch blob is not on the base this attempt would write on")
+        if item_gate is not None:
+            item_gate(items, records)
         if guard:
             guard_against_unregistered_rows(items, manual, archive)
         return inner(records)

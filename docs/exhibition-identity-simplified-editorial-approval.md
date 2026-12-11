@@ -1078,3 +1078,126 @@ Scope: only this document (addendum), the new tool, and its new test file change
 `WRITER_RETIRED` (`True`), real registry/manual/archive data, all workflows, `docs/ai-handoff/outbox.md`,
 the Gate B branch (`36f70b1`), and the #157 (`690e1df`) and #159 (`254b7cd`) branches. No GitHub write
 API call, no token or account, nothing merged, no PR opened.
+
+## 17. Addendum (2026-12-11): owner decision on the fuzzy-duplicate override (item 8 / 16.3 item 3)
+
+### 17.1 The decision, verbatim
+
+The owner was asked to choose between (A) keeping the fuzzy-duplicate override permanently disabled
+(fail closed, no override ever) and (B) allowing an override only when a human reviewer explicitly
+confirms it with `duplicate_review_confirmed` after seeing the field-by-field diff. The owner chose
+**B**, with an added condition, in these exact words:
+
+> B。ただ、私に判断をあおぐさいは、対比の参考となるソースのURLなどを明示すること。また、判断を仰ぐ前にいくつかのサイトで比較参照すること。当然ながら当該スペースのオフィシャルSNS（FBやIG）やウェブページの情報が基本的には正となり、他のサイトはあくまで比較参考となる。
+
+Faithful translation: "B. But when you ask me to judge, you must explicitly show the URLs (and similar)
+of the sources used for the comparison. Also, before asking me to judge, compare and cross-reference
+several sites. Naturally, the information on that space's own official SNS (FB or IG) or web page is,
+as a rule, the correct one; other sites are only references for comparison."
+
+This is **narrower than "fuzzy override enabled"**. It is: fuzzy override enabled **only** with
+structured source evidence attached, anchored to the venue's own official URL.
+
+### 17.2 The rule the pilot tool now enforces
+
+A fuzzy-duplicate candidate may proceed only if the reviewed batch item carries both fields below.
+Both fields are inside the merged batch file, so `batch_sha256` and the blob binding cover them. They
+cannot be added or edited after the owner's merge without failing the existing binding checks.
+
+```json
+{"key": "01", "payload": {...},
+ "duplicate_review_confirmed": true,
+ "duplicate_review_sources": [
+   {"url": "https://www.facebook.com/<venue page>/posts/...", "role": "official", "note": "optional"},
+   {"url": "https://artemperor.tw/tidbits/...", "role": "reference"}
+ ]}
+```
+
+`validate_override_evidence()` in `scripts/exhibition_identity_editorial_pilot.py` refuses the
+override unless all of the following hold:
+
+1. `duplicate_review_confirmed` is exactly `true`. Sources without a confirmation are refused as
+   ambiguous.
+2. `duplicate_review_sources` is a non-empty list. Each entry is `{url, role[, note]}`, `role` is
+   `official` or `reference`, `url` is an absolute http(s) URL, no unknown keys, no repeated URL.
+3. `museums_master.json` is readable in the checkout and has a non-empty `url` for the item's
+   `payload.museum`. If not, the override is refused ("official URL not found in museums_master.json").
+4. At least one `official` entry exists. Reference-only evidence is refused.
+5. Every `official` entry is on the venue's registered URL (matching rule in 17.3). An `official` entry
+   that is not on it is refused, with the message "mark them 'reference'". The tool does not quietly
+   reclassify it.
+
+Exact-match candidates are **never** overridable, with or without evidence. This holds for
+manual/archive rows and for registry records alike. Without valid evidence, the path is the same
+fail-closed path as before: the `duplicate_override_evidence` check fails and so does
+`no_duplicate_candidates`. Preflight is BLOCKED, and mint pushes nothing.
+
+Enforcement is in preflight and in **mint mode**, on every attempt. `pilot.mint()` passes
+`item_gate=make_override_gate(repo/"museums_master.json")` to `mint_owner()` → `mint_final()`. The
+prototype gained one optional, backward-compatible parameter, `item_gate` (default `None`, so no
+existing behavior changes). That gate runs inside the per-attempt mutation, after fetch + reset, next
+to the GAP1 revalidation and the unregistered-row guard. On every attempt it re-reads
+`museums_master.json` from the base that attempt writes on and re-validates the evidence. It also
+refuses an exact registry match even when the item is confirmed; `build_add_mutate()` alone would
+accept that. The CLI flag `--allow-fuzzy-duplicate-override` is still refused (exit 3): an override
+exists only inside the reviewed batch file. `FUZZY_DUPLICATE_OVERRIDE_ENABLED = True` now means
+"enabled under `FUZZY_DUPLICATE_OVERRIDE_POLICY = "official-source-evidence-required"`". Setting it
+to `False` is a kill switch that restores refuse-every-override.
+
+### 17.3 "Is this URL the official one?" — strict offline matching (fail closed)
+
+`official_url_matches(submitted, registered)` makes no network call and follows no redirects. The
+submitted URL must:
+
+- be on the same host (only a leading `www.` is ignored; `m.facebook.com`, other subdomains and other
+  hosts are refused);
+- have a path equal to the registered path, or below it at a `/` boundary (case-sensitive, so
+  `/u1space-fake` and `/U1space` are refused);
+- carry an identical query string if the registered URL has one (e.g. `profile.php?id=…`);
+- carry no `user:pass@`.
+
+A registered URL on a third-party listing host (`NOT_OFFICIAL_HOSTS = {artemperor.tw}`; 6 venues
+today) never anchors an official claim. Neither does a root-path URL on a shared platform (facebook,
+instagram, threads, x/twitter, line, youtube). Only the `url` field is consulted, not
+`exhibition_url`.
+
+### 17.4 What the tool verifies and what it cannot verify
+
+**Verified mechanically:** that the evidence is present; that its shape is valid; that at least one
+`official` source exists; and that every `official` URL sits structurally on the venue's registered
+URL in `museums_master.json`. It also checks that the evidence was part of the owner-merged batch
+blob, and that it still holds on the base each mint attempt writes on.
+
+**Not verified, and cannot be:** the tool is not a web scraper or a fact-checker. It never fetches
+the URLs. It cannot tell whether the venue's live FB/IG page or website actually says what the
+reviewer claims, or whether a URL redirects elsewhere. It cannot tell whether the page still exists,
+or whether the `museums_master.json` URL is itself correct and current. It cannot judge whether the
+cross-referencing was thorough. The owner's "compare several sites before asking me" is a procedural
+instruction for the human reviewer and PR author. For that reason the tool enforces no minimum count
+of `reference` entries. Its job is to make sure the *evidence of having done so* is present,
+structured, and officially anchored. Fetching and comparing the sites is an editorial step that
+happens **before** the batch PR is submitted.
+
+### 17.5 What the owner sees before being asked to judge
+
+For each duplicate candidate, the preflight report now adds three things after the field-by-field
+diff. First, the venue's registered official URL from `museums_master.json`, so the owner knows what
+"official" must point to. If it is missing, the report says "official URL not found in
+museums_master.json for this venue", or "museums_master.json not available in this checkout"; it
+never crashes. Second, every submitted source in order, with its role, marked "NOT fetched or checked
+by this tool". If no sources were submitted, it shows a prompt telling the reviewer to cross-reference
+several sites first and list them, with the official SNS/website as the primary source. Third, the
+verdict: `override evidence: ACCEPTED (shape + official-URL anchoring only)` or `REFUSED -- <reason>`.
+
+### 17.6 Open questions left for the owner (each currently fails closed)
+
+1. Should `m.facebook.com`, other mobile hosts, or case variants of FB/IG handles count as official?
+   Currently refused.
+2. 6 venues are registered with an `artemperor.tw` listing URL. 8 have no URL. A few have a single FB
+   post/photo URL (`story.php` / `photo.php`) rather than a page. No override is possible for these
+   until their `museums_master.json` URL is corrected, and that is a separate data change, not done
+   here.
+3. Should the venue's other official account count as official when it is not registered (e.g. IG
+   when FB is registered)? Currently it must be listed as `reference`, and the registered one must be
+   present.
+4. Should `exhibition_url` ever count as an anchor? Currently it does not.

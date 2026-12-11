@@ -32,15 +32,23 @@ prototype module (tests/test_exhibition_identity_editorial_approval_verification
 and scripts/exhibition_identity_lifecycle.py. That a tool imports a test
 module is a deliberate pilot-stage property, recorded as an open item.
 
-Fuzzy-duplicate override: the owner has NOT finalized the rule. Any batch item
-carrying `duplicate_review_confirmed` is refused, so every fuzzy (or exact)
-duplicate candidate fails closed; --allow-fuzzy-duplicate-override is refused.
+Fuzzy-duplicate override (owner decision 2026-12-11, option B, design doc
+section 17): a FUZZY candidate may proceed only if the reviewed batch item
+carries `duplicate_review_confirmed: true` AND `duplicate_review_sources`, an
+ordered list of {url, role} entries with at least one role "official" entry
+whose URL is on the venue's own registered url in museums_master.json. Exact
+candidates are always refused. This tool checks the presence, shape and
+official-URL anchoring of that evidence only; it never fetches the URLs and
+cannot tell whether the cross-referencing was thorough or what the live pages
+say. The override lives only in the reviewed batch file;
+--allow-fuzzy-duplicate-override is still refused.
 """
 import argparse
 import json
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import warnings
 from copy import deepcopy
@@ -52,7 +60,19 @@ from scripts.exhibition_identity_lifecycle import _detect_likely_duplicate
 from scripts.exhibition_identity_snapshot import load_snapshot
 from tests import test_exhibition_identity_editorial_approval_verification as proto
 
-FUZZY_DUPLICATE_OVERRIDE_ENABLED = False  # owner decision pending; do not flip without one
+# Owner decision 2026-12-11 (option B): enabled ONLY with structured, officially
+# anchored source evidence (validate_override_evidence). Setting this to False
+# restores the previous behavior: every override request is refused.
+FUZZY_DUPLICATE_OVERRIDE_ENABLED = True
+FUZZY_DUPLICATE_OVERRIDE_POLICY = "official-source-evidence-required"
+SOURCE_ROLES = ("official", "reference")
+SOURCE_ENTRY_KEYS = frozenset({"url", "role", "note"})
+# Hosts whose registered url is NOT the venue's own page (third-party listing):
+# an "official" claim can never be anchored there, so the override is refused.
+NOT_OFFICIAL_HOSTS = frozenset({"artemperor.tw"})
+# Shared platforms: the registered url must name a specific page (non-root path).
+SHARED_PLATFORM_HOSTS = frozenset({"facebook.com", "instagram.com", "threads.net", "x.com", "twitter.com",
+                                   "line.me", "youtube.com"})
 CODE_ROOT = Path(__file__).resolve().parent.parent
 REAL_LAYOUT_MARKERS = ("exhibition_identity_registry.json", "sync_exhibition_identity_registry.py", ".github")
 API_ROOT = "https://api.github.com"
@@ -60,6 +80,155 @@ API_ROOT = "https://api.github.com"
 
 class PilotRefused(proto.ApprovalRejected):
     """The pilot tool refuses to act (scope / safety guard, not an approval verdict)."""
+
+
+class OverrideEvidenceRefused(PilotRefused):
+    """A duplicate override was requested without acceptable source evidence."""
+
+
+# ------------------------------------------------------------ override evidence (doc section 17)
+def load_official_urls(path):
+    """{museum id: registered url or None} from museums_master.json, or None if
+    the file is absent/unreadable (every override then fails closed). Read-only."""
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        return {m["id"]: (m.get("url") or None) for m in doc["museums"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _split_url(url):
+    """(host without a leading 'www.', path without trailing '/', query) or None."""
+    if not isinstance(url, str) or url != url.strip() or not url:
+        return None
+    parts = urllib.parse.urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme not in ("http", "https") or not host or parts.username or parts.password:
+        return None
+    host = host[4:] if host.startswith("www.") else host
+    return host, parts.path.rstrip("/"), parts.query
+
+
+def official_url_matches(submitted, registered):
+    """Strict, offline, fail-closed plausibility check (no fetching, no redirect
+    following). Same host (only a leading 'www.' is ignored; no other subdomain
+    such as 'm.' is accepted), and the submitted path equals the registered path
+    or is below it at a '/' boundary (case-sensitive). If the registered url has
+    a query string (facebook profile.php?id=...), the query must be identical.
+    A registered url on NOT_OFFICIAL_HOSTS, or a root path on a shared platform,
+    never anchors anything."""
+    s, r = _split_url(submitted), _split_url(registered)
+    if s is None or r is None:
+        return False
+    (s_host, s_path, s_query), (r_host, r_path, r_query) = s, r
+    if r_host in NOT_OFFICIAL_HOSTS or (r_host in SHARED_PLATFORM_HOSTS and not r_path):
+        return False
+    if s_host != r_host:
+        return False
+    if r_query and s_query != r_query:
+        return False
+    return s_path == r_path or s_path.startswith(r_path + "/")
+
+
+def validate_override_evidence(item, official_urls):
+    """Returns a summary if `item` may override a FUZZY duplicate candidate;
+    raises OverrideEvidenceRefused otherwise. Checks only presence, shape and
+    official-URL anchoring of the evidence -- never the content behind it."""
+    key = item.get("key")
+    if not FUZZY_DUPLICATE_OVERRIDE_ENABLED:
+        raise OverrideEvidenceRefused(f"item {key}: fuzzy-duplicate override is disabled in this tool")
+    if item.get("duplicate_review_confirmed") is not True:
+        raise OverrideEvidenceRefused(f"item {key}: duplicate_review_confirmed must be exactly true "
+                                      "(duplicate_review_sources without it is ambiguous)")
+    sources = item.get("duplicate_review_sources")
+    if not isinstance(sources, list) or not sources:
+        raise OverrideEvidenceRefused(f"item {key}: duplicate_review_sources is missing or empty; the owner "
+                                      "requires the compared sources (official first) to be listed")
+    seen = set()
+    for n, e in enumerate(sources):
+        if (not isinstance(e, dict) or not {"url", "role"} <= set(e) or set(e) - SOURCE_ENTRY_KEYS
+                or e["role"] not in SOURCE_ROLES or _split_url(e["url"]) is None
+                or ("note" in e and not isinstance(e["note"], str))):
+            raise OverrideEvidenceRefused(f"item {key}: duplicate_review_sources[{n}] must be "
+                                          "{url: http(s) URL, role: official|reference[, note: str]}")
+        if e["url"] in seen:
+            raise OverrideEvidenceRefused(f"item {key}: duplicate_review_sources lists {e['url']} twice")
+        seen.add(e["url"])
+    museum = (item.get("payload") or {}).get("museum")
+    if official_urls is None:
+        raise OverrideEvidenceRefused(f"item {key}: museums_master.json not available; the official source "
+                                      "cannot be anchored, so the override is refused")
+    registered = official_urls.get(museum)
+    if not registered:
+        raise OverrideEvidenceRefused(f"item {key}: official URL not found in museums_master.json for venue "
+                                      f"{museum!r}; the override is refused")
+    official = [e["url"] for e in sources if e["role"] == "official"]
+    if not official:
+        raise OverrideEvidenceRefused(f"item {key}: no role 'official' entry in duplicate_review_sources; "
+                                      "reference sites alone cannot support an override")
+    anchored = [u for u in official if official_url_matches(u, registered)]
+    if not anchored:
+        raise OverrideEvidenceRefused(f"item {key}: no 'official' URL {official} is on the venue's registered "
+                                      f"official URL {registered!r} (museums_master.json); the override is refused")
+    if len(anchored) != len(official):
+        raise OverrideEvidenceRefused(f"item {key}: 'official' URLs {sorted(set(official) - set(anchored))} are "
+                                      f"not on the registered official URL {registered!r}; mark them 'reference'")
+    return {"key": key, "museum": museum, "registered_official_url": registered, "official": official,
+            "reference": [e["url"] for e in sources if e["role"] == "reference"]}
+
+
+def override_items(items):
+    return [i for i in items if "duplicate_review_confirmed" in i or "duplicate_review_sources" in i]
+
+
+def make_override_gate(museums_path):
+    """Per-attempt mint gate (passed to mint_owner as item_gate): re-reads
+    museums_master.json from the base the attempt writes on, re-validates every
+    override item's evidence, and refuses an EXACT registry match even when
+    confirmed (build_add_mutate alone would accept that)."""
+    def gate(items, records):
+        official_urls = load_official_urls(museums_path)
+        for item in override_items(items):
+            validate_override_evidence(item, official_urls)
+            for rec in records:
+                if _detect_likely_duplicate(item["payload"], [rec]) == "exact_match_candidate":
+                    raise OverrideEvidenceRefused(f"item {item['key']} exactly matches registry record "
+                                                  f"{rec.get('exhibition_id')}; exact duplicates are never overridable")
+    return gate
+
+
+def render_review_evidence(item, official_urls):
+    """The lines a human sees with a duplicate candidate before being asked to
+    judge: the venue's registered official URL, every submitted source with its
+    role, and the tool's verdict on the evidence's shape."""
+    museum = (item.get("payload") or {}).get("museum")
+    if official_urls is None:
+        lines = ["  venue official URL: museums_master.json not available in this checkout"]
+    elif official_urls.get(museum):
+        lines = [f"  venue official URL (museums_master.json, museum={museum}): {official_urls[museum]}"]
+    else:
+        lines = [f"  venue official URL: official URL not found in museums_master.json for this venue ({museum})"]
+    sources = item.get("duplicate_review_sources")
+    if isinstance(sources, list) and sources:
+        lines.append("  sources compared by the reviewer (as submitted, in order; NOT fetched or checked by this tool):")
+        for e in sources:
+            if isinstance(e, dict):
+                note = f"  -- {e['note']}" if isinstance(e.get("note"), str) else ""
+                lines.append(f"    [{e.get('role')}] {e.get('url')}{note}")
+            else:
+                lines.append(f"    [malformed entry] {e!r}")
+    else:
+        lines.append("  sources compared by the reviewer: NONE SUBMITTED. Before asking the owner to judge, compare "
+                     "several sites and list them as duplicate_review_sources [{url, role}], with at least one "
+                     "role 'official' entry on the venue's own official SNS/website above (it is the primary "
+                     "source; other sites are reference only).")
+    if "duplicate_review_confirmed" in item or "duplicate_review_sources" in item:
+        try:
+            validate_override_evidence(item, official_urls)
+            lines.append("  override evidence: ACCEPTED (shape + official-URL anchoring only)")
+        except OverrideEvidenceRefused as e:
+            lines.append(f"  override evidence: REFUSED -- {e}")
+    return "\n".join(lines)
 
 
 # ------------------------------------------------------------ merge evidence
@@ -172,13 +341,15 @@ def preflight(repo, pr_number, batch_file, fetch, *, owner, repo_name, registry=
         return {"path": rel, "blob": local_blob}
     check("given_batch_file_is_the_reviewed_blob", local_file_matches)
 
-    def no_override_requested():
-        flagged = [i["key"] for i in items if "duplicate_review_confirmed" in i]
-        if flagged:
-            raise PilotRefused(f"items {flagged} carry duplicate_review_confirmed; the fuzzy-duplicate override rule "
-                               "is not finalized by the owner, so the pilot refuses every override")
-        return "no item requests a duplicate override"
-    check("no_duplicate_override_requested", no_override_requested)
+    official_urls = load_official_urls(repo / "museums_master.json")
+    accepted = {}
+
+    def override_evidence():
+        for item in override_items(items):
+            accepted[item["key"]] = validate_override_evidence(item, official_urls)
+        return list(accepted.values()) or "no item requests a duplicate override"
+    check("duplicate_override_evidence", override_evidence)
+    report["override_review"] = list(accepted.values())
 
     manual, archive = repo / "manual_exhibitions.json", repo / "archive.json"
     reg_path = _registry_path(repo, registry)
@@ -187,12 +358,17 @@ def preflight(repo, pr_number, batch_file, fetch, *, owner, repo_name, registry=
     records = loaded.get("r")
     report["duplicates"] = (proto.duplicate_guard_report(items, manual, archive)
                             + _registry_duplicates(items, records or [], approval["batch_id"]))
+    by_key = {i["key"]: i for i in items}
+    for e in report["duplicates"]:
+        e["override_accepted"] = e["label"] == "fuzzy_match_candidate" and e["key"] in accepted
+        e["text"] += "\n" + render_review_evidence(by_key[e["key"]], official_urls)
     check("no_duplicate_candidates", lambda: _no_candidates(report["duplicates"]))
     check("unregistered_row_guard", lambda: proto.guard_against_unregistered_rows(items, manual, archive) or "pass")
 
     def dry_run():  # the exact mint mutation, in memory, with the projection disabled
         captured = {}
-        stripped = [{k: v for k, v in i.items() if k != "duplicate_review_confirmed"} for i in items]
+        stripped = [i if i["key"] in accepted else {k: v for k, v in i.items() if k != "duplicate_review_confirmed"}
+                    for i in items]
         out = proto.build_batch_mint_mutate(stripped, approval, manual, captured,
                                             project=lambda mp, recs: None)(deepcopy(records))
         IdentityRegistry(out)
@@ -210,10 +386,15 @@ def preflight(repo, pr_number, batch_file, fetch, *, owner, repo_name, registry=
 
 
 def _no_candidates(entries):
-    if entries:
+    """Exact candidates always block. A fuzzy candidate blocks unless its item's
+    override evidence was accepted (it is still listed, with its diff)."""
+    blocking = [e for e in entries if not e.get("override_accepted")]
+    if blocking:
         raise proto.LikelyDuplicateRequiresReviewError(
-            f"{len(entries)} duplicate candidate(s); the pilot fails closed on every exact or fuzzy match")
-    return "none"
+            f"{len(blocking)} duplicate candidate(s) without an accepted override; exact matches are never "
+            "overridable, fuzzy ones need duplicate_review_confirmed + officially anchored duplicate_review_sources")
+    overridden = [f"{e['key']} vs {e['file']} #{e['index']}" for e in entries]
+    return f"fuzzy candidates overridden with accepted evidence: {overridden}" if overridden else "none"
 
 
 def _finish(report):
@@ -264,7 +445,8 @@ def mint(repo, pr_number, batch_file, fetch, *, owner, repo_name, confirm_dispos
         raise PilotRefused("preflight is not READY; nothing written\n" + render(report))
     try:
         recs, result = proto.mint_owner(repo, pr_number, report["merge_record"], now_utc=now_utc,
-                                        run_wrap=run_wrap, max_attempts=max_attempts)
+                                        run_wrap=run_wrap, max_attempts=max_attempts,
+                                        item_gate=make_override_gate(repo / "museums_master.json"))
     except subprocess.CalledProcessError as e:
         raise PilotRefused(f"push outcome unresolved after {max_attempts} attempts ({e}); fail closed. The mint "
                            "is idempotent: re-run preflight, which reports already-minted items.") from e
@@ -307,8 +489,9 @@ def main(argv=None):
     ap.add_argument("--confirm-disposable-scratch-repo", action="store_true")
     ap.add_argument("--allow-fuzzy-duplicate-override", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
-    if a.allow_fuzzy_duplicate_override or FUZZY_DUPLICATE_OVERRIDE_ENABLED:
-        print("REFUSED: the fuzzy-duplicate override rule is not finalized by the owner.", file=sys.stderr)
+    if a.allow_fuzzy_duplicate_override:
+        print("REFUSED: an override is never a CLI flag; it must be in the reviewed batch item as "
+              "duplicate_review_confirmed + duplicate_review_sources (design doc section 17).", file=sys.stderr)
         return 3
     fetch = live_public_fetch if a.live_public_api else fixture_fetch(a.public_api_fixture)
     common = dict(owner=a.owner, repo_name=a.repo_name)

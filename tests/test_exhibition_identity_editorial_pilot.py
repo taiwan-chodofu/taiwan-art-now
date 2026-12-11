@@ -14,6 +14,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -105,7 +106,7 @@ class PreflightTests(_PilotBase):
             c = self.checks(report)
             self.assertFalse(report["ready"])
             self.assertFalse(c["no_duplicate_candidates"])
-            self.assertEqual(c["no_duplicate_override_requested"], pr == 501)
+            self.assertEqual(c["duplicate_override_evidence"], pr == 501, "confirmation without sources is refused")
             self.assertIn("DIFFERS           title_zh:", report["duplicates"][0]["text"])
             self.assertEqual(report["duplicates"][0]["file"], "manual_exhibitions.json")
 
@@ -223,7 +224,8 @@ class MintTests(_PilotBase):
                 "duplicate_review_confirmed": True}
         clone, bfile, fetch, _ = self.merged(602, [item])
         exc = self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 602, bfile, fetch))
-        self.assertIn("no_duplicate_override_requested", str(exc))
+        self.assertIn("duplicate_override_evidence", str(exc))
+        self.assertIn("duplicate_review_sources is missing", str(exc))
         self.assertEqual(proto.git(clone, "status", "--porcelain").stdout, "", "nothing written locally either")
 
     def test_gap1_batch_retired_on_main_mid_retry_fails_closed(self):
@@ -411,8 +413,208 @@ class NotWiredTests(unittest.TestCase):
         self.assertNotIn("WRITER_RETIRED", names)
         self.assertFalse([m for m in imported if m and "sync_exhibition_identity_registry" in m])
 
-    def test_fuzzy_override_is_disabled(self):
-        self.assertIs(pilot.FUZZY_DUPLICATE_OVERRIDE_ENABLED, False)
+    def test_fuzzy_override_only_under_the_official_source_evidence_policy(self):
+        self.assertIs(pilot.FUZZY_DUPLICATE_OVERRIDE_ENABLED, True)
+        self.assertEqual(pilot.FUZZY_DUPLICATE_OVERRIDE_POLICY, "official-source-evidence-required")
+        self.assertEqual(pilot.SOURCE_ROLES, ("official", "reference"))
+
+
+# ---------------------------------------------------------------- owner decision 2026-12-11 (doc section 17)
+MUSEUMS_FIXTURE = {"museums": [
+    {"id": "u1", "url": "https://www.facebook.com/u1space"},
+    {"id": "u2", "url": None},
+    {"id": "a1", "url": "https://a1-gallery.example.tw/"},
+    {"id": "agg", "url": "https://artemperor.tw/tidbits/1"},
+    {"id": "pp", "url": "https://www.facebook.com/profile.php?id=123"},
+    {"id": "fbroot", "url": "https://www.facebook.com/"},
+]}
+FB_OFFICIAL = {"url": "https://www.facebook.com/u1space/posts/999", "role": "official"}
+REFERENCE = {"url": "https://artemperor.tw/tidbits/555", "role": "reference"}
+
+
+def fuzzy_item(museum_row=proto.ROW_UNRELATED, **extra):
+    title = museum_row["title_zh"] + "。"
+    return dict({"key": "01", "payload": proto.DuplicateDiffGuardWiringTests.key3(museum_row, title_zh=title)}, **extra)
+
+
+class OverrideEvidenceUnitTests(unittest.TestCase):
+    def setUp(self):
+        self.urls = {m["id"]: m["url"] for m in MUSEUMS_FIXTURE["museums"]}
+
+    def ok(self, item):
+        return pilot.validate_override_evidence(item, self.urls)
+
+    def refused(self, item, needle, urls="default"):
+        with self.assertRaises(pilot.OverrideEvidenceRefused) as cm:
+            pilot.validate_override_evidence(item, self.urls if urls == "default" else urls)
+        self.assertIn(needle, str(cm.exception))
+
+    def test_accepts_confirmed_item_with_anchored_official_and_optional_references(self):
+        for sources in ([FB_OFFICIAL], [FB_OFFICIAL, REFERENCE],
+                        [{"url": "https://facebook.com/u1space", "role": "official", "note": "FB page, 12/11"}]):
+            out = self.ok(fuzzy_item(duplicate_review_confirmed=True, duplicate_review_sources=sources))
+            self.assertEqual(out["registered_official_url"], "https://www.facebook.com/u1space")
+
+    def test_refuses_missing_partial_or_malformed_evidence(self):
+        c = dict(duplicate_review_confirmed=True)
+        self.refused(fuzzy_item(**c), "missing or empty")
+        self.refused(fuzzy_item(**c, duplicate_review_sources=[]), "missing or empty")
+        self.refused(fuzzy_item(**c, duplicate_review_sources={"url": FB_OFFICIAL["url"]}), "missing or empty")
+        self.refused(fuzzy_item(**c, duplicate_review_sources=[REFERENCE]), "no role 'official'")
+        self.refused(fuzzy_item(duplicate_review_sources=[FB_OFFICIAL]), "exactly true")
+        self.refused(fuzzy_item(duplicate_review_confirmed="yes", duplicate_review_sources=[FB_OFFICIAL]), "exactly true")
+        for bad in ({"url": FB_OFFICIAL["url"], "role": "primary"}, {"url": FB_OFFICIAL["url"]},
+                    {"url": "ftp://x/y", "role": "official"}, {"url": " https://www.facebook.com/u1space", "role": "official"},
+                    {"url": FB_OFFICIAL["url"], "role": "official", "extra": 1}, "https://www.facebook.com/u1space"):
+            self.refused(fuzzy_item(**c, duplicate_review_sources=[bad]), "must be")
+        self.refused(fuzzy_item(**c, duplicate_review_sources=[FB_OFFICIAL, dict(FB_OFFICIAL)]), "twice")
+
+    def test_official_url_must_be_on_the_registered_venue_url(self):
+        c = dict(duplicate_review_confirmed=True)
+        for url in ("https://www.facebook.com/someoneelse", "https://www.facebook.com/u1space-fake",
+                    "https://m.facebook.com/u1space", "https://www.instagram.com/u1space",
+                    "https://www.facebook.com/U1space", "https://evil.example/www.facebook.com/u1space"):
+            self.refused(fuzzy_item(**c, duplicate_review_sources=[{"url": url, "role": "official"}]),
+                         "is on the venue's registered", )
+        self.refused(fuzzy_item(**c, duplicate_review_sources=[
+            FB_OFFICIAL, {"url": "https://www.instagram.com/u1space", "role": "official"}]), "mark them 'reference'")
+
+    def test_venue_without_registered_url_or_without_museums_master_fails_closed(self):
+        c = dict(duplicate_review_confirmed=True, duplicate_review_sources=[FB_OFFICIAL])
+        self.refused(fuzzy_item(proto.ROW_ENDING, **c), "official URL not found in museums_master.json")
+        self.refused(fuzzy_item(dict(proto.ROW_UNRELATED, museum="no-such-venue"), **c), "official URL not found")
+        self.refused(fuzzy_item(**c), "museums_master.json not available", urls=None)
+
+    def test_matching_rule_edges(self):
+        m = pilot.official_url_matches
+        self.assertTrue(m("https://a1-gallery.example.tw/exhibitions/2027", "https://a1-gallery.example.tw/"))
+        self.assertTrue(m("http://www.a1-gallery.example.tw", "https://a1-gallery.example.tw/"))
+        self.assertFalse(m("https://artemperor.tw/tidbits/1", "https://artemperor.tw/tidbits/1"), "aggregator")
+        self.assertFalse(m("https://www.facebook.com/anything", "https://www.facebook.com/"), "platform root")
+        self.assertTrue(m("https://www.facebook.com/profile.php?id=123", "https://www.facebook.com/profile.php?id=123"))
+        self.assertFalse(m("https://www.facebook.com/profile.php?id=124", "https://www.facebook.com/profile.php?id=123"))
+        self.assertFalse(m("https://www.facebook.com/profile.php", "https://www.facebook.com/profile.php?id=123"))
+        self.assertFalse(m("https://user:pw@www.facebook.com/u1space", "https://www.facebook.com/u1space"))
+        self.assertFalse(m("https://www.facebook.com/u1space", None))
+
+    def test_kill_switch_restores_refuse_everything(self):
+        item = fuzzy_item(duplicate_review_confirmed=True, duplicate_review_sources=[FB_OFFICIAL])
+        self.ok(item)
+        with mock.patch.object(pilot, "FUZZY_DUPLICATE_OVERRIDE_ENABLED", False):
+            self.refused(item, "disabled")
+
+    def test_mint_gate_refuses_exact_registry_match_even_with_evidence(self):
+        with tempfile.TemporaryDirectory() as d:
+            mm = Path(d) / "museums_master.json"
+            mm.write_text(json.dumps(MUSEUMS_FIXTURE), encoding="utf-8")
+            item = fuzzy_item(duplicate_review_confirmed=True, duplicate_review_sources=[FB_OFFICIAL])
+            gate = pilot.make_override_gate(mm)
+            gate([item], [])
+            with self.assertRaises(pilot.OverrideEvidenceRefused):
+                gate([item], [dict(item["payload"], exhibition_id="ex-1")])
+            mm.unlink()
+            with self.assertRaises(pilot.OverrideEvidenceRefused):
+                gate([item], [])
+
+
+class OverrideEvidenceScratchTests(_PilotBase):
+    def setUp(self):
+        super().setUp()
+        self.write_museums(MUSEUMS_FIXTURE, "museums_master fixture (scratch)")
+
+    def write_museums(self, doc, msg, clone=None):
+        w = clone or self.s.work
+        if clone is None:
+            git(w, "pull", "-q")
+        (w / "museums_master.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+        git(w, "add", "museums_master.json")
+        git(w, *proto.GIT_ID, "commit", "-m", msg)
+        git(w, "push")
+
+    def mint(self, clone, pr, bfile, fetch, **kw):
+        return pilot.mint(clone, pr, bfile, fetch, now_utc=NOON, confirm_disposable=True, **OWNER, **kw)
+
+    def test_accepted_evidence_preflight_shows_official_url_and_sources_then_mints(self):
+        item = fuzzy_item(duplicate_review_confirmed=True, duplicate_review_sources=[FB_OFFICIAL, REFERENCE])
+        clone, bfile, fetch, _ = self.merged(800, [item])
+        before = tree_digest(clone)
+        report = pilot.preflight(clone, 800, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertEqual(tree_digest(clone), before, "still read-only")
+        self.assertTrue(report["ready"], pilot.render(report))
+        dup = report["duplicates"][0]
+        self.assertEqual((dup["label"], dup["override_accepted"]), ("fuzzy_match_candidate", True))
+        text = pilot.render(report)
+        for needle in ("DIFFERS           title_zh:",
+                       "venue official URL (museums_master.json, museum=u1): https://www.facebook.com/u1space",
+                       "[official] https://www.facebook.com/u1space/posts/999",
+                       "[reference] https://artemperor.tw/tidbits/555", "NOT fetched or checked by this tool",
+                       "override evidence: ACCEPTED"):
+            self.assertIn(needle, text)
+        self.assertEqual(report["override_review"][0]["official"], [FB_OFFICIAL["url"]])
+        self.assertEqual(report["would_mint"], {"new_ids": 1, "already_minted": 0})
+        out = self.mint(clone, 800, bfile, fetch)
+        self.assertEqual(out["status"], "pushed")
+        self.assertEqual(self.files_in(self.tip()), ["manual_exhibitions.json", "registry.json"])
+        self.assert_real_invariant_every_commit()
+
+    def test_every_insufficient_evidence_variant_blocks_preflight_and_mint(self):
+        c = dict(duplicate_review_confirmed=True)
+        variants = {
+            801: fuzzy_item(**c),
+            802: fuzzy_item(**c, duplicate_review_sources=[]),
+            803: fuzzy_item(**c, duplicate_review_sources=[REFERENCE, dict(REFERENCE, url="https://other.example/x")]),
+            804: fuzzy_item(**c, duplicate_review_sources=[{"url": "https://www.facebook.com/impostor", "role": "official"}]),
+            805: fuzzy_item(duplicate_review_sources=[FB_OFFICIAL]),
+            806: fuzzy_item(proto.ROW_ENDING, **c, duplicate_review_sources=[FB_OFFICIAL]),
+        }
+        for pr, item in variants.items():
+            clone, bfile, fetch, _ = self.merged(pr, [item])
+            report = pilot.preflight(clone, pr, bfile, fetch, now_utc=NOON, **OWNER)
+            c_ = self.checks(report)
+            self.assertFalse(report["ready"], pr)
+            self.assertFalse(c_["duplicate_override_evidence"], pr)
+            self.assertFalse(c_["no_duplicate_candidates"], pr)
+            self.assertIn("override evidence: REFUSED", pilot.render(report), pr)
+            self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, pr, bfile, fetch))
+        self.assertIn("official URL not found in museums_master.json for this venue (u2)", pilot.render(report))
+
+    def test_exact_candidate_is_never_overridable_even_with_valid_evidence(self):
+        item = {"key": "01", "payload": self.key3(proto.ROW_ARCHIVED), "duplicate_review_confirmed": True,
+                "duplicate_review_sources": [{"url": "https://a1-gallery.example.tw/news", "role": "official"}]}
+        clone, bfile, fetch, _ = self.merged(810, [item])
+        report = pilot.preflight(clone, 810, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertTrue(self.checks(report)["duplicate_override_evidence"], "the evidence itself is fine")
+        self.assertFalse(self.checks(report)["no_duplicate_candidates"])
+        self.assertFalse(report["ready"])
+        self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 810, bfile, fetch))
+
+    def test_no_evidence_report_prompts_for_sources_and_degrades_without_museums_master(self):
+        clone, bfile, fetch, _ = self.merged(811, [fuzzy_item()])
+        text = pilot.render(pilot.preflight(clone, 811, bfile, fetch, now_utc=NOON, **OWNER))
+        self.assertIn("venue official URL (museums_master.json, museum=u1)", text)
+        self.assertIn("NONE SUBMITTED", text)
+        (clone / "museums_master.json").unlink()  # throwaway clone only
+        report = pilot.preflight(clone, 811, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertIn("museums_master.json not available in this checkout", pilot.render(report))
+        item = fuzzy_item(duplicate_review_confirmed=True, duplicate_review_sources=[FB_OFFICIAL])
+        clone, bfile, fetch, _ = self.merged(812, [item])
+        (clone / "museums_master.json").unlink()
+        report = pilot.preflight(clone, 812, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertFalse(report["ready"])
+        self.assertIn("museums_master.json not available", pilot.render(report))
+
+    def test_registered_official_url_changed_mid_race_is_rechecked_per_attempt(self):
+        item = fuzzy_item(duplicate_review_confirmed=True, duplicate_review_sources=[FB_OFFICIAL])
+        clone, bfile, fetch, _ = self.merged(813, [item])
+        self.assertTrue(pilot.preflight(clone, 813, bfile, fetch, now_utc=NOON, **OWNER)["ready"])
+        moved = {"museums": [dict(m, url="https://www.instagram.com/u1space") if m["id"] == "u1" else m
+                             for m in MUSEUMS_FIXTURE["museums"]]}
+
+        def race():
+            self.write_museums(moved, "venue url changed", clone=self.s.clone("editor"))
+        exc = self.assert_zero_action(pilot.OverrideEvidenceRefused, lambda: self.mint(
+            clone, 813, bfile, fetch, run_wrap=proto.before_first_push(race)))
+        self.assertIn("instagram.com/u1space", str(exc))
 
 
 if __name__ == "__main__":
