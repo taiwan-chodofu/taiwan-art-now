@@ -4665,6 +4665,23 @@
       "description_ja": "「聶手聶腳（DNA）」は不存在劇場が企画する、台南でダンサーとミュージシャンが自由に出会う即興プラットフォーム。身体の動きと実験的な音響とのリアルタイムな対話を通じて、繊細な感覚の探求のなかで創作の境界を打ち破る。毎回、海外から来たアーティストと現地のアーティストが組み合わされ、二度と繰り返されないライブパフォーマンスのなかで領域を越えた火花を生み出す。日時：2027年1月7日 19:00開場／19:30開演。会場：不存在劇場（台南市北區正覺街33巷14號）。入場：投げ銭制、350元以上（学生250元以上）。",
       "status": "upcoming",
       "added_at": "2026-12-11T16:37:00.191669+09:00"
+    },
+    {
+      "museum": "art182",
+      "title_zh": "得獎的是....－傅琬婷個展",
+      "title_en": "And The Winner Is... — Fu Wan-Ting Solo Exhibition",
+      "title_ja": "",
+      "dates": "2026.12.10 – 2027.01.18",
+      "location": "182artspace",
+      "link": "https://www.facebook.com/182artspace/posts/pfbid0cqcDqHNw7h9bS2H398Eqq4WfqcHGJeHCAhQsKvR8janp6WSCAMKWrERR7Lrb4VNDl",
+      "description": "「得獎的是....－傅琬婷個展」，展期2026年12月10日至2027年1月18日，於182artspace舉行。",
+      "description_en": "\"And The Winner Is... — Fu Wan-Ting Solo Exhibition,\" on view December 10, 2026 through January 18, 2027 at 182artspace.",
+      "artists": [
+        "傅琬婷"
+      ],
+      "description_ja": "「優勝者は….－傅琬婷個展」2026年12月10日～2027年1月18日、182artspaceにて開催。",
+      "status": "current",
+      "added_at": "2026-12-11T16:41:57.496825+09:00"
     }
   ]
 }
