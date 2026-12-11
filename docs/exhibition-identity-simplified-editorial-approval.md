@@ -1191,6 +1191,9 @@ verdict: `override evidence: ACCEPTED (shape + official-URL anchoring only)` or 
 
 ### 17.6 Open questions left for the owner (each currently fails closed)
 
+(2026-12-11 follow-up: the owner has answered questions 1, 3 and 4. Section 18 records the answers
+and the new rules. Question 2 is still open. The text below is kept as it was written.)
+
 1. Should `m.facebook.com`, other mobile hosts, or case variants of FB/IG handles count as official?
    Currently refused.
 2. 6 venues are registered with an `artemperor.tw` listing URL. 8 have no URL. A few have a single FB
@@ -1248,3 +1251,160 @@ and `tests/test_exhibition_identity_editorial_approval_verification.py` (only th
 `item_gate` parameter of `mint_final`, +6/−2). Unchanged: `WRITER_RETIRED = True`, all workflows,
 `docs/ai-handoff/outbox.md`, the Gate B branch, #157 (`690e1df`) and #159 (`254b7cd`). No GitHub write
 API call, no token, nothing merged, no PR opened.
+
+## 18. Addendum (2026-12-11): owner follow-up decisions on 17.6 questions 1, 3 and 4
+
+The owner answered three of the open questions in 17.6 in the same session. Each answer is quoted
+verbatim below. Each rule is implemented narrowly: it removes only the surface difference the owner
+accepted, and the identity check stays strict. Everything else still fails closed, exactly as in
+section 17.
+
+### 18.1 Decision 1: mobile hosts and case variants (17.6 question 1)
+
+> みとめる。ただアカウントが施設名などであるかの確認をしっかりね。
+
+Faithful translation: "Accept it. But make sure to properly confirm that the account actually
+corresponds to the facility."
+
+The tool reads this as two parts: accept the surface variants, and keep the account check strict. The
+rule in `_split_url()` / `official_url_matches()` is:
+
+- `m.facebook.com` is folded to `facebook.com`, and `m.instagram.com` to `instagram.com`
+  (`SOCIAL_HOST_ALIASES`). A leading `www.` is still dropped on every host, as before.
+- On `facebook.com` and `instagram.com` only (`CASE_INSENSITIVE_PATH_HOSTS`), the path is lowercased
+  on both sides before comparing. FB and IG handles are case-insensitive. Hosts are lowercased
+  everywhere, as before.
+- After that normalization, the handle must still be **identical**. The submitted path must equal the
+  registered path or sit below it at a `/` boundary, the same rule as 17.3. There is no fuzzy,
+  substring, prefix or similarity matching.
+
+Still refused, with tests: `m.facebook.com/RealVenueFanPage`, `m.facebook.com/realvenue2`,
+`m.facebook.com/RealVenu`, `real.venue` and `Real_Venue` when `RealVenue` is registered. Also refused:
+`mbasic.`, `web.`, `touch.`, `m.m.`, and `l.facebook.com` redirect links;
+`m.facebook.com.evil.example` and `mfacebook.com`; a different `profile.php?id=` (the query is still
+compared exactly); an `m.` prefix on any non-social host; and a case difference in the path on a
+non-social host (`/News` vs `/news`). This is not a general loosening. Only the two named platforms are
+affected.
+
+What the tool still cannot do: it cannot confirm from the URL alone that a handle really belongs to the
+facility. That is why the handle must equal the one registered in `museums_master.json`. The owner's
+"確認をしっかり" (confirm properly) is the human reviewer's job, done before the batch PR, plus that
+exact-handle rule.
+
+### 18.2 Decision 2: an unregistered IG account when FB is registered (17.6 question 3)
+
+> FBページが公式登録済みの施設で、未登録のIGアカウントも「official」扱いにする。
+
+Faithful translation: "For venues whose FB page is registered as official, treat an unregistered IG
+account as official too."
+
+The rule is `instagram_matches_registered_facebook()`. It is mechanical, and it applies decision 1's
+"confirm properly" condition: the URL is not accepted on its `official` label alone, it must be linked
+to the registered page. An Instagram URL counts as official only if both of these hold:
+
+1. The venue's **`museums_master.json` `url`** is a Facebook page of the exact form
+   `facebook.com/<handle>`, with `www.`/`m.`, case and a trailing `/` normalized. It has one path
+   segment, no query, and that segment is not a reserved Facebook path (`FB_NON_HANDLE_SEGMENTS`:
+   `profile.php`, `p`, `pages`, `story.php`, `photo.php`, `groups`, `events`, and so on).
+   `facebook_handle()` returns that handle, lowercased.
+2. The submitted URL is exactly the IG **profile** `instagram.com/<the same handle>`, with `www.`/`m.`,
+   case and a trailing `/` normalized. It has no query string (so `?igsh=…` share links are refused)
+   and no deeper path.
+
+Still refused, with tests:
+
+- Any IG handle that differs at all, however similar: `u1space_official`, `u1space.tw`, `u1spac`,
+  `u1space2`.
+- IG posts and reels, because they live at `instagram.com/p/<id>` and do not carry the handle; and
+  `instagram.com/<handle>/reels`.
+- The IG root, `mbasic.instagram.com`, and Threads.
+- The exception when the registered url is not a Facebook page: a website, an IG account (the reverse
+  direction, FB-when-IG-is-registered, is not covered), `profile.php?id=`, `/p/<Name>-<id>/`, or a
+  platform root.
+- The exception derived from a candidate row's `exhibition_url` (18.3), even if that URL is a Facebook
+  page. Only the `museums_master.json` url can trigger it.
+
+An IG URL accepted this way may be the only `official` entry. The registered FB URL itself need not
+be listed. The preflight report adds the line `also accepted as official:
+https://www.instagram.com/<handle>` for such venues, so the owner sees what the exception allows.
+
+**Open question for the owner (not built):** some venues' real IG account has a different name from
+their FB page, for example `art182` FB `182artspace`. Should these ever be supported? A safe way would
+be an explicit, reviewed allow-list field in `museums_master.json` itself, for example a second
+registered official URL per venue. That would be a data-correctness extension and a data-file change.
+It is out of scope for this pilot-stage code change and has not been built. Until then, such an IG
+account must be listed as `reference`.
+
+### 18.3 Decision 3: `exhibition_url` as an anchor (17.6 question 4)
+
+> 認める
+
+Faithful translation: "Yes, accept it."
+
+The decision as relayed to this change: when an `official` source is checked, the valid anchors are
+the **union** of two URLs:
+
+- the venue's `museums_master.json` `url`, if present;
+- the **specific candidate row's own** `exhibition_url` field, if present. That is the one
+  manual/archive row or registry record that the item is being compared with in the fuzzy-duplicate
+  check.
+
+The code that does this is `official_anchors()`, `validate_override_evidence(item, official_urls,
+candidate)` and `validate_against_candidates()`.
+
+The narrowness, with tests:
+
+- **Per candidate, not blanket.** When an item has several fuzzy candidates, the evidence must hold
+  for each one separately, and each candidate may use only its own `exhibition_url`. If one candidate
+  is anchored and another is not, the item is refused. Another row's `exhibition_url` never counts.
+  This holds even when that row is at the same venue and is not a candidate.
+- The candidate row must be at the same `museum` as the item.
+- The same matching rule applies as for the venue url: exact host and path after normalization, `/`
+  boundary, no fuzzy matching, and aggregator hosts never anchor. A candidate `exhibition_url` on
+  `artemperor.tw` anchors nothing.
+- `museums_master.json` must still be readable, and the venue must still be listed in it. A venue
+  whose `url` is empty (`null`) can now be overridden through its candidate row's `exhibition_url`.
+  An unknown venue cannot.
+- If neither anchor is present, or no anchor matches, the item is refused, exactly as before.
+- Preflight validates against the rows it reports. In mint mode,
+  `make_override_gate(museums, manual, archive)` re-reads `museums_master.json` and the unregistered
+  manual/archive rows from the base that each attempt writes on. It recomputes the fuzzy candidates
+  there and re-validates. A test removes the candidate's `exhibition_url` on `main` in the middle of a
+  race; that attempt refuses, and nothing is pushed.
+
+**Data caveat the owner should know (important).** In the current real data, **no exhibition row has
+an `exhibition_url` field.** I checked `manual_exhibitions.json`, `archive.json` and
+`exhibition_identity_registry.json`: 0 occurrences in each. Exhibition rows store their URL in `link`.
+The only `exhibition_url` fields are **venue-level**: 23 venues in `museums_master.json`, for example
+`kmfa` → `https://www.kmfa.gov.tw/exhibition`, used by the scraper. The 17.3 sentence "Only the `url`
+field is consulted, not `exhibition_url`" referred to that venue-level field.
+
+This change implements the decision as relayed: the candidate row's own `exhibition_url`. On today's
+real data it therefore has **no effect yet**. The tool does not guess between the other two readings
+(a row's `link`, or the venue-level `museums_master.json` `exhibition_url`); it fails closed on both.
+The owner should say which field was meant:
+
+- (a) The venue-level `museums_master.json` `exhibition_url`. Most of these 23 are already below the
+  venue's `url` and are already accepted by 17.3.
+- (b) The row's `link`. This needs care: many `link` values are aggregator or third-party URLs.
+- (c) A new row-level field, as implemented now.
+
+### 18.4 Edge cases deliberately left failing closed (for the owner to decide)
+
+- `mbasic.facebook.com`, `web.facebook.com`, `touch.facebook.com`, `l.facebook.com` redirect links,
+  `fb.com` / `fb.me` short links, and `instagr.am`.
+- Threads (`threads.net/@handle`), X/Twitter, LINE and YouTube. These get no mobile-host folding, no
+  case-folding, and no cross-platform linkage.
+- IG share links with a query string (`?igsh=`, `?utm_source=`), and IG post/reel URLs
+  (`instagram.com/p/<id>`), under the decision-2 exception. A query string on a non-exception URL is
+  still allowed, as in 17.3, unless the registered URL has one.
+- Percent-encoded and raw-Unicode forms of the same path (for example `/p/光隆行…` vs
+  `/p/%E5%85%89…`). They are compared as written, so they do not match.
+- FB pages registered as `/p/<Name>-<id>/`, `profile.php?id=` or `story.php` / `photo.php`. The
+  decision-2 exception gives these no handle. Decision 1 still applies to them: `m.` and case are
+  folded, and the query must be identical.
+- A trailing `/` is ignored everywhere, as before. Repeated slashes (`//`) are not collapsed.
+
+### 18.5 Verification evidence (throwaway only)
+
+VERIFICATION_PLACEHOLDER

@@ -37,7 +37,12 @@ section 17): a FUZZY candidate may proceed only if the reviewed batch item
 carries `duplicate_review_confirmed: true` AND `duplicate_review_sources`, an
 ordered list of {url, role} entries with at least one role "official" entry
 whose URL is on the venue's own registered url in museums_master.json. Exact
-candidates are always refused. This tool checks the presence, shape and
+candidates are always refused. Follow-up owner decisions (doc section 18):
+facebook/instagram mobile hosts and handle case are normalized (the handle
+itself must still match exactly); an instagram.com/<handle> profile counts as
+official when the registered url is facebook.com/<same handle>; and the
+compared candidate row's own `exhibition_url`, if present, is an extra anchor
+for that candidate only. This tool checks the presence, shape and
 official-URL anchoring of that evidence only; it never fetches the URLs and
 cannot tell whether the cross-referencing was thorough or what the live pages
 say. The override lives only in the reviewed batch file;
@@ -73,6 +78,18 @@ NOT_OFFICIAL_HOSTS = frozenset({"artemperor.tw"})
 # Shared platforms: the registered url must name a specific page (non-root path).
 SHARED_PLATFORM_HOSTS = frozenset({"facebook.com", "instagram.com", "threads.net", "x.com", "twitter.com",
                                    "line.me", "youtube.com"})
+# Owner decision 1 (doc 18.1): ONLY these recognized social hosts get their
+# mobile prefix folded, and ONLY on them is the path compared case-insensitively
+# (FB/IG handles are case-insensitive). Any other host, and any other prefix
+# (mbasic., web., touch., l., lm., ...), is compared as before.
+SOCIAL_HOST_ALIASES = {"m.facebook.com": "facebook.com", "m.instagram.com": "instagram.com"}
+CASE_INSENSITIVE_PATH_HOSTS = frozenset({"facebook.com", "instagram.com"})
+# Owner decision 2 (doc 18.2): first path segments on facebook.com that are NOT
+# a page handle, so a registered url starting with one never yields a handle.
+FB_NON_HANDLE_SEGMENTS = frozenset({
+    "profile.php", "pages", "p", "pg", "people", "groups", "events", "watch", "reel", "reels", "stories",
+    "story.php", "photo.php", "photo", "photos", "videos", "permalink.php", "share", "sharer", "sharer.php",
+    "media", "hashtag", "login", "home.php", "marketplace", "gaming", "help", "plugins"})
 CODE_ROOT = Path(__file__).resolve().parent.parent
 REAL_LAYOUT_MARKERS = ("exhibition_identity_registry.json", "sync_exhibition_identity_registry.py", ".github")
 API_ROOT = "https://api.github.com"
@@ -98,7 +115,10 @@ def load_official_urls(path):
 
 
 def _split_url(url):
-    """(host without a leading 'www.', path without trailing '/', query) or None."""
+    """(normalized host, path without trailing '/', query) or None. The host is
+    lowercased and a leading 'www.' dropped; 'm.facebook.com' / 'm.instagram.com'
+    become 'facebook.com' / 'instagram.com' (owner decision 1, those two
+    platforms only), and on those two platforms the path is lowercased."""
     if not isinstance(url, str) or url != url.strip() or not url:
         return None
     parts = urllib.parse.urlsplit(url)
@@ -106,15 +126,22 @@ def _split_url(url):
     if parts.scheme not in ("http", "https") or not host or parts.username or parts.password:
         return None
     host = host[4:] if host.startswith("www.") else host
-    return host, parts.path.rstrip("/"), parts.query
+    host = SOCIAL_HOST_ALIASES.get(host, host)
+    path = parts.path.rstrip("/")
+    if host in CASE_INSENSITIVE_PATH_HOSTS:
+        path = path.lower()
+    return host, path, parts.query
 
 
 def official_url_matches(submitted, registered):
     """Strict, offline, fail-closed plausibility check (no fetching, no redirect
-    following). Same host (only a leading 'www.' is ignored; no other subdomain
-    such as 'm.' is accepted), and the submitted path equals the registered path
-    or is below it at a '/' boundary (case-sensitive). If the registered url has
-    a query string (facebook profile.php?id=...), the query must be identical.
+    following). Same host after _split_url's normalization (a leading 'www.'
+    anywhere; 'm.' ONLY on facebook.com/instagram.com), and the submitted path
+    equals the registered path or is below it at a '/' boundary. The path is
+    case-sensitive except on facebook.com/instagram.com, where both sides are
+    lowercased first; the handle must still be IDENTICAL after that (no
+    similarity, substring or prefix match). If the registered url has a query
+    string (facebook profile.php?id=...), the query must be identical.
     A registered url on NOT_OFFICIAL_HOSTS, or a root path on a shared platform,
     never anchors anything."""
     s, r = _split_url(submitted), _split_url(registered)
@@ -130,10 +157,58 @@ def official_url_matches(submitted, registered):
     return s_path == r_path or s_path.startswith(r_path + "/")
 
 
-def validate_override_evidence(item, official_urls):
+def facebook_handle(registered):
+    """The lowercased page handle of a registered url of exactly the form
+    facebook.com/<handle> (www./m. allowed, trailing '/' allowed, no query, one
+    path segment that is not a reserved facebook path), else None."""
+    r = _split_url(registered)
+    if r is None or r[0] != "facebook.com" or r[2]:
+        return None
+    segs = r[1].split("/")[1:]
+    if len(segs) != 1 or not segs[0] or segs[0] in FB_NON_HANDLE_SEGMENTS or segs[0].endswith(".php"):
+        return None
+    return segs[0]
+
+
+def instagram_matches_registered_facebook(submitted, registered):
+    """Owner decision 2 (doc 18.2), deliberately narrow: an UNREGISTERED
+    Instagram URL counts as official only if the venue's museums_master.json
+    url is a facebook.com/<handle> page AND the submitted URL is exactly the
+    profile instagram.com/<the same handle> (www./m., case and a trailing '/'
+    normalized; no query string, no deeper path such as /p/<post>). A
+    different IG handle, however similar, is not linked and stays reference."""
+    handle, s = facebook_handle(registered), _split_url(submitted)
+    if handle is None or s is None:
+        return False
+    host, path, query = s
+    return host == "instagram.com" and not query and path == "/" + handle
+
+
+def official_anchors(museum, official_urls, candidate=None):
+    """[(label, url)] that an 'official' source may sit on, for ONE comparison:
+    the venue's museums_master.json url, plus (owner decision 3, doc 18.3) the
+    compared candidate row's OWN `exhibition_url` -- never any other row's."""
+    anchors = []
+    if official_urls and official_urls.get(museum):
+        anchors.append(("museums_master.json url", official_urls[museum]))
+    if (isinstance(candidate, dict) and candidate.get("museum") == museum
+            and isinstance(candidate.get("exhibition_url"), str) and candidate["exhibition_url"]):
+        anchors.append(("candidate row exhibition_url", candidate["exhibition_url"]))
+    return anchors
+
+
+def _is_anchored(url, museum, official_urls, anchors):
+    return (any(official_url_matches(url, a) for _, a in anchors)
+            or instagram_matches_registered_facebook(url, (official_urls or {}).get(museum)))
+
+
+def validate_override_evidence(item, official_urls, candidate=None):
     """Returns a summary if `item` may override a FUZZY duplicate candidate;
     raises OverrideEvidenceRefused otherwise. Checks only presence, shape and
-    official-URL anchoring of the evidence -- never the content behind it."""
+    official-URL anchoring of the evidence -- never the content behind it.
+    `candidate` is the one manual/archive row or registry record this item is
+    being compared with (None when there is no candidate); its own
+    `exhibition_url` is an additional anchor for that comparison only."""
     key = item.get("key")
     if not FUZZY_DUPLICATE_OVERRIDE_ENABLED:
         raise OverrideEvidenceRefused(f"item {key}: fuzzy-duplicate override is disabled in this tool")
@@ -158,22 +233,30 @@ def validate_override_evidence(item, official_urls):
     if official_urls is None:
         raise OverrideEvidenceRefused(f"item {key}: museums_master.json not available; the official source "
                                       "cannot be anchored, so the override is refused")
-    registered = official_urls.get(museum)
-    if not registered:
+    if museum not in official_urls:
         raise OverrideEvidenceRefused(f"item {key}: official URL not found in museums_master.json for venue "
-                                      f"{museum!r}; the override is refused")
+                                      f"{museum!r} (venue not listed); the override is refused")
+    registered = official_urls.get(museum)
+    anchors = official_anchors(museum, official_urls, candidate)
+    if not anchors:
+        raise OverrideEvidenceRefused(f"item {key}: official URL not found in museums_master.json for venue "
+                                      f"{museum!r}, and the compared candidate row has no exhibition_url; the "
+                                      "override is refused")
     official = [e["url"] for e in sources if e["role"] == "official"]
     if not official:
         raise OverrideEvidenceRefused(f"item {key}: no role 'official' entry in duplicate_review_sources; "
                                       "reference sites alone cannot support an override")
-    anchored = [u for u in official if official_url_matches(u, registered)]
+    anchored = [u for u in official if _is_anchored(u, museum, official_urls, anchors)]
+    shown = [a for _, a in anchors]
     if not anchored:
         raise OverrideEvidenceRefused(f"item {key}: no 'official' URL {official} is on the venue's registered "
-                                      f"official URL {registered!r} (museums_master.json); the override is refused")
+                                      f"official URL(s) {shown} (museums_master.json url / this candidate row's "
+                                      "exhibition_url); the override is refused")
     if len(anchored) != len(official):
         raise OverrideEvidenceRefused(f"item {key}: 'official' URLs {sorted(set(official) - set(anchored))} are "
-                                      f"not on the registered official URL {registered!r}; mark them 'reference'")
-    return {"key": key, "museum": museum, "registered_official_url": registered, "official": official,
+                                      f"not on the registered official URL(s) {shown}; mark them 'reference'")
+    return {"key": key, "museum": museum, "registered_official_url": registered,
+            "candidate_exhibition_url": dict(anchors).get("candidate row exhibition_url"), "official": official,
             "reference": [e["url"] for e in sources if e["role"] == "reference"]}
 
 
@@ -181,26 +264,49 @@ def override_items(items):
     return [i for i in items if "duplicate_review_confirmed" in i or "duplicate_review_sources" in i]
 
 
-def make_override_gate(museums_path):
+def validate_against_candidates(item, official_urls, candidates):
+    """Owner decision 3: the evidence must hold separately for EVERY fuzzy
+    candidate row the item is compared with, each with only its own
+    exhibition_url as the extra anchor. No candidate -> museums_master only."""
+    if not candidates:
+        return validate_override_evidence(item, official_urls)
+    out = [validate_override_evidence(item, official_urls, c) for c in candidates]
+    return dict(out[0], per_candidate=out) if len(out) > 1 else out[0]
+
+
+def _unregistered_rows(*paths):
+    rows = []
+    for p in paths:
+        if p is not None and Path(p).exists():
+            rows += [r for r in json.loads(Path(p).read_text(encoding="utf-8"))["exhibitions"] if not r.get("exhibition_id")]
+    return rows
+
+
+def make_override_gate(museums_path, manual_path=None, archive_path=None):
     """Per-attempt mint gate (passed to mint_owner as item_gate): re-reads
-    museums_master.json from the base the attempt writes on, re-validates every
-    override item's evidence, and refuses an EXACT registry match even when
-    confirmed (build_add_mutate alone would accept that)."""
+    museums_master.json (and the unregistered manual/archive rows) from the
+    base the attempt writes on, re-validates every override item's evidence
+    against each of its fuzzy candidates on that base, and refuses an EXACT
+    registry match even when confirmed (build_add_mutate alone would accept that)."""
     def gate(items, records):
         official_urls = load_official_urls(museums_path)
+        legacy = _unregistered_rows(manual_path, archive_path)
         for item in override_items(items):
-            validate_override_evidence(item, official_urls)
             for rec in records:
                 if _detect_likely_duplicate(item["payload"], [rec]) == "exact_match_candidate":
                     raise OverrideEvidenceRefused(f"item {item['key']} exactly matches registry record "
                                                   f"{rec.get('exhibition_id')}; exact duplicates are never overridable")
+            fuzzy = [c for c in list(records) + legacy
+                     if _detect_likely_duplicate(item["payload"], [c]) == "fuzzy_match_candidate"]
+            validate_against_candidates(item, official_urls, fuzzy)
     return gate
 
 
-def render_review_evidence(item, official_urls):
+def render_review_evidence(item, official_urls, candidate=None):
     """The lines a human sees with a duplicate candidate before being asked to
-    judge: the venue's registered official URL, every submitted source with its
-    role, and the tool's verdict on the evidence's shape."""
+    judge: the venue's registered official URL (and the candidate row's own
+    exhibition_url, if any), every submitted source with its role, and the
+    tool's verdict on the evidence's shape for THIS candidate."""
     museum = (item.get("payload") or {}).get("museum")
     if official_urls is None:
         lines = ["  venue official URL: museums_master.json not available in this checkout"]
@@ -208,6 +314,12 @@ def render_review_evidence(item, official_urls):
         lines = [f"  venue official URL (museums_master.json, museum={museum}): {official_urls[museum]}"]
     else:
         lines = [f"  venue official URL: official URL not found in museums_master.json for this venue ({museum})"]
+    cand_url = dict(official_anchors(museum, None, candidate)).get("candidate row exhibition_url")
+    if cand_url:
+        lines.append(f"  candidate row exhibition_url (an anchor for this candidate only): {cand_url}")
+    if official_urls and facebook_handle(official_urls.get(museum)):
+        lines.append(f"  also accepted as official: https://www.instagram.com/{facebook_handle(official_urls[museum])} "
+                     "(same handle as the registered facebook page; owner decision 2)")
     sources = item.get("duplicate_review_sources")
     if isinstance(sources, list) and sources:
         lines.append("  sources compared by the reviewer (as submitted, in order; NOT fetched or checked by this tool):")
@@ -224,7 +336,7 @@ def render_review_evidence(item, official_urls):
                      "source; other sites are reference only).")
     if "duplicate_review_confirmed" in item or "duplicate_review_sources" in item:
         try:
-            validate_override_evidence(item, official_urls)
+            validate_override_evidence(item, official_urls, candidate)
             lines.append("  override evidence: ACCEPTED (shape + official-URL anchoring only)")
         except OverrideEvidenceRefused as e:
             lines.append(f"  override evidence: REFUSED -- {e}")
@@ -344,13 +456,6 @@ def preflight(repo, pr_number, batch_file, fetch, *, owner, repo_name, registry=
     official_urls = load_official_urls(repo / "museums_master.json")
     accepted = {}
 
-    def override_evidence():
-        for item in override_items(items):
-            accepted[item["key"]] = validate_override_evidence(item, official_urls)
-        return list(accepted.values()) or "no item requests a duplicate override"
-    check("duplicate_override_evidence", override_evidence)
-    report["override_review"] = list(accepted.values())
-
     manual, archive = repo / "manual_exhibitions.json", repo / "archive.json"
     reg_path = _registry_path(repo, registry)
     loaded = {}
@@ -358,10 +463,23 @@ def preflight(repo, pr_number, batch_file, fetch, *, owner, repo_name, registry=
     records = loaded.get("r")
     report["duplicates"] = (proto.duplicate_guard_report(items, manual, archive)
                             + _registry_duplicates(items, records or [], approval["batch_id"]))
+    file_rows = {"manual_exhibitions.json": _rows(manual), "archive.json": _rows(archive), "registry": records or []}
+
+    def row_of(e):  # the exact row/record this duplicate entry compared against
+        return file_rows[e["file"]][e["index"]]
+
+    def override_evidence():  # decision 3: validated once PER fuzzy candidate, with that row's own anchor only
+        for item in override_items(items):
+            fuzzy = [row_of(e) for e in report["duplicates"]
+                     if e["key"] == item["key"] and e["label"] == "fuzzy_match_candidate"]
+            accepted[item["key"]] = validate_against_candidates(item, official_urls, fuzzy)
+        return list(accepted.values()) or "no item requests a duplicate override"
+    check("duplicate_override_evidence", override_evidence)
+    report["override_review"] = list(accepted.values())
     by_key = {i["key"]: i for i in items}
     for e in report["duplicates"]:
         e["override_accepted"] = e["label"] == "fuzzy_match_candidate" and e["key"] in accepted
-        e["text"] += "\n" + render_review_evidence(by_key[e["key"]], official_urls)
+        e["text"] += "\n" + render_review_evidence(by_key[e["key"]], official_urls, row_of(e))
     check("no_duplicate_candidates", lambda: _no_candidates(report["duplicates"]))
     check("unregistered_row_guard", lambda: proto.guard_against_unregistered_rows(items, manual, archive) or "pass")
 
@@ -446,7 +564,9 @@ def mint(repo, pr_number, batch_file, fetch, *, owner, repo_name, confirm_dispos
     try:
         recs, result = proto.mint_owner(repo, pr_number, report["merge_record"], now_utc=now_utc,
                                         run_wrap=run_wrap, max_attempts=max_attempts,
-                                        item_gate=make_override_gate(repo / "museums_master.json"))
+                                        item_gate=make_override_gate(repo / "museums_master.json",
+                                                                     repo / "manual_exhibitions.json",
+                                                                     repo / "archive.json"))
     except subprocess.CalledProcessError as e:
         raise PilotRefused(f"push outcome unresolved after {max_attempts} attempts ({e}); fail closed. The mint "
                            "is idempotent: re-run preflight, which reports already-minted items.") from e

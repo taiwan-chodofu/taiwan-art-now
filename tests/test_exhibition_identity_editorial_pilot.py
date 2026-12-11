@@ -427,6 +427,9 @@ MUSEUMS_FIXTURE = {"museums": [
     {"id": "agg", "url": "https://artemperor.tw/tidbits/1"},
     {"id": "pp", "url": "https://www.facebook.com/profile.php?id=123"},
     {"id": "fbroot", "url": "https://www.facebook.com/"},
+    {"id": "ig1", "url": "https://www.instagram.com/ig1space/"},
+    {"id": "fbp", "url": "https://www.facebook.com/p/Some-Venue-100070045041049/"},
+    {"id": "rv", "url": "https://www.facebook.com/RealVenue"},
 ]}
 FB_OFFICIAL = {"url": "https://www.facebook.com/u1space/posts/999", "role": "official"}
 REFERENCE = {"url": "https://artemperor.tw/tidbits/555", "role": "reference"}
@@ -471,13 +474,16 @@ class OverrideEvidenceUnitTests(unittest.TestCase):
 
     def test_official_url_must_be_on_the_registered_venue_url(self):
         c = dict(duplicate_review_confirmed=True)
+        # (m.facebook.com / case variants / the same-handle IG profile are now accepted by the
+        # owner's follow-up decisions -- see OwnerFollowUpDecisionTests; these stay refused.)
         for url in ("https://www.facebook.com/someoneelse", "https://www.facebook.com/u1space-fake",
-                    "https://m.facebook.com/u1space", "https://www.instagram.com/u1space",
-                    "https://www.facebook.com/U1space", "https://evil.example/www.facebook.com/u1space"):
+                    "https://m.facebook.com/u1space-fake", "https://mbasic.facebook.com/u1space",
+                    "https://www.instagram.com/u1space-fake", "https://threads.net/@u1space",
+                    "https://www.facebook.com/U1space2", "https://evil.example/www.facebook.com/u1space"):
             self.refused(fuzzy_item(**c, duplicate_review_sources=[{"url": url, "role": "official"}]),
                          "is on the venue's registered", )
         self.refused(fuzzy_item(**c, duplicate_review_sources=[
-            FB_OFFICIAL, {"url": "https://www.instagram.com/u1space", "role": "official"}]), "mark them 'reference'")
+            FB_OFFICIAL, {"url": "https://www.instagram.com/u1space_tw", "role": "official"}]), "mark them 'reference'")
 
     def test_venue_without_registered_url_or_without_museums_master_fails_closed(self):
         c = dict(duplicate_review_confirmed=True, duplicate_review_sources=[FB_OFFICIAL])
@@ -615,6 +621,215 @@ class OverrideEvidenceScratchTests(_PilotBase):
         exc = self.assert_zero_action(pilot.OverrideEvidenceRefused, lambda: self.mint(
             clone, 813, bfile, fetch, run_wrap=proto.before_first_push(race)))
         self.assertIn("instagram.com/u1space", str(exc))
+
+
+# ---------------------------------------------------------------- owner follow-up decisions 1-3 (doc section 18)
+EX_URL = "https://u2-space.example.tw/exhibitions/2026-fall"
+ROW_ENDING_WITH_EX_URL = dict(proto.ROW_ENDING, exhibition_url=EX_URL)
+
+
+def official(url):
+    return {"url": url, "role": "official"}
+
+
+def confirmed(row=proto.ROW_UNRELATED, *urls):
+    return fuzzy_item(row, duplicate_review_confirmed=True, duplicate_review_sources=[official(u) for u in urls])
+
+
+class OwnerFollowUpDecisionTests(unittest.TestCase):
+    def setUp(self):
+        self.urls = {m["id"]: m["url"] for m in MUSEUMS_FIXTURE["museums"]}
+
+    def ok(self, item, candidate=None):
+        return pilot.validate_override_evidence(item, self.urls, candidate)
+
+    def refused(self, item, candidate=None, needle="override is refused"):
+        with self.assertRaises(pilot.OverrideEvidenceRefused) as cm:
+            pilot.validate_override_evidence(item, self.urls, candidate)
+        self.assertIn(needle, str(cm.exception))
+
+    def test_decision1_mobile_host_and_case_folded_but_handle_still_exact(self):
+        m = pilot.official_url_matches
+        reg = "https://www.facebook.com/RealVenue"
+        for ok_url in ("https://m.facebook.com/RealVenue", "https://m.facebook.com/realvenue",
+                       "https://facebook.com/REALVENUE/", "http://m.facebook.com/realvenue/posts/1",
+                       "https://www.facebook.com/RealVenue/photos/a.1"):
+            self.assertTrue(m(ok_url, reg), ok_url)
+        for bad in ("https://m.facebook.com/RealVenueFanPage", "https://m.facebook.com/realvenue2",
+                    "https://m.facebook.com/RealVenu", "https://m.facebook.com/real.venue",
+                    "https://m.facebook.com/Real_Venue", "https://mbasic.facebook.com/RealVenue",
+                    "https://web.facebook.com/RealVenue", "https://touch.facebook.com/RealVenue",
+                    "https://m.m.facebook.com/RealVenue", "https://m.facebook.com.evil.example/RealVenue",
+                    "https://facebook.com.evil.example/RealVenue", "https://mfacebook.com/RealVenue",
+                    "https://l.facebook.com/l.php?u=https://www.facebook.com/RealVenue",
+                    "https://m.facebook.com/", "https://m.instagram.com/RealVenue"):
+            self.assertFalse(m(bad, reg), bad)
+        self.assertTrue(m("https://m.instagram.com/PondingSpace", "https://www.instagram.com/pondingspace/"))
+        self.assertFalse(m("https://m.instagram.com/pondingspace2", "https://www.instagram.com/pondingspace/"))
+        # the query (profile.php?id=) is still compared exactly; only the host is normalized
+        self.assertTrue(m("https://m.facebook.com/profile.php?id=123", "https://www.facebook.com/profile.php?id=123"))
+        self.assertFalse(m("https://m.facebook.com/profile.php?id=1234", "https://www.facebook.com/profile.php?id=123"))
+        # NOT a generic loosening: other hosts keep case-sensitive paths and get no 'm.' folding
+        self.assertFalse(m("https://a1-gallery.example.tw/News", "https://a1-gallery.example.tw/news"))
+        self.assertFalse(m("https://m.a1-gallery.example.tw/", "https://a1-gallery.example.tw/"))
+        self.assertTrue(m("https://A1-GALLERY.example.tw/news", "https://a1-gallery.example.tw/news"), "host case only")
+        # wired through the evidence check
+        self.ok(confirmed(dict(proto.ROW_UNRELATED, museum="rv"), "https://m.facebook.com/realvenue"))
+        for bad in ("https://m.facebook.com/RealVenueFanPage", "https://m.facebook.com/realvenue2"):
+            self.refused(confirmed(dict(proto.ROW_UNRELATED, museum="rv"), bad))
+
+    def test_decision2_same_handle_instagram_counts_only_when_registered_url_is_a_facebook_page(self):
+        h = pilot.facebook_handle
+        self.assertEqual(h("https://www.facebook.com/u1space"), "u1space")
+        self.assertEqual(h("https://m.facebook.com/RealVenue/"), "realvenue")
+        for none in ("https://www.facebook.com/profile.php?id=123", "https://www.facebook.com/",
+                     "https://www.facebook.com/p/Some-Venue-100070045041049/", "https://www.facebook.com/u1space/posts/1",
+                     "https://www.instagram.com/ig1space/", "https://a1-gallery.example.tw/", None,
+                     "https://www.facebook.com/story.php?story_fbid=1&id=2", "https://www.facebook.com/pages"):
+            self.assertIsNone(h(none), none)
+        for ok_url in ("https://www.instagram.com/u1space", "https://instagram.com/U1Space/",
+                       "https://m.instagram.com/u1space"):
+            out = self.ok(confirmed(proto.ROW_UNRELATED, ok_url))
+            self.assertEqual(out["official"], [ok_url])
+        self.ok(confirmed(proto.ROW_UNRELATED, FB_OFFICIAL["url"], "https://www.instagram.com/u1space"))
+        self.ok(confirmed(dict(proto.ROW_UNRELATED, museum="rv"), "https://www.instagram.com/realvenue"))
+        # a different IG handle -- however similar -- is not linked; nor is an IG post / query / root
+        for bad in ("https://www.instagram.com/u1space_official", "https://www.instagram.com/u1space.tw",
+                    "https://www.instagram.com/u1spac", "https://www.instagram.com/u1space2",
+                    "https://www.instagram.com/u1space/p/ABC123", "https://www.instagram.com/u1space/reels",
+                    "https://www.instagram.com/u1space?igsh=abc", "https://www.instagram.com/",
+                    "https://www.instagram.com/p/u1space", "https://mbasic.instagram.com/u1space",
+                    "https://threads.net/@u1space"):
+            self.refused(confirmed(proto.ROW_UNRELATED, bad))
+        self.refused(confirmed(proto.ROW_UNRELATED, FB_OFFICIAL["url"], "https://www.instagram.com/u1space_tw"),
+                     needle="mark them 'reference'")
+        # the exception only fires when the REGISTERED anchor is a facebook.com/<handle> page
+        self.refused(confirmed(dict(proto.ROW_UNRELATED, museum="a1"), "https://www.instagram.com/a1-gallery"))
+        self.refused(confirmed(dict(proto.ROW_UNRELATED, museum="ig1"), "https://www.facebook.com/ig1space"))
+        self.refused(confirmed(dict(proto.ROW_UNRELATED, museum="pp"), "https://www.instagram.com/profile.php"))
+        self.refused(confirmed(dict(proto.ROW_UNRELATED, museum="fbp"), "https://www.instagram.com/p"))
+        self.refused(confirmed(dict(proto.ROW_UNRELATED, museum="fbroot"), "https://www.instagram.com/"))
+        # ...and never from a candidate row's exhibition_url, even if that is a facebook page
+        fb_ex = dict(proto.ROW_ENDING, exhibition_url="https://www.facebook.com/u2venue")
+        self.ok(confirmed(proto.ROW_ENDING, "https://www.facebook.com/u2venue"), fb_ex)
+        self.refused(confirmed(proto.ROW_ENDING, "https://www.instagram.com/u2venue"), fb_ex)
+
+    def test_decision3_candidate_exhibition_url_anchors_only_that_candidate(self):
+        item = confirmed(proto.ROW_ENDING, EX_URL)  # u2: no url in museums_master.json
+        out = self.ok(item, ROW_ENDING_WITH_EX_URL)
+        self.assertEqual((out["registered_official_url"], out["candidate_exhibition_url"]), (None, EX_URL))
+        self.ok(confirmed(proto.ROW_ENDING, EX_URL + "/press"), ROW_ENDING_WITH_EX_URL)
+        self.ok(confirmed(proto.ROW_ENDING, EX_URL.replace("https://", "https://www.")), ROW_ENDING_WITH_EX_URL)
+        self.refused(item, None, needle="has no exhibition_url")
+        self.refused(item, proto.ROW_ENDING, needle="has no exhibition_url")
+        self.refused(item, dict(ROW_ENDING_WITH_EX_URL, museum="u1"), needle="has no exhibition_url")
+        for bad in (EX_URL + "-2", EX_URL.upper().replace("HTTPS://", "https://"),
+                    "https://u2-space.example.tw/exhibitions", "https://m.u2-space.example.tw/exhibitions/2026-fall"):
+            self.refused(confirmed(proto.ROW_ENDING, bad), ROW_ENDING_WITH_EX_URL)
+        self.refused(confirmed(proto.ROW_ENDING, "https://artemperor.tw/tidbits/9"),
+                     dict(proto.ROW_ENDING, exhibition_url="https://artemperor.tw/tidbits/9"))
+        # union with museums_master.json for a venue that has both
+        u1_row = dict(proto.ROW_UNRELATED, exhibition_url="https://u1-site.example.tw/show")
+        self.ok(confirmed(proto.ROW_UNRELATED, "https://u1-site.example.tw/show", FB_OFFICIAL["url"]), u1_row)
+        self.refused(confirmed(proto.ROW_UNRELATED, "https://u1-site.example.tw/show"), proto.ROW_UNRELATED)
+        # every candidate is checked with ITS OWN anchor: one anchored + one not -> refused
+        v = pilot.validate_against_candidates
+        v(item, self.urls, [ROW_ENDING_WITH_EX_URL])
+        with self.assertRaises(pilot.OverrideEvidenceRefused):
+            v(item, self.urls, [ROW_ENDING_WITH_EX_URL, proto.ROW_ENDING])
+        with self.assertRaises(pilot.OverrideEvidenceRefused):
+            v(item, self.urls, [proto.ROW_ENDING, ROW_ENDING_WITH_EX_URL])
+        with self.assertRaises(pilot.OverrideEvidenceRefused):
+            v(item, self.urls, [])
+        # museums_master.json absent, or venue not listed in it: still refused even with the row anchor
+        with self.assertRaises(pilot.OverrideEvidenceRefused):
+            pilot.validate_override_evidence(item, None, ROW_ENDING_WITH_EX_URL)
+        self.refused(confirmed(dict(proto.ROW_ENDING, museum="nope"), EX_URL),
+                     dict(ROW_ENDING_WITH_EX_URL, museum="nope"), needle="venue not listed")
+
+    def test_decision3_mint_gate_uses_only_the_compared_rows_own_exhibition_url(self):
+        other_row = {"museum": "u2", "title_zh": "別の展示", "dates": "2027.04.01 - 2027.05.01",
+                     "status": "upcoming", "exhibition_url": EX_URL}
+        item = confirmed(proto.ROW_ENDING, EX_URL)
+        with tempfile.TemporaryDirectory() as d:
+            mm, manual = Path(d) / "museums_master.json", Path(d) / "manual_exhibitions.json"
+            mm.write_text(json.dumps(MUSEUMS_FIXTURE), encoding="utf-8")
+            gate = pilot.make_override_gate(mm, manual, Path(d) / "absent-archive.json")
+            manual.write_text(json.dumps({"exhibitions": [proto.ROW_ENDING, other_row]}), encoding="utf-8")
+            with self.assertRaises(pilot.OverrideEvidenceRefused) as cm:
+                gate([item], [])
+            self.assertIn("has no exhibition_url", str(cm.exception))
+            manual.write_text(json.dumps({"exhibitions": [ROW_ENDING_WITH_EX_URL, other_row]}), encoding="utf-8")
+            gate([item], [])
+            manual.write_text(json.dumps({"exhibitions": [ROW_ENDING_WITH_EX_URL, dict(proto.ROW_ENDING, title_zh=
+                                          proto.ROW_ENDING["title_zh"] + "！")]}), encoding="utf-8")
+            with self.assertRaises(pilot.OverrideEvidenceRefused):
+                gate([item], [])  # a second fuzzy candidate without its own anchor
+
+
+class OwnerFollowUpDecisionScratchTests(_PilotBase):
+    """End to end in disposable scratch repos."""
+    write_museums = OverrideEvidenceScratchTests.write_museums
+    mint = OverrideEvidenceScratchTests.mint
+
+    def setUp(self):
+        super().setUp()
+        self.write_museums(MUSEUMS_FIXTURE, "museums_master fixture (scratch)")
+
+    def set_manual(self, rows, msg, clone=None):
+        w = clone or self.s.work
+        if clone is None:
+            git(w, "pull", "-q")
+        proto.write_like_archive_job(w / "manual_exhibitions.json",
+                                     {"generated": "2026-12-01T00:00:00+08:00", "exhibitions": rows})
+        git(w, "add", "manual_exhibitions.json")
+        git(w, *proto.GIT_ID, "commit", "-m", msg)
+        git(w, "push")
+
+    def test_same_handle_instagram_and_mobile_case_variant_preflight_ready_and_mint(self):
+        item = confirmed(proto.ROW_UNRELATED, "https://m.facebook.com/U1Space/posts/1", "https://www.instagram.com/u1space/")
+        clone, bfile, fetch, _ = self.merged(820, [item])
+        report = pilot.preflight(clone, 820, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertTrue(report["ready"], pilot.render(report))
+        self.assertIn("also accepted as official: https://www.instagram.com/u1space", pilot.render(report))
+        self.assertEqual(self.mint(clone, 820, bfile, fetch)["status"], "pushed")
+        bad = confirmed(proto.ROW_UNRELATED, "https://www.instagram.com/u1space_fans")
+        clone, bfile, fetch, _ = self.merged(821, [bad])
+        self.assertFalse(pilot.preflight(clone, 821, bfile, fetch, now_utc=NOON, **OWNER)["ready"])
+        self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 821, bfile, fetch))
+
+    def test_candidate_exhibition_url_anchor_preflight_and_mint(self):
+        self.set_manual([proto.ROW_UNRELATED, ROW_ENDING_WITH_EX_URL], "candidate row gains exhibition_url")
+        item = confirmed(proto.ROW_ENDING, EX_URL)
+        clone, bfile, fetch, _ = self.merged(822, [item])
+        report = pilot.preflight(clone, 822, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertTrue(report["ready"], pilot.render(report))
+        self.assertIn(f"candidate row exhibition_url (an anchor for this candidate only): {EX_URL}", pilot.render(report))
+        self.assertEqual(self.mint(clone, 822, bfile, fetch)["status"], "pushed")
+        self.assert_real_invariant_every_commit()
+
+    def test_exhibition_url_of_a_different_row_is_not_an_anchor(self):
+        other = {"museum": "u2", "title_zh": "別の展示", "dates": "2027.04.01 - 2027.05.01", "status": "upcoming",
+                 "exhibition_url": EX_URL}
+        self.set_manual([proto.ROW_UNRELATED, proto.ROW_ENDING, other], "another u2 row carries the url")
+        clone, bfile, fetch, _ = self.merged(823, [confirmed(proto.ROW_ENDING, EX_URL)])
+        report = pilot.preflight(clone, 823, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertFalse(report["ready"])
+        self.assertFalse(self.checks(report)["duplicate_override_evidence"])
+        self.assertNotIn("candidate row exhibition_url", pilot.render(report))
+        self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 823, bfile, fetch))
+
+    def test_candidate_exhibition_url_removed_mid_race_is_rechecked_per_attempt(self):
+        self.set_manual([proto.ROW_UNRELATED, ROW_ENDING_WITH_EX_URL], "candidate row gains exhibition_url")
+        clone, bfile, fetch, _ = self.merged(824, [confirmed(proto.ROW_ENDING, EX_URL)])
+        self.assertTrue(pilot.preflight(clone, 824, bfile, fetch, now_utc=NOON, **OWNER)["ready"])
+
+        def race():
+            self.set_manual([proto.ROW_UNRELATED, proto.ROW_ENDING], "exhibition_url removed",
+                            clone=self.s.clone("editor"))
+        exc = self.assert_zero_action(pilot.OverrideEvidenceRefused, lambda: self.mint(
+            clone, 824, bfile, fetch, run_wrap=proto.before_first_push(race)))
+        self.assertIn("has no exhibition_url", str(exc))
 
 
 if __name__ == "__main__":
