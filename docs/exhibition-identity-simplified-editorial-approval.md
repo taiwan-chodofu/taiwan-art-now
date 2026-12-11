@@ -944,3 +944,137 @@ Scope is unchanged from 15.11. Only this document and the scratch test file chan
 `WRITER_RETIRED` (`True`), the real registry, manual and archive data, all workflows,
 `docs/ai-handoff/outbox.md`, and the #157 and #159 branches. No GitHub write API call was made, no
 token or account was created, nothing was merged, and no PR was opened. Ready for independent review.
+
+## 16. Addendum (2026-12-11): minimal pilot tool (manual, default-deny; scratch-only mint)
+
+This section is an **addendum**. Sections 1–15 are unchanged. It records one Tier-1 increment: a small,
+manually invoked CLI, `scripts/exhibition_identity_editorial_pilot.py`, plus its scratch tests,
+`tests/test_exhibition_identity_editorial_pilot.py`. Branch `docs/exhibition-identity-pilot-tool`,
+branched from `docs/exhibition-identity-simplified-editorial-approval` at `145bcc7`.
+
+### 16.1 What the tool does
+
+- **`preflight` (default; read-only).** Input: a repository checkout (fetched by the caller; the tool
+  never fetches), a PR number, the pending batch file, and the merge evidence. The evidence comes either
+  from unauthenticated GETs to `api.github.com` (`--live-public-api`; no token, no `Authorization`
+  header, and more than one page of events fails closed) or from a JSON fixture (disposable tests).
+  It reports:
+  - the owner-account merge evidence (`merge_record_from_public_api()`, unchanged);
+  - the batch binding on `main` (`verify_batch_merge()`, with the approver set to `--owner`);
+  - the merge method (`classify_merge_method()`, unchanged; rebase is rejected);
+  - the exact payload binding: merge commit, batch path, batch blob and `batch_sha256`, all computed by
+    the tool. The given batch file must equal the merged blob by path and by `git hash-object`;
+  - field-by-field duplicate diffs against unidentified manual and archive rows
+    (`duplicate_guard_report()`) and against registry records (`_detect_likely_duplicate()` +
+    `describe_duplicate_diff()`). Records already minted by the same batch count as replay, not as
+    candidates;
+  - an in-memory dry run of the exact mint mutation (`build_batch_mint_mutate()` with the projection
+    disabled), and the archive-window warning (non-blocking).
+
+  `READY` (exit 0) only if every blocking check passes; otherwise `BLOCKED` (exit 2). A test hashes
+  every file under the clone, including `.git`, before and after: preflight writes nothing.
+- **`mint` (disposable scratch repositories only).** It needs `--confirm-disposable-scratch-repo`. It
+  refuses the code checkout itself, any checkout with real-layout markers
+  (`exhibition_identity_registry.json`, `sync_exhibition_identity_registry.py`, `.github`), and any
+  remote that is not a local bare directory. It re-runs preflight and refuses unless `READY`. Then it calls
+  the prototype `mint_owner()` **unchanged**. That function already has the GAP1 per-attempt blob
+  revalidation, the per-attempt unregistered-row guard, the archive-aware projection, exact two-file
+  registry+manual staging, the merge record in the commit message, and the rebase rejection. Finally, it
+  re-reads `origin/main` and requires every minted ID exactly once, published exactly once, with the
+  approved `batch_sha256`. If not, it fails closed. A push whose outcome stays unresolved after all
+  attempts is reported as a refusal. The mint is idempotent, so a later preflight shows the batch as
+  `already_minted`. `mint_owner()` writes the scratch `registry.json` and enforces the scratch approver
+  policy. So this mode cannot reach the real data files without a separate, reviewed promotion step.
+- **Fuzzy-duplicate override stays disabled.** `FUZZY_DUPLICATE_OVERRIDE_ENABLED = False`. The tool
+  refuses any batch item that carries `duplicate_review_confirmed`, so every exact or fuzzy candidate
+  fails closed. The hidden `--allow-fuzzy-duplicate-override` flag only makes the tool exit with code 3.
+  This stays in place until the owner finalizes the rule.
+- **Not wired.** No `.github/workflows/*.yml`, `app.py` or `sync_exhibition_identity_registry.py`
+  references the tool. It never reads or writes `WRITER_RETIRED` (still `True`; a test checks this by AST
+  and source). Reuse is by import from the reviewed prototype module. A tool importing a test module is a
+  deliberate pilot-stage property and an open item (16.3).
+
+### 16.2 What this does and does not prove (explicit)
+
+- **A shared credential does not prove human intent in general.** The owner's single account can be used
+  by the owner, by an AI session acting through it, or by anything holding its session. This mechanism
+  treats "the owner's own account merged a reviewed PR" as sufficient approval **only** because of the
+  owner's Gate B decision (branch `docs/exhibition-identity-gate-b-owner-merge-decision`, `36f70b1`,
+  unchanged). It is not a general proof that a human approved anything.
+- **The public-API check proves less than it may seem to.** It shows only that the owner account merged
+  the PR through GitHub's own merge function (a `merged` event whose actor is the owner's numeric ID, and
+  a `web-flow`-signed, verified merge commit on a public, user-owned repository). It does **not** show
+  the account's permissions at the current time, and it does not show who was at the keyboard.
+- **Single-commit rebase merges are indistinguishable from fast-forward / squash.** Their first-parent
+  diff is the whole PR. Multi-commit rebase merges are detected and rejected fail-closed. The
+  single-commit case is a documented limitation that is not solved by design (the binding to the
+  reviewed blob still holds in that case).
+- **`main` branch protection is still NOT enabled.** On 2026-12-11, an unauthenticated
+  `GET /repos/taiwan-chodofu/taiwan-art-now/branches/main` returned `"protected": false`. Enabling
+  force-push and deletion protection is the owner's own manual action in GitHub Settings. Nothing here
+  attempts it.
+- **Backup.** The owner accepted git history as the sole durable backup **only for the 1–3-exhibition
+  pilot**. Independent backup beyond that remains an open gap.
+
+### 16.3 Open items after this increment
+
+1. `main` branch protection (owner's manual action; still `protected: false`).
+2. Independent backup beyond git history, if the pilot grows beyond 1–3 exhibitions.
+3. Final fuzzy-duplicate override rule (owner decision; the tool refuses every override until then).
+4. Single-commit rebase ambiguity: rejected only where detectable; unresolved by design.
+5. Promotion: before any real mint, the reused prototype functions would need to move out of the test
+   module into a reviewed module. Mint would need the real registry layout and a policy taken from the
+   real owner. That is a separate, Tier-2 step. It was not done here.
+6. No draft PR was opened (no GitHub write access). If one is wanted, the owner or ChatGPT must open it.
+
+### 16.4 Verification evidence (throwaway only)
+
+Fresh clones of the branch (`~/pilot_work/fresh_new`) and of `145bcc7` (`~/pilot_work/fresh_base`),
+with `origin` removed. Python 3.12.3, real `fcntl`:
+
+```
+                                      145bcc7 (base)   this branch
+tests.test_exhibition_identity_editorial_pilot   --        22  OK
+tests.test_exhibition_identity_editorial_approval_verification   71 OK   71 OK
+discover -p "test_exhibition_identity*.py"     255 OK      277 OK
+discover (whole tests/ tree)                   790 OK      812 OK   (skipped=18 in both)
+```
+
+The whole-tree run modifies `exhibition_details.json` and `validation_log.txt` inside the throwaway
+clone. This happens identically at `145bcc7` and comes from pre-existing tests (same as 15.14).
+`sha256sum -c` for the real `exhibition_identity_registry.json`, `manual_exhibitions.json`,
+`archive.json` and every `.github/workflows/*.yml` was OK before and after, in both clones.
+
+New tests (22): preflight READY with binding and a strict read-only check covering every file including
+`.git`; fuzzy candidates fail closed with and without `duplicate_review_confirmed`; registry and archive
+exact candidates are reported with diffs; a given batch file must be the reviewed blob (path + content);
+rebase merge and a batch retired on `main` are rejected; untrusted or unavailable merge evidence
+(collaborator merger, private repo, unverified commit, API failure, unmerged) fails closed; the
+archive-window warning does not block. Mint covers: the two-file commit, the merge record in the
+message, existing IDs and `archive.json` preserved, and replay as `no_changes` with the same per-item
+IDs. It also covers: refusal for anything not disposable (no flag, code checkout, real-layout marker,
+non-local push URL; a control preflight on the same clone is READY); refusal of a confirmed fuzzy item;
+GAP1 (batch retired mid-retry → `StaleApproval`); an archive job racing the push (rebased on, archive
+result kept); an ambiguous push that landed (idempotent, exactly one mint commit); a push unresolved
+after all attempts (refused); an exact or fuzzy duplicate published mid-race (refused); and post-push
+verification catching a remote change. CLI and fetch tests check exit codes 0/2/3, that mint requires
+the flag, and that the live fetch sends no `Authorization` header (even with `GITHUB_TOKEN` set) and
+refuses pagination. Not-wired tests check workflows, `app.py`, the sync script, `WRITER_RETIRED`, and
+that the override flag is off.
+
+Sabotage check (throwaway only, not committed; the tool file was restored byte-identical, checked by
+sha256). One fault at a time, pilot tests re-run, **12 of 12 caught**: disposable guard disabled;
+override-request check disabled; batch-file blob comparison disabled; post-push verification disabled;
+no-candidates check disabled; own-batch replay exclusion removed; pagination refusal removed; mint
+ignores the preflight verdict; CLI override refusal removed; unresolved-push handling removed;
+`mint_owner(..., revalidate=False)` (GAP1 off); `mint_owner(..., guard=False)`.
+
+Live read-only demonstration in the throwaway clone of real `main`: `preflight --pr 166 --live-public-api`
+derived `merged_by: taiwan-chodofu`, `permission_basis: public-api:owner-of-user-repo` and merge method
+`merge`. It then reported `BLOCKED` (PR #166 adds no batch file), and the real data files stayed
+`sha256sum -c` OK.
+
+Scope: only this document (addendum), the new tool, and its new test file changed. Unchanged:
+`WRITER_RETIRED` (`True`), real registry/manual/archive data, all workflows, `docs/ai-handoff/outbox.md`,
+the Gate B branch (`36f70b1`), and the #157 (`690e1df`) and #159 (`254b7cd`) branches. No GitHub write
+API call, no token or account, nothing merged, no PR opened.
