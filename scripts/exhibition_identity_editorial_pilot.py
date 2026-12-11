@@ -1,0 +1,332 @@
+"""Editorial-approval PILOT tool: manually invoked, default-deny, NOT production.
+
+Design: docs/exhibition-identity-simplified-editorial-approval.md (section 16).
+Nothing in .github/workflows/, app.py or sync_exhibition_identity_registry.py
+references this module, and it never reads or writes WRITER_RETIRED.
+
+Two modes:
+
+  preflight (default; READ-ONLY): for one merged batch PR, reports the exact
+    payload binding (batch file blob + batch_sha256, all computed here, never
+    hand-typed), the owner-account merge evidence from GitHub's
+    UNAUTHENTICATED public API (no token), the merge-method classification,
+    the field-by-field duplicate diffs against registry + manual + archive
+    rows, an in-memory dry run of the exact mint mutation, and every
+    fail-closed condition found. It writes nothing: no data file, no git ref
+    (it does not even `git fetch`; fetch yourself first).
+
+  mint (DISPOSABLE SCRATCH REPOSITORIES ONLY): re-runs the preflight, then
+    calls the already-reviewed prototype mint_owner() UNCHANGED (per-attempt
+    revalidation of the approved batch blob = GAP1 fix, per-attempt
+    unregistered-row duplicate guard, archive-aware projection, two-file
+    registry+manual commit, merge record copied into the commit message,
+    rebase merges rejected), then re-reads the remote to confirm the result.
+    mint_owner() writes the scratch layout (`registry.json`) and enforces the
+    scratch approver policy, and _require_disposable() refuses any checkout
+    that looks like the real repository or has a non-local remote, so this
+    mode cannot be pointed at the real data files without a separate,
+    reviewed promotion step.
+
+Reuse, not rebuild: the primitives are imported from the reviewed scratch
+prototype module (tests/test_exhibition_identity_editorial_approval_verification.py)
+and scripts/exhibition_identity_lifecycle.py. That a tool imports a test
+module is a deliberate pilot-stage property, recorded as an open item.
+
+Fuzzy-duplicate override: the owner has NOT finalized the rule. Any batch item
+carrying `duplicate_review_confirmed` is refused, so every fuzzy (or exact)
+duplicate candidate fails closed; --allow-fuzzy-duplicate-override is refused.
+"""
+import argparse
+import json
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+import warnings
+from copy import deepcopy
+from datetime import datetime, timezone
+from pathlib import Path
+
+from scripts.exhibition_identity import IdentityRegistry
+from scripts.exhibition_identity_lifecycle import _detect_likely_duplicate
+from scripts.exhibition_identity_snapshot import load_snapshot
+from tests import test_exhibition_identity_editorial_approval_verification as proto
+
+FUZZY_DUPLICATE_OVERRIDE_ENABLED = False  # owner decision pending; do not flip without one
+CODE_ROOT = Path(__file__).resolve().parent.parent
+REAL_LAYOUT_MARKERS = ("exhibition_identity_registry.json", "sync_exhibition_identity_registry.py", ".github")
+API_ROOT = "https://api.github.com"
+
+
+class PilotRefused(proto.ApprovalRejected):
+    """The pilot tool refuses to act (scope / safety guard, not an approval verdict)."""
+
+
+# ------------------------------------------------------------ merge evidence
+def live_public_fetch(path, *, opener=urllib.request.urlopen):
+    """Unauthenticated GET. No token is read from anywhere and no Authorization
+    header is ever sent. Pagination beyond one page fails closed."""
+    url = API_ROOT + path + ("?per_page=100" if path.endswith("/events") else "")
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
+                                               "User-Agent": "editorial-pilot-readonly"})
+    try:
+        with opener(req, timeout=20) as resp:
+            if 'rel="next"' in (resp.headers.get("Link") or ""):
+                raise proto.PublicApiUnavailable(f"GET {path}: more than one page; refusing to guess")
+            return json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        raise proto.PublicApiUnavailable(f"GET {path}: {e}") from e
+
+
+def fixture_fetch(fixture_path):
+    """fetch() backed by a JSON file {api_path: response}; for disposable tests."""
+    responses = json.loads(Path(fixture_path).read_text(encoding="utf-8"))
+
+    def fetch(path):
+        if path not in responses:
+            raise proto.PublicApiUnavailable(f"GET {path}: 404 (not in fixture)")
+        return deepcopy(responses[path])
+    return fetch
+
+
+# ------------------------------------------------------------ helpers
+def _git(repo, *args):
+    return proto.git(repo, *args, check=False)
+
+
+def _rows(path):
+    p = Path(path)
+    return json.loads(p.read_text(encoding="utf-8"))["exhibitions"] if p.exists() else []
+
+
+def _registry_path(repo, registry):
+    if registry:
+        return Path(repo) / registry
+    real = Path(repo) / "exhibition_identity_registry.json"
+    return real if real.exists() else Path(repo) / "registry.json"
+
+
+def _registry_duplicates(items, records, batch_id):
+    """Records this same batch already minted are an idempotent replay
+    (reported by the dry run as already_minted), not duplicate candidates."""
+    out, own = [], f"editorial:{batch_id}/"
+    for item in items:
+        for idx, rec in enumerate(records):
+            if str(rec.get("create_request_id", "")).startswith(own):
+                continue
+            label = _detect_likely_duplicate(item["payload"], [rec])
+            if label:
+                diff = proto.describe_duplicate_diff(item["payload"], rec)
+                header = f"item {item['key']} vs registry record #{idx} ({rec.get('exhibition_id')}): {label}"
+                out.append({"key": item["key"], "label": label, "file": "registry", "index": idx,
+                            "diff": diff, "text": proto.render_duplicate_diff(diff, header=header)})
+    return out
+
+
+# ------------------------------------------------------------ preflight
+def preflight(repo, pr_number, batch_file, fetch, *, owner, repo_name, registry=None, now_utc=None):
+    """Read-only. Returns a report dict; report["ready"] is True only if every
+    blocking check passed. Never raises for an approval/data problem; those
+    become failed checks."""
+    repo = Path(repo)
+    checks = []
+    report = {"pr": pr_number, "repo": str(repo), "checks": checks, "duplicates": [],
+              "binding": None, "merge_record": None, "would_mint": None, "warnings": []}
+
+    def check(name, fn, *, blocking=True):
+        try:
+            detail = fn()
+            checks.append({"check": name, "ok": True, "blocking": blocking, "detail": detail})
+            return detail
+        except Exception as e:  # every failure is reported, then treated as fail-closed
+            checks.append({"check": name, "ok": False, "blocking": blocking,
+                           "detail": f"{type(e).__name__}: {e}"})
+            return None
+
+    record = check("merge_evidence_public_api", lambda: proto.merge_record_from_public_api(fetch, owner, repo_name, pr_number))
+    report["merge_record"] = record
+    if record is None:
+        return _finish(report)
+    policy = {"approvers": frozenset({owner}), "write_permissions": proto.POLICY["write_permissions"]}
+    verified = check("merge_binding_on_main", lambda: proto.verify_batch_merge(repo, record, pr_number, policy=policy))
+    check("merge_method", lambda: proto.classify_merge_method(repo, record))
+    if verified is None:
+        return _finish(report)
+    items, approval = verified
+    mc = approval["merge_commit"]
+    added = [p for p in _git(repo, "diff", "--name-only", "--diff-filter=A", f"{mc}^", mc, "--",
+                             proto.PENDING_DIR).stdout.splitlines() if p]
+    path = added[0]
+    blob = _git(repo, "rev-parse", f"{mc}:{path}").stdout.strip()
+    report["binding"] = {"batch_id": approval["batch_id"], "merge_commit": mc, "batch_path": path,
+                         "batch_blob": blob, "batch_sha256": approval["batch_sha256"], "items": len(items),
+                         "origin_main": _git(repo, "rev-parse", "origin/main").stdout.strip()}
+
+    def local_file_matches():
+        local = Path(batch_file).resolve()
+        rel = local.relative_to(repo.resolve()).as_posix() if local.is_relative_to(repo.resolve()) else None
+        local_blob = _git(repo, "hash-object", "--no-filters", str(local)).stdout.strip()
+        if rel != path or local_blob != blob:
+            raise proto.PayloadMismatch(f"given batch file {batch_file} (path={rel}, blob={local_blob}) is not the "
+                                        f"merged, reviewed batch file ({path}, blob={blob})")
+        return {"path": rel, "blob": local_blob}
+    check("given_batch_file_is_the_reviewed_blob", local_file_matches)
+
+    def no_override_requested():
+        flagged = [i["key"] for i in items if "duplicate_review_confirmed" in i]
+        if flagged:
+            raise PilotRefused(f"items {flagged} carry duplicate_review_confirmed; the fuzzy-duplicate override rule "
+                               "is not finalized by the owner, so the pilot refuses every override")
+        return "no item requests a duplicate override"
+    check("no_duplicate_override_requested", no_override_requested)
+
+    manual, archive = repo / "manual_exhibitions.json", repo / "archive.json"
+    reg_path = _registry_path(repo, registry)
+    loaded = {}
+    check("registry_readable", lambda: f"{len(loaded.setdefault('r', load_snapshot(reg_path)))} records in {reg_path.name}")
+    records = loaded.get("r")
+    report["duplicates"] = (proto.duplicate_guard_report(items, manual, archive)
+                            + _registry_duplicates(items, records or [], approval["batch_id"]))
+    check("no_duplicate_candidates", lambda: _no_candidates(report["duplicates"]))
+    check("unregistered_row_guard", lambda: proto.guard_against_unregistered_rows(items, manual, archive) or "pass")
+
+    def dry_run():  # the exact mint mutation, in memory, with the projection disabled
+        captured = {}
+        stripped = [{k: v for k, v in i.items() if k != "duplicate_review_confirmed"} for i in items]
+        out = proto.build_batch_mint_mutate(stripped, approval, manual, captured,
+                                            project=lambda mp, recs: None)(deepcopy(records))
+        IdentityRegistry(out)
+        new = [r for r in captured["records"] if r["exhibition_id"] not in {x["exhibition_id"] for x in records}]
+        return {"new_ids": len(new), "already_minted": len(captured["records"]) - len(new)}
+    if records is not None:
+        report["would_mint"] = check("in_memory_mint_dry_run", dry_run)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        msg = proto.archive_window_warning(now_utc or datetime.now(timezone.utc))
+    if msg:
+        report["warnings"].append(msg)
+    return _finish(report)
+
+
+def _no_candidates(entries):
+    if entries:
+        raise proto.LikelyDuplicateRequiresReviewError(
+            f"{len(entries)} duplicate candidate(s); the pilot fails closed on every exact or fuzzy match")
+    return "none"
+
+
+def _finish(report):
+    report["ready"] = all(c["ok"] for c in report["checks"] if c["blocking"]) and bool(report["checks"])
+    return report
+
+
+def render(report):
+    lines = [f"EDITORIAL PILOT PREFLIGHT (read-only) -- PR #{report['pr']} -- "
+             f"{'READY' if report['ready'] else 'BLOCKED (fail closed)'}"]
+    for c in report["checks"]:
+        lines.append(f"  [{'ok' if c['ok'] else 'FAIL'}] {c['check']}: {c['detail']}")
+    if report["binding"]:
+        lines.append("binding: " + json.dumps(report["binding"], ensure_ascii=False))
+    for e in report["duplicates"]:
+        lines.append(e["text"])
+    lines += [f"WARNING (non-blocking): {w}" for w in report["warnings"]]
+    return "\n".join(lines)
+
+
+# ------------------------------------------------------------ mint (scratch only)
+def _require_disposable(repo):
+    repo = Path(repo).resolve()
+    if repo == CODE_ROOT or CODE_ROOT.is_relative_to(repo):
+        raise PilotRefused("mint target is the code checkout itself")
+    present = [m for m in REAL_LAYOUT_MARKERS if (repo / m).exists()]
+    if present:
+        raise PilotRefused(f"mint target looks like the real repository layout ({present}); scratch repos only")
+    if not (repo / "registry.json").exists():
+        raise PilotRefused("mint target has no scratch registry.json")
+    remotes = [l.split() for l in _git(repo, "remote", "-v").stdout.splitlines() if l.strip()]
+    if not remotes:
+        raise PilotRefused("mint target has no remote; nothing to mint against")
+    for _, url, *_ in remotes:
+        if "://" in url or "@" in url or "github" in url.lower() or not Path(url).is_dir():
+            raise PilotRefused(f"remote {url!r} is not a local disposable bare repository")
+
+
+def mint(repo, pr_number, batch_file, fetch, *, owner, repo_name, confirm_disposable=False,
+         now_utc=None, run_wrap=None, max_attempts=3):
+    if confirm_disposable is not True:
+        raise PilotRefused("mint requires the explicit --confirm-disposable-scratch-repo flag")
+    _require_disposable(repo)
+    repo = Path(repo)
+    report = preflight(repo, pr_number, batch_file, fetch, owner=owner, repo_name=repo_name,
+                       registry="registry.json", now_utc=now_utc)
+    if not report["ready"]:
+        raise PilotRefused("preflight is not READY; nothing written\n" + render(report))
+    try:
+        recs, result = proto.mint_owner(repo, pr_number, report["merge_record"], now_utc=now_utc,
+                                        run_wrap=run_wrap, max_attempts=max_attempts)
+    except subprocess.CalledProcessError as e:
+        raise PilotRefused(f"push outcome unresolved after {max_attempts} attempts ({e}); fail closed. The mint "
+                           "is idempotent: re-run preflight, which reports already-minted items.") from e
+    _verify_remote(repo, report["binding"], recs)
+    return {"status": result["status"], "attempts": result["attempts"], "bases": result["bases"],
+            "exhibition_ids": [r["exhibition_id"] for r in recs], "binding": report["binding"]}
+
+
+def _verify_remote(repo, binding, recs):
+    """After the push, re-read origin/main and require the exact result."""
+    proto.git(repo, "fetch")
+    reg = json.loads(proto.git(repo, "show", "origin/main:registry.json").stdout)["exhibitions"]
+    manual = json.loads(proto.git(repo, "show", "origin/main:manual_exhibitions.json").stdout)["exhibitions"]
+    shown = _git(repo, "show", "origin/main:archive.json")
+    archived = json.loads(shown.stdout)["exhibitions"] if shown.returncode == 0 else []
+    prefix = f"editorial:{binding['batch_id']}/"
+    mine = [r for r in reg if str(r.get("create_request_id", "")).startswith(prefix)]
+    published = [r.get("exhibition_id") for r in manual + archived]
+    ids = {r["exhibition_id"] for r in recs}
+    if ({r["exhibition_id"] for r in mine} != ids or len(mine) != binding["items"]
+            or any(r["editorial_approval"]["batch_sha256"] != binding["batch_sha256"] for r in mine)
+            or any(published.count(i) != 1 for i in ids)):
+        raise PilotRefused("post-push verification of origin/main failed; investigate before anything else")
+
+
+# ------------------------------------------------------------ CLI
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("mode", nargs="?", default="preflight", choices=("preflight", "mint"))
+    ap.add_argument("--repo", required=True, help="git checkout to inspect (fetch it yourself first)")
+    ap.add_argument("--pr", type=int, required=True)
+    ap.add_argument("--batch-file", required=True, help="the pending batch file inside --repo")
+    ap.add_argument("--owner", default="taiwan-chodofu")
+    ap.add_argument("--repo-name", default="taiwan-art-now")
+    ev = ap.add_mutually_exclusive_group(required=True)
+    ev.add_argument("--live-public-api", action="store_true", help="unauthenticated GETs to api.github.com")
+    ev.add_argument("--public-api-fixture", help="JSON {api_path: response} (disposable tests)")
+    ap.add_argument("--registry", help="registry file name inside --repo (preflight only)")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--confirm-disposable-scratch-repo", action="store_true")
+    ap.add_argument("--allow-fuzzy-duplicate-override", action="store_true", help=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    if a.allow_fuzzy_duplicate_override or FUZZY_DUPLICATE_OVERRIDE_ENABLED:
+        print("REFUSED: the fuzzy-duplicate override rule is not finalized by the owner.", file=sys.stderr)
+        return 3
+    fetch = live_public_fetch if a.live_public_api else fixture_fetch(a.public_api_fixture)
+    common = dict(owner=a.owner, repo_name=a.repo_name)
+    if a.mode == "preflight":
+        report = preflight(a.repo, a.pr, a.batch_file, fetch, registry=a.registry, **common)
+        print(json.dumps(report, ensure_ascii=False, indent=2, default=str) if a.json else render(report))
+        return 0 if report["ready"] else 2
+    try:
+        out = mint(a.repo, a.pr, a.batch_file, fetch, confirm_disposable=a.confirm_disposable_scratch_repo, **common)
+    except proto.ApprovalRejected as e:
+        print(f"REFUSED (nothing pushed unless stated): {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
+    except ValueError as e:  # lifecycle errors (duplicates, conflicts) raised inside the mint mutation
+        print(f"REFUSED (fail closed): {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

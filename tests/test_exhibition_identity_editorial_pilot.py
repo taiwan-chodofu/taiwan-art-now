@@ -1,0 +1,419 @@
+"""Tests for scripts/exhibition_identity_editorial_pilot.py (pilot tool).
+
+SCRATCH ONLY: every repository is a disposable bare remote + clones under
+tempfile.TemporaryDirectory(), built with the reviewed prototype's Scratch /
+merge_pr / fake_public_api helpers. Nothing touches the network or GitHub.
+The real registry, manual and archive files are only READ (byte-compared).
+"""
+import ast
+import contextlib
+import hashlib
+import io
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+from scripts import exhibition_identity_editorial_pilot as pilot
+from scripts.exhibition_identity_dry_run_pipeline import _ambiguous_push_once
+from scripts.exhibition_identity_lifecycle import LikelyDuplicateRequiresReviewError
+from tests import test_exhibition_identity_editorial_approval_verification as proto
+from tests.test_exhibition_identity_scratch_pilot import REAL_REGISTRY_PATH
+
+git = proto.git
+ROOT = REAL_REGISTRY_PATH.parent
+REAL_ARCHIVE_PATH = ROOT / "archive.json"
+_REAL_ARCHIVE_BYTES_AT_IMPORT = REAL_ARCHIVE_PATH.read_bytes()
+NOON = datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc)
+OWNER = dict(owner="owner-login", repo_name="repo")
+
+
+def tree_digest(path):
+    """sha256 over every file under path INCLUDING .git (refs, index, objects)."""
+    h = hashlib.sha256()
+    for p in sorted(Path(path).rglob("*")):
+        if p.is_file():
+            h.update(str(p.relative_to(path)).encode() + b"\0" + p.read_bytes())
+    return h.hexdigest()
+
+
+class _PilotBase(proto._Guard):
+    merge_pr = proto.OwnerDecisionTests.merge_pr
+    archive_job = proto.FinalGapCheckTests.archive_job
+    tip = proto.FinalGapCheckTests.tip
+    at = proto.FinalGapCheckTests.at
+    files_in = proto.FinalGapCheckTests.files_in
+    mint_commits = proto.FinalGapCheckTests.mint_commits
+    assert_real_invariant_every_commit = proto.FinalGapCheckTests.assert_real_invariant_every_commit
+    assert_mint_commits_two_files_archive_untouched_pure_append = \
+        proto.FinalGapCheckTests.assert_mint_commits_two_files_archive_untouched_pure_append
+    key3 = staticmethod(proto.DuplicateDiffGuardWiringTests.key3)
+
+    def setUp(self):
+        super().setUp()
+        proto._seed_real_format(self.s.work)
+
+    def tearDown(self):
+        super().tearDown()
+        self.assertEqual(REAL_ARCHIVE_PATH.read_bytes(), _REAL_ARCHIVE_BYTES_AT_IMPORT)
+
+    def merged(self, pr, items, method="squash", **api):
+        path = f"{proto.PENDING_DIR}batch-{pr}.json"
+        mc, head = self.merge_pr(pr, [{path: items}], method)
+        clone = self.s.clone(f"c{pr}-{os.urandom(3).hex()}")
+        return clone, clone / path, proto.fake_public_api(mc=mc, head=head, pr_number=pr, **api), mc
+
+    def checks(self, report):
+        return {c["check"]: c["ok"] for c in report["checks"]}
+
+    def assert_zero_action(self, exc, fn):
+        mints, reg = self.mint_commits(), git(self.s.bare, "show", "main:registry.json").stdout
+        with self.assertRaises(exc) as cm:
+            fn()
+        self.assertEqual(self.mint_commits(), mints, "no mint commit may be pushed")
+        self.assertEqual(git(self.s.bare, "show", "main:registry.json").stdout, reg, "remote registry unchanged")
+        return cm.exception
+
+
+class PreflightTests(_PilotBase):
+    def test_ready_preflight_reports_binding_and_is_strictly_read_only(self):
+        items = proto.items_for(2, "p500")
+        clone, bfile, fetch, mc = self.merged(500, items)
+        before = tree_digest(clone)
+        report = pilot.preflight(clone, 500, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertEqual(tree_digest(clone), before, "preflight writes nothing, not even under .git")
+        self.assertTrue(report["ready"], pilot.render(report))
+        b = report["binding"]
+        self.assertEqual(b["batch_sha256"], proto.batch_sha256("github_pr:500", items))
+        self.assertEqual(b["batch_blob"], git(clone, "rev-parse", f"{mc}:{proto.PENDING_DIR}batch-500.json").stdout.strip())
+        self.assertEqual((b["merge_commit"], b["items"]), (mc, 2))
+        self.assertEqual(report["would_mint"], {"new_ids": 2, "already_minted": 0})
+        self.assertEqual(report["merge_record"]["permission_basis"], "public-api:owner-of-user-repo")
+        self.assertFalse([p for p in fetch.calls if "collaborators" in p])
+        self.assertEqual((report["duplicates"], report["warnings"]), ([], []))
+        self.assertEqual(self.mint_commits(), [])
+
+    def test_fuzzy_candidate_fails_closed_with_or_without_confirmation(self):
+        fuzzy = self.key3(proto.ROW_UNRELATED, title_zh="無関係の現行展。")
+        for pr, item in ((501, {"key": "01", "payload": fuzzy}),
+                         (502, {"key": "01", "payload": fuzzy, "duplicate_review_confirmed": True})):
+            clone, bfile, fetch, _ = self.merged(pr, [item])
+            report = pilot.preflight(clone, pr, bfile, fetch, now_utc=NOON, **OWNER)
+            c = self.checks(report)
+            self.assertFalse(report["ready"])
+            self.assertFalse(c["no_duplicate_candidates"])
+            self.assertEqual(c["no_duplicate_override_requested"], pr == 501)
+            self.assertIn("DIFFERS           title_zh:", report["duplicates"][0]["text"])
+            self.assertEqual(report["duplicates"][0]["file"], "manual_exhibitions.json")
+
+    def test_registry_and_archive_candidates_are_reported_with_diff(self):
+        seed = next(iter(self.s.seed_records.values()))
+        items = [{"key": "01", "payload": self.key3(seed)}, {"key": "02", "payload": self.key3(proto.ROW_ARCHIVED)}]
+        clone, bfile, fetch, _ = self.merged(503, items)
+        report = pilot.preflight(clone, 503, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertFalse(report["ready"])
+        self.assertEqual(sorted((e["key"], e["file"], e["label"]) for e in report["duplicates"]),
+                         [("01", "registry", "exact_match_candidate"), ("02", "archive.json", "exact_match_candidate")])
+        self.assertFalse(self.checks(report)["in_memory_mint_dry_run"], "the real mutation also refuses")
+
+    def test_given_batch_file_must_be_the_reviewed_blob(self):
+        clone, bfile, fetch, _ = self.merged(504, proto.items_for(1, "p504"))
+        with tempfile.TemporaryDirectory() as d:
+            for other in (Path(d) / "copy.json", Path(d) / "edited.json"):
+                data = bfile.read_bytes() if other.name == "copy.json" else bfile.read_bytes().replace(b"p504", b"p999")
+                other.write_bytes(data)
+                report = pilot.preflight(clone, 504, other, fetch, now_utc=NOON, **OWNER)
+                self.assertFalse(self.checks(report)["given_batch_file_is_the_reviewed_blob"], other.name)
+                self.assertFalse(report["ready"])
+
+    def test_rebase_merge_and_stale_batch_fail_closed(self):
+        pr = 505
+        mc, head = self.merge_pr(pr, [{f"{proto.PENDING_DIR}batch-505a.json": proto.items_for(1, "a")},
+                                      {f"{proto.PENDING_DIR}batch-505b.json": proto.items_for(1, "b")}], "rebase")
+        clone = self.s.clone("c505")
+        report = pilot.preflight(clone, pr, clone / f"{proto.PENDING_DIR}batch-505b.json",
+                                 proto.fake_public_api(mc=mc, head=head, pr_number=pr), now_utc=NOON, **OWNER)
+        self.assertEqual(self.checks(report)["merge_method"], False)
+        self.assertIn("RebaseMergeRejected", next(c["detail"] for c in report["checks"] if c["check"] == "merge_method"))
+        self.assertFalse(report["ready"])
+
+        clone, bfile, fetch, _ = self.merged(506, proto.items_for(1, "p506"))
+        git(clone, "rm", "-q", f"{proto.PENDING_DIR}batch-506.json")
+        git(clone, *proto.GIT_ID, "commit", "-m", "retire 506")
+        git(clone, "push")
+        report = pilot.preflight(clone, 506, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertFalse(self.checks(report)["merge_binding_on_main"])
+        self.assertFalse(report["ready"])
+
+    def test_untrusted_or_unavailable_merge_evidence_fails_closed(self):
+        path = f"{proto.PENDING_DIR}batch-507.json"
+        mc, head = self.merge_pr(507, [{path: proto.items_for(1, "p507")}], "squash")
+        clone = self.s.clone("c507")
+        collaborator = {"login": "helper", "id": 2002, "type": "User"}
+        for over in ({"merger": collaborator}, {"private": True}, {"verified": False},
+                     {"fail_path": "/repos/owner-login/repo/pulls/507"}, {"merged": False}):
+            with self.subTest(over=over):
+                fetch = proto.fake_public_api(mc=mc, head=head, pr_number=507, **over)
+                report = pilot.preflight(clone, 507, clone / path, fetch, now_utc=NOON, **OWNER)
+                self.assertFalse(report["ready"])
+                self.assertFalse(self.checks(report)["merge_evidence_public_api"])
+                self.assertIsNone(report["binding"])
+
+    def test_archive_window_warning_is_reported_but_not_blocking(self):
+        clone, bfile, fetch, _ = self.merged(508, proto.items_for(1, "p508"))
+        report = pilot.preflight(clone, 508, bfile, fetch, now_utc=datetime(2026, 12, 10, 16, 50, tzinfo=timezone.utc),
+                                 **OWNER)
+        self.assertTrue(report["ready"])
+        self.assertEqual(len(report["warnings"]), 1)
+        self.assertIn("archive window", report["warnings"][0])
+
+
+class MintTests(_PilotBase):
+    def mint(self, clone, pr, bfile, fetch, **kw):
+        kw.setdefault("confirm_disposable", True)
+        return pilot.mint(clone, pr, bfile, fetch, now_utc=NOON, **OWNER, **kw)
+
+    def test_mint_two_file_commit_message_ids_preserved_and_replay_is_noop(self):
+        seed_ids = set(self.s.seed_records)
+        archive_before = git(self.s.bare, "show", "main:archive.json").stdout
+        clone, bfile, fetch, mc = self.merged(600, proto.items_for(3, "p600"))
+        out = self.mint(clone, 600, bfile, fetch)
+        self.assertEqual((out["status"], len(set(out["exhibition_ids"]))), ("pushed", 3))
+        tip = self.tip()
+        self.assertEqual(self.files_in(tip), ["manual_exhibitions.json", "registry.json"])
+        self.assertEqual(git(self.s.bare, "show", "main:archive.json").stdout, archive_before)
+        body = git(self.s.bare, "log", "-1", "--format=%B", tip).stdout
+        for line in (f"merge_commit_sha: {mc}", "merge_method: squash", f"batch_sha256: {out['binding']['batch_sha256']}"):
+            self.assertIn(line, body)
+        reg, _ = self.s.remote_state()
+        self.assertLessEqual(seed_ids, {r["exhibition_id"] for r in reg}, "existing IDs preserved")
+        self.assert_mint_commits_two_files_archive_untouched_pure_append()
+        self.assert_real_invariant_every_commit()
+        replay = self.mint(self.s.clone("again"), 600, self.s.d / "again" / bfile.relative_to(clone), fetch)
+        self.assertEqual((replay["status"], self.tip()), ("no_changes", tip))
+        self.assertEqual(sorted(replay["exhibition_ids"]), sorted(out["exhibition_ids"]), "immutable per-item IDs")
+        post = pilot.preflight(self.s.clone("post"), 600, self.s.d / "post" / bfile.relative_to(clone), fetch,
+                               now_utc=NOON, **OWNER)
+        self.assertEqual(post["would_mint"], {"new_ids": 0, "already_minted": 3})
+
+    def test_mint_refuses_anything_not_a_disposable_scratch_repo(self):
+        clone, bfile, fetch, _ = self.merged(601, proto.items_for(1, "p601"))
+        rel = bfile.relative_to(clone)
+        exc = self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 601, bfile, fetch,
+                                                                            confirm_disposable=False))
+        self.assertIn("--confirm-disposable-scratch-repo", str(exc))
+        exc = self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(ROOT, 601, ROOT / rel, fetch))
+        self.assertIn("code checkout", str(exc))
+        looks_real = self.s.clone("looks-real")
+        (looks_real / ".github").mkdir()
+        exc = self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(looks_real, 601, looks_real / rel, fetch))
+        self.assertIn("real repository layout", str(exc))
+        remote = self.s.clone("github-remote")
+        git(remote, "remote", "set-url", "--push", "origin", "https://github.invalid/scratch/never.git")  # unroutable on purpose
+        exc = self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(remote, 601, remote / rel, fetch))
+        self.assertIn("not a local disposable bare repository", str(exc))
+        self.assertTrue(pilot.preflight(remote, 601, remote / rel, fetch, now_utc=NOON, **OWNER)["ready"],
+                        "control: the same clone passes preflight, so the refusal above is the guard's")
+
+    def test_mint_refuses_when_preflight_is_blocked_fuzzy_even_if_confirmed(self):
+        item = {"key": "01", "payload": self.key3(proto.ROW_UNRELATED, title_zh="無関係の現行展。"),
+                "duplicate_review_confirmed": True}
+        clone, bfile, fetch, _ = self.merged(602, [item])
+        exc = self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 602, bfile, fetch))
+        self.assertIn("no_duplicate_override_requested", str(exc))
+        self.assertEqual(proto.git(clone, "status", "--porcelain").stdout, "", "nothing written locally either")
+
+    def test_gap1_batch_retired_on_main_mid_retry_fails_closed(self):
+        clone, bfile, fetch, _ = self.merged(603, proto.items_for(1, "p603"))
+
+        def retire():
+            r = self.s.clone("retire")
+            git(r, "rm", "-q", f"{proto.PENDING_DIR}batch-603.json")
+            git(r, *proto.GIT_ID, "commit", "-m", "retire 603")
+            git(r, "push")
+        self.assert_zero_action(proto.StaleApproval, lambda: self.mint(
+            clone, 603, bfile, fetch, run_wrap=proto.before_first_push(retire)))
+
+    def test_archive_job_racing_the_push_is_rebased_on_and_preserved(self):
+        clone, bfile, fetch, _ = self.merged(604, proto.items_for(2, "p604"))
+        bot = {}
+
+        def race():
+            c, push = self.archive_job("bot")
+            self.assertEqual(push.returncode, 0)
+            bot["sha"] = git(c, "rev-parse", "HEAD").stdout.strip()
+        out = self.mint(clone, 604, bfile, fetch, run_wrap=proto.before_first_push(race))
+        self.assertEqual((out["status"], out["attempts"], out["bases"][1]), ("pushed", 2, bot["sha"]))
+        self.assertEqual(git(self.s.bare, "show", "main:archive.json").stdout,
+                         git(self.s.bare, "show", f"{bot['sha']}:archive.json").stdout)
+        self.assert_mint_commits_two_files_archive_untouched_pure_append()
+        self.assert_real_invariant_every_commit()
+
+    def test_ambiguous_push_that_landed_is_resolved_idempotently_and_verified(self):
+        clone, bfile, fetch, _ = self.merged(605, proto.items_for(2, "p605"))
+        out = self.mint(clone, 605, bfile, fetch, run_wrap=_ambiguous_push_once)
+        self.assertEqual((out["status"], out["attempts"]), ("no_changes", 2))
+        self.assertEqual(len(self.mint_commits()), 1, "exactly one mint commit")
+        self.assert_real_invariant_every_commit()
+
+    def test_push_outcome_unresolved_after_all_attempts_fails_closed(self):
+        clone, bfile, fetch, _ = self.merged(606, proto.items_for(1, "p606"))
+
+        def never_push(run):
+            def wrapped(args, check=False):
+                if args[:2] == ["git", "push"]:
+                    raise subprocess.CalledProcessError(1, args, "", "simulated: connection lost")
+                return run(args, check=check)
+            return wrapped
+        exc = self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(
+            clone, 606, bfile, fetch, run_wrap=never_push, max_attempts=2))
+        self.assertIn("push outcome unresolved", str(exc))
+
+    def test_remote_changed_right_after_push_fails_post_verification(self):
+        clone, bfile, fetch, _ = self.merged(609, proto.items_for(1, "p609"))
+
+        def unpublish_after_push(run):
+            def wrapped(args, check=False):
+                result = run(args, check=check)
+                if args[:2] == ["git", "push"] and result.returncode == 0:
+                    e = self.s.clone("unpublisher")
+                    doc = json.loads((e / "manual_exhibitions.json").read_text(encoding="utf-8"))
+                    doc["exhibitions"] = [r for r in doc["exhibitions"] if not r.get("exhibition_id")]
+                    proto.write_like_archive_job(e / "manual_exhibitions.json", doc)
+                    git(e, *proto.GIT_ID, "commit", "-am", "someone drops the minted row")
+                    git(e, "push")
+                return result
+            return wrapped
+        with self.assertRaises(pilot.PilotRefused) as cm:
+            self.mint(clone, 609, bfile, fetch, run_wrap=unpublish_after_push)
+        self.assertIn("post-push verification", str(cm.exception))
+
+    def test_duplicate_published_mid_race_fails_closed(self):
+        payload = {"museum": "n7", "title_zh": "競合中に公開", "dates": "2027.05.01 - 2027.06.01"}
+        clone, bfile, fetch, _ = self.merged(607, [{"key": "01", "payload": payload}])
+
+        def race():
+            e = self.s.clone("editor")
+            doc = json.loads((e / "manual_exhibitions.json").read_text(encoding="utf-8"))
+            doc["exhibitions"].append(dict(payload))
+            proto.write_like_archive_job(e / "manual_exhibitions.json", doc)
+            git(e, *proto.GIT_ID, "commit", "-am", "A0 publishes the same exhibition")
+            git(e, "push")
+        self.assert_zero_action(proto.UnregisteredDuplicateRefused, lambda: self.mint(
+            clone, 607, bfile, fetch, run_wrap=proto.before_first_push(race)))
+
+    def test_fuzzy_published_mid_race_fails_closed(self):
+        payload = {"museum": "n8", "title_zh": "競合中の類似展", "dates": "2027.05.01 - 2027.06.01"}
+        clone, bfile, fetch, _ = self.merged(608, [{"key": "01", "payload": payload}])
+
+        def race():
+            e = self.s.clone("editor")
+            doc = json.loads((e / "manual_exhibitions.json").read_text(encoding="utf-8"))
+            doc["exhibitions"].append(dict(payload, title_zh="競合中の類似展。"))
+            proto.write_like_archive_job(e / "manual_exhibitions.json", doc)
+            git(e, *proto.GIT_ID, "commit", "-am", "A0 publishes a near-identical exhibition")
+            git(e, "push")
+        self.assert_zero_action(LikelyDuplicateRequiresReviewError, lambda: self.mint(
+            clone, 608, bfile, fetch, run_wrap=proto.before_first_push(race)))
+
+
+class CliAndFetchTests(_PilotBase):
+    def fixture(self, fetch, pr, mc, d):
+        paths = ["/repos/owner-login/repo", f"/repos/owner-login/repo/pulls/{pr}",
+                 f"/repos/owner-login/repo/issues/{pr}/events", f"/repos/owner-login/repo/commits/{mc}"]
+        f = Path(d) / "fixture.json"
+        f.write_text(json.dumps({p: fetch(p) for p in paths}), encoding="utf-8")
+        return str(f)
+
+    def run_cli(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = pilot.main(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def test_cli_preflight_exit_codes_and_mint_requires_flag_and_override_is_refused(self):
+        clone, bfile, fetch, mc = self.merged(700, proto.items_for(1, "p700"))
+        with tempfile.TemporaryDirectory() as d:
+            fx = self.fixture(fetch, 700, mc, d)
+            base = ["--repo", str(clone), "--pr", "700", "--batch-file", str(bfile), "--owner", "owner-login",
+                    "--repo-name", "repo", "--public-api-fixture", fx]
+            before = tree_digest(clone)
+            code, out, _ = self.run_cli(*base)
+            self.assertEqual(tree_digest(clone), before)
+            self.assertEqual(code, 0, out)
+            self.assertIn("READY", out.splitlines()[0])
+            code, out, _ = self.run_cli(*base[:3], "699", *base[4:])
+            self.assertEqual(code, 2)
+            self.assertIn("BLOCKED", out)
+            code, _, err = self.run_cli("mint", *base)
+            self.assertEqual(code, 2)
+            self.assertIn("--confirm-disposable-scratch-repo", err)
+            code, _, err = self.run_cli("mint", *base, "--allow-fuzzy-duplicate-override",
+                                        "--confirm-disposable-scratch-repo")
+            self.assertEqual(code, 3)
+            self.assertEqual(self.mint_commits(), [])
+            code, out, _ = self.run_cli("mint", *base, "--confirm-disposable-scratch-repo")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(len(self.mint_commits()), 1)
+
+    def test_live_fetch_is_unauthenticated_and_refuses_pagination(self):
+        seen = []
+
+        class Resp:
+            def __init__(self, link):
+                self.headers = {"Link": link}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return b"[]"
+
+        def opener(link):
+            def _open(req, timeout):
+                seen.append(req)
+                return Resp(link)
+            return _open
+        os.environ["GITHUB_TOKEN"] = "must-not-be-used"
+        try:
+            self.assertEqual(pilot.live_public_fetch("/repos/o/r/issues/1/events", opener=opener("")), [])
+        finally:
+            del os.environ["GITHUB_TOKEN"]
+        req = seen[0]
+        self.assertEqual(req.full_url, "https://api.github.com/repos/o/r/issues/1/events?per_page=100")
+        self.assertNotIn("authorization", {k.lower() for k in req.headers})
+        self.assertEqual(req.get_method(), "GET")
+        with self.assertRaises(proto.PublicApiUnavailable):
+            pilot.live_public_fetch("/repos/o/r/issues/1/events", opener=opener('<x?page=2>; rel="next"'))
+
+
+class NotWiredTests(unittest.TestCase):
+    def test_not_referenced_by_any_production_entrypoint_or_workflow(self):
+        targets = sorted((ROOT / ".github" / "workflows").glob("*.yml")) + [
+            ROOT / "app.py", ROOT / "sync_exhibition_identity_registry.py"]
+        for t in targets:
+            self.assertNotIn("editorial_pilot", t.read_text(encoding="utf-8"), t.name)
+
+    def test_writer_retired_untouched_and_never_referenced_by_the_tool(self):
+        src = (ROOT / "sync_exhibition_identity_registry.py").read_text(encoding="utf-8")
+        self.assertIn("\nWRITER_RETIRED = True\n", src)
+        tree = ast.parse(Path(pilot.__file__).read_text(encoding="utf-8"))
+        names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | \
+                {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+        imported = {a.name for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names} | \
+                   {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+        self.assertNotIn("WRITER_RETIRED", names)
+        self.assertFalse([m for m in imported if m and "sync_exhibition_identity_registry" in m])
+
+    def test_fuzzy_override_is_disabled(self):
+        self.assertIs(pilot.FUZZY_DUPLICATE_OVERRIDE_ENABLED, False)
+
+
+if __name__ == "__main__":
+    unittest.main()
