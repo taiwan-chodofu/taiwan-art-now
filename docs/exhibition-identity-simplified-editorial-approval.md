@@ -1201,3 +1201,50 @@ verdict: `override evidence: ACCEPTED (shape + official-URL anchoring only)` or 
    when FB is registered)? Currently it must be listed as `reference`, and the registered one must be
    present.
 4. Should `exhibition_url` ever count as an anchor? Currently it does not.
+
+### 17.7 Verification evidence (throwaway only)
+
+Fresh WSL clones of this commit and of `b617d07` (`~/ovr/new`, `~/ovr/base`), with `origin` removed.
+Python 3, real `fcntl`:
+
+```
+                                                    b617d07 (base)   this change
+tests.test_exhibition_identity_editorial_pilot           22 OK          34 OK
+tests.test_exhibition_identity_editorial_approval_verification   71 OK   71 OK
+discover -p "test_exhibition_identity*.py"               277 OK         289 OK
+discover (whole tests/ tree)                             812 OK         824 OK   (skipped=18 in both)
+```
+
+New tests (12). Unit tests: acceptance with anchored official and optional reference entries;
+refusal of missing, empty, reference-only and malformed evidence, a non-`true` confirmation, and a
+repeated URL; official URLs that are not on the registered URL (other handle, lookalike path, `m.`
+host, other platform, case variant, URL embedded in a path); a mixed official set; a venue with no URL,
+an unknown venue and an absent `museums_master.json`; matching-rule edges (aggregator host, platform
+root, `profile.php?id=` query, credentials in the URL); the kill switch; the mint gate refusing an
+exact registry match. Scratch tests: a confirmed fuzzy item with evidence is READY, the report shows
+the registered URL, every source with its role, and "ACCEPTED", and the item then mints (two-file
+commit, real-format invariant on every commit). Six insufficient-evidence variants each block
+preflight and push nothing. An exact candidate with valid evidence still blocks. The no-evidence report
+prompts for sources and degrades when `museums_master.json` is absent. The registered official URL
+changed on `main` mid-race → the per-attempt gate refuses (`OverrideEvidenceRefused`), nothing pushed.
+
+Sabotage check (throwaway only, not committed; both files were restored byte-identical, checked by
+sha256). One fault at a time, pilot tests re-run, **18 of 18 caught**: missing or empty sources
+accepted; reference-only accepted; host mismatch accepted; path `/` boundary dropped; unanchored
+official accepted; a mixed official set accepted; absent `museums_master.json` accepted; a venue
+without a URL accepted; the aggregator host allowed as an anchor; any subdomain stripped (`m.`
+accepted); confirmation not required to be exactly `true`; the kill switch ignored; an exact candidate
+made overridable; the mint gate not passed to `mint_owner`; the prototype ignoring `item_gate`; the
+gate's exact-registry check removed; the report omitting the official URL; the report omitting the
+submitted sources.
+
+`sha256sum` of the real `exhibition_identity_registry.json`, `manual_exhibitions.json`,
+`archive.json`, `museums_master.json` and every `.github/workflows/*.yml` (34 files) was identical
+between base and this change, both before and after the runs. The whole-tree run touches
+`exhibition_details.json` and `validation_log.txt` in the throwaway clone. It does the same at
+`b617d07`, from pre-existing tests; both were reverted. Changed files: this document,
+`scripts/exhibition_identity_editorial_pilot.py`, `tests/test_exhibition_identity_editorial_pilot.py`,
+and `tests/test_exhibition_identity_editorial_approval_verification.py` (only the optional
+`item_gate` parameter of `mint_final`, +6/−2). Unchanged: `WRITER_RETIRED = True`, all workflows,
+`docs/ai-handoff/outbox.md`, the Gate B branch, #157 (`690e1df`) and #159 (`254b7cd`). No GitHub write
+API call, no token, nothing merged, no PR opened.
