@@ -1407,4 +1407,58 @@ The owner should say which field was meant:
 
 ### 18.5 Verification evidence (throwaway only)
 
-VERIFICATION_PLACEHOLDER
+The code commit for this section is `34404d8`. It was tested in fresh WSL clones of `34404d8` and
+`2178436`, with `origin` removed from both. Python 3, real `fcntl`:
+
+```
+                                                    2178436 (base)   34404d8
+tests.test_exhibition_identity_editorial_pilot           34 OK          42 OK
+tests.test_exhibition_identity_editorial_approval_verification   71 OK   71 OK
+discover -p "test_exhibition_identity*.py"               289 OK         297 OK
+discover (whole tests/ tree)                             824 OK         832 OK   (skipped=18 in both)
+```
+
+There are eight new tests: four unit tests and four scratch end-to-end tests.
+
+- Decision 1: mobile-host and case variants are accepted only for the same handle. Lookalike handles,
+  other prefixes, other hosts, a different query, and non-social hosts are all refused.
+- Decision 2: a same-handle IG profile is accepted only when the registered url is a FB page. A
+  different handle, an IG post or reel, a query string, a non-FB registered url, a reserved FB path, or
+  a candidate-row FB URL never triggers the exception.
+- Decision 3: a candidate's own `exhibition_url` anchors that candidate only. Another row's URL, a
+  second unanchored candidate, a different museum, an aggregator URL, an absent `museums_master.json`
+  and an unknown venue are all refused. The mint gate checks this separately for each row.
+- Scratch end to end: an IG plus `m.`/case-variant evidence is READY and mints, while a mismatched IG
+  handle blocks and pushes nothing. A candidate `exhibition_url` anchor is READY and mints. Another
+  row's `exhibition_url` blocks and pushes nothing. When the candidate's `exhibition_url` is removed on
+  `main` mid-race, the per-attempt gate refuses and nothing is pushed.
+
+One existing test changed. `test_official_url_must_be_on_the_registered_venue_url` listed
+`m.facebook.com/u1space`, `facebook.com/U1space` and `instagram.com/u1space` as refused. The owner's
+decisions now accept those three, so the test now lists variants that are still refused.
+
+Sabotage check (throwaway only, not committed). Faults were applied one at a time to the pilot module,
+then the pilot tests were re-run. **19 of 19 were caught.** The module was restored byte-identical,
+verified by sha256 `025e9d39…`.
+
+- Decision 1: a handle prefix match without the `/` boundary; a substring match; `m.` stripped on any
+  host; the path case-folded on every host; `mbasic.`/`web.` folded; the query ignored.
+- Decision 2: the exception allowed when the registered url is not FB; an IG handle prefix match; an IG
+  deeper path or query allowed; the exception fed by a candidate `exhibition_url`; a reserved FB
+  segment treated as a handle.
+- Decision 3: any same-venue row's `exhibition_url` used as an anchor, in preflight and in the mint
+  gate; the union of all candidates' URLs; only the first candidate validated; the candidate museum
+  check dropped; the gate reading rows once instead of per attempt; the row anchor accepted with
+  `museums_master.json` absent; an unknown venue allowed through the row anchor.
+
+`sha256sum` of the real `exhibition_identity_registry.json`, `manual_exhibitions.json`,
+`archive.json`, `museums_master.json` and every `.github/workflows/*.yml` (34 files) was identical
+between base and this change, both before and after the runs. As in 17.7, the whole-tree run touches
+`exhibition_details.json` and `validation_log.txt` in the throwaway clones, at base too, from
+pre-existing tests; both were reverted.
+
+Changed files: this document, `scripts/exhibition_identity_editorial_pilot.py`, and
+`tests/test_exhibition_identity_editorial_pilot.py`. The prototype test module is unchanged.
+
+Unchanged: `WRITER_RETIRED = True`, all workflows, `docs/ai-handoff/outbox.md`, the Gate B branch,
+#157 and #159. No GitHub write API call, no token, nothing merged, no PR opened.
