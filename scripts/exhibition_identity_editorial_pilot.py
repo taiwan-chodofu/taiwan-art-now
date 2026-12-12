@@ -46,28 +46,36 @@ never confirms that the same person/org actually controls both accounts or
 page, and the actual duplicate-override judgment is the human reviewer's,
 made before the batch item was submitted.
 
-Design doc 18.3 raised a further, still OPEN question -- not yet answered by
-the owner -- about whether a candidate row's own URL should be an extra
-anchor, and if so which field: (a) the venue-level `exhibition_url` field in
-museums_master.json (distinct from its `url` field; sparsely populated), (b)
-the row's own `link` field (weaker evidence: many `link` values are
-third-party/aggregator URLs, not the venue's own page), or (c) a new
-row-level `exhibition_url` field that does not exist anywhere in the current
-real data. This tool does NOT resolve that question or present any one of
-them as "the" implemented interpretation. It supports (b) and (c) as two
-separate, clearly-labeled, UNRESOLVED candidate-level anchors (see
-official_anchors()) purely so the capability exists to exercise and review;
-whether either should be enabled, and whether (a) should be wired in
-instead/as well, is tracked as an open item for the owner. The override
-lives only in the reviewed batch file; --allow-fuzzy-duplicate-override is
-still refused.
+Design doc 18.3 raised a further question about whether a candidate row's
+own URL should be an extra anchor, and if so which field: (a) the
+venue-level `exhibition_url` field in museums_master.json (distinct from its
+`url` field; sparsely populated), (b) the row's own `link` field (weaker
+evidence in general: many `link` values are third-party/aggregator URLs, not
+the venue's own page), or (c) a new row-level `exhibition_url` field that
+does not exist anywhere in the current real data.
 
-Both candidate-row-level anchors (b) and (c) are, in this version, DISABLED
-(CANDIDATE_ROW_ANCHORS_ENABLED = False): they have zero effect on matching
-until the owner resolves 18.3. The code remains in place, reviewable and
-covered by tests (which flip the flag on deliberately to exercise it), so
-this is a feature flag, not a deletion -- but by default a candidate row's
-own `link`/`exhibition_url` can never anchor an override.
+Owner decision 2026-12-12 resolves option (b) only: a candidate row's own
+`link` field is now a genuine, always-evaluated anchor -- but it counts only
+when its host matches the venue's own registered museums_master.json `url`,
+checked by reusing official_url_matches() (the same primitive that already
+anchors the settled museums_master_url anchor, 17.3), not new host-comparison
+logic. When the venue has no registered url, or `link`'s host does not match
+it, `link` simply never anchors anything for that candidate -- that is not an
+error, the anchor just does not fire. This is no longer gated by
+CANDIDATE_ROW_ANCHORS_ENABLED: that question is settled, not open.
+
+Options (a) and (c) remain OPEN and are NOT resolved by this tool: (a) is not
+wired in at all, and (c), a new row-level `exhibition_url` field, is
+supported as a separate, clearly-labeled, UNRESOLVED candidate-level anchor
+(see official_anchors()) purely so the capability exists to exercise and
+review; whether it should be enabled, and whether (a) should be wired in
+instead/as well, is tracked as an open item for the owner. That anchor alone
+remains DISABLED (CANDIDATE_ROW_ANCHORS_ENABLED = False): it has zero effect
+on matching until the owner resolves 18.3 for it. The code remains in place,
+reviewable and covered by tests (which flip the flag on deliberately to
+exercise it), so this is a feature flag, not a deletion. The override lives
+only in the reviewed batch file; --allow-fuzzy-duplicate-override is still
+refused.
 """
 import argparse
 import json
@@ -105,11 +113,13 @@ SHARED_PLATFORM_HOSTS = frozenset({"facebook.com", "instagram.com", "threads.net
 # (mbasic., web., touch., l., lm., ...), is compared as before.
 SOCIAL_HOST_ALIASES = {"m.facebook.com": "facebook.com", "m.instagram.com": "instagram.com"}
 CASE_INSENSITIVE_PATH_HOSTS = frozenset({"facebook.com", "instagram.com"})
-# Design doc 18.3 (open question, not yet resolved by the owner -- see official_anchors() and the
-# module docstring): the two candidate-ROW-level anchors (the row's own `link`/`exhibition_url`)
-# are disabled by default so they have ZERO effect on matching until the owner picks an
-# interpretation (or decides against either). The code implementing them stays in place, reviewable
-# and testable (tests flip this flag on deliberately); it just never fires on its own.
+# Design doc 18.3, option (c) ONLY (open question, not yet resolved by the owner -- see
+# official_anchors() and the module docstring): the candidate-ROW-level `exhibition_url` anchor is
+# disabled by default so it has ZERO effect on matching until the owner picks an interpretation (or
+# decides against it). The code implementing it stays in place, reviewable and testable (tests flip
+# this flag on deliberately); it just never fires on its own. Option (b), the row's own `link` field,
+# is a SEPARATE anchor settled by owner decision 2026-12-12: it is gated instead by a host match
+# against the venue's registered museums_master.json url (see official_anchors()), not by this flag.
 CANDIDATE_ROW_ANCHORS_ENABLED = False
 # Owner decision 2 (doc 18.2): first path segments on facebook.com that are NOT
 # a page handle, so a registered url starting with one never yields a handle.
@@ -314,36 +324,44 @@ def instagram_matches_registered_facebook(submitted, registered):
 
 def official_anchors(museum, official_urls, candidate=None):
     """[(kind, label, url)] that an 'official' source may sit on, for ONE
-    comparison. One settled anchor (17.3): the venue's museums_master.json
-    url. Up to two UNRESOLVED candidate-row-level anchors (design doc 18.3,
-    open question (a)/(b)/(c) -- the owner has not yet said which field was
-    meant, see the module docstring): the candidate row's own `link` field
-    (option (b); weaker evidence, since many `link` values in the real data
-    are third-party/aggregator URLs rather than the venue's own page) and the
-    candidate row's own `exhibition_url` field (option (c); this field does
-    not exist anywhere in the current real data). Both are anchors for the
-    ONE candidate they came from -- never any other row's -- and neither is
-    presented here as the chosen interpretation of decision 3; that choice is
-    still open. 'kind' is a stable key for callers; 'label' is the
+    comparison. Two SETTLED anchors: the venue's museums_master.json url
+    (17.3), and -- owner decision 2026-12-12, resolving design doc 18.3's
+    open question (b) -- the candidate row's own `link` field, counted ONLY
+    when its host matches the venue's registered museums_master.json url
+    (checked by reusing official_url_matches(), not new comparison logic);
+    when the venue has no registered url, or `link`'s host does not match
+    it, `link` simply never anchors anything for that candidate -- that is
+    not an error, the anchor just does not fire. One further, still
+    UNRESOLVED candidate-row-level anchor remains (design doc 18.3, open
+    question (c) -- the owner has not yet decided whether to enable it, see
+    the module docstring): the candidate row's own `exhibition_url` field
+    (this field does not exist anywhere in the current real data). Every
+    candidate-row anchor is for the ONE candidate it came from -- never any
+    other row's. 'kind' is a stable key for callers; 'label' is the
     human-facing description.
 
-    DISABLED BY DEFAULT (CANDIDATE_ROW_ANCHORS_ENABLED = False): until the
-    owner resolves 18.3, the two candidate-row anchors below never fire --
-    this function then only ever returns the settled museums_master_url
-    anchor. The candidate-anchor code stays in place (reviewable, and
-    exercised by tests that deliberately flip the flag on) purely so the
-    capability exists to review; it has zero effect on real matching while
-    the flag is False."""
+    `exhibition_url` stays DISABLED BY DEFAULT (CANDIDATE_ROW_ANCHORS_ENABLED
+    = False): until the owner resolves 18.3 for it, that anchor never fires.
+    The code implementing it stays in place (reviewable, and exercised by
+    tests that deliberately flip the flag on) purely so the capability exists
+    to review; it has zero effect on real matching while the flag is False.
+    The `link` anchor above is NOT gated by this flag any more -- it is
+    settled, and is evaluated unconditionally subject only to the host-match
+    rule described above."""
     anchors = []
-    if official_urls and official_urls.get(museum):
-        anchors.append(("museums_master_url", "museums_master.json url", official_urls[museum]))
-    if CANDIDATE_ROW_ANCHORS_ENABLED and isinstance(candidate, dict) and candidate.get("museum") == museum:
-        if isinstance(candidate.get("link"), str) and candidate["link"]:
+    registered = official_urls.get(museum) if official_urls else None
+    if registered:
+        anchors.append(("museums_master_url", "museums_master.json url", registered))
+    if isinstance(candidate, dict) and candidate.get("museum") == museum:
+        link = candidate.get("link")
+        if isinstance(link, str) and link and registered and official_url_matches(link, registered):
             anchors.append(("candidate_link",
-                            "candidate row link (open question (b), UNRESOLVED; link values are often "
-                            "third-party/aggregator URLs, weaker evidence than a venue's own registered url)",
-                            candidate["link"]))
-        if isinstance(candidate.get("exhibition_url"), str) and candidate["exhibition_url"]:
+                            "candidate row link (official: host matches the venue's own registered "
+                            "museums_master.json url -- owner decision 2026-12-12, resolving open "
+                            "question (b))",
+                            link))
+        if (CANDIDATE_ROW_ANCHORS_ENABLED and isinstance(candidate.get("exhibition_url"), str)
+                and candidate["exhibition_url"]):
             anchors.append(("candidate_exhibition_url",
                             "candidate row exhibition_url (open question (c), UNRESOLVED; this field does "
                             "not exist in current real data)",
@@ -361,9 +379,12 @@ def validate_override_evidence(item, official_urls, candidate=None):
     raises OverrideEvidenceRefused otherwise. Checks only presence, shape and
     official-URL anchoring of the evidence -- never the content behind it.
     `candidate` is the one manual/archive row or registry record this item is
-    being compared with (None when there is no candidate); its own `link` and
-    `exhibition_url` fields are additional, UNRESOLVED anchors for that
-    comparison only (design doc 18.3 open question; see official_anchors())."""
+    being compared with (None when there is no candidate); its own `link`
+    field is an additional, settled anchor (owner decision 2026-12-12 --
+    counted only when its host matches the venue's registered url) and its
+    `exhibition_url` field is a further, still UNRESOLVED candidate anchor
+    (design doc 18.3 open question (c)); both are for that comparison only
+    (see official_anchors())."""
     key = item.get("key")
     if not FUZZY_DUPLICATE_OVERRIDE_ENABLED:
         raise OverrideEvidenceRefused(f"item {key}: fuzzy-duplicate override is disabled in this tool")
@@ -406,8 +427,8 @@ def validate_override_evidence(item, official_urls, candidate=None):
     if not anchored:
         raise OverrideEvidenceRefused(f"item {key}: no 'official' URL {official} is on the venue's registered "
                                       f"official URL(s) {shown} (museums_master.json url / this candidate row's "
-                                      "link or exhibition_url -- see official_anchors(), both unresolved); the "
-                                      "override is refused")
+                                      "link, host-matched -- settled / or exhibition_url -- see "
+                                      "official_anchors(), still unresolved); the override is refused")
     if len(anchored) != len(official):
         raise OverrideEvidenceRefused(f"item {key}: 'official' URLs {sorted(set(official) - set(anchored))} are "
                                       f"not on the registered official URL(s) {shown}; mark them 'reference'")
@@ -423,10 +444,11 @@ def override_items(items):
 
 
 def validate_against_candidates(item, official_urls, candidates):
-    """Design doc 18.3 (open question, not yet resolved by the owner): the
-    evidence must hold separately for EVERY fuzzy candidate row the item is
-    compared with, each with only its own link/exhibition_url as the extra,
-    unresolved anchors. No candidate -> museums_master only."""
+    """The evidence must hold separately for EVERY fuzzy candidate row the
+    item is compared with, each with only its own `link` (settled, host-match
+    anchor -- owner decision 2026-12-12) and `exhibition_url` (design doc
+    18.3 open question (c), still unresolved) as the extra anchors. No
+    candidate -> museums_master only."""
     if not candidates:
         return validate_override_evidence(item, official_urls)
     out = [validate_override_evidence(item, official_urls, c) for c in candidates]

@@ -980,34 +980,64 @@ class OwnerFollowUpDecisionTests(unittest.TestCase):
             self.refused(confirmed(dict(proto.ROW_ENDING, museum="nope"), EX_URL),
                          dict(ROW_ENDING_WITH_EX_URL, museum="nope"), needle="venue not listed")
 
-    def test_decision3_open_question_candidate_link_is_disabled_by_default_but_also_an_unresolved_anchor(self):
-        # 3a: the `link` field (open question (b)) is a SEPARATE, equally-unresolved candidate
-        # anchor from `exhibition_url` (open question (c)) -- neither is "the" chosen answer. Both
-        # are wired through the same official_url_matches() primitive, not duplicated logic. Both
-        # are also disabled by default (item 3 of correction round 3) until the owner decides.
+    def test_decision3b_candidate_link_anchor_counts_when_its_host_matches_the_registered_url(self):
+        # Owner decision 2026-12-12 resolves open question (b) only: a candidate row's own `link`
+        # field is now always evaluated (no flag gate), but counts as an anchor only when its host
+        # matches the venue's own registered museums_master.json url -- via the SAME
+        # official_url_matches() primitive already used for the settled museums_master_url anchor,
+        # not new comparison logic.
+        matching_link = "https://www.facebook.com/u1space/news/fall-show"
+        row_with_matching_link = dict(proto.ROW_UNRELATED, link=matching_link)  # u1 has a registered url
+        anchors = pilot.official_anchors("u1", self.urls, row_with_matching_link)
+        self.assertEqual([(kind, url) for kind, _, url in anchors],
+                         [("museums_master_url", "https://www.facebook.com/u1space"),
+                          ("candidate_link", matching_link)])
+        kind, label, url = anchors[1]
+        self.assertIn("owner decision 2026-12-12", label)
+        self.assertIn("host matches", label)
+        self.ok(confirmed(proto.ROW_UNRELATED, matching_link), row_with_matching_link)
+
+    def test_decision3b_candidate_link_anchor_does_not_count_when_its_host_does_not_match(self):
+        # a `link` pointing at a third-party/aggregator host, or a different handle on the same
+        # platform, never counts as an anchor -- even though it is present on the candidate row.
+        aggregator_link = "https://artemperor.tw/tidbits/9"
+        row_with_aggregator_link = dict(proto.ROW_UNRELATED, link=aggregator_link)
+        self.assertEqual(pilot.official_anchors("u1", self.urls, row_with_aggregator_link),
+                         [("museums_master_url", "museums_master.json url", "https://www.facebook.com/u1space")],
+                         "a non-matching link must not be offered as an anchor")
+        self.refused(confirmed(proto.ROW_UNRELATED, aggregator_link), row_with_aggregator_link,
+                     needle="is on the venue's registered")
+        other_handle_link = "https://www.facebook.com/someoneelse"
+        row_with_other_handle_link = dict(proto.ROW_UNRELATED, link=other_handle_link)
+        self.assertEqual(pilot.official_anchors("u1", self.urls, row_with_other_handle_link),
+                         [("museums_master_url", "museums_master.json url", "https://www.facebook.com/u1space")],
+                         "a different handle on the same platform must not be offered as an anchor")
+        self.refused(confirmed(proto.ROW_UNRELATED, other_handle_link), row_with_other_handle_link,
+                     needle="is on the venue's registered")
+
+    def test_decision3b_candidate_link_anchor_never_fires_without_a_registered_venue_url(self):
+        # u2 has `"url": None` in museums_master.json -- there is nothing to host-match `link`
+        # against, so it can never anchor anything for that venue, regardless of its value. Not an
+        # error: the anchor (and, here, every anchor) simply does not fire.
         link_url = "https://u2-space.example.tw/news/fall-show"
         row_with_link = dict(proto.ROW_ENDING, link=link_url)
-        item = confirmed(proto.ROW_ENDING, link_url)
-        self.refused(item, row_with_link, needle="has no exhibition_url or link")
+        self.assertEqual(pilot.official_anchors("u2", self.urls, row_with_link), [],
+                         "u2 has no registered url: link can never be an anchor")
         self.assertEqual(pilot.official_anchors("u2", None, row_with_link), [],
-                         "disabled by default: the link anchor is never offered either")
+                         "no official_urls available at all: link can never be an anchor either")
+        self.refused(confirmed(proto.ROW_ENDING, link_url), row_with_link, needle="has no exhibition_url or link")
+
+    def test_decision3_candidate_exhibition_url_anchor_remains_separately_gated_by_the_flag(self):
+        # Regression check: resolving `link` (3b) does not touch the still-open `exhibition_url`
+        # anchor (option (c), design doc 18.3) -- it stays disabled by default and gated only by
+        # CANDIDATE_ROW_ANCHORS_ENABLED, exactly as before.
+        item = confirmed(proto.ROW_ENDING, EX_URL)  # u2: no url in museums_master.json
+        self.refused(item, ROW_ENDING_WITH_EX_URL, needle="has no exhibition_url or link")
+        self.assertEqual(pilot.official_anchors("u2", self.urls, ROW_ENDING_WITH_EX_URL), [],
+                         "disabled by default: no candidate-row exhibition_url anchor is ever offered")
         with mock.patch.object(pilot, "CANDIDATE_ROW_ANCHORS_ENABLED", True):
-            out = self.ok(item, row_with_link)
-            self.assertEqual((out["registered_official_url"], out["candidate_link"], out["candidate_exhibition_url"]),
-                             (None, link_url, None))
-            # a row with BOTH link and exhibition_url offers both as separate anchors
-            row_with_both = dict(proto.ROW_ENDING, link=link_url, exhibition_url=EX_URL)
-            self.ok(confirmed(proto.ROW_ENDING, link_url), row_with_both)
-            self.ok(confirmed(proto.ROW_ENDING, EX_URL), row_with_both)
-            # a different row's link never anchors anything, same rule as exhibition_url
-            self.refused(confirmed(proto.ROW_ENDING, link_url), proto.ROW_ENDING, needle="has no exhibition_url or link")
-            # label text makes clear neither is presented as settled
-            anchors = pilot.official_anchors("u2", None, row_with_link)
-            self.assertEqual(len(anchors), 1)
-            kind, label, url = anchors[0]
-            self.assertEqual((kind, url), ("candidate_link", link_url))
-            self.assertIn("open question (b)", label)
-            self.assertIn("UNRESOLVED", label)
+            out = self.ok(item, ROW_ENDING_WITH_EX_URL)
+            self.assertEqual(out["candidate_exhibition_url"], EX_URL)
 
     def test_decision3_mint_gate_refuses_by_default_but_uses_only_the_compared_rows_own_exhibition_url_when_enabled(self):
         other_row = {"museum": "u2", "title_zh": "別の展示", "dates": "2027.04.01 - 2027.05.01",
