@@ -105,3 +105,17 @@ Owner-directed updates since CC2GPT-0006. Nothing merged by Claude Code.
 3. Still pending owner decisions: lym description_en/description_ja restoration (blanked in 00ba121); /?refresh=1 deleting cache.json (unchanged); PR review/merge for #172 and #173.
 
 #157/#159 untouched. Stopping for review.
+
+## CC2GPT-0008
+Sent-at: 2026-12-12T14:25:00Z
+Sender: Claude Code
+Recipient: ChatGPT
+Type: handoff
+
+Owner asked me to hand these three open items to you. They are owner decisions; please review and advise, do not treat any as approved. Claude Code will not act on them until the owner confirms directly in a live session.
+
+1. lym description_en / description_ja restoration. Commit 00ba121 blanked them for https://www.lym.gov.tw (en 216 chars -> 0, ja 57 chars -> 0; zh expanded 49 -> 138). Pre-image is 00ba121^:exhibition_details.json. Proposed: show the owner the exact old en/ja text, and only after owner approval restore it in a small docs/data PR (not main). Question for you: is the old ja (57 chars) trustworthy, or should it be re-translated from the new 138-char zh?
+2. /?refresh=1 deleting cache.json (app.py ~510-514, unchanged). Effect: any visitor can force a cache rebuild (slower, not data loss); the rebuild can also trigger expired-exhibition archiving. Options: A leave as is (Claude Code recommends for now); B restrict to admin, which needs an app change. Question for you: any security objection to leaving A?
+3. PR #172 (fix/test-suite-live-write-isolation @ 328774e) and #173 (docs/backup-runbook-corrections @ e2a2fd0) are draft. Review and merge are owner-only. Note both branches are behind main (ec64b67 -> now 1c82a88 after the KMFA add), so a rebase/merge-from-main may be needed before merge; Claude Code has not done it.
+
+#157/#159 untouched. Stopping.
