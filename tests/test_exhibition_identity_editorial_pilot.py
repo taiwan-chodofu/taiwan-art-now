@@ -171,6 +171,28 @@ class PreflightTests(_PilotBase):
         self.assertEqual(len(report["warnings"]), 1)
         self.assertIn("archive window", report["warnings"][0])
 
+    def test_malformed_manual_exhibitions_file_fails_closed_not_crashes(self):
+        # 3d: duplicate_guard_report()/_rows() reading a malformed manual_exhibitions.json must
+        # become a reported, blocking FAILED check -- never an uncaught exception out of preflight(),
+        # and never a silent "no duplicates" result that hides the real problem.
+        clone, bfile, fetch, _ = self.merged(509, proto.items_for(1, "p509"))
+        (clone / "manual_exhibitions.json").write_text("{not valid json", encoding="utf-8")
+        report = pilot.preflight(clone, 509, bfile, fetch, now_utc=NOON, **OWNER)
+        self.assertFalse(report["ready"])
+        checks = self.checks(report)
+        self.assertIn(False, (checks.get("duplicate_candidates_scan"), checks.get("duplicate_source_files_readable")))
+        rendered = pilot.render(report)  # must not raise either
+        self.assertIn("FAIL", rendered)
+
+    def test_render_never_raises_even_on_a_malformed_report(self):
+        # 3d: render() is what shows the user WHY something is blocked; it must degrade to a
+        # labeled fallback rather than crash and hide the real diagnostic in a traceback.
+        broken = {"pr": 1, "ready": False, "checks": "not a list", "binding": None, "duplicates": [],
+                  "warnings": []}
+        out = pilot.render(broken)
+        self.assertIn("render FAILED", out)
+        self.assertIn("fail-closed", out)
+
 
 class MintTests(_PilotBase):
     def mint(self, clone, pr, bfile, fetch, **kw):
@@ -219,6 +241,21 @@ class MintTests(_PilotBase):
         self.assertTrue(pilot.preflight(remote, 601, remote / rel, fetch, now_utc=NOON, **OWNER)["ready"],
                         "control: the same clone passes preflight, so the refusal above is the guard's")
 
+    def test_mint_refuses_when_remote_itself_resolves_to_real_layout(self):
+        # 3f: before this fix, _require_disposable only checked --repo itself for looking like the
+        # real repository; a remote path that ALSO looked real (or pointed back at the code
+        # checkout) was never checked. Give the bare remote a ".github" dir and confirm it's caught.
+        clone, bfile, fetch, _ = self.merged(620, proto.items_for(1, "p620"))
+        remotes = [l.split() for l in git(clone, "remote", "-v").stdout.splitlines() if l.strip()]
+        bare_path = Path(remotes[0][1])
+        (bare_path / ".github").mkdir()
+        try:
+            exc = self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 620, bfile, fetch))
+            self.assertIn("real repository layout", str(exc))
+            self.assertIn("remote", str(exc))
+        finally:
+            (bare_path / ".github").rmdir()
+
     def test_mint_refuses_when_preflight_is_blocked_fuzzy_even_if_confirmed(self):
         item = {"key": "01", "payload": self.key3(proto.ROW_UNRELATED, title_zh="無関係の現行展。"),
                 "duplicate_review_confirmed": True}
@@ -261,7 +298,10 @@ class MintTests(_PilotBase):
         self.assertEqual(len(self.mint_commits()), 1, "exactly one mint commit")
         self.assert_real_invariant_every_commit()
 
-    def test_push_outcome_unresolved_after_all_attempts_fails_closed(self):
+    def test_push_outcome_confirmed_absent_after_all_attempts_fails_closed(self):
+        # 3e: when the push command itself errors on every attempt AND nothing actually landed,
+        # the message must say so is CONFIRMED (not a generic "unresolved"), because this tool
+        # independently re-checks origin/main rather than assuming either outcome.
         clone, bfile, fetch, _ = self.merged(606, proto.items_for(1, "p606"))
 
         def never_push(run):
@@ -272,7 +312,44 @@ class MintTests(_PilotBase):
             return wrapped
         exc = self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(
             clone, 606, bfile, fetch, run_wrap=never_push, max_attempts=2))
-        self.assertIn("push outcome unresolved", str(exc))
+        self.assertIn("push outcome CONFIRMED: nothing was pushed", str(exc))
+
+    def test_push_outcome_unknown_when_remote_recheck_itself_fails(self):
+        # 3e: if the push errors AND the post-failure re-check of origin/main also can't be
+        # trusted (here: simulated as a read failure), the result must say UNKNOWN -- never
+        # silently treated as "nothing pushed" -- and must not trigger any automatic retry.
+        clone, bfile, fetch, _ = self.merged(610, proto.items_for(1, "p610"))
+
+        def never_push(run):
+            def wrapped(args, check=False):
+                if args[:2] == ["git", "push"]:
+                    raise subprocess.CalledProcessError(1, args, "", "simulated: connection lost")
+                return run(args, check=check)
+            return wrapped
+        with mock.patch.object(pilot, "_remote_mint_status", return_value=("unknown", "simulated recheck failure")):
+            exc = self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(
+                clone, 610, bfile, fetch, run_wrap=never_push, max_attempts=2))
+        self.assertIn("push outcome UNKNOWN", str(exc))
+        self.assertIn("do NOT retry automatically", str(exc))
+        self.assertIn("simulated recheck failure", str(exc))
+
+    def test_push_reported_failed_but_actually_landed_is_reported_as_success(self):
+        # 3e: a push command can report an error (e.g. connection dropped after the server
+        # accepted it) even though the batch genuinely landed. If an independent re-check of
+        # origin/main confirms it is really there, this must be reported as success, not as a
+        # failure the caller has to manually sort out.
+        clone, bfile, fetch, _ = self.merged(611, proto.items_for(1, "p611"))
+
+        def never_push(run):
+            def wrapped(args, check=False):
+                if args[:2] == ["git", "push"]:
+                    raise subprocess.CalledProcessError(1, args, "", "simulated: connection lost")
+                return run(args, check=check)
+            return wrapped
+        fake_record = [dict(proto.items_for(1, "p611")[0]["payload"], exhibition_id="ex-fake-1")]
+        with mock.patch.object(pilot, "_remote_mint_status", return_value=("present", fake_record)):
+            out = self.mint(clone, 611, bfile, fetch, run_wrap=never_push, max_attempts=2)
+        self.assertEqual((out["status"], out["exhibition_ids"]), ("pushed", ["ex-fake-1"]))
 
     def test_remote_changed_right_after_push_fails_post_verification(self):
         clone, bfile, fetch, _ = self.merged(609, proto.items_for(1, "p609"))
@@ -502,6 +579,50 @@ class OverrideEvidenceUnitTests(unittest.TestCase):
         self.assertFalse(m("https://www.facebook.com/profile.php", "https://www.facebook.com/profile.php?id=123"))
         self.assertFalse(m("https://user:pw@www.facebook.com/u1space", "https://www.facebook.com/u1space"))
         self.assertFalse(m("https://www.facebook.com/u1space", None))
+
+    def test_split_url_hardening_malformed_input_never_raises(self):
+        # 3c: nothing here may raise; all of it fails closed to None / False.
+        s = pilot._split_url
+        for bad in ("http://[::1", "http://example.com:abc/x", "not a url at all", "", "   ", 12345, None,
+                    " https://www.facebook.com/u1space", "https://www.facebook.com/u1space ",
+                    "ht!tp://[zzzz]/@#$%^&*()"):
+            self.assertIsNone(s(bad), bad)
+        # an unusual but well-formed URL (very long host) must not raise either, and is not malformed
+        self.assertIsNotNone(s("https://" + "x" * 5000 + ".example.tw/"))
+        m = pilot.official_url_matches
+        for bad in ("http://[::1/x", "http://example.com:abc/x", None, 42, ""):
+            self.assertFalse(m(bad, "https://a1-gallery.example.tw/"), bad)
+            self.assertFalse(m("https://a1-gallery.example.tw/x", bad), bad)
+
+    def test_split_url_hardening_non_default_port_fails_closed(self):
+        # 3c: a non-default port must never be silently dropped/ignored -- it is treated as not
+        # matching anything, rather than letting 'host:8080/handle' pass as 'host/handle'.
+        m = pilot.official_url_matches
+        self.assertIsNone(pilot._split_url("https://a1-gallery.example.tw:8080/"))
+        self.assertIsNotNone(pilot._split_url("http://a1-gallery.example.tw:80/"), "explicit default port still ok")
+        self.assertIsNotNone(pilot._split_url("https://a1-gallery.example.tw:443/"), "explicit default port still ok")
+        self.assertFalse(m("https://a1-gallery.example.tw:8080/exhibitions/2027", "https://a1-gallery.example.tw/"))
+        self.assertFalse(m("https://a1-gallery.example.tw/exhibitions/2027", "https://a1-gallery.example.tw:8080/"))
+        # explicit default ports (443 for https, 80 for http) are equivalent to no port at all
+        self.assertTrue(m("https://a1-gallery.example.tw:443/exhibitions/2027", "https://a1-gallery.example.tw/"))
+
+    def test_split_url_hardening_dot_segment_traversal_resolved(self):
+        # 3c: a literal '..'/'.' segment must be resolved before the '/'-boundary prefix check, so
+        # '/u1space/../other-page' is NOT mistaken for a sub-path of the registered '/u1space'.
+        m = pilot.official_url_matches
+        self.assertFalse(m("https://www.facebook.com/u1space/../other-page", "https://www.facebook.com/u1space"),
+                         "dot-segment traversal must resolve to a different path, not match")
+        self.assertTrue(m("https://www.facebook.com/u1space/./posts/1", "https://www.facebook.com/u1space"),
+                        "a harmless './' segment still resolves and matches")
+        self.assertTrue(m("https://www.facebook.com/u1space/sub/../posts/1", "https://www.facebook.com/u1space"),
+                        "a traversal that nets out back under the registered path still matches")
+        # percent-encoded traversal ('%2e%2e%2f' = '../') is compared AS WRITTEN (18.4 policy,
+        # unchanged by this hardening): it is not decoded, so it is just an ordinary (if unusual)
+        # literal sub-path segment under the registered prefix -- not a bypass of the dot-segment
+        # resolution above, and not mistakenly treated as resolving anywhere else.
+        self.assertTrue(m("https://www.facebook.com/u1space/%2e%2e%2fother-page", "https://www.facebook.com/u1space"))
+        # repeated slashes are still NOT collapsed (18.4, unchanged)
+        self.assertEqual(pilot._split_url("https://a1-gallery.example.tw/a//b")[1], "/a//b")
 
     def test_kill_switch_restores_refuse_everything(self):
         item = fuzzy_item(duplicate_review_confirmed=True, duplicate_review_sources=[FB_OFFICIAL])
@@ -747,6 +868,30 @@ class OwnerFollowUpDecisionTests(unittest.TestCase):
         self.refused(confirmed(dict(proto.ROW_ENDING, museum="nope"), EX_URL),
                      dict(ROW_ENDING_WITH_EX_URL, museum="nope"), needle="venue not listed")
 
+    def test_decision3_open_question_candidate_link_is_also_an_unresolved_anchor(self):
+        # 3a: the `link` field (open question (b)) is a SEPARATE, equally-unresolved candidate
+        # anchor from `exhibition_url` (open question (c)) -- neither is "the" chosen answer. Both
+        # are wired through the same official_url_matches() primitive, not duplicated logic.
+        link_url = "https://u2-space.example.tw/news/fall-show"
+        row_with_link = dict(proto.ROW_ENDING, link=link_url)
+        item = confirmed(proto.ROW_ENDING, link_url)
+        out = self.ok(item, row_with_link)
+        self.assertEqual((out["registered_official_url"], out["candidate_link"], out["candidate_exhibition_url"]),
+                         (None, link_url, None))
+        # a row with BOTH link and exhibition_url offers both as separate anchors
+        row_with_both = dict(proto.ROW_ENDING, link=link_url, exhibition_url=EX_URL)
+        self.ok(confirmed(proto.ROW_ENDING, link_url), row_with_both)
+        self.ok(confirmed(proto.ROW_ENDING, EX_URL), row_with_both)
+        # a different row's link never anchors anything, same rule as exhibition_url
+        self.refused(confirmed(proto.ROW_ENDING, link_url), proto.ROW_ENDING, needle="has no exhibition_url or link")
+        # label text makes clear neither is presented as settled
+        anchors = pilot.official_anchors("u2", None, row_with_link)
+        self.assertEqual(len(anchors), 1)
+        kind, label, url = anchors[0]
+        self.assertEqual((kind, url), ("candidate_link", link_url))
+        self.assertIn("open question (b)", label)
+        self.assertIn("UNRESOLVED", label)
+
     def test_decision3_mint_gate_uses_only_the_compared_rows_own_exhibition_url(self):
         other_row = {"museum": "u2", "title_zh": "別の展示", "dates": "2027.04.01 - 2027.05.01",
                      "status": "upcoming", "exhibition_url": EX_URL}
@@ -791,7 +936,9 @@ class OwnerFollowUpDecisionScratchTests(_PilotBase):
         clone, bfile, fetch, _ = self.merged(820, [item])
         report = pilot.preflight(clone, 820, bfile, fetch, now_utc=NOON, **OWNER)
         self.assertTrue(report["ready"], pilot.render(report))
-        self.assertIn("also accepted as official: https://www.instagram.com/u1space", pilot.render(report))
+        # 3b: wording now makes explicit this is plausibility evidence, not verified ownership
+        self.assertIn("also treated as PLAUSIBLE official evidence (not independently verified): "
+                      "https://www.instagram.com/u1space", pilot.render(report))
         self.assertEqual(self.mint(clone, 820, bfile, fetch)["status"], "pushed")
         bad = confirmed(proto.ROW_UNRELATED, "https://www.instagram.com/u1space_fans")
         clone, bfile, fetch, _ = self.merged(821, [bad])
@@ -804,7 +951,9 @@ class OwnerFollowUpDecisionScratchTests(_PilotBase):
         clone, bfile, fetch, _ = self.merged(822, [item])
         report = pilot.preflight(clone, 822, bfile, fetch, now_utc=NOON, **OWNER)
         self.assertTrue(report["ready"], pilot.render(report))
-        self.assertIn(f"candidate row exhibition_url (an anchor for this candidate only): {EX_URL}", pilot.render(report))
+        # 3a: wording now makes explicit this anchor is open question (c), not a settled interpretation
+        self.assertIn(f"candidate row exhibition_url (open question (c), UNRESOLVED; this field does not "
+                      f"exist in current real data): {EX_URL}", pilot.render(report))
         self.assertEqual(self.mint(clone, 822, bfile, fetch)["status"], "pushed")
         self.assert_real_invariant_every_commit()
 

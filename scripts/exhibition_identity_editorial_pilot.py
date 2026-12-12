@@ -40,13 +40,27 @@ whose URL is on the venue's own registered url in museums_master.json. Exact
 candidates are always refused. Follow-up owner decisions (doc section 18):
 facebook/instagram mobile hosts and handle case are normalized (the handle
 itself must still match exactly); an instagram.com/<handle> profile counts as
-official when the registered url is facebook.com/<same handle>; and the
-compared candidate row's own `exhibition_url`, if present, is an extra anchor
-for that candidate only. This tool checks the presence, shape and
-official-URL anchoring of that evidence only; it never fetches the URLs and
-cannot tell whether the cross-referencing was thorough or what the live pages
-say. The override lives only in the reviewed batch file;
---allow-fuzzy-duplicate-override is still refused.
+official when the registered url is facebook.com/<same handle>. ALL of this
+is a plausibility check only (URL shape + anchoring, never fetched) -- it
+never confirms that the same person/org actually controls both accounts or
+page, and the actual duplicate-override judgment is the human reviewer's,
+made before the batch item was submitted.
+
+Design doc 18.3 raised a further, still OPEN question -- not yet answered by
+the owner -- about whether a candidate row's own URL should be an extra
+anchor, and if so which field: (a) the venue-level `exhibition_url` field in
+museums_master.json (distinct from its `url` field; sparsely populated), (b)
+the row's own `link` field (weaker evidence: many `link` values are
+third-party/aggregator URLs, not the venue's own page), or (c) a new
+row-level `exhibition_url` field that does not exist anywhere in the current
+real data. This tool does NOT resolve that question or present any one of
+them as "the" implemented interpretation. It supports (b) and (c) as two
+separate, clearly-labeled, UNRESOLVED candidate-level anchors (see
+official_anchors()) purely so the capability exists to exercise and review;
+whether either should be enabled, and whether (a) should be wired in
+instead/as well, is tracked as an open item for the owner. The override
+lives only in the reviewed batch file; --allow-fuzzy-duplicate-override is
+still refused.
 """
 import argparse
 import json
@@ -114,20 +128,75 @@ def load_official_urls(path):
         return None
 
 
+def _remove_dot_segments(path):
+    """RFC 3986 5.2.4 dot-segment removal, applied to the raw (not percent-
+    decoded) path. Resolves literal '.' and '..' segments -- e.g.
+    '/u1space/../other' becomes '/other', so it is no longer mistaken for a
+    sub-path of '/u1space' by the '/'-boundary prefix check in
+    official_url_matches(). Deliberately does NOT collapse repeated slashes
+    ('//'); that stays unmatched-as-written, per 18.4. Percent-encoded and
+    raw-Unicode forms (e.g. '%2e%2e%2f') are also compared as written (18.4) --
+    they are not decoded here, so an encoded traversal attempt is just an inert
+    literal path segment, not a bypass of this normalization."""
+    out, rest = [], path
+    while rest:
+        if rest.startswith("../"):
+            rest = rest[3:]
+        elif rest.startswith("./"):
+            rest = rest[2:]
+        elif rest == ".." or rest == ".":
+            rest = ""
+        elif rest.startswith("/./"):
+            rest = "/" + rest[3:]
+        elif rest == "/.":
+            rest = "/"
+        elif rest.startswith("/../"):
+            rest = "/" + rest[4:]
+            if out:
+                out.pop()
+        elif rest == "/..":
+            rest = "/"
+            if out:
+                out.pop()
+        elif rest.startswith("/"):
+            seg, sep, tail = rest[1:].partition("/")
+            out.append("/" + seg)
+            rest = ("/" + tail) if sep else ""
+        else:
+            seg, sep, tail = rest.partition("/")
+            out.append(seg)
+            rest = ("/" + tail) if sep else ""
+    return "".join(out)
+
+
 def _split_url(url):
-    """(normalized host, path without trailing '/', query) or None. The host is
-    lowercased and a leading 'www.' dropped; 'm.facebook.com' / 'm.instagram.com'
-    become 'facebook.com' / 'instagram.com' (owner decision 1, those two
-    platforms only), and on those two platforms the path is lowercased."""
+    """(normalized host, path without trailing '/', query) or None for anything
+    malformed (bad input, unparsable IPv6/port, embedded credentials, a non-
+    default port). The host is lowercased and a leading 'www.' dropped;
+    'm.facebook.com' / 'm.instagram.com' become 'facebook.com' / 'instagram.com'
+    (owner decision 1, those two platforms only), and on those two platforms the
+    path is lowercased. Literal '.'/'..' path segments are resolved (see
+    _remove_dot_segments) before comparison. A URL carrying an explicit,
+    non-default port (anything but 80 on http / 443 on https) fails closed to
+    None -- venues and their social pages are never expected to run on a
+    nonstandard port, and silently ignoring the port would let
+    'https://host:8080/handle' be mistaken for 'https://host/handle' (3c
+    hardening); this never raises, even on badly malformed input."""
     if not isinstance(url, str) or url != url.strip() or not url:
         return None
-    parts = urllib.parse.urlsplit(url)
-    host = (parts.hostname or "").lower()
+    try:
+        parts = urllib.parse.urlsplit(url)
+        host = (parts.hostname or "").lower()
+        port = parts.port
+    except (ValueError, UnicodeError):
+        return None
     if parts.scheme not in ("http", "https") or not host or parts.username or parts.password:
+        return None
+    if port is not None and port not in (80, 443):
         return None
     host = host[4:] if host.startswith("www.") else host
     host = SOCIAL_HOST_ALIASES.get(host, host)
-    path = parts.path.rstrip("/")
+    path = _remove_dot_segments(parts.path).rstrip("/")
     if host in CASE_INSENSITIVE_PATH_HOSTS:
         path = path.lower()
     return host, path, parts.query
@@ -185,20 +254,38 @@ def instagram_matches_registered_facebook(submitted, registered):
 
 
 def official_anchors(museum, official_urls, candidate=None):
-    """[(label, url)] that an 'official' source may sit on, for ONE comparison:
-    the venue's museums_master.json url, plus (owner decision 3, doc 18.3) the
-    compared candidate row's OWN `exhibition_url` -- never any other row's."""
+    """[(kind, label, url)] that an 'official' source may sit on, for ONE
+    comparison. One settled anchor (17.3): the venue's museums_master.json
+    url. Up to two UNRESOLVED candidate-row-level anchors (design doc 18.3,
+    open question (a)/(b)/(c) -- the owner has not yet said which field was
+    meant, see the module docstring): the candidate row's own `link` field
+    (option (b); weaker evidence, since many `link` values in the real data
+    are third-party/aggregator URLs rather than the venue's own page) and the
+    candidate row's own `exhibition_url` field (option (c); this field does
+    not exist anywhere in the current real data). Both are anchors for the
+    ONE candidate they came from -- never any other row's -- and neither is
+    presented here as the chosen interpretation of decision 3; that choice is
+    still open. 'kind' is a stable key for callers; 'label' is the
+    human-facing description."""
     anchors = []
     if official_urls and official_urls.get(museum):
-        anchors.append(("museums_master.json url", official_urls[museum]))
-    if (isinstance(candidate, dict) and candidate.get("museum") == museum
-            and isinstance(candidate.get("exhibition_url"), str) and candidate["exhibition_url"]):
-        anchors.append(("candidate row exhibition_url", candidate["exhibition_url"]))
+        anchors.append(("museums_master_url", "museums_master.json url", official_urls[museum]))
+    if isinstance(candidate, dict) and candidate.get("museum") == museum:
+        if isinstance(candidate.get("link"), str) and candidate["link"]:
+            anchors.append(("candidate_link",
+                            "candidate row link (open question (b), UNRESOLVED; link values are often "
+                            "third-party/aggregator URLs, weaker evidence than a venue's own registered url)",
+                            candidate["link"]))
+        if isinstance(candidate.get("exhibition_url"), str) and candidate["exhibition_url"]:
+            anchors.append(("candidate_exhibition_url",
+                            "candidate row exhibition_url (open question (c), UNRESOLVED; this field does "
+                            "not exist in current real data)",
+                            candidate["exhibition_url"]))
     return anchors
 
 
 def _is_anchored(url, museum, official_urls, anchors):
-    return (any(official_url_matches(url, a) for _, a in anchors)
+    return (any(official_url_matches(url, a_url) for _, _, a_url in anchors)
             or instagram_matches_registered_facebook(url, (official_urls or {}).get(museum)))
 
 
@@ -207,8 +294,9 @@ def validate_override_evidence(item, official_urls, candidate=None):
     raises OverrideEvidenceRefused otherwise. Checks only presence, shape and
     official-URL anchoring of the evidence -- never the content behind it.
     `candidate` is the one manual/archive row or registry record this item is
-    being compared with (None when there is no candidate); its own
-    `exhibition_url` is an additional anchor for that comparison only."""
+    being compared with (None when there is no candidate); its own `link` and
+    `exhibition_url` fields are additional, UNRESOLVED anchors for that
+    comparison only (design doc 18.3 open question; see official_anchors())."""
     key = item.get("key")
     if not FUZZY_DUPLICATE_OVERRIDE_ENABLED:
         raise OverrideEvidenceRefused(f"item {key}: fuzzy-duplicate override is disabled in this tool")
@@ -240,23 +328,26 @@ def validate_override_evidence(item, official_urls, candidate=None):
     anchors = official_anchors(museum, official_urls, candidate)
     if not anchors:
         raise OverrideEvidenceRefused(f"item {key}: official URL not found in museums_master.json for venue "
-                                      f"{museum!r}, and the compared candidate row has no exhibition_url; the "
-                                      "override is refused")
+                                      f"{museum!r}, and the compared candidate row has no exhibition_url or "
+                                      "link; the override is refused")
     official = [e["url"] for e in sources if e["role"] == "official"]
     if not official:
         raise OverrideEvidenceRefused(f"item {key}: no role 'official' entry in duplicate_review_sources; "
                                       "reference sites alone cannot support an override")
     anchored = [u for u in official if _is_anchored(u, museum, official_urls, anchors)]
-    shown = [a for _, a in anchors]
+    shown = [a_url for _, _, a_url in anchors]
     if not anchored:
         raise OverrideEvidenceRefused(f"item {key}: no 'official' URL {official} is on the venue's registered "
                                       f"official URL(s) {shown} (museums_master.json url / this candidate row's "
-                                      "exhibition_url); the override is refused")
+                                      "link or exhibition_url -- see official_anchors(), both unresolved); the "
+                                      "override is refused")
     if len(anchored) != len(official):
         raise OverrideEvidenceRefused(f"item {key}: 'official' URLs {sorted(set(official) - set(anchored))} are "
                                       f"not on the registered official URL(s) {shown}; mark them 'reference'")
+    by_kind = {kind: a_url for kind, _, a_url in anchors}
     return {"key": key, "museum": museum, "registered_official_url": registered,
-            "candidate_exhibition_url": dict(anchors).get("candidate row exhibition_url"), "official": official,
+            "candidate_link": by_kind.get("candidate_link"),
+            "candidate_exhibition_url": by_kind.get("candidate_exhibition_url"), "official": official,
             "reference": [e["url"] for e in sources if e["role"] == "reference"]}
 
 
@@ -265,9 +356,10 @@ def override_items(items):
 
 
 def validate_against_candidates(item, official_urls, candidates):
-    """Owner decision 3: the evidence must hold separately for EVERY fuzzy
-    candidate row the item is compared with, each with only its own
-    exhibition_url as the extra anchor. No candidate -> museums_master only."""
+    """Design doc 18.3 (open question, not yet resolved by the owner): the
+    evidence must hold separately for EVERY fuzzy candidate row the item is
+    compared with, each with only its own link/exhibition_url as the extra,
+    unresolved anchors. No candidate -> museums_master only."""
     if not candidates:
         return validate_override_evidence(item, official_urls)
     out = [validate_override_evidence(item, official_urls, c) for c in candidates]
@@ -305,8 +397,14 @@ def make_override_gate(museums_path, manual_path=None, archive_path=None):
 def render_review_evidence(item, official_urls, candidate=None):
     """The lines a human sees with a duplicate candidate before being asked to
     judge: the venue's registered official URL (and the candidate row's own
-    exhibition_url, if any), every submitted source with its role, and the
-    tool's verdict on the evidence's shape for THIS candidate."""
+    link/exhibition_url anchors, if any), every submitted source with its
+    role, and the tool's verdict on the evidence's SHAPE for THIS candidate.
+    That verdict is a plausibility check only -- URL structure and anchoring,
+    never fetched, never confirms the same account/page actually controls
+    both URLs or that its content supports treating the rows as duplicates.
+    The duplicate-override judgment itself is the human editorial reviewer's,
+    made before this batch item was ever submitted; this function only
+    reports whether the evidence they recorded has an acceptable shape."""
     museum = (item.get("payload") or {}).get("museum")
     if official_urls is None:
         lines = ["  venue official URL: museums_master.json not available in this checkout"]
@@ -314,12 +412,13 @@ def render_review_evidence(item, official_urls, candidate=None):
         lines = [f"  venue official URL (museums_master.json, museum={museum}): {official_urls[museum]}"]
     else:
         lines = [f"  venue official URL: official URL not found in museums_master.json for this venue ({museum})"]
-    cand_url = dict(official_anchors(museum, None, candidate)).get("candidate row exhibition_url")
-    if cand_url:
-        lines.append(f"  candidate row exhibition_url (an anchor for this candidate only): {cand_url}")
+    for _, label, url in official_anchors(museum, None, candidate):
+        lines.append(f"  {label}: {url}")
     if official_urls and facebook_handle(official_urls.get(museum)):
-        lines.append(f"  also accepted as official: https://www.instagram.com/{facebook_handle(official_urls[museum])} "
-                     "(same handle as the registered facebook page; owner decision 2)")
+        lines.append(f"  also treated as PLAUSIBLE official evidence (not independently verified): "
+                     f"https://www.instagram.com/{facebook_handle(official_urls[museum])} (same handle as the "
+                     "registered facebook page; owner decision 2 -- same handle is a plausibility signal, not "
+                     "proof the same person/org controls both accounts)")
     sources = item.get("duplicate_review_sources")
     if isinstance(sources, list) and sources:
         lines.append("  sources compared by the reviewer (as submitted, in order; NOT fetched or checked by this tool):")
@@ -337,7 +436,10 @@ def render_review_evidence(item, official_urls, candidate=None):
     if "duplicate_review_confirmed" in item or "duplicate_review_sources" in item:
         try:
             validate_override_evidence(item, official_urls, candidate)
-            lines.append("  override evidence: ACCEPTED (shape + official-URL anchoring only)")
+            lines.append("  override evidence: ACCEPTED as PLAUSIBLE (URL shape + anchoring only -- NOT fetched, "
+                         "NOT proof of common ownership or matching content; relies on the human reviewer's own "
+                         "editorial judgment already recorded in duplicate_review_confirmed before this item was "
+                         "submitted)")
         except OverrideEvidenceRefused as e:
             lines.append(f"  override evidence: REFUSED -- {e}")
     return "\n".join(lines)
@@ -376,8 +478,19 @@ def _git(repo, *args):
 
 
 def _rows(path):
+    """[] if the file doesn't exist; its "exhibitions" list if it does. Fails
+    closed with a clear, specific diagnostic (naming the file and the actual
+    read/parse error) rather than letting a raw JSONDecodeError/KeyError
+    propagate uncaught, and rather than silently treating a present-but-
+    unreadable file as if it had zero rows (3d hardening: a silent [] here
+    would hide a real duplicate candidate instead of surfacing the problem)."""
     p = Path(path)
-    return json.loads(p.read_text(encoding="utf-8"))["exhibitions"] if p.exists() else []
+    if not p.exists():
+        return []
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))["exhibitions"]
+    except (OSError, UnicodeError, ValueError, KeyError, TypeError) as e:
+        raise RuntimeError(f"{p}: unreadable or malformed exhibitions file ({type(e).__name__}: {e})") from e
 
 
 def _registry_path(repo, registry):
@@ -435,13 +548,25 @@ def preflight(repo, pr_number, batch_file, fetch, *, owner, repo_name, registry=
         return _finish(report)
     items, approval = verified
     mc = approval["merge_commit"]
-    added = [p for p in _git(repo, "diff", "--name-only", "--diff-filter=A", f"{mc}^", mc, "--",
-                             proto.PENDING_DIR).stdout.splitlines() if p]
-    path = added[0]
-    blob = _git(repo, "rev-parse", f"{mc}:{path}").stdout.strip()
-    report["binding"] = {"batch_id": approval["batch_id"], "merge_commit": mc, "batch_path": path,
-                         "batch_blob": blob, "batch_sha256": approval["batch_sha256"], "items": len(items),
-                         "origin_main": _git(repo, "rev-parse", "origin/main").stdout.strip()}
+
+    def compute_binding():  # 3d: no bare IndexError if the merge commit added nothing under PENDING_DIR
+        added = [p for p in _git(repo, "diff", "--name-only", "--diff-filter=A", f"{mc}^", mc, "--",
+                                 proto.PENDING_DIR).stdout.splitlines() if p]
+        if not added:
+            raise proto.PayloadMismatch(f"merge commit {mc} added no file under {proto.PENDING_DIR}; cannot "
+                                        "determine which file is the reviewed batch")
+        path = added[0]
+        blob = _git(repo, "rev-parse", f"{mc}:{path}").stdout.strip()
+        if not blob:
+            raise proto.PayloadMismatch(f"could not resolve a blob for {path} at {mc}")
+        return {"batch_id": approval["batch_id"], "merge_commit": mc, "batch_path": path,
+                "batch_blob": blob, "batch_sha256": approval["batch_sha256"], "items": len(items),
+                "origin_main": _git(repo, "rev-parse", "origin/main").stdout.strip()}
+    binding = check("batch_binding_computed", compute_binding)
+    report["binding"] = binding
+    if binding is None:
+        return _finish(report)
+    path, blob = binding["batch_path"], binding["batch_blob"]
 
     def local_file_matches():
         local = Path(batch_file).resolve()
@@ -461,9 +586,20 @@ def preflight(repo, pr_number, batch_file, fetch, *, owner, repo_name, registry=
     loaded = {}
     check("registry_readable", lambda: f"{len(loaded.setdefault('r', load_snapshot(reg_path)))} records in {reg_path.name}")
     records = loaded.get("r")
-    report["duplicates"] = (proto.duplicate_guard_report(items, manual, archive)
-                            + _registry_duplicates(items, records or [], approval["batch_id"]))
-    file_rows = {"manual_exhibitions.json": _rows(manual), "archive.json": _rows(archive), "registry": records or []}
+
+    def scan_duplicates():  # 3d: a failure here must block, not crash preflight() or pass silently
+        return (proto.duplicate_guard_report(items, manual, archive)
+                + _registry_duplicates(items, records or [], approval["batch_id"]))
+    duplicates = check("duplicate_candidates_scan", scan_duplicates)
+    if duplicates is None:
+        return _finish(report)
+    report["duplicates"] = duplicates
+
+    def load_file_rows():  # 3d: _rows() now fails closed with a clear diagnostic instead of a bare traceback
+        return {"manual_exhibitions.json": _rows(manual), "archive.json": _rows(archive), "registry": records or []}
+    file_rows = check("duplicate_source_files_readable", load_file_rows)
+    if file_rows is None:
+        return _finish(report)
 
     def row_of(e):  # the exact row/record this duplicate entry compared against
         return file_rows[e["file"]][e["index"]]
@@ -521,34 +657,70 @@ def _finish(report):
 
 
 def render(report):
-    lines = [f"EDITORIAL PILOT PREFLIGHT (read-only) -- PR #{report['pr']} -- "
-             f"{'READY' if report['ready'] else 'BLOCKED (fail closed)'}"]
-    for c in report["checks"]:
-        lines.append(f"  [{'ok' if c['ok'] else 'FAIL'}] {c['check']}: {c['detail']}")
-    if report["binding"]:
-        lines.append("binding: " + json.dumps(report["binding"], ensure_ascii=False))
-    for e in report["duplicates"]:
-        lines.append(e["text"])
-    lines += [f"WARNING (non-blocking): {w}" for w in report["warnings"]]
-    return "\n".join(lines)
+    """Human-facing rendering of a preflight report. 3d: this itself must not
+    raise -- it is used to show the user WHY something is blocked, so a crash
+    here would replace a useful diagnostic with a more confusing one. Falls
+    back to a raw-report dump, explicitly marked fail-closed, on any error."""
+    try:
+        lines = [f"EDITORIAL PILOT PREFLIGHT (read-only) -- PR #{report['pr']} -- "
+                 f"{'READY' if report['ready'] else 'BLOCKED (fail closed)'}"]
+        for c in report["checks"]:
+            lines.append(f"  [{'ok' if c['ok'] else 'FAIL'}] {c['check']}: {c['detail']}")
+        if report["binding"]:
+            lines.append("binding: " + json.dumps(report["binding"], ensure_ascii=False))
+        for e in report["duplicates"]:
+            lines.append(e["text"])
+        lines += [f"WARNING (non-blocking): {w}" for w in report["warnings"]]
+        return "\n".join(lines)
+    except Exception as e:
+        return (f"EDITORIAL PILOT PREFLIGHT render FAILED while formatting the report ({type(e).__name__}: {e}); "
+                f"treat this as BLOCKED/fail-closed, not READY. Raw report for manual inspection: {report!r}")
 
 
 # ------------------------------------------------------------ mint (scratch only)
+def _real_layout_markers_found(path):
+    """Reasons `path` looks like the real repository (or contains/is
+    contained by it), or [] if none apply. Shared (3f) between the check on
+    the primary mint target and the check on any REMOTE it pushes to, so a
+    remote path can't escape real-repository-layout detection just because
+    only the primary --repo argument was ever checked before."""
+    reasons = []
+    if path == CODE_ROOT:
+        reasons.append("is the code checkout root")
+    if CODE_ROOT.is_relative_to(path):
+        reasons.append("contains the code checkout")
+    if path.is_relative_to(CODE_ROOT):
+        reasons.append("is inside the code checkout")
+    reasons += [m for m in REAL_LAYOUT_MARKERS if (path / m).exists()]
+    return reasons
+
+
 def _require_disposable(repo):
     repo = Path(repo).resolve()
-    if repo == CODE_ROOT or CODE_ROOT.is_relative_to(repo):
-        raise PilotRefused("mint target is the code checkout itself")
-    present = [m for m in REAL_LAYOUT_MARKERS if (repo / m).exists()]
-    if present:
-        raise PilotRefused(f"mint target looks like the real repository layout ({present}); scratch repos only")
+    reasons = _real_layout_markers_found(repo)
+    if reasons:
+        raise PilotRefused(f"mint target is the code checkout itself, or looks like the real repository layout "
+                           f"({reasons}); scratch repos only")
     if not (repo / "registry.json").exists():
         raise PilotRefused("mint target has no scratch registry.json")
     remotes = [l.split() for l in _git(repo, "remote", "-v").stdout.splitlines() if l.strip()]
     if not remotes:
         raise PilotRefused("mint target has no remote; nothing to mint against")
     for _, url, *_ in remotes:
-        if "://" in url or "@" in url or "github" in url.lower() or not Path(url).is_dir():
+        # 3f: reject anything that isn't an existing local directory path outright (no "://", no "@",
+        # no "github" anywhere in the string -- catches both real remotes and anything trying to look
+        # like one), THEN resolve the path and re-run the exact same real-layout check used on `repo`
+        # itself, so a remote can't be a relative/absolute path that targets the real checkout (or a
+        # repository shaped like it) even though `repo` passed the check above.
+        if "://" in url or "@" in url or "github" in url.lower():
             raise PilotRefused(f"remote {url!r} is not a local disposable bare repository")
+        remote_path = Path(url)
+        if not remote_path.is_dir():
+            raise PilotRefused(f"remote {url!r} is not a local disposable bare repository")
+        reasons = _real_layout_markers_found(remote_path.resolve())
+        if reasons:
+            raise PilotRefused(f"remote {url!r} resolves to the code checkout itself, or to something that looks "
+                               f"like the real repository layout ({reasons}); scratch repos only")
 
 
 def mint(repo, pr_number, batch_file, fetch, *, owner, repo_name, confirm_disposable=False,
@@ -568,28 +740,78 @@ def mint(repo, pr_number, batch_file, fetch, *, owner, repo_name, confirm_dispos
                                                                      repo / "manual_exhibitions.json",
                                                                      repo / "archive.json"))
     except subprocess.CalledProcessError as e:
-        raise PilotRefused(f"push outcome unresolved after {max_attempts} attempts ({e}); fail closed. The mint "
-                           "is idempotent: re-run preflight, which reports already-minted items.") from e
+        # 3e: the push command itself failed/errored on every attempt, but that is NOT the same as
+        # knowing whether it actually landed (a connection can drop after the server accepts the push
+        # but before the client sees success). Read-only re-check origin/main -- never retry the push --
+        # and report one of three DISTINCT, honestly-worded outcomes rather than assuming "nothing
+        # pushed" by default.
+        status, detail = _remote_mint_status(repo, report["binding"])
+        if status == "absent":
+            raise PilotRefused(f"push outcome CONFIRMED: nothing was pushed (origin/main shows no trace of this "
+                               f"batch after re-fetching) after {max_attempts} attempts ({e}). Fail closed; safe "
+                               "to retry later, the mint is idempotent.") from e
+        if status == "present":
+            # It actually landed despite the reported error -- this is success, not a failure to report.
+            return {"status": "pushed", "attempts": max_attempts, "bases": None,
+                    "exhibition_ids": [r["exhibition_id"] for r in detail], "binding": report["binding"]}
+        raise PilotRefused(f"push outcome UNKNOWN after {max_attempts} attempts ({e}): could not confirm from "
+                           f"origin/main whether this batch landed or not ({detail}). This is NOT the same as "
+                           "'nothing was pushed' -- do not assume either outcome, and do NOT retry "
+                           "automatically. A human must check origin/main and the push/network logs directly "
+                           "before deciding what to do next.") from e
     _verify_remote(repo, report["binding"], recs)
     return {"status": result["status"], "attempts": result["attempts"], "bases": result["bases"],
             "exhibition_ids": [r["exhibition_id"] for r in recs], "binding": report["binding"]}
 
 
-def _verify_remote(repo, binding, recs):
-    """After the push, re-read origin/main and require the exact result."""
-    proto.git(repo, "fetch")
-    reg = json.loads(proto.git(repo, "show", "origin/main:registry.json").stdout)["exhibitions"]
-    manual = json.loads(proto.git(repo, "show", "origin/main:manual_exhibitions.json").stdout)["exhibitions"]
-    shown = _git(repo, "show", "origin/main:archive.json")
-    archived = json.loads(shown.stdout)["exhibitions"] if shown.returncode == 0 else []
+def _remote_mint_status(repo, binding):
+    """Read-only, re-fetches and inspects origin/main for this batch_id.
+    Returns (status, detail) where status is one of three DISTINCT states
+    (3e) -- never raises, never pushes, never retries anything:
+
+      "absent"  -- confirmed: origin/main has no registry record for this
+                   batch_id at all.
+      "present" -- confirmed: exactly the expected, consistent records are
+                   there. detail is the list of registry records found.
+      "unknown" -- the fetch/read itself failed, or what IS there is partial
+                   or inconsistent (can't tell safely). detail is a
+                   human-readable reason. Callers must surface "unknown" as
+                   unknown, not silently treat it as either "absent" or
+                   "present"."""
+    try:
+        proto.git(repo, "fetch")
+        reg = json.loads(proto.git(repo, "show", "origin/main:registry.json").stdout)["exhibitions"]
+        manual = json.loads(proto.git(repo, "show", "origin/main:manual_exhibitions.json").stdout)["exhibitions"]
+        shown = _git(repo, "show", "origin/main:archive.json")
+        archived = json.loads(shown.stdout)["exhibitions"] if shown.returncode == 0 else []
+    except Exception as e:  # fetch/read failure itself is "unknown", never mistaken for "absent"
+        return "unknown", f"could not re-read origin/main ({type(e).__name__}: {e})"
     prefix = f"editorial:{binding['batch_id']}/"
     mine = [r for r in reg if str(r.get("create_request_id", "")).startswith(prefix)]
+    if not mine:
+        return "absent", "no registry record for this batch_id found on origin/main"
     published = [r.get("exhibition_id") for r in manual + archived]
+    consistent = (len(mine) == binding["items"]
+                  and all(r["editorial_approval"]["batch_sha256"] == binding["batch_sha256"] for r in mine)
+                  and all(published.count(r["exhibition_id"]) == 1 for r in mine))
+    if consistent:
+        return "present", mine
+    return "unknown", (f"found {len(mine)}/{binding['items']} registry record(s) for this batch_id, but not "
+                       "fully consistent with the expected binding or publication state")
+
+
+def _verify_remote(repo, binding, recs):
+    """After a push the mint() retry loop itself reported as successful,
+    independently re-read origin/main (read-only) and require the EXACT
+    expected result -- "present" and nothing else. "unknown" here is just as
+    much a failure to confirm as "absent": a reported success is not trusted
+    on the reporter's say-so alone."""
+    status, detail = _remote_mint_status(repo, binding)
     ids = {r["exhibition_id"] for r in recs}
-    if ({r["exhibition_id"] for r in mine} != ids or len(mine) != binding["items"]
-            or any(r["editorial_approval"]["batch_sha256"] != binding["batch_sha256"] for r in mine)
-            or any(published.count(i) != 1 for i in ids)):
-        raise PilotRefused("post-push verification of origin/main failed; investigate before anything else")
+    if status != "present" or {r["exhibition_id"] for r in detail} != ids:
+        raise PilotRefused(f"post-push verification of origin/main did not confirm success (status={status}: "
+                           f"{detail}); investigate before anything else -- do not assume success and do not "
+                           "retry automatically")
 
 
 # ------------------------------------------------------------ CLI
