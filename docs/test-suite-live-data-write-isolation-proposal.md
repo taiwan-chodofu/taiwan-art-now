@@ -116,6 +116,12 @@ From a fresh clone of the fix branch, with network available:
 
 Expected "before" on main: both files differ after the run (reproduced 3/3 here). Expected "after": identical hashes, empty `git status`, and (with C) a loud failure if any test re-introduces an un-mocked scrape. Result on the fix branch (disposable copy, plain `py`): full suite ran 619 tests (7 import errors from Windows-only `fcntl` in `test_exhibition_identity_*`, 18 skipped, unrelated); sha256 of all 467 tracked files identical before/after; unfixed base ran 611 tests and dirtied the two files.
 
+### Scope limits of the guards (accurate statement)
+
+- The `os.remove` / `os.unlink` guard only intercepts calls that pass a path which resolves inside the real repo root. It does **not** cover `dir_fd`-relative paths (a bare name plus `dir_fd=` is resolved by the OS, not against the repo root), and it does **not** cover any other write or destructive operation: `open()` in write/append mode, `shutil.*`, `os.rename`/`os.replace`, `pathlib` writes, etc. are unguarded. Keeping tracked files clean relies on redirecting the known write paths (section above), not on this guard.
+- The socket/network guard is a best-effort tripwire for accidental external access, not a complete sandbox. It patches only `socket.getaddrinfo` and `socket.socket.connect`/`connect_ex`; it does not intercept `sendto`, subprocesses, C extensions that call the OS directly, or traffic forwarded through loopback.
+- No new security infrastructure is proposed here; these are known, documented limits.
+
 ## 7. History of exhibition_details.json churn (read-only audit)
 
 `git log -- exhibition_details.json` on this base: 159 commits (157 by the repo bot account, 2 by a human author), 104 in 2026-06, 48 in 2026-07, then 1/2/1/3 in 2026-08/09/11/12. Almost all are intentional curation commits (venue/exhibition additions, description fixes). One commit is explicitly a test-pollution artefact: `4f572eb` (2026-11-22) "Update exhibition details cache (triggered during testing)". No other commit message names tests. Whether other mixed commits also carried incidental `fetched_at` churn was not audited per-diff. Nothing was reverted.

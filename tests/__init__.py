@@ -152,6 +152,13 @@ _validate_exhibitions.VALIDATION_LOG_FILE = str(_ISOLATED_VALIDATION_LOG_FILE)
 # to exercise that must point app.__file__ at a temp dir (see
 # tests/test_test_isolation_guards.py). This is a test-time backstop only;
 # production behaviour is unchanged.
+# LIMITS (accurate scope, not a sandbox): this guard only wraps os.remove /
+# os.unlink called with a path. It does NOT cover dir_fd-relative calls (a
+# relative name plus dir_fd is not resolved against the repo root), nor any
+# other write or destructive operation: open(..., 'w'/'a'), shutil.*,
+# os.rename/os.replace, pathlib write/rename, etc. are all unguarded. Writes
+# are kept off tracked files by redirecting the known paths above, not by
+# this guard.
 # ---------------------------------------------------------------------------
 import os as _os  # noqa: E402
 
@@ -190,6 +197,11 @@ _os.unlink = _guarded_unlink
 # Guard 2: block unintended external network access (requests, urllib,
 # raw sockets all bottom out in socket.getaddrinfo / socket.connect).
 # Loopback is allowed. Set TEST_ALLOW_NETWORK=1 to opt out deliberately.
+# LIMITS: this is a best-effort tripwire for accidental network use, not a
+# complete sandbox. It patches only socket.getaddrinfo and
+# socket.socket.connect/connect_ex (not sendto, connect via other socket
+# types already created, C extensions calling the OS directly, subprocesses,
+# or loopback-forwarded traffic).
 # ---------------------------------------------------------------------------
 import socket as _socket  # noqa: E402
 
