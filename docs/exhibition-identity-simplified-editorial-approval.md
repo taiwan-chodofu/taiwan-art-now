@@ -981,8 +981,14 @@ branched from `docs/exhibition-identity-simplified-editorial-approval` at `145bc
   revalidation, the per-attempt unregistered-row guard, the archive-aware projection, exact two-file
   registry+manual staging, the merge record in the commit message, and the rebase rejection. Finally, it
   re-reads `origin/main` and requires every minted ID exactly once, published exactly once, with the
-  approved `batch_sha256`. If not, it fails closed. A push whose outcome stays unresolved after all
-  attempts is reported as a refusal. The mint is idempotent, so a later preflight shows the batch as
+  approved `batch_sha256`. If not, it fails closed. (Corrected 2026-12-12, commit `290ce96`: a push
+  confirmed absent after all attempts is reported as a refusal, but a push whose outcome cannot be
+  confirmed either way -- present or absent -- on re-reading `origin/main` is now reported as a
+  distinct, explicitly-worded "unknown" state, `PushOutcomeUnknown`, never silently folded into
+  "refused"/"nothing pushed". The CLI prints "PUSH OUTCOME UNKNOWN (do NOT assume nothing was
+  pushed)" and tells the owner to check `origin/main` and the push/network logs directly. This section
+  originally described both outcomes as "a refusal"; that was imprecise and is corrected here, not
+  rewritten below.) The mint is idempotent, so a later preflight shows the batch as
   `already_minted`. `mint_owner()` writes the scratch `registry.json` and enforces the scratch approver
   policy. So this mode cannot reach the real data files without a separate, reviewed promotion step.
 - **Fuzzy-duplicate override stays disabled.** `FUZZY_DUPLICATE_OVERRIDE_ENABLED = False`. The tool
@@ -1389,6 +1395,15 @@ The owner should say which field was meant:
 - (b) The row's `link`. This needs care: many `link` values are aggregator or third-party URLs.
 - (c) A new row-level field, as implemented now.
 
+(2026-12-12 follow-up, superseding the paragraphs above: the implementation described here -- the
+candidate row's `exhibition_url` counting as an anchor -- was disabled behind
+`CANDIDATE_ROW_ANCHORS_ENABLED = False` in a later correction round, precisely because which field the
+owner meant was still ambiguous between (a)/(b)/(c). The owner has since resolved option (b) only.
+Section 19 records the final state: the row's own `link` field is now a separate, always-evaluated,
+host-match-gated anchor, not gated by that flag; options (a) and (c) remain open, and the
+`exhibition_url` anchor described in this section stays disabled. The text above is kept as it was
+written at the time.)
+
 ### 18.4 Edge cases deliberately left failing closed (for the owner to decide)
 
 - `mbasic.facebook.com`, `web.facebook.com`, `touch.facebook.com`, `l.facebook.com` redirect links,
@@ -1462,3 +1477,47 @@ Changed files: this document, `scripts/exhibition_identity_editorial_pilot.py`, 
 
 Unchanged: `WRITER_RETIRED = True`, all workflows, `docs/ai-handoff/outbox.md`, the Gate B branch,
 #157 and #159. No GitHub write API call, no token, nothing merged, no PR opened.
+
+## 19. Addendum (2026-12-12): owner decision on 18.3 option (b) -- `link` is host-matched, not flag-gated
+
+This section documents a correction and a follow-up decision, both made after section 18 was written,
+neither reflected above. It is a factual sync only; nothing here changes any data file.
+
+**What changed since 18.3.** A later correction round (commit `290ce96`) disabled the anchor 18.3
+implemented -- the candidate row's `exhibition_url` counting as an anchor -- behind
+`CANDIDATE_ROW_ANCHORS_ENABLED = False`, because 18.3 itself left open which field the owner's
+"認める" actually meant: (a) the venue-level `museums_master.json` `exhibition_url`, (b) the row's own
+`link`, or (c) a new row-level `exhibition_url` field (what 18.3 had implemented). The flag made that
+implementation inert without deleting it, so it would stay reviewable and testable pending
+clarification.
+
+**The owner's decision (2026-12-12), as recorded in the code:** option (b) only. A candidate row's own
+`link` field is now a genuine, always-evaluated anchor in `official_anchors()` -- but it counts only
+when its host matches the venue's own registered `museums_master.json` `url`, reusing
+`official_url_matches()` (the same primitive that already anchors the settled `museums_master_url`
+anchor, 17.3), not new comparison logic. When the venue has no registered `url`, or `link`'s host does
+not match it, `link` simply never anchors anything for that candidate -- that is not an error, the
+anchor just does not fire. This is **no longer gated by `CANDIDATE_ROW_ANCHORS_ENABLED`**: option (b)
+is settled, not open.
+
+**What remains open.** `CANDIDATE_ROW_ANCHORS_ENABLED` still exists and still defaults to `False`, but
+now gates only option (c), the row-level `exhibition_url` field -- which remains a genuinely
+unresolved, disabled anchor with zero effect on matching. Option (a), wiring in the venue-level
+`museums_master.json` `exhibition_url` as a candidate-row anchor, was never built and remains open.
+Both (a) and (c) are tracked as open items for the owner, same as in 18.3; only (b) has moved from open
+to settled.
+
+**Tests.** Commit `8950d699` adds unit tests covering: `link` host-matching the registered url (counts
+as an anchor); `link` not matching (aggregator host, or a different handle -- does not count); no
+registered `url` at all (`link` never counts); and a regression check that `exhibition_url` stays
+gated by the flag (unaffected by this change). It replaces the now-obsolete test that had asserted
+`link` was flag-gated the same way as `exhibition_url`.
+
+**Scope of this correction.** Only `scripts/exhibition_identity_editorial_pilot.py` and
+`tests/test_exhibition_identity_editorial_pilot.py` changed in commit `8950d699`; this document was not
+updated in that commit, which is why sections 18.3-18.5 above still read as if `exhibition_url` were
+the resolved anchor. `WRITER_RETIRED = True`, every real data file
+(`exhibition_identity_registry.json`, `manual_exhibitions.json`, `museums_master.json`, `archive.json`,
+`exhibition_details.json`) and every `.github/workflows/*.yml` file remained byte-identical against
+`main` after this commit, verified by sha256 on 2026-12-12. No GitHub write API call, no token, nothing
+merged, no PR opened.
