@@ -24,44 +24,63 @@ layers and counts attempts. Honest finding: at the measured commit the app itsel
 4 outbound requests on first page build (section 9), so a strictly clean offline pass is
 NOT achieved by the unmodified app.
 
-## 1. What is being protected (verified at 2e16fcf; unchanged at main ec64b67)
+## 1. What is being protected (current figures measured at main 1c82a88)
 
-Note: `main` has since moved to ec64b6703f8ffa45b51cc49fde366bbc05899f79 ("Auto-archive
-expired exhibitions"). Between 2e16fcf and ec64b67 only `validation_log.txt` changed (a
-file outside the backup set); all five data files and the 198 allowlisted code files are
-byte-identical, so every number below holds for both commits (re-measured by running the
-Appendix B `count` command on each).
+SHA-specific figures. Every number in this runbook belongs to ONE commit and is only valid
+for that commit. Commands in sections 4 and 6 are written with `<SHA>` placeholders, never a
+fixed commit; a snapshot, a reviewed record and a manifest are each tied to one full 40-hex
+SHA, and nothing carries over to another commit automatically.
 
-Five public, git-tracked files at the repository root (sizes at 2e16fcf):
+Commits referred to (full SHAs):
+
+| Role | Commit |
+|---|---|
+| Historical snapshot (first measurement, drill, code tar size) | `2e16fcf435947cd6dea976615bcf3802e2f2031d` |
+| Historical snapshot ("Auto-archive expired exhibitions") | `ec64b6703f8ffa45b51cc49fde366bbc05899f79` |
+| Latest main when this section was updated (2026-12-12) | `1c82a881a7fd5c7ecd23a430206d7f0f9e015c41` |
+
+Historical: between 2e16fcf and ec64b67 only `validation_log.txt` changed (a file outside
+the backup set); all five data files and the 198 allowlisted code files were byte-identical,
+so the figures measured at 2e16fcf equal those at ec64b67. That statement is about those two
+commits only. `main` has since moved to 1c82a88, which adds one exhibition (a `kmfa` row) and
+therefore changes `manual_exhibitions.json` and `exhibition_details.json` (one new manual row
+and one new details key); registry, archive and museums are byte-identical to ec64b67 and the
+allowlisted code file count is still 198. All figures below were re-measured at 1c82a88 with
+the Appendix B `count` command and `git cat-file -s`. Where a figure still carries a different
+SHA in the text, it is a historical measurement and is labelled as such.
+
+Five public, git-tracked files at the repository root (counts and sizes at 1c82a88):
 
 | File | Bytes | Shape | Writers / readers (code) |
 |---|---|---|---|
 | `exhibition_identity_registry.json` | 416,646 | `{schema_version:1, exhibitions:[155]}`, each with UUIDv4 `exhibition_id` + `slugs` | Writer `sync_exhibition_identity_registry.py` is RETIRED (`WRITER_RETIRED = True`); `scripts/exhibition_identity_lifecycle.py`, `scripts/exhibition_identity_snapshot.py` (`save_snapshot`), `scripts/exhibition_identity.py` (`IdentityRegistry` validation) |
-| `manual_exhibitions.json` | 485,555 | `{generated, exhibitions:[194]}` | `archive_expired.py` (read+write), `scraper.py` (read), `app.py`, `detect_new_exhibitions.py`, `send_weekly_digest.py`, `check_duplicates.py`, `check_shared_links.py`, identity dry-run scripts |
+| `manual_exhibitions.json` | 487,172 | `{generated, exhibitions:[195]}` | `archive_expired.py` (read+write), `scraper.py` (read), `app.py`, `detect_new_exhibitions.py`, `send_weekly_digest.py`, `check_duplicates.py`, `check_shared_links.py`, identity dry-run scripts |
 | `archive.json` | 1,295,954 | `{exhibitions:[468]}` | `archive_expired.py` (read+write), `app.py`, `scraper.py`, `check_duplicates.py`, identity eligibility/lifecycle scripts |
 | `museums_master.json` | 190,755 | `{regions, categories, museums:[209]}` | `app.py`, `scraper.py`, `detect_new_exhibitions.py`, `validate_data.py`, `verify_official.py`, `send_weekly_digest.py` |
-| `exhibition_details.json` | 563,351 | dict keyed by exhibition link URL (222 keys) | `scraper.py` (read+write), `app.py`, `check_shared_links.py` |
+| `exhibition_details.json` | 567,446 | dict keyed by exhibition link URL (223 keys) | `scraper.py` (read+write), `app.py`, `check_shared_links.py` |
 
-Total about 2.95 MB (2,952,261 bytes) uncompressed.
+Total about 2.96 MB (2,957,973 bytes) uncompressed at 1c82a88 (416,646 + 487,172 + 1,295,954 +
+190,755 + 567,446; the earlier total at 2e16fcf and ec64b67 was 2,952,261 bytes).
 
-### What must stay consistent between them (measured at 2e16fcf)
+### What must stay consistent between them (measured at 1c82a88 unless a SHA is named)
 
 - Registry IDs are unique valid UUIDv4 (enforced by `IdentityRegistry`).
 - The registry is associated with `manual_exhibitions.json` / `archive.json` NOT by
-  an `exhibition_id` field (0 of 194 manual and 0 of 468 archive rows carry one at
-  this commit) but by the pair `(museum, title_zh)`: 155 of 155 registry records
+  an `exhibition_id` field (0 of 195 manual and 0 of 468 archive rows carry one at
+  1c82a88) but by the pair `(museum, title_zh)`: 155 of 155 registry records
   match a manual or archive row on that pair. A backup must therefore capture
   registry, manual and archive from the SAME commit, or those matches can break.
-- Pair ambiguity (measured at 2e16fcf; a pair is `(museum, title_zh)`):
-  registry 155 records / 155 distinct pairs (0 duplicates); manual 194 rows / 194
+- Pair ambiguity (measured at 1c82a88; the same values were measured at 2e16fcf and ec64b67
+  except that manual had 194 rows then; a pair is `(museum, title_zh)`):
+  registry 155 records / 155 distinct pairs (0 duplicates); manual 195 rows / 195
   distinct pairs (0 duplicates); archive 468 rows / 467 distinct pairs (1 duplicated
   pair: `99dac` + 維度游移Ⅱ-張可昱創作個展 (note the Roman numeral Ⅱ, U+2161, and 昱, U+6631; an earlier
 draft of this runbook mis-typed the title), two rows with the same link and different
   dates/English title; that pair is NOT in the registry). Registry pairs found in
   manual: 132; in archive: 24; in neither: 0; in BOTH manual and archive: 1
   (`soulangh` + 沿線定位, so 132 + 24 - 1 = 155). So 1 of 155 registry records matches
-  more than one non-registry row. 506 of the 662 manual+archive rows (194 + 468) have no
-  registry record at all (not an error claim; only 155 records exist). One archive
+  more than one non-registry row. 507 of the 663 manual+archive rows (195 + 468) have no
+  registry record at all (at ec64b67 and 2e16fcf: 506 of 662) (not an error claim; only 155 records exist). One archive
   row (`museum` = `alien`) has an empty `title_zh`, so it cannot form a usable pair.
   Existence of a matching pair is NOT proof of identity: two different exhibitions can
   share museum and title, the same exhibition can be retitled, and the pair match was
@@ -70,8 +89,8 @@ draft of this runbook mis-typed the title), two rows with the same link and diff
   an issued ID refers to; the authoritative statement is the issued ID list (section 6B).
 - Every registry `museum` exists as an `id` in `museums_master.json` (155 of 155).
   (Observation, not a defect claim: 2 archive museum values are not in the master.)
-- `exhibition_details.json` is keyed by link; 165 of 194 manual links have no entry
-  at this commit, so a missing key there is normal and not a corruption signal.
+- `exhibition_details.json` is keyed by link; 165 of 195 manual links have no entry
+  at 1c82a88 (165 of 194 at ec64b67; the new kmfa row has a details entry), so a missing key there is normal and not a corruption signal.
 - `archive_expired.py` preserves existing `exhibition_id` values when moving rows
   (see `tests/test_archive_expired_identity_preservation.py`).
 
@@ -108,7 +127,9 @@ sensitive or removed content, and its contents are not reviewed); make one only 
 separate review.
 
 Allowlist (verified against the real tracked tree at 2e16fcf, 466 tracked files in
-total; 198 selected):
+total; 198 selected; the count is also 198 at ec64b67 and at 1c82a88, measured by the tool's
+`count` command; the per-rule breakdown below was derived at 2e16fcf and not re-derived at
+1c82a88):
 
 | Rule | Real paths at 2e16fcf | Count |
 |---|---|---|
@@ -223,8 +244,8 @@ The commands below were run in exactly this layout (WORK containing `snap-src`,
    `py -I smoke.py <copy>\code-<SHA7>.tar WORK\smoke-out` (Appendix C, section 9). Record
    date, SHA, results. Repeat after any change of the protected commit.
 
-Estimated storage: the data files total 2,952,261 bytes; the measured code tar at
-2e16fcf is 16,465,920 bytes (about 16 MB: fonts and images dominate), so about 19 MB per
+Estimated storage: the data files total 2,957,973 bytes at 1c82a88 (2,952,261 at 2e16fcf);
+the measured code tar at 2e16fcf is 16,465,920 bytes (not re-measured at 1c82a88) (about 16 MB: fonts and images dominate), so about 19 MB per
 snapshot uncompressed; compressed size not measured. Twelve snapshots is about 230 MB.
 No full-history bundle is included (its size was not measured and it is not required).
 
@@ -280,14 +301,39 @@ equality, never with a tolerance; (c) an entry is added only after review: the t
 (d) the file is stored away from the data and the manifest, so one corrupted or swapped
 location cannot make all three agree.
 
-Entries reviewed here (both measured by recounting from git blobs in a clone; the
-numbers also match the counts re-read independently from the JSON files with a separate
-script, and sections 1-2):
+The table below is ILLUSTRATIVE and keyed by SHA. It is not a standing record that can be
+reused: every data commit that is to be backed up needs its OWN independently reviewed entry
+in `expected-counts.json`, and an entry for one SHA says nothing about any other SHA (a
+single changed exhibition changes the counts, as 1c82a88 versus ec64b67 shows).
+
+Status of each row:
+
+- 2e16fcf and ec64b67: measured by recounting from git blobs in a clone; the numbers also
+  match counts re-read from the JSON files with a separate script, but that cross-check was
+  done by one person (see section 10), which is weaker than the review rule above.
+- 1c82a88 is a CANDIDATE with single-source provenance: tool output (`count`) plus one
+  reviewer's cross-check. It is NOT an independently reviewed record and must not be pasted
+  into a real `expected-counts.json` as if it were. In addition, another party independently
+  parsed the 1c82a88 files for the five counts only (registry, manual, archive, museums,
+  details); that party did NOT check the association metrics and did NOT check the code
+  allowlist, so those parts of the 1c82a88 candidate have no second source at all.
+
+Remaining independent-verification requirements before a 1c82a88 entry (or any entry) may be
+treated as reviewed: (1) a second person or a second occasion re-derives the five counts
+from a source other than this tool; (2) the association metrics (duplicate pairs, registry
+pairs in manual/archive/neither/both, rows without registry, empty `title_zh`, rows carrying
+`exhibition_id`, registry museums not in master, manual links without details) are
+independently recomputed, not only copied from tool output; (3) the 198-file code allowlist
+count is independently checked against `git ls-tree` with the allowlist rules read from the
+runbook, not from the tool's own `allowed()`; (4) the reviewer confirms the full 40-hex SHA is
+the one that is actually backed up; (5) the reviewed entry is stored away from the data and
+the manifest (rule (d) above).
 
 | Commit SHA | registry | manual | archive | museums | details | code files | assoc (see section 1) |
 |---|---|---|---|---|---|---|---|
 | `2e16fcf435947cd6dea976615bcf3802e2f2031d` | 155 | 194 | 468 | 209 | 222 | 198 | dup pairs 0/0/1; reg in manual 132, archive 24, neither 0, both 1; 506 rows w/o registry; 1 empty title; 0 rows with ID; 0 museums missing; 165 manual links w/o details |
 | `ec64b6703f8ffa45b51cc49fde366bbc05899f79` | 155 | 194 | 468 | 209 | 222 | 198 | identical to the row above |
+| `1c82a881a7fd5c7ecd23a430206d7f0f9e015c41` (CANDIDATE, not reviewed) | 155 | 195 | 468 | 209 | 223 | 198 | dup pairs 0/0/1; reg in manual 132, archive 24, neither 0, both 1; 507 rows w/o registry (of 663); 1 empty title; 0 rows with ID; 0 museums missing; 165 of 195 manual links w/o details |
 
 For any later commit the owner adds a new entry on purpose, with review, before the
 snapshot; it is never edited at restore time.
@@ -469,7 +515,9 @@ the network. Nothing weakens this: exit 2 is reported as "not clean", not as a p
 Run (Flask test client, no listening socket, no network exposure), from WORK:
 `py -I smoke.py <code-<7>.tar> <NEW empty folder>` (Appendix C).
 
-Observed result at ec64b67 (run 2026-12-12 in a clone, in-process guard only): all 23
+This smoke result is a historical measurement at ec64b67 and was NOT re-run at 1c82a88 (the
+limitation below is expected to hold there too, but that is unverified). Observed result at
+ec64b67 (run 2026-12-12 in a clone, in-process guard only): all 23
 statuses as expected, exit code 2: the guard recorded and blocked 4 outbound attempts, to
 `artemperor.tw`, `taipei.yuanru.gallery`, `www.instagram.com` and `www.moca.taipei`. Cause (from
 log lines `Detail extraction failed for <url>` in `scraper.py`): on the first request the app
@@ -498,7 +546,7 @@ Expected results, observed on the code tar of 2e16fcf (HTTP status / response by
 | `/static/manifest.json`, `/static/sw.js`, `/static/og-image.png`, `/static/fonts/NotoSansTC-Regular.otf` | 200 | 480 / 2,880 / 22,527 / 5,683,368 |
 | `/nope-404` | 404 | 207 |
 
-Byte sizes depend on the data date (some pages show dates; at ec64b67 on 2026-12-12 `/` was
+Byte sizes depend on the data date and on the commit (date-dependent; values below are from ec64b67/2e16fcf, not 1c82a88) (some pages show dates; at ec64b67 on 2026-12-12 `/` was
 741,213, `/sitemap.xml` 148,647, `/discover` 308,333, `/artists` 136,920, `/search?q=art` 37,790;
 the rest equal the table), so compare status codes strictly and sizes only roughly (same order of magnitude, not 0). A 500 on
 `/essays/001` means `editorial/` is missing; a 500 or import error on `/` means code or
@@ -533,11 +581,27 @@ tests each rejected with exit 1: SHA missing from the record, a count altered in
 byte, manifest with a falsified association number; registry-versus-current variants as in
 section 6B; smoke test as in section 9 (exit 2, 4 blocked attempts).
 
-Not verified: a real backup location; Python 3.11; offline package installation; the
-fcntl-dependent tests under WSL; behaviour of any later commit than ec64b67; any
-restore of private data or database; the OS-level network isolation of section 9; the
-independent second-source review of `expected-counts.json` (the two entries above were
-cross-checked by one person with two scripts, which is weaker than the review rule).
+Update of 2026-12-12 for main 1c82a88 (docs only; scratch clone, no network beyond cloning
+the public repo; no backup or restore run): the Appendix B `count` command was run at
+1c82a88 and at ec64b67, and file sizes were read with `git cat-file -s`. Figures at ec64b67
+were reproduced exactly as before (194 manual, 506 rows without registry); figures at 1c82a88
+are those in section 1 (registry 155, manual 195, archive 468, museums 209, details 223, code
+files 198, 507 rows without registry of 663, 165 of 195 manual links without details; sizes
+manual 487,172 and details 567,446 bytes, five-file total 2,957,973). Every figure supplied
+in the request for this update was re-measured and matched; none differed. The embedded
+script text in the appendices was not changed in this update and was not re-tested beyond
+running `count` from the extracted Appendix B text.
+
+Not verified: a real backup or restore has NOT been performed or passed by anyone (nothing
+in this runbook claims otherwise); a real backup location; Python 3.11; offline package
+installation; the fcntl-dependent tests under WSL; `make`, `verify` and the smoke test at
+1c82a88 (only `count` was run there; the offline smoke test was last run at ec64b67 and its
+exit code 2 with 4 blocked outbound hosts is retained as a known limitation); any restore of
+private data or database; the OS-level network isolation of section 9; the independent
+second-source review of `expected-counts.json` (the 2e16fcf and ec64b67 entries were
+cross-checked by one person with two scripts; the 1c82a88 entry is only a single-source
+candidate, see section 6A, and its association metrics and code allowlist count have no
+independent second source).
 
 ## Appendix A: drill driver (documentation only, not a supported tool)
 
