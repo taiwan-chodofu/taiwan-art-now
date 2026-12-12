@@ -48,6 +48,16 @@ Status: research only; no production approval. PR #87 remains Claude Code owned 
 - No production data access or migration authorization.
 - PR #87 home/Discover, staging, backup and physical device gates remain open per handoff.
 - No user history, raw keys, private identifiers or evidence payloads in public GitHub or GA.
+- Pilot-scope backup acceptance does not extend to production (clarification, 2026-12-12):
+  item 14 of docs/exhibition-identity-simplified-editorial-approval.md (on branch
+  docs/exhibition-identity-pilot-tool) records the owner accepting git history on GitHub as
+  the sole durable backup, but that branch's own text scopes this explicitly and only to its
+  1-3-exhibition pilot (section 15.9), calling it "not a general backup policy" and requiring
+  an independent copy plus a restore drill again before any larger scale. That scratch-scoped
+  pilot acceptance does not satisfy, waive or alter Sequence item 1 above ("retain independent
+  backup, verify restore") for this project's actual production cutover. The independent-
+  backup/restore-drill requirement remains open and binding for production regardless of the
+  pilot's narrower, explicitly-caveated exception.
 
 ## Rollback
 Disable stable entry links and restore previous sitemap only after checking that already issued public IDs remain resolvable. Do not discard the registry or restore stale user maps over newer writes. Data rollback requires separate reviewed procedure.
