@@ -256,6 +256,65 @@ class MintTests(_PilotBase):
         finally:
             (bare_path / ".github").rmdir()
 
+    def test_require_disposable_resolves_relative_remote_against_checkout_not_cwd(self):
+        # correction round 3, item 5: a relative remote URL is relative to the checkout git ran in,
+        # NOT to whatever directory this Python process happens to have as its CWD. Resolving against
+        # CWD by mistake would make this relative remote -- which genuinely IS the disposable bare
+        # repo -- look like it doesn't exist (or, worse, coincidentally resolve to some unrelated
+        # directory under the process's actual CWD). All remotes here are disposable scratch
+        # directories created by the test fixture; nothing touches a real network remote.
+        clone, bfile, fetch, _ = self.merged(650, proto.items_for(1, "p650"))
+        fetch_url = [l.split()[1] for l in git(clone, "remote", "-v").stdout.splitlines() if "(fetch)" in l][0]
+        rel = os.path.relpath(fetch_url, clone)
+        self.assertFalse(Path(rel).is_absolute(), "sanity: the remote really is being set to a relative path")
+        git(clone, "remote", "set-url", "origin", rel)
+        git(clone, "remote", "set-url", "--push", "origin", rel)
+        self.assertNotEqual(Path.cwd().resolve(), Path(clone).resolve(),
+                            "sanity: CWD is not the checkout, so a CWD-relative resolve would miss")
+        pilot._require_disposable(clone)  # must not raise
+
+    def test_require_disposable_refuses_non_bare_remote_directory(self):
+        # correction round 3, item 5: a remote URL that resolves to an existing LOCAL directory
+        # which is NOT itself a bare git repository (e.g. a plain, unrelated directory) must be
+        # refused, even though it passes the earlier "local path, not a URL-looking string" check
+        # and the real-repository-layout-marker check.
+        clone, bfile, fetch, _ = self.merged(651, proto.items_for(1, "p651"))
+        not_a_repo = self.s.d / "plain-directory-not-a-git-repo"
+        not_a_repo.mkdir()
+        git(clone, "remote", "set-url", "origin", str(not_a_repo))
+        git(clone, "remote", "set-url", "--push", "origin", str(not_a_repo))
+        with self.assertRaises(pilot.PilotRefused) as cm:
+            pilot._require_disposable(clone)
+        self.assertIn("bare git repository", str(cm.exception))
+
+    def test_require_disposable_refuses_insteadof_rewrite_rule(self):
+        # correction round 3, item 5: a `url.<base>.insteadOf`/`pushInsteadOf` rewrite rule in the
+        # checkout's OWN local git config can silently redirect a push to a completely different URL
+        # than the one `git remote -v` reports, no matter how carefully that reported URL is
+        # checked. No real/network URL is ever used here -- both sides of the rule are made-up,
+        # unroutable strings purely to exercise the presence check.
+        clone, bfile, fetch, _ = self.merged(652, proto.items_for(1, "p652"))
+        pilot._require_disposable(clone)  # control: passes before any rewrite rule exists
+        git(clone, "config", "--local", "url.https://also-not-a-real-remote.invalid/.insteadOf",
+            "https://not-a-real-remote.invalid/")
+        try:
+            with self.assertRaises(pilot.PilotRefused) as cm:
+                pilot._require_disposable(clone)
+            self.assertIn("insteadOf", str(cm.exception))
+        finally:
+            git(clone, "config", "--local", "--unset",
+                "url.https://also-not-a-real-remote.invalid/.insteadOf")
+        pilot._require_disposable(clone)  # control: passes again once the rewrite rule is gone
+        git(clone, "config", "--local", "url.https://also-not-a-real-remote.invalid/.pushInsteadOf",
+            "https://not-a-real-remote.invalid/")
+        try:
+            with self.assertRaises(pilot.PilotRefused) as cm:
+                pilot._require_disposable(clone)
+            self.assertIn("insteadOf", str(cm.exception))
+        finally:
+            git(clone, "config", "--local", "--unset",
+                "url.https://also-not-a-real-remote.invalid/.pushInsteadOf")
+
     def test_mint_refuses_when_preflight_is_blocked_fuzzy_even_if_confirmed(self):
         item = {"key": "01", "payload": self.key3(proto.ROW_UNRELATED, title_zh="無関係の現行展。"),
                 "duplicate_review_confirmed": True}
@@ -606,6 +665,17 @@ class OverrideEvidenceUnitTests(unittest.TestCase):
         # explicit default ports (443 for https, 80 for http) are equivalent to no port at all
         self.assertTrue(m("https://a1-gallery.example.tw:443/exhibitions/2027", "https://a1-gallery.example.tw/"))
 
+    def test_split_url_hardening_default_port_is_scheme_specific(self):
+        # correction round 3, item 6: port 443 is default-and-droppable ONLY on https://, and port 80
+        # ONLY on http:// -- treating either port number as universally "default" regardless of
+        # scheme would wrongly accept 'http://host:443/' as equivalent to 'http://host/' (it is not:
+        # that is an explicit, non-default port on http), and likewise 'https://host:80/'.
+        m = pilot.official_url_matches
+        self.assertIsNone(pilot._split_url("http://a1-gallery.example.tw:443/"), "443 is not http's default port")
+        self.assertIsNone(pilot._split_url("https://a1-gallery.example.tw:80/"), "80 is not https's default port")
+        self.assertFalse(m("http://a1-gallery.example.tw:443/exhibitions/2027", "http://a1-gallery.example.tw/"))
+        self.assertFalse(m("https://a1-gallery.example.tw:80/exhibitions/2027", "https://a1-gallery.example.tw/"))
+
     def test_split_url_hardening_dot_segment_traversal_resolved(self):
         # 3c: a literal '..'/'.' segment must be resolved before the '/'-boundary prefix check, so
         # '/u1space/../other-page' is NOT mistaken for a sub-path of the registered '/u1space'.
@@ -616,13 +686,35 @@ class OverrideEvidenceUnitTests(unittest.TestCase):
                         "a harmless './' segment still resolves and matches")
         self.assertTrue(m("https://www.facebook.com/u1space/sub/../posts/1", "https://www.facebook.com/u1space"),
                         "a traversal that nets out back under the registered path still matches")
-        # percent-encoded traversal ('%2e%2e%2f' = '../') is compared AS WRITTEN (18.4 policy,
-        # unchanged by this hardening): it is not decoded, so it is just an ordinary (if unusual)
-        # literal sub-path segment under the registered prefix -- not a bypass of the dot-segment
-        # resolution above, and not mistakenly treated as resolving anywhere else.
-        self.assertTrue(m("https://www.facebook.com/u1space/%2e%2e%2fother-page", "https://www.facebook.com/u1space"))
         # repeated slashes are still NOT collapsed (18.4, unchanged)
         self.assertEqual(pilot._split_url("https://a1-gallery.example.tw/a//b")[1], "/a//b")
+
+    def test_split_url_hardening_ambiguous_percent_encoded_dot_segment_fails_closed(self):
+        # correction round 3, item 6: the PRIOR claim here was that a percent-encoded traversal
+        # segment (e.g. '%2e%2e') is "just an inert literal path segment" because it is compared as
+        # written, never decoded. That claim was wrong: '/u1space/%2e%2e' literally starts with
+        # '/u1space/', so the OLD "compare as written" reasoning accepted it as a sub-path of the
+        # registered '/u1space' page -- but '%2e%2e' decodes to exactly '..', which RFC 3986
+        # dot-segment resolution (the same resolution applied to the literal '..' case above) turns
+        # into '/u1space/..' -> '/'. That is facebook.com's ROOT, not u1space's page at all: the old
+        # code would have let a URL that doesn't really point at the venue's own page pass as
+        # "official" evidence for it. The new code refuses to guess which reading is right and fails
+        # closed to None instead of silently treating it as an ordinary segment.
+        m = pilot.official_url_matches
+        self.assertIsNone(pilot._split_url("https://www.facebook.com/u1space/%2e%2e"),
+                          "a segment that decodes to exactly '..' is ambiguous -- fail closed, not inert")
+        self.assertIsNone(pilot._split_url("https://www.facebook.com/u1space/%2E%2E/"), "case-insensitive % escapes")
+        self.assertIsNone(pilot._split_url("https://www.facebook.com/u1space/.%2e"), "mixed literal+encoded '..'")
+        self.assertIsNone(pilot._split_url("https://www.facebook.com/%2e/u1space"), "encoded '.' segment too")
+        self.assertFalse(m("https://www.facebook.com/u1space/%2e%2e", "https://www.facebook.com/u1space"),
+                         "the old reasoning would have wrongly matched this as a sub-path of u1space")
+        # a segment that merely CONTAINS an encoded dot-segment alongside other, non-dot-segment
+        # content (here an encoded '/' as well) is a different ambiguity -- encoded path-segment
+        # boundaries, not encoded dot-segment meaning -- and is deliberately out of scope for this
+        # fix (18.4 policy: compared as written, unchanged).
+        self.assertTrue(m("https://www.facebook.com/u1space/%2e%2e%2fother-page", "https://www.facebook.com/u1space"))
+        # an ordinary percent-escape that does NOT decode to '.'/'..' is unaffected
+        self.assertTrue(m("https://www.facebook.com/u1space/%41", "https://www.facebook.com/u1space"))
 
     def test_kill_switch_restores_refuse_everything(self):
         item = fuzzy_item(duplicate_review_confirmed=True, duplicate_review_sources=[FB_OFFICIAL])
@@ -830,69 +922,94 @@ class OwnerFollowUpDecisionTests(unittest.TestCase):
         self.refused(confirmed(dict(proto.ROW_UNRELATED, museum="pp"), "https://www.instagram.com/profile.php"))
         self.refused(confirmed(dict(proto.ROW_UNRELATED, museum="fbp"), "https://www.instagram.com/p"))
         self.refused(confirmed(dict(proto.ROW_UNRELATED, museum="fbroot"), "https://www.instagram.com/"))
-        # ...and never from a candidate row's exhibition_url, even if that is a facebook page
+        # ...and never from a candidate row's exhibition_url, even if that is a facebook page. (A
+        # candidate-row anchor is disabled by default in this version -- see official_anchors() and
+        # item 3's dedicated tests below -- so BOTH of these are refused now, not just the IG one.)
         fb_ex = dict(proto.ROW_ENDING, exhibition_url="https://www.facebook.com/u2venue")
-        self.ok(confirmed(proto.ROW_ENDING, "https://www.facebook.com/u2venue"), fb_ex)
-        self.refused(confirmed(proto.ROW_ENDING, "https://www.instagram.com/u2venue"), fb_ex)
+        self.refused(confirmed(proto.ROW_ENDING, "https://www.facebook.com/u2venue"), fb_ex,
+                     needle="has no exhibition_url or link")
+        self.refused(confirmed(proto.ROW_ENDING, "https://www.instagram.com/u2venue"), fb_ex,
+                     needle="has no exhibition_url or link")
 
-    def test_decision3_candidate_exhibition_url_anchors_only_that_candidate(self):
+    def test_decision3_candidate_exhibition_url_anchor_is_disabled_by_default(self):
+        # correction round 3, item 3: design doc 18.3 is still an OPEN question the owner has not
+        # resolved, so this anchor must have ZERO effect on matching by default -- a candidate row's
+        # exhibition_url matching the submitted URL exactly must NOT be accepted.
         item = confirmed(proto.ROW_ENDING, EX_URL)  # u2: no url in museums_master.json
-        out = self.ok(item, ROW_ENDING_WITH_EX_URL)
-        self.assertEqual((out["registered_official_url"], out["candidate_exhibition_url"]), (None, EX_URL))
-        self.ok(confirmed(proto.ROW_ENDING, EX_URL + "/press"), ROW_ENDING_WITH_EX_URL)
-        self.ok(confirmed(proto.ROW_ENDING, EX_URL.replace("https://", "https://www.")), ROW_ENDING_WITH_EX_URL)
-        self.refused(item, None, needle="has no exhibition_url")
-        self.refused(item, proto.ROW_ENDING, needle="has no exhibition_url")
-        self.refused(item, dict(ROW_ENDING_WITH_EX_URL, museum="u1"), needle="has no exhibition_url")
-        for bad in (EX_URL + "-2", EX_URL.upper().replace("HTTPS://", "https://"),
-                    "https://u2-space.example.tw/exhibitions", "https://m.u2-space.example.tw/exhibitions/2026-fall"):
-            self.refused(confirmed(proto.ROW_ENDING, bad), ROW_ENDING_WITH_EX_URL)
-        self.refused(confirmed(proto.ROW_ENDING, "https://artemperor.tw/tidbits/9"),
-                     dict(proto.ROW_ENDING, exhibition_url="https://artemperor.tw/tidbits/9"))
-        # union with museums_master.json for a venue that has both
-        u1_row = dict(proto.ROW_UNRELATED, exhibition_url="https://u1-site.example.tw/show")
-        self.ok(confirmed(proto.ROW_UNRELATED, "https://u1-site.example.tw/show", FB_OFFICIAL["url"]), u1_row)
-        self.refused(confirmed(proto.ROW_UNRELATED, "https://u1-site.example.tw/show"), proto.ROW_UNRELATED)
-        # every candidate is checked with ITS OWN anchor: one anchored + one not -> refused
+        self.refused(item, ROW_ENDING_WITH_EX_URL, needle="has no exhibition_url or link")
+        self.assertEqual(pilot.official_anchors("u2", None, ROW_ENDING_WITH_EX_URL), [],
+                         "disabled by default: no candidate-row anchor is ever offered")
         v = pilot.validate_against_candidates
-        v(item, self.urls, [ROW_ENDING_WITH_EX_URL])
         with self.assertRaises(pilot.OverrideEvidenceRefused):
-            v(item, self.urls, [ROW_ENDING_WITH_EX_URL, proto.ROW_ENDING])
-        with self.assertRaises(pilot.OverrideEvidenceRefused):
-            v(item, self.urls, [proto.ROW_ENDING, ROW_ENDING_WITH_EX_URL])
-        with self.assertRaises(pilot.OverrideEvidenceRefused):
-            v(item, self.urls, [])
-        # museums_master.json absent, or venue not listed in it: still refused even with the row anchor
-        with self.assertRaises(pilot.OverrideEvidenceRefused):
-            pilot.validate_override_evidence(item, None, ROW_ENDING_WITH_EX_URL)
-        self.refused(confirmed(dict(proto.ROW_ENDING, museum="nope"), EX_URL),
-                     dict(ROW_ENDING_WITH_EX_URL, museum="nope"), needle="venue not listed")
+            v(item, self.urls, [ROW_ENDING_WITH_EX_URL])
 
-    def test_decision3_open_question_candidate_link_is_also_an_unresolved_anchor(self):
+    def test_decision3_candidate_exhibition_url_anchor_still_works_when_explicitly_enabled(self):
+        # The capability is a feature flag, not a deletion: flipping CANDIDATE_ROW_ANCHORS_ENABLED
+        # on (as these tests do deliberately, never as a side effect of ordinary use) exercises the
+        # exact same behavior design doc 18.3 describes, still pending the owner's decision.
+        item = confirmed(proto.ROW_ENDING, EX_URL)  # u2: no url in museums_master.json
+        with mock.patch.object(pilot, "CANDIDATE_ROW_ANCHORS_ENABLED", True):
+            out = self.ok(item, ROW_ENDING_WITH_EX_URL)
+            self.assertEqual((out["registered_official_url"], out["candidate_exhibition_url"]), (None, EX_URL))
+            self.ok(confirmed(proto.ROW_ENDING, EX_URL + "/press"), ROW_ENDING_WITH_EX_URL)
+            self.ok(confirmed(proto.ROW_ENDING, EX_URL.replace("https://", "https://www.")), ROW_ENDING_WITH_EX_URL)
+            self.refused(item, None, needle="has no exhibition_url")
+            self.refused(item, proto.ROW_ENDING, needle="has no exhibition_url")
+            self.refused(item, dict(ROW_ENDING_WITH_EX_URL, museum="u1"), needle="has no exhibition_url")
+            for bad in (EX_URL + "-2", EX_URL.upper().replace("HTTPS://", "https://"),
+                        "https://u2-space.example.tw/exhibitions", "https://m.u2-space.example.tw/exhibitions/2026-fall"):
+                self.refused(confirmed(proto.ROW_ENDING, bad), ROW_ENDING_WITH_EX_URL)
+            self.refused(confirmed(proto.ROW_ENDING, "https://artemperor.tw/tidbits/9"),
+                         dict(proto.ROW_ENDING, exhibition_url="https://artemperor.tw/tidbits/9"))
+            # union with museums_master.json for a venue that has both
+            u1_row = dict(proto.ROW_UNRELATED, exhibition_url="https://u1-site.example.tw/show")
+            self.ok(confirmed(proto.ROW_UNRELATED, "https://u1-site.example.tw/show", FB_OFFICIAL["url"]), u1_row)
+            self.refused(confirmed(proto.ROW_UNRELATED, "https://u1-site.example.tw/show"), proto.ROW_UNRELATED)
+            # every candidate is checked with ITS OWN anchor: one anchored + one not -> refused
+            v = pilot.validate_against_candidates
+            v(item, self.urls, [ROW_ENDING_WITH_EX_URL])
+            with self.assertRaises(pilot.OverrideEvidenceRefused):
+                v(item, self.urls, [ROW_ENDING_WITH_EX_URL, proto.ROW_ENDING])
+            with self.assertRaises(pilot.OverrideEvidenceRefused):
+                v(item, self.urls, [proto.ROW_ENDING, ROW_ENDING_WITH_EX_URL])
+            with self.assertRaises(pilot.OverrideEvidenceRefused):
+                v(item, self.urls, [])
+            # museums_master.json absent, or venue not listed in it: still refused even with the row anchor
+            with self.assertRaises(pilot.OverrideEvidenceRefused):
+                pilot.validate_override_evidence(item, None, ROW_ENDING_WITH_EX_URL)
+            self.refused(confirmed(dict(proto.ROW_ENDING, museum="nope"), EX_URL),
+                         dict(ROW_ENDING_WITH_EX_URL, museum="nope"), needle="venue not listed")
+
+    def test_decision3_open_question_candidate_link_is_disabled_by_default_but_also_an_unresolved_anchor(self):
         # 3a: the `link` field (open question (b)) is a SEPARATE, equally-unresolved candidate
         # anchor from `exhibition_url` (open question (c)) -- neither is "the" chosen answer. Both
-        # are wired through the same official_url_matches() primitive, not duplicated logic.
+        # are wired through the same official_url_matches() primitive, not duplicated logic. Both
+        # are also disabled by default (item 3 of correction round 3) until the owner decides.
         link_url = "https://u2-space.example.tw/news/fall-show"
         row_with_link = dict(proto.ROW_ENDING, link=link_url)
         item = confirmed(proto.ROW_ENDING, link_url)
-        out = self.ok(item, row_with_link)
-        self.assertEqual((out["registered_official_url"], out["candidate_link"], out["candidate_exhibition_url"]),
-                         (None, link_url, None))
-        # a row with BOTH link and exhibition_url offers both as separate anchors
-        row_with_both = dict(proto.ROW_ENDING, link=link_url, exhibition_url=EX_URL)
-        self.ok(confirmed(proto.ROW_ENDING, link_url), row_with_both)
-        self.ok(confirmed(proto.ROW_ENDING, EX_URL), row_with_both)
-        # a different row's link never anchors anything, same rule as exhibition_url
-        self.refused(confirmed(proto.ROW_ENDING, link_url), proto.ROW_ENDING, needle="has no exhibition_url or link")
-        # label text makes clear neither is presented as settled
-        anchors = pilot.official_anchors("u2", None, row_with_link)
-        self.assertEqual(len(anchors), 1)
-        kind, label, url = anchors[0]
-        self.assertEqual((kind, url), ("candidate_link", link_url))
-        self.assertIn("open question (b)", label)
-        self.assertIn("UNRESOLVED", label)
+        self.refused(item, row_with_link, needle="has no exhibition_url or link")
+        self.assertEqual(pilot.official_anchors("u2", None, row_with_link), [],
+                         "disabled by default: the link anchor is never offered either")
+        with mock.patch.object(pilot, "CANDIDATE_ROW_ANCHORS_ENABLED", True):
+            out = self.ok(item, row_with_link)
+            self.assertEqual((out["registered_official_url"], out["candidate_link"], out["candidate_exhibition_url"]),
+                             (None, link_url, None))
+            # a row with BOTH link and exhibition_url offers both as separate anchors
+            row_with_both = dict(proto.ROW_ENDING, link=link_url, exhibition_url=EX_URL)
+            self.ok(confirmed(proto.ROW_ENDING, link_url), row_with_both)
+            self.ok(confirmed(proto.ROW_ENDING, EX_URL), row_with_both)
+            # a different row's link never anchors anything, same rule as exhibition_url
+            self.refused(confirmed(proto.ROW_ENDING, link_url), proto.ROW_ENDING, needle="has no exhibition_url or link")
+            # label text makes clear neither is presented as settled
+            anchors = pilot.official_anchors("u2", None, row_with_link)
+            self.assertEqual(len(anchors), 1)
+            kind, label, url = anchors[0]
+            self.assertEqual((kind, url), ("candidate_link", link_url))
+            self.assertIn("open question (b)", label)
+            self.assertIn("UNRESOLVED", label)
 
-    def test_decision3_mint_gate_uses_only_the_compared_rows_own_exhibition_url(self):
+    def test_decision3_mint_gate_refuses_by_default_but_uses_only_the_compared_rows_own_exhibition_url_when_enabled(self):
         other_row = {"museum": "u2", "title_zh": "別の展示", "dates": "2027.04.01 - 2027.05.01",
                      "status": "upcoming", "exhibition_url": EX_URL}
         item = confirmed(proto.ROW_ENDING, EX_URL)
@@ -900,16 +1017,22 @@ class OwnerFollowUpDecisionTests(unittest.TestCase):
             mm, manual = Path(d) / "museums_master.json", Path(d) / "manual_exhibitions.json"
             mm.write_text(json.dumps(MUSEUMS_FIXTURE), encoding="utf-8")
             gate = pilot.make_override_gate(mm, manual, Path(d) / "absent-archive.json")
-            manual.write_text(json.dumps({"exhibitions": [proto.ROW_ENDING, other_row]}), encoding="utf-8")
+            manual.write_text(json.dumps({"exhibitions": [ROW_ENDING_WITH_EX_URL, other_row]}), encoding="utf-8")
+            # disabled by default: even a matching candidate-row exhibition_url does not help
             with self.assertRaises(pilot.OverrideEvidenceRefused) as cm:
                 gate([item], [])
             self.assertIn("has no exhibition_url", str(cm.exception))
-            manual.write_text(json.dumps({"exhibitions": [ROW_ENDING_WITH_EX_URL, other_row]}), encoding="utf-8")
-            gate([item], [])
-            manual.write_text(json.dumps({"exhibitions": [ROW_ENDING_WITH_EX_URL, dict(proto.ROW_ENDING, title_zh=
-                                          proto.ROW_ENDING["title_zh"] + "！")]}), encoding="utf-8")
-            with self.assertRaises(pilot.OverrideEvidenceRefused):
-                gate([item], [])  # a second fuzzy candidate without its own anchor
+            with mock.patch.object(pilot, "CANDIDATE_ROW_ANCHORS_ENABLED", True):
+                manual.write_text(json.dumps({"exhibitions": [proto.ROW_ENDING, other_row]}), encoding="utf-8")
+                with self.assertRaises(pilot.OverrideEvidenceRefused) as cm:
+                    gate([item], [])
+                self.assertIn("has no exhibition_url", str(cm.exception))
+                manual.write_text(json.dumps({"exhibitions": [ROW_ENDING_WITH_EX_URL, other_row]}), encoding="utf-8")
+                gate([item], [])
+                manual.write_text(json.dumps({"exhibitions": [ROW_ENDING_WITH_EX_URL, dict(proto.ROW_ENDING, title_zh=
+                                              proto.ROW_ENDING["title_zh"] + "！")]}), encoding="utf-8")
+                with self.assertRaises(pilot.OverrideEvidenceRefused):
+                    gate([item], [])  # a second fuzzy candidate without its own anchor
 
 
 class OwnerFollowUpDecisionScratchTests(_PilotBase):
@@ -946,39 +1069,56 @@ class OwnerFollowUpDecisionScratchTests(_PilotBase):
         self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 821, bfile, fetch))
 
     def test_candidate_exhibition_url_anchor_preflight_and_mint(self):
+        # correction round 3, item 3: disabled by default, end to end -- a matching candidate-row
+        # exhibition_url must NOT make preflight ready or mint succeed.
         self.set_manual([proto.ROW_UNRELATED, ROW_ENDING_WITH_EX_URL], "candidate row gains exhibition_url")
         item = confirmed(proto.ROW_ENDING, EX_URL)
         clone, bfile, fetch, _ = self.merged(822, [item])
         report = pilot.preflight(clone, 822, bfile, fetch, now_utc=NOON, **OWNER)
-        self.assertTrue(report["ready"], pilot.render(report))
-        # 3a: wording now makes explicit this anchor is open question (c), not a settled interpretation
-        self.assertIn(f"candidate row exhibition_url (open question (c), UNRESOLVED; this field does not "
-                      f"exist in current real data): {EX_URL}", pilot.render(report))
-        self.assertEqual(self.mint(clone, 822, bfile, fetch)["status"], "pushed")
-        self.assert_real_invariant_every_commit()
+        self.assertFalse(report["ready"], pilot.render(report))
+        self.assertNotIn("candidate row exhibition_url", pilot.render(report))
+        self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 822, bfile, fetch))
+        # the capability is a feature flag, not a deletion: explicitly re-enabling it (never done by
+        # ordinary use) still works end to end, proving the code was disabled, not removed.
+        with mock.patch.object(pilot, "CANDIDATE_ROW_ANCHORS_ENABLED", True):
+            clone2, bfile2, fetch2, _ = self.merged(825, [item])
+            report2 = pilot.preflight(clone2, 825, bfile2, fetch2, now_utc=NOON, **OWNER)
+            self.assertTrue(report2["ready"], pilot.render(report2))
+            # 3a: wording makes explicit this anchor is open question (c), not a settled interpretation
+            self.assertIn(f"candidate row exhibition_url (open question (c), UNRESOLVED; this field does not "
+                          f"exist in current real data): {EX_URL}", pilot.render(report2))
+            self.assertEqual(self.mint(clone2, 825, bfile2, fetch2)["status"], "pushed")
+            self.assert_real_invariant_every_commit()
 
     def test_exhibition_url_of_a_different_row_is_not_an_anchor(self):
+        # meaningful only with the (disabled-by-default) anchor turned on -- otherwise this would
+        # pass vacuously for the wrong reason (no candidate anchor fires regardless of which row).
         other = {"museum": "u2", "title_zh": "別の展示", "dates": "2027.04.01 - 2027.05.01", "status": "upcoming",
                  "exhibition_url": EX_URL}
         self.set_manual([proto.ROW_UNRELATED, proto.ROW_ENDING, other], "another u2 row carries the url")
-        clone, bfile, fetch, _ = self.merged(823, [confirmed(proto.ROW_ENDING, EX_URL)])
-        report = pilot.preflight(clone, 823, bfile, fetch, now_utc=NOON, **OWNER)
-        self.assertFalse(report["ready"])
-        self.assertFalse(self.checks(report)["duplicate_override_evidence"])
-        self.assertNotIn("candidate row exhibition_url", pilot.render(report))
-        self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 823, bfile, fetch))
+        with mock.patch.object(pilot, "CANDIDATE_ROW_ANCHORS_ENABLED", True):
+            clone, bfile, fetch, _ = self.merged(823, [confirmed(proto.ROW_ENDING, EX_URL)])
+            report = pilot.preflight(clone, 823, bfile, fetch, now_utc=NOON, **OWNER)
+            self.assertFalse(report["ready"])
+            self.assertFalse(self.checks(report)["duplicate_override_evidence"])
+            self.assertNotIn("candidate row exhibition_url", pilot.render(report))
+            self.assert_zero_action(pilot.PilotRefused, lambda: self.mint(clone, 823, bfile, fetch))
 
     def test_candidate_exhibition_url_removed_mid_race_is_rechecked_per_attempt(self):
+        # meaningful only with the (disabled-by-default) anchor turned on -- the race being tested is
+        # the per-attempt re-validation of an anchor that initially works, which requires it to work
+        # at all first.
         self.set_manual([proto.ROW_UNRELATED, ROW_ENDING_WITH_EX_URL], "candidate row gains exhibition_url")
-        clone, bfile, fetch, _ = self.merged(824, [confirmed(proto.ROW_ENDING, EX_URL)])
-        self.assertTrue(pilot.preflight(clone, 824, bfile, fetch, now_utc=NOON, **OWNER)["ready"])
+        with mock.patch.object(pilot, "CANDIDATE_ROW_ANCHORS_ENABLED", True):
+            clone, bfile, fetch, _ = self.merged(824, [confirmed(proto.ROW_ENDING, EX_URL)])
+            self.assertTrue(pilot.preflight(clone, 824, bfile, fetch, now_utc=NOON, **OWNER)["ready"])
 
-        def race():
-            self.set_manual([proto.ROW_UNRELATED, proto.ROW_ENDING], "exhibition_url removed",
-                            clone=self.s.clone("editor"))
-        exc = self.assert_zero_action(pilot.OverrideEvidenceRefused, lambda: self.mint(
-            clone, 824, bfile, fetch, run_wrap=proto.before_first_push(race)))
-        self.assertIn("has no exhibition_url", str(exc))
+            def race():
+                self.set_manual([proto.ROW_UNRELATED, proto.ROW_ENDING], "exhibition_url removed",
+                                clone=self.s.clone("editor"))
+            exc = self.assert_zero_action(pilot.OverrideEvidenceRefused, lambda: self.mint(
+                clone, 824, bfile, fetch, run_wrap=proto.before_first_push(race)))
+            self.assertIn("has no exhibition_url", str(exc))
 
 
 if __name__ == "__main__":

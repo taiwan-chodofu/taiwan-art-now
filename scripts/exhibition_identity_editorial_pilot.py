@@ -61,6 +61,13 @@ whether either should be enabled, and whether (a) should be wired in
 instead/as well, is tracked as an open item for the owner. The override
 lives only in the reviewed batch file; --allow-fuzzy-duplicate-override is
 still refused.
+
+Both candidate-row-level anchors (b) and (c) are, in this version, DISABLED
+(CANDIDATE_ROW_ANCHORS_ENABLED = False): they have zero effect on matching
+until the owner resolves 18.3. The code remains in place, reviewable and
+covered by tests (which flip the flag on deliberately to exercise it), so
+this is a feature flag, not a deletion -- but by default a candidate row's
+own `link`/`exhibition_url` can never anchor an override.
 """
 import argparse
 import json
@@ -98,6 +105,12 @@ SHARED_PLATFORM_HOSTS = frozenset({"facebook.com", "instagram.com", "threads.net
 # (mbasic., web., touch., l., lm., ...), is compared as before.
 SOCIAL_HOST_ALIASES = {"m.facebook.com": "facebook.com", "m.instagram.com": "instagram.com"}
 CASE_INSENSITIVE_PATH_HOSTS = frozenset({"facebook.com", "instagram.com"})
+# Design doc 18.3 (open question, not yet resolved by the owner -- see official_anchors() and the
+# module docstring): the two candidate-ROW-level anchors (the row's own `link`/`exhibition_url`)
+# are disabled by default so they have ZERO effect on matching until the owner picks an
+# interpretation (or decides against either). The code implementing them stays in place, reviewable
+# and testable (tests flip this flag on deliberately); it just never fires on its own.
+CANDIDATE_ROW_ANCHORS_ENABLED = False
 # Owner decision 2 (doc 18.2): first path segments on facebook.com that are NOT
 # a page handle, so a registered url starting with one never yields a handle.
 FB_NON_HANDLE_SEGMENTS = frozenset({
@@ -115,6 +128,13 @@ class PilotRefused(proto.ApprovalRejected):
 
 class OverrideEvidenceRefused(PilotRefused):
     """A duplicate override was requested without acceptable source evidence."""
+
+
+class PushOutcomeUnknown(PilotRefused):
+    """The result of a push attempt could not be confirmed either way from an independent re-read
+    of origin/main. This is deliberately NOT the same as "nothing was pushed": a caller that
+    collapses this into a generic "refused, nothing pushed" message would be claiming certainty
+    this tool does not have. Raised only by mint()'s push-outcome handling and _verify_remote()."""
 
 
 # ------------------------------------------------------------ override evidence (doc section 17)
@@ -135,9 +155,13 @@ def _remove_dot_segments(path):
     sub-path of '/u1space' by the '/'-boundary prefix check in
     official_url_matches(). Deliberately does NOT collapse repeated slashes
     ('//'); that stays unmatched-as-written, per 18.4. Percent-encoded and
-    raw-Unicode forms (e.g. '%2e%2e%2f') are also compared as written (18.4) --
-    they are not decoded here, so an encoded traversal attempt is just an inert
-    literal path segment, not a bypass of this normalization."""
+    raw-Unicode forms (e.g. '%2e%2e%2f') are ALSO not decoded here -- but,
+    unlike repeated slashes, this function is not the place that decides what
+    to do with them: a percent-encoded segment that genuinely decodes to '.'
+    or '..' is caught upstream in _split_url(), which fails closed to None
+    for it rather than letting it reach here and be compared as an ordinary
+    literal segment. This function only ever sees paths _split_url() judged
+    unambiguous."""
     out, rest = [], path
     while rest:
         if rest.startswith("../"):
@@ -169,19 +193,52 @@ def _remove_dot_segments(path):
     return "".join(out)
 
 
+_DEFAULT_PORT = {"http": 80, "https": 443}
+
+
+def _ambiguous_percent_encoded_dot_segment(path):
+    """True if any '/'-separated segment of the RAW (not overall-decoded)
+    path, once THAT segment alone is percent-decoded, is exactly '.' or '..'
+    (e.g. '%2e%2e', '%2E', '.%2e', '..%2f' -> segment '..'). Such a segment is
+    genuinely ambiguous: this module deliberately never decodes the path for
+    matching (18.4), but a segment that WOULD be a dot-segment if decoded
+    cannot be confidently treated as "just an ordinary literal sub-path
+    segment" either -- that was this module's prior claim, and it was wrong:
+    a venue path that happens to equal one of these encoded forms does not
+    mean the segment is safe to compare as written. Rather than guess, the
+    caller (_split_url) fails closed to None for it. Only inspects '.'/'..'
+    meaning, not encoded slashes or any other character -- out of scope
+    here, since this module already compares everything else as written."""
+    for seg in path.split("/"):
+        if not seg or seg in (".", "..") or "%" not in seg:
+            continue  # empty, a literal (unencoded) dot-segment, or nothing encoded to resolve
+        try:
+            decoded = urllib.parse.unquote(seg, errors="strict")
+        except (UnicodeDecodeError, ValueError):
+            continue  # malformed percent-escape; not a dot-segment either way
+        if decoded in (".", ".."):
+            return True
+    return False
+
+
 def _split_url(url):
     """(normalized host, path without trailing '/', query) or None for anything
     malformed (bad input, unparsable IPv6/port, embedded credentials, a non-
-    default port). The host is lowercased and a leading 'www.' dropped;
-    'm.facebook.com' / 'm.instagram.com' become 'facebook.com' / 'instagram.com'
-    (owner decision 1, those two platforms only), and on those two platforms the
-    path is lowercased. Literal '.'/'..' path segments are resolved (see
+    default port, or a path containing an ambiguous percent-encoded dot-
+    segment -- see _ambiguous_percent_encoded_dot_segment()). The host is
+    lowercased and a leading 'www.' dropped; 'm.facebook.com' /
+    'm.instagram.com' become 'facebook.com' / 'instagram.com' (owner decision
+    1, those two platforms only), and on those two platforms the path is
+    lowercased. Literal '.'/'..' path segments are resolved (see
     _remove_dot_segments) before comparison. A URL carrying an explicit,
-    non-default port (anything but 80 on http / 443 on https) fails closed to
-    None -- venues and their social pages are never expected to run on a
-    nonstandard port, and silently ignoring the port would let
-    'https://host:8080/handle' be mistaken for 'https://host/handle' (3c
-    hardening); this never raises, even on badly malformed input."""
+    non-default port for ITS OWN scheme (anything but 80 on http://, anything
+    but 443 on https://) fails closed to None -- venues and their social
+    pages are never expected to run on a nonstandard port, and silently
+    ignoring the port would let 'https://host:8080/handle' be mistaken for
+    'https://host/handle' (3c hardening); port 443 is not "default" on
+    http://, nor is port 80 "default" on https://, so each is checked against
+    ITS OWN scheme's default, never the other's. This never raises, even on
+    badly malformed input."""
     if not isinstance(url, str) or url != url.strip() or not url:
         return None
     try:
@@ -192,7 +249,9 @@ def _split_url(url):
         return None
     if parts.scheme not in ("http", "https") or not host or parts.username or parts.password:
         return None
-    if port is not None and port not in (80, 443):
+    if port is not None and port != _DEFAULT_PORT[parts.scheme]:
+        return None
+    if _ambiguous_percent_encoded_dot_segment(parts.path):
         return None
     host = host[4:] if host.startswith("www.") else host
     host = SOCIAL_HOST_ALIASES.get(host, host)
@@ -266,11 +325,19 @@ def official_anchors(museum, official_urls, candidate=None):
     ONE candidate they came from -- never any other row's -- and neither is
     presented here as the chosen interpretation of decision 3; that choice is
     still open. 'kind' is a stable key for callers; 'label' is the
-    human-facing description."""
+    human-facing description.
+
+    DISABLED BY DEFAULT (CANDIDATE_ROW_ANCHORS_ENABLED = False): until the
+    owner resolves 18.3, the two candidate-row anchors below never fire --
+    this function then only ever returns the settled museums_master_url
+    anchor. The candidate-anchor code stays in place (reviewable, and
+    exercised by tests that deliberately flip the flag on) purely so the
+    capability exists to review; it has zero effect on real matching while
+    the flag is False."""
     anchors = []
     if official_urls and official_urls.get(museum):
         anchors.append(("museums_master_url", "museums_master.json url", official_urls[museum]))
-    if isinstance(candidate, dict) and candidate.get("museum") == museum:
+    if CANDIDATE_ROW_ANCHORS_ENABLED and isinstance(candidate, dict) and candidate.get("museum") == museum:
         if isinstance(candidate.get("link"), str) and candidate["link"]:
             anchors.append(("candidate_link",
                             "candidate row link (open question (b), UNRESOLVED; link values are often "
@@ -703,21 +770,44 @@ def _require_disposable(repo):
                            f"({reasons}); scratch repos only")
     if not (repo / "registry.json").exists():
         raise PilotRefused("mint target has no scratch registry.json")
+    # 5: an `insteadOf`/`pushInsteadOf` rewrite rule in THIS checkout's own local git config can
+    # silently redirect a push to a completely different URL than whatever `git remote -v` reports
+    # below, no matter how carefully that reported URL is checked -- refuse outright rather than try
+    # to simulate every possible rewrite. Deliberately scoped to --local (this checkout's own
+    # .git/config), not the user's ambient global/system config, which is not part of what this
+    # scratch repo itself is declared to do.
+    rewrites = _git(repo, "config", "--local", "--get-regexp", r"^url\..*\.(push)?insteadof$").stdout.strip()
+    if rewrites:
+        raise PilotRefused(f"mint target's local git config defines url.*.insteadOf/pushInsteadOf rewrite "
+                           f"rule(s) ({rewrites!r}) that could silently redirect a push to a different URL "
+                           "than the remote(s) checked below; scratch repos must have none")
     remotes = [l.split() for l in _git(repo, "remote", "-v").stdout.splitlines() if l.strip()]
     if not remotes:
         raise PilotRefused("mint target has no remote; nothing to mint against")
     for _, url, *_ in remotes:
         # 3f: reject anything that isn't an existing local directory path outright (no "://", no "@",
         # no "github" anywhere in the string -- catches both real remotes and anything trying to look
-        # like one), THEN resolve the path and re-run the exact same real-layout check used on `repo`
-        # itself, so a remote can't be a relative/absolute path that targets the real checkout (or a
-        # repository shaped like it) even though `repo` passed the check above.
+        # like one). `remotes` already contains BOTH the fetch and the push line for each remote (git
+        # allows them to differ; `git remote -v` prints both separately), so both are checked here.
         if "://" in url or "@" in url or "github" in url.lower():
             raise PilotRefused(f"remote {url!r} is not a local disposable bare repository")
+        # 5: a relative remote path is relative to the checkout git ran in (this `repo`), NOT to
+        # whatever directory this process happens to have as its CWD -- resolve against `repo`
+        # first, or a genuinely-fine relative remote could wrongly look like it doesn't exist (or,
+        # worse, coincidentally resolve to some unrelated real directory under the process's CWD).
         remote_path = Path(url)
+        if not remote_path.is_absolute():
+            remote_path = repo / remote_path
+        remote_path = remote_path.resolve()
         if not remote_path.is_dir():
             raise PilotRefused(f"remote {url!r} is not a local disposable bare repository")
-        reasons = _real_layout_markers_found(remote_path.resolve())
+        # 5: confirm the path actually IS a bare git repository -- not merely some directory (empty,
+        # unrelated, or a non-bare checkout) that happens to sit there and would otherwise slip past
+        # every check here just because its layout doesn't trip the real-layout markers below.
+        is_bare = _git(remote_path, "rev-parse", "--is-bare-repository")
+        if is_bare.returncode != 0 or is_bare.stdout.strip() != "true":
+            raise PilotRefused(f"remote {url!r} does not resolve to a bare git repository; scratch repos only")
+        reasons = _real_layout_markers_found(remote_path)
         if reasons:
             raise PilotRefused(f"remote {url!r} resolves to the code checkout itself, or to something that looks "
                                f"like the real repository layout ({reasons}); scratch repos only")
@@ -746,6 +836,7 @@ def mint(repo, pr_number, batch_file, fetch, *, owner, repo_name, confirm_dispos
         # and report one of three DISTINCT, honestly-worded outcomes rather than assuming "nothing
         # pushed" by default.
         status, detail = _remote_mint_status(repo, report["binding"])
+        batch_id = report["binding"]["batch_id"]
         if status == "absent":
             raise PilotRefused(f"push outcome CONFIRMED: nothing was pushed (origin/main shows no trace of this "
                                f"batch after re-fetching) after {max_attempts} attempts ({e}). Fail closed; safe "
@@ -754,11 +845,12 @@ def mint(repo, pr_number, batch_file, fetch, *, owner, repo_name, confirm_dispos
             # It actually landed despite the reported error -- this is success, not a failure to report.
             return {"status": "pushed", "attempts": max_attempts, "bases": None,
                     "exhibition_ids": [r["exhibition_id"] for r in detail], "binding": report["binding"]}
-        raise PilotRefused(f"push outcome UNKNOWN after {max_attempts} attempts ({e}): could not confirm from "
-                           f"origin/main whether this batch landed or not ({detail}). This is NOT the same as "
-                           "'nothing was pushed' -- do not assume either outcome, and do NOT retry "
-                           "automatically. A human must check origin/main and the push/network logs directly "
-                           "before deciding what to do next.") from e
+        raise PushOutcomeUnknown(
+            f"push outcome UNKNOWN after {max_attempts} attempts ({e}): could not confirm from "
+            f"origin/main whether this batch landed or not ({detail}). This is NOT the same as "
+            "'nothing was pushed' -- do not assume either outcome, and do NOT retry "
+            f"automatically. Next action: a human must manually check origin/main for batch_id={batch_id!r} "
+            "and the push/network logs directly before deciding what to do next.") from e
     _verify_remote(repo, report["binding"], recs)
     return {"status": result["status"], "attempts": result["attempts"], "bases": result["bases"],
             "exhibition_ids": [r["exhibition_id"] for r in recs], "binding": report["binding"]}
@@ -770,12 +862,17 @@ def _remote_mint_status(repo, binding):
     (3e) -- never raises, never pushes, never retries anything:
 
       "absent"  -- confirmed: origin/main has no registry record for this
-                   batch_id at all.
+                   batch_id at all. Only returned after a clean, fully-
+                   successful scan of the fetched registry records -- never
+                   as a fallback for "we couldn't tell"; anything short of a
+                   clean scan is "unknown" instead (see below).
       "present" -- confirmed: exactly the expected, consistent records are
                    there. detail is the list of registry records found.
-      "unknown" -- the fetch/read itself failed, or what IS there is partial
-                   or inconsistent (can't tell safely). detail is a
-                   human-readable reason. Callers must surface "unknown" as
+      "unknown" -- the fetch/read itself failed, OR the fetched records
+                   could not be validated (malformed/unexpected shape while
+                   checking them), OR what IS there is partial or
+                   inconsistent (can't tell safely). detail is a human-
+                   readable reason. Callers must surface "unknown" as
                    unknown, not silently treat it as either "absent" or
                    "present"."""
     try:
@@ -784,16 +881,23 @@ def _remote_mint_status(repo, binding):
         manual = json.loads(proto.git(repo, "show", "origin/main:manual_exhibitions.json").stdout)["exhibitions"]
         shown = _git(repo, "show", "origin/main:archive.json")
         archived = json.loads(shown.stdout)["exhibitions"] if shown.returncode == 0 else []
-    except Exception as e:  # fetch/read failure itself is "unknown", never mistaken for "absent"
+    except Exception as e:  # fetch/read/parse failure itself is "unknown", never mistaken for "absent"
         return "unknown", f"could not re-read origin/main ({type(e).__name__}: {e})"
-    prefix = f"editorial:{binding['batch_id']}/"
-    mine = [r for r in reg if str(r.get("create_request_id", "")).startswith(prefix)]
-    if not mine:
-        return "absent", "no registry record for this batch_id found on origin/main"
-    published = [r.get("exhibition_id") for r in manual + archived]
-    consistent = (len(mine) == binding["items"]
-                  and all(r["editorial_approval"]["batch_sha256"] == binding["batch_sha256"] for r in mine)
-                  and all(published.count(r["exhibition_id"]) == 1 for r in mine))
+    try:
+        # A clean fetch does not guarantee the records inside it have the expected shape (a
+        # malformed/unexpected registry record, e.g. missing "editorial_approval", must not be
+        # allowed to propagate out of this read-only, never-raises function -- and must not be
+        # silently mistaken for "absent" either, since the batch_id WAS found, just not validated).
+        prefix = f"editorial:{binding['batch_id']}/"
+        mine = [r for r in reg if str(r.get("create_request_id", "")).startswith(prefix)]
+        if not mine:
+            return "absent", "no registry record for this batch_id found on origin/main"
+        published = [r.get("exhibition_id") for r in manual + archived]
+        consistent = (len(mine) == binding["items"]
+                      and all(r["editorial_approval"]["batch_sha256"] == binding["batch_sha256"] for r in mine)
+                      and all(published.count(r["exhibition_id"]) == 1 for r in mine))
+    except Exception as e:  # malformed/unexpected record shape while validating -- "unknown", not "absent"
+        return "unknown", f"could not validate the fetched origin/main records ({type(e).__name__}: {e})"
     if consistent:
         return "present", mine
     return "unknown", (f"found {len(mine)}/{binding['items']} registry record(s) for this batch_id, but not "
@@ -803,15 +907,22 @@ def _remote_mint_status(repo, binding):
 def _verify_remote(repo, binding, recs):
     """After a push the mint() retry loop itself reported as successful,
     independently re-read origin/main (read-only) and require the EXACT
-    expected result -- "present" and nothing else. "unknown" here is just as
-    much a failure to confirm as "absent": a reported success is not trusted
-    on the reporter's say-so alone."""
+    expected result -- "present" and nothing else. Neither "unknown" nor
+    "absent" here may be reported as "nothing was pushed": the retry loop
+    already reported success, so an independent re-check that can't cleanly
+    confirm it is an UNKNOWN outcome -- possibly a real problem, possibly a
+    stale/racy read -- never a confirmed "nothing landed". A reported
+    success is not trusted on the reporter's say-so alone, but a failure to
+    re-confirm it is not trusted as a confirmed failure either."""
     status, detail = _remote_mint_status(repo, binding)
     ids = {r["exhibition_id"] for r in recs}
-    if status != "present" or {r["exhibition_id"] for r in detail} != ids:
-        raise PilotRefused(f"post-push verification of origin/main did not confirm success (status={status}: "
-                           f"{detail}); investigate before anything else -- do not assume success and do not "
-                           "retry automatically")
+    if status == "present" and {r["exhibition_id"] for r in detail} == ids:
+        return
+    raise PushOutcomeUnknown(
+        f"post-push verification of origin/main did NOT confirm success (status={status}: {detail}) for "
+        f"batch_id={binding['batch_id']!r}, even though the push attempt reported success. This does NOT mean "
+        "nothing was pushed -- investigate before anything else by manually checking origin/main for "
+        f"batch_id={binding['batch_id']!r}; do not assume either outcome, and do not retry automatically")
 
 
 # ------------------------------------------------------------ CLI
@@ -843,6 +954,12 @@ def main(argv=None):
         return 0 if report["ready"] else 2
     try:
         out = mint(a.repo, a.pr, a.batch_file, fetch, confirm_disposable=a.confirm_disposable_scratch_repo, **common)
+    except PushOutcomeUnknown as e:
+        # Must be caught BEFORE the general ApprovalRejected handler below: this is specifically the
+        # case where the push outcome could NOT be confirmed either way, so claiming "nothing pushed"
+        # (the other handler's framing) would assert certainty this tool does not have.
+        print(f"PUSH OUTCOME UNKNOWN (do NOT assume nothing was pushed): {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
     except proto.ApprovalRejected as e:
         print(f"REFUSED (nothing pushed unless stated): {type(e).__name__}: {e}", file=sys.stderr)
         return 2
