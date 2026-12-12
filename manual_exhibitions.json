@@ -2019,23 +2019,6 @@
       "added_at": "2026-11-17T16:54:53.234500+09:00"
     },
     {
-      "museum": "inriver",
-      "title_zh": "蔽・隱現 洪郁喜｜陳廷彰聯展",
-      "title_en": "Veiled/Emerging: Hung Yu-Hsi x Chen Ting-Chang Joint Exhibition",
-      "title_ja": "蔽・隠現－洪郁喜×陳廷彰二人展",
-      "dates": "2026.11.07 – 2026.12.09",
-      "location": "",
-      "link": "https://artemperor.tw/tidbits/20572",
-      "description": "入冬前夕，穎川畫廊邀請洪郁喜與陳廷彰兩位藝術家展出全新作品，以截然不同的媒介回應一個共同的提問：在充滿不確定的年代裡，我們要如何安放自己的感知？",
-      "description_en": "On the eve of winter, In River Gallery invites artists Hung Yu-Hsi and Chen Ting-Chang to present new works that, through entirely different media, respond to a shared question: how do we situate our perception in an age of uncertainty?",
-      "description_ja": "冬を目前にした今、穎川畫廊は洪郁喜と陳廷彰という二人の作家を招き、まったく異なる媒体を用いて、ともに「不確かな時代の中で、自分の感知をどこに置くか」という問いに応える新作を発表する。",
-      "artists": [
-        "洪郁喜 Hung Yu-Hsi",
-        "陳廷彰 Chen Ting-Chang"
-      ],
-      "added_at": "2026-11-17T16:57:02.223109+09:00"
-    },
-    {
       "museum": "ncpi",
       "title_zh": "時尚流聲：穿在身上的語言",
       "title_en": "Fashion Voices: The Language Worn on the Body",
@@ -4661,6 +4644,44 @@
         "周伸芳"
       ],
       "added_at": "2026-12-08T04:17:13+09:00"
+    },
+    {
+      "museum": "absence",
+      "title_zh": "聶手聶腳（DNA）",
+      "title_en": "DNA — Dance Noise Absence",
+      "title_ja": "",
+      "dates": "2027.01.07",
+      "location": "不存在劇場",
+      "link": "https://www.facebook.com/absencespace/posts/pfbid0Fgde2JvztGxBUdttkCxt3QYX8hTmWNqGgyCpX3P1Rte2hyDD58pttE87XJaTcrDHl",
+      "description": "「聶手聶腳（DNA）」由不存在劇場發起，致力於在臺南建立一個讓舞者與樂手自由相遇的即興平台。透過肢體律動與實驗聲響的即時對話，在細微的感官探索中打破創作邊界，每次都會有來自國外的藝術家並搭配在地的藝術家，於每一次不可複製的現場激盪出跨領域火花。時間：2027年1月7日 19:00入場、19:30開演。地點：不存在劇場（台南市北區正覺街33巷14號）。入場：350元以上自由定價（學生250元以上自由定價）。",
+      "description_en": "Initiated by Absence Space, \"DNA (Dance Noise Absence)\" is dedicated to establishing an improvisational platform in Tainan where dancers and musicians can freely encounter one another. Through real-time dialogue between physical movement and experimental sound, it breaks creative boundaries via subtle sensory exploration. Each session pairs international artists with local creators, sparking cross-disciplinary chemistry in every unrepeatable live performance. Time: Jan 7, 2027, 19:00 doors / 19:30 start. Venue: Absence Space, No.14, Lane 33, Zhengjue St., North Dist., Tainan. Admission: pay-what-you-wish, NT$350+ (students NT$250+).",
+      "artists": [
+        "I.S.O.（John J.A. Jannone、Niav Conty）",
+        "何承恩",
+        "簡麟懿",
+        "蘇微淳",
+        "Elijah Tien 喬恩"
+      ],
+      "description_ja": "「聶手聶腳（DNA）」は不存在劇場が企画する、台南でダンサーとミュージシャンが自由に出会う即興プラットフォーム。身体の動きと実験的な音響とのリアルタイムな対話を通じて、繊細な感覚の探求のなかで創作の境界を打ち破る。毎回、海外から来たアーティストと現地のアーティストが組み合わされ、二度と繰り返されないライブパフォーマンスのなかで領域を越えた火花を生み出す。日時：2027年1月7日 19:00開場／19:30開演。会場：不存在劇場（台南市北區正覺街33巷14號）。入場：投げ銭制、350元以上（学生250元以上）。",
+      "status": "upcoming",
+      "added_at": "2026-12-11T16:37:00.191669+09:00"
+    },
+    {
+      "museum": "art182",
+      "title_zh": "得獎的是....－傅琬婷個展",
+      "title_en": "And The Winner Is... — Fu Wan-Ting Solo Exhibition",
+      "title_ja": "",
+      "dates": "2026.12.10 – 2027.01.18",
+      "location": "182artspace",
+      "link": "https://www.facebook.com/182artspace/posts/pfbid0cqcDqHNw7h9bS2H398Eqq4WfqcHGJeHCAhQsKvR8janp6WSCAMKWrERR7Lrb4VNDl",
+      "description": "「得獎的是....－傅琬婷個展」，展期2026年12月10日至2027年1月18日，於182artspace舉行。",
+      "description_en": "\"And The Winner Is... — Fu Wan-Ting Solo Exhibition,\" on view December 10, 2026 through January 18, 2027 at 182artspace.",
+      "artists": [
+        "傅琬婷"
+      ],
+      "description_ja": "「優勝者は….－傅琬婷個展」2026年12月10日～2027年1月18日、182artspaceにて開催。",
+      "status": "current",
+      "added_at": "2026-12-11T16:41:57.496825+09:00"
     }
   ]
 }

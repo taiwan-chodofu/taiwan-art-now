@@ -10149,6 +10149,24 @@
       ],
       "added_at": "2026-12-04T22:50:00+09:00",
       "status": "ended"
+    },
+    {
+      "museum": "inriver",
+      "title_zh": "蔽・隱現 洪郁喜｜陳廷彰聯展",
+      "title_en": "Veiled/Emerging: Hung Yu-Hsi x Chen Ting-Chang Joint Exhibition",
+      "title_ja": "蔽・隠現－洪郁喜×陳廷彰二人展",
+      "dates": "2026.11.07 – 2026.12.09",
+      "location": "",
+      "link": "https://artemperor.tw/tidbits/20572",
+      "description": "入冬前夕，穎川畫廊邀請洪郁喜與陳廷彰兩位藝術家展出全新作品，以截然不同的媒介回應一個共同的提問：在充滿不確定的年代裡，我們要如何安放自己的感知？",
+      "description_en": "On the eve of winter, In River Gallery invites artists Hung Yu-Hsi and Chen Ting-Chang to present new works that, through entirely different media, respond to a shared question: how do we situate our perception in an age of uncertainty?",
+      "description_ja": "冬を目前にした今、穎川畫廊は洪郁喜と陳廷彰という二人の作家を招き、まったく異なる媒体を用いて、ともに「不確かな時代の中で、自分の感知をどこに置くか」という問いに応える新作を発表する。",
+      "artists": [
+        "洪郁喜 Hung Yu-Hsi",
+        "陳廷彰 Chen Ting-Chang"
+      ],
+      "added_at": "2026-11-17T16:57:02.223109+09:00",
+      "status": "ended"
     }
   ]
 }
