@@ -1,6 +1,7 @@
 """Tests for the suite-wide isolation added in tests/__init__.py (follow-up to #148):
 redirected DETAILS/validation/dedup log paths, the repo-root delete guard, the
-?refresh=1 cache deletion, and the external-network denial guard."""
+/?refresh=1 inert-parameter check (PR #174 removed the public cache deletion),
+and the external-network denial guard."""
 import hashlib
 import os
 import socket
@@ -51,16 +52,29 @@ class WritePathIsolationTest(unittest.TestCase):
         self.assertEqual(mod.DETAILS_FILE, os.path.join(str(REAL_ROOT), "exhibition_details.json"))
 
 
-class RefreshCacheDeletionTest(unittest.TestCase):
-    def test_refresh_param_deletes_only_the_cache_next_to_app_file(self):
+class RefreshParamInertTest(unittest.TestCase):
+    def test_refresh_param_is_inert_and_retains_the_cache_next_to_app_file(self):
+        # /?refresh=1 no longer deletes cache.json (PR #174): the param is inert.
         with tempfile.TemporaryDirectory() as d:
             cache = Path(d) / "cache.json"
             cache.write_text("{}", encoding="utf-8")
+            before = cache.read_bytes()
             with patch.object(webapp, "__file__", str(Path(d) / "app.py")), \
                  patch.object(webapp, "_load_master", return_value={"museums": [], "regions": {}, "categories": {}}), \
                  patch.object(webapp, "fetch_all_exhibitions", return_value=[]), \
                  patch.object(webapp, "render_template", return_value="ok"):
-                webapp.app.test_client().get("/?refresh=1")
+                resp = webapp.app.test_client().get("/?refresh=1")
+            self.assertEqual(resp.status_code, 200)
+            self.assertTrue(cache.exists())
+            self.assertEqual(cache.read_bytes(), before)
+
+    def test_delete_guard_allows_temp_cache_named_like_a_repo_file(self):
+        # Guard still permits deleting a same-named file outside the real repo
+        # (previously covered implicitly by the refresh test).
+        with tempfile.TemporaryDirectory() as d:
+            cache = Path(d) / "cache.json"
+            cache.write_text("{}", encoding="utf-8")
+            os.remove(cache)
             self.assertFalse(cache.exists())
 
     def test_delete_guard_refuses_real_repo_files(self):

@@ -23,7 +23,6 @@ A multilingual web app that aggregates current exhibition information from conte
 - Unified date format (YYYY.MM.DD)
 - "X days left" badge for exhibitions ending within 14 days
 - 6-hour data cache for fast loading
-- One-click refresh button
 
 ## Quick Start
 

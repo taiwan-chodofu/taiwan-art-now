@@ -147,11 +147,11 @@ import validate_exhibitions as _validate_exhibitions  # noqa: E402
 _validate_exhibitions.VALIDATION_LOG_FILE = str(_ISOLATED_VALIDATION_LOG_FILE)
 
 # ---------------------------------------------------------------------------
-# Guard 1: refuse deletion of anything under the real repo root. app.py's
-# index() does os.remove(<repo>/cache.json) on `?refresh=1`; tests that want
-# to exercise that must point app.__file__ at a temp dir (see
-# tests/test_test_isolation_guards.py). This is a test-time backstop only;
-# production behaviour is unchanged.
+# Guard 1: refuse deletion of anything under the real repo root. (index() used
+# to os.remove(<repo>/cache.json) on `?refresh=1`; PR #174 removed that, so the
+# param is now inert -- see tests/test_test_isolation_guards.py. The guard stays
+# as a general backstop for any other delete.) This is a test-time backstop
+# only; production behaviour is unchanged.
 # dir_fd handling: shutil.rmtree / tempfile cleanup call
 # os.unlink(<bare name>, dir_fd=<fd>). A bare name must be resolved against the
 # directory behind dir_fd, NOT the process cwd (the repo root in CI), otherwise
