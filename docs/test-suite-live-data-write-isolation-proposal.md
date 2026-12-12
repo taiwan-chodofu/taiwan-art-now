@@ -1,0 +1,120 @@
+# Proposal: close the live-data write hole in the test suite (exhibition_details.json / validation_log.txt)
+
+Status: PROPOSAL ONLY. No code, test, workflow or data file is changed by this document.
+Base: main at 2e16fcf435947cd6dea976615bcf3802e2f2031d. Investigated on Windows, Python 3.14, in a disposable clone.
+
+## 1. Symptom
+
+Running the whole suite with the documented-safe invocation
+
+    py -m unittest discover -s tests -t . -p "test_*.py"
+
+(611 tests, ~11-15 s, some unrelated Windows fcntl errors; 9 in the first reproduction, 7 in a later run) leaves the working tree dirty:
+
+- `exhibition_details.json`: `fetched_at` values rewritten to "now" and new entries containing real scraped page text added (+38/-2 lines in one run).
+- `validation_log.txt`: a new `--- Validation <YYYY-MM-DD HH:MM> ---` block appended (6 lines in one run, `[SHARED LINK] ...` entries).
+
+`manual_exhibitions.json`, `archive.json` and `cache.json` are NOT touched: `tests/__init__.py` redirects those three. The two files above are outside its protected set.
+
+## 2. Root cause (traced, not guessed)
+
+I added a temporary tracer (local only, never committed) at the first line of `scraper._do_scrape_all` that dumped the Python stack. In the full-suite run it fired twice:
+
+1. `tests/test_live_data_safety_net.py:81` (`test_discover_route_actually_archives_on_the_fixture_even_with_the_ineffective_mock`) -> `app.py:1035 discover()` -> `scraper.fetch_all_exhibitions` (`scraper.py:2653`, branch 3) -> `_do_scrape_all` (`scraper.py:2195`). This one writes nothing real (see section 4).
+2. `tests/test_seo_canonical_hreflang.py:180` (`RoutesPassCanonicalAndHreflangTest.test_discover`) -> `app.py:1035 discover()` -> same chain. This is the one that dirties the tree.
+
+Mechanism, step by step:
+
+- `app.py:5` does `from scraper import fetch_all_exhibitions`, so app.py holds its own bound name. `discover()` calls that name (`app.py:1035`; likewise `index` at `app.py:517`).
+- The tests do `patch("scraper.fetch_all_exhibitions", return_value=[])` (`test_seo_canonical_hreflang.py:~178`, `test_live_data_safety_net.py:~71`). That replaces the attribute on the `scraper` module only; app.py's already-bound name is untouched. The patch is a silent no-op. This is the same pattern as the #148 incident described in `tests/__init__.py`; the safety-net test even names itself "..._with_the_ineffective_mock".
+- The isolated `CACHE_FILE` is empty, so `fetch_all_exhibitions()` takes branch 3 (`scraper.py:2650-2653`, "no cache at all") and runs `_do_scrape_all()` SYNCHRONOUSLY, in the test's own thread.
+- `_do_scrape_all` (`scraper.py:2195-2240`) loads the manual data (an isolated copy of the real `manual_exhibitions.json`, which has many entries with detail-page links), then calls:
+  - `_enrich_exhibitions(all_exhibitions, max_to_fetch=8)` (`scraper.py:2236`, def at `1960`). For up to 8 entries with a non-trunk link, no description >= 50 chars and no fresh cache entry it does a live HTTP GET (`_extract_exhibition_details` -> `_fetch`, `scraper.py:1790`, `requests.get` at ~254) and then `_save_details_cache` (`scraper.py:1783-1787`), which opens `DETAILS_FILE` (`scraper.py:1767`, a module constant built from `os.path.dirname(__file__)`) for writing. Real file written.
+  - `_run_validation(all_exhibitions)` (`scraper.py:2237`, def at `1849`). When it finds any issue (the `[SHARED LINK]` check always finds some in current data) it appends to `os.path.join(os.path.dirname(__file__), 'validation_log.txt')` computed INLINE at `scraper.py:1950-1954` (there is no module constant to patch). Real file appended.
+  - `_save_cache` writes to the already-isolated `CACHE_FILE` (fine).
+
+The background-refresh thread is NOT the mechanism. `join_all_spawned_test_threads` / `_TrackingThread` only matter for branch 2 (stale cache present, `scraper.py:2639-2647`). In these runs the isolated cache never exists beforehand, so branch 3 (synchronous) is taken and the write happens inline in the test thread. The tracking/join machinery is irrelevant here, and the thread, if it ran, would write the same two real files, because neither path is isolated.
+
+### Trigger depends on the first un-mocked caller, not on one test
+
+The first test that reaches `fetch_all_exhibitions()` with the suite-wide empty isolated cache and a realistic manual file does the scrape; later tests get a cache hit (`scraper.py:2626`). In the full suite alphabetical order makes that `test_seo_canonical_hreflang.test_discover`. Verified by running single tests in a clean tree (all numbers from my runs):
+
+| Run | scrapes | tree dirtied |
+|---|---|---|
+| `tests.test_live_data_safety_net` alone | 1 (0.07 s) | no |
+| `tests.test_seo_canonical_hreflang` alone | 1 | YES (both files) |
+| `...RoutesPassCanonicalAndHreflangTest.test_discover` alone | 1 (3.4 s) | YES |
+| `...RoutesPassCanonicalAndHreflangTest.test_index` alone | 1 (3.1 s) | YES (`index` has no fetch mock at all) |
+| `...test_archive`, `...test_search` alone | 0 | no |
+| both modules together, either order | 2 | YES |
+| whole suite | 2 | YES |
+
+So `test_index` is a second, independent trigger, and `test_discover` is only "the one that happens to run first" in the full suite.
+
+Discrepancy to flag honestly: the reporter established that each module alone never dirties anything. In my environment `tests.test_seo_canonical_hreflang` ALONE does dirty both files (reproduced repeatedly). I cannot explain the difference from here. Plausible reasons (unverified): a different state of the 14-day `fetched_at` TTL in the reporter's `exhibition_details.json` (fresh entries are skipped, `scraper.py:2003-2008`), or network/timing differences. `validation_log.txt` should dirty regardless because the shared-link issues are always found, so the TTL idea alone does not fully explain it. Treat the "module alone is clean" claim as unconfirmed.
+
+## 3. What the existing isolation does and does not cover
+
+Covered by `tests/__init__.py` (redirected to a per-process temp dir): `scraper.MANUAL_FILE`, `scraper.ARCHIVE_FILE`, `scraper.CACHE_FILE`.
+
+Not covered, and written by a code path reachable from `fetch_all_exhibitions()`:
+
+| Real file | Written at | Why not isolated |
+|---|---|---|
+| `exhibition_details.json` | `scraper.py:1783-1787` via `DETAILS_FILE` (`scraper.py:1767`); also READ at `1773` and `2031` | module constant never reassigned by `tests/__init__.py` |
+| `validation_log.txt` | `scraper.py:1950-1954` (inline path, in `_run_validation`) | no constant exists to reassign |
+| `validation_log.txt` | `validate_exhibitions.py:16` (inline path) | same; only reached if a test runs that script (not observed) |
+
+Also noteworthy (not triggered by the suite today): `app.py:511-514`, `/?refresh=1` does `os.remove(<repo>/cache.json)`, an unisolated real path; and tests have no network guard at all, so any un-mocked scraper call performs live HTTP.
+
+The docstring claim that "the real files are not reachable from inside such a test run" is therefore true only for the three redirected files.
+
+## 4. Why the safety-net test scrapes but writes nothing
+
+Its fixture manual file has 2 rows without links, so `_enrich_exhibitions` has no targets (no network, no `_save_details_cache`), and `_run_validation` finds no issue (no append). It still runs the full `_do_scrape_all` but is harmless by luck of fixture content, not by isolation.
+
+## 5. CI implication
+
+Read-only review of `.github/workflows`:
+
+- Only `archive-expired.yml` commits/pushes (scheduled daily + manual). It does `git add manual_exhibitions.json archive.json validation_log.txt`. It runs `archive_expired.py` and `validate_exhibitions.py`, NOT the unit tests, so test-suite pollution cannot enter that commit. (`validate_exhibitions.py` legitimately appends to `validation_log.txt` there; that is intended behavior, not this bug.) It does not add `exhibition_details.json`.
+- Test workflows do not commit or push. Most run targeted files (`-p test_exhibition_seo.py` etc.). `manual-exhibitions-isolation-tests.yml` (pull_request, path-filtered to scraper.py/app.py/tests) runs the FULL suite, but inside a disposable `git archive` export, so the polluting writes land in a throwaway directory. It checks drift only for `manual_exhibitions.json` and `archive.json`, so it would not notice this bug even in the real checkout. I did not find a workflow that runs `test_seo_canonical_hreflang.py` alone (grep for the file name only hit the isolation workflow's path filter).
+- Consequence: in CI this is wasteful (live HTTP, ~3 s) and invisible, but cannot corrupt the repo. The real risk is local: a developer or agent who runs the suite and then `git add -A` / commits would publish test-run-dependent real scrape output (`fetched_at` churn, fresh scraped text) as if it were curated data. `exhibition_details.json` holds hand-curated 3-language descriptions, and `_enrich_exhibitions` can overwrite entries. Not verified in this investigation: whether any scraped entry replaced a curated one (the observed diff added/retimed entries; I did not audit semantics).
+
+## 6. Proposed fix (not implemented)
+
+Smallest set, in priority order. Each is independent; (A)+(B) together close the hole, (C)/(D) are defense in depth.
+
+A. Fix the ineffective mocks (the actual defect). In `test_seo_canonical_hreflang.py` (`test_index`, `test_discover`) and `test_live_data_safety_net.py`, patch the name app.py actually uses: `patch.object(webapp, "fetch_all_exhibitions", return_value=[])` (in addition to or instead of `patch("scraper.fetch_all_exhibitions", ...)`). `test_index` currently has no fetch mock at all. Note: for the safety-net test the point is to run the real archiving pipeline, so keep the scraper-level behavior but isolate its side effects via (B).
+
+B. Extend `tests/__init__.py` isolation to the two missing paths:
+   - `scraper.DETAILS_FILE = str(_ISOLATION_DIR / "exhibition_details.json")`, seeded with a one-time copy of the real file exactly like `manual_exhibitions.json` is seeded (several code paths READ it, `scraper.py:1773`, `2031`; a missing file changes behavior).
+   - Introduce a `VALIDATION_LOG_FILE` module constant in `scraper.py` (replace the inline `os.path.join(...)` at `scraper.py:1950`) and in `validate_exhibitions.py:16`, then reassign it in `tests/__init__.py`. This is a small production-code change, so it needs normal review; without it the log cannot be isolated by patching.
+   Note I prototyped only the DETAILS_FILE half locally (throwaway): it was insufficient alone, `validation_log.txt` was still appended, which confirms the constant is required.
+
+C. Block network in the suite: in `tests/__init__.py` replace `scraper._fetch` and the `requests`/`cffi_requests` entry points used by scraper (or patch `socket.socket.connect` for non-loopback) with a function that raises, so any future un-mocked scrape fails loudly instead of silently hitting the live sites. Tests that need HTTP already mock it. This turns a silent data-write hazard into a visible test failure, and removes the 3-4 s network cost.
+
+D. Extend the CI drift guard: add `exhibition_details.json validation_log.txt` (and `cache.json`) to the `git status --porcelain --` and sha256 lists in `manual-exhibitions-isolation-tests.yml`, and run the guard against the real checkout as that job already does. Workflow edit, separate review.
+
+Update the `tests/__init__.py` docstring so it lists the actual protected set instead of implying everything is.
+
+### How to verify (before/after)
+
+From a fresh clone of the fix branch, with network available:
+
+    sha256sum exhibition_details.json validation_log.txt manual_exhibitions.json archive.json > /tmp/before.sha
+    py -m unittest discover -s tests -t . -p "test_*.py"
+    git status --short            # expect: empty (before the fix: M exhibition_details.json, M validation_log.txt)
+    sha256sum -c /tmp/before.sha  # expect: all OK
+    # repeat with network disabled (unplug / firewall) to confirm no hidden live dependency
+    # and run each test_*.py module alone the same way (git checkout -- the two files between runs while on the unfixed code)
+
+Expected "before" on main: both files differ after the run (reproduced 3/3 here). Expected "after": identical hashes, empty `git status`, and (with C) a loud failure if any test re-introduces an un-mocked scrape.
+
+## 7. Limitations of this investigation
+
+- One OS/Python (Windows, 3.14); not run on Linux CI. Windows fcntl errors (7-9 in the full suite) are unrelated and were not examined.
+- Live-network results vary (which entries are fetched, which pass the TTL), so exact diff content differs run to run; the write PATH is deterministic, the content is not.
+- The fix is not implemented or tested end-to-end; only two throwaway prototypes were tried (mock-only fix still dirtied the tree because `test_index` and the real log path remained; DETAILS_FILE-only fix still dirtied `validation_log.txt`).
+- The per-module-alone discrepancy in section 2 is unresolved.
+- I did not audit whether scraped entries overwrote curated entries in `exhibition_details.json`.
