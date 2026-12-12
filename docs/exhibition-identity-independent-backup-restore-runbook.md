@@ -13,7 +13,24 @@ enforces an exact file set and exact counts; "scratch stale-ID rejection" is sep
 from "comparison against authoritative current IDs"; pair ambiguity is measured; an
 offline site smoke-test plan is added (sections 2, 4, 6, 9, Appendix B).
 
-## 1. What is being protected (verified against main 2e16fcf)
+Revision 2 (follow-up after review): (1) expected counts are no longer hardcoded in the
+tool; they come from an independently reviewed record keyed by full commit SHA (section
+6A, Appendix B); (2) association/ambiguity measurement, restored-only ID reporting and
+slugs/link comparison are now implemented in the tool, and what is still NOT implemented is
+listed explicitly (section 6C); (3) manifest, tar and data copies are cross-checked against
+each other and the allowlist counts were re-checked in a clone; (4) every owner command now
+runs from one stated working folder; (5) the offline smoke test denies network at two
+layers and counts attempts. Honest finding: at the measured commit the app itself attempts
+4 outbound requests on first page build (section 9), so a strictly clean offline pass is
+NOT achieved by the unmodified app.
+
+## 1. What is being protected (verified at 2e16fcf; unchanged at main ec64b67)
+
+Note: `main` has since moved to ec64b6703f8ffa45b51cc49fde366bbc05899f79 ("Auto-archive
+expired exhibitions"). Between 2e16fcf and ec64b67 only `validation_log.txt` changed (a
+file outside the backup set); all five data files and the 198 allowlisted code files are
+byte-identical, so every number below holds for both commits (re-measured by running the
+Appendix B `count` command on each).
 
 Five public, git-tracked files at the repository root (sizes at 2e16fcf):
 
@@ -38,7 +55,8 @@ Total about 2.95 MB (2,952,261 bytes) uncompressed.
 - Pair ambiguity (measured at 2e16fcf; a pair is `(museum, title_zh)`):
   registry 155 records / 155 distinct pairs (0 duplicates); manual 194 rows / 194
   distinct pairs (0 duplicates); archive 468 rows / 467 distinct pairs (1 duplicated
-  pair: `99dac` + 維度游移II-張可昕創作個展, two rows with the same link and different
+  pair: `99dac` + 維度游移Ⅱ-張可昱創作個展 (note the Roman numeral Ⅱ, U+2161, and 昱, U+6631; an earlier
+draft of this runbook mis-typed the title), two rows with the same link and different
   dates/English title; that pair is NOT in the registry). Registry pairs found in
   manual: 132; in archive: 24; in neither: 0; in BOTH manual and archive: 1
   (`soulangh` + 沿線定位, so 132 + 24 - 1 = 155). So 1 of 155 registry records matches
@@ -76,7 +94,7 @@ exhibition-backup-YYYYMMDD-<first 7 of commit>/
   museums_master.json                 data
   exhibition_details.json             data
   code-<7>.tar                        REQUIRED offline code snapshot (see below)
-MANIFEST-<7>.json                     stored OUTSIDE the folder (see section 4, step 6)
+MANIFEST-<7>.json                     stored OUTSIDE the folder (see section 4, step 7)
 ```
 
 ### Required offline code snapshot (allowlist, not a full-history bundle)
@@ -104,7 +122,12 @@ total; 198 selected):
 | `editorial/` | `editorial/001.txt`, `editorial/001-second.txt` (the `/essays/001` pages return HTTP 500 without them: verified by removing the folder in a scratch copy) | 2 |
 
 The per-rule counts sum to 198 (43+37+8+21+2+20+65+2), equal to the file list the tool
-stores in the manifest; re-run the tool rather than trusting this table.
+stores in the manifest. Re-checked in a clone by applying the tool's own `allowed()` rule to
+`git ls-tree -r` of 2e16fcf (466 tracked files): 43 root `*.py`, 37 `scripts/*.py`, 21
+`*_manual.json`, 20 `templates/`, 65 `static/`, 2 `editorial/`, and 10 other root files (the 8
+data JSON in the table plus `requirements.txt` and `render.yaml`) = 198; ec64b67 also gives
+198. The tool additionally refuses to run if the count differs from the reviewed record
+(section 6A); re-run it rather than trusting this table.
 
 Deliberately NOT in the allowlist: `tests/`, `docs/`, `.github/`, `*.bat`, `README` and
 other markdown, `subscribers.json`, `push_subscribers.json` (empty stubs at 2e16fcf:
@@ -156,33 +179,49 @@ carry the same MANIFEST so the two can be compared with sha256.
 
 ## 4. Owner steps (numbered, plain)
 
-Run in a normal terminal, in a throwaway folder, not inside the live project folder.
-Python 3 (`py` on Windows) is required. Nothing here needs a login.
+All commands run from ONE working folder, called WORK below (for example
+`C:\exhibition-backup-work`, outside the live project folder). Create it, `cd` into it, and
+do not change directory during steps 1 to 7 (the Python commands use `-I` and relative
+names that exist in WORK). Python 3 (`py` on Windows) is required. Nothing needs a login.
+The commands below were run in exactly this layout (WORK containing `snap-src`,
+`backup_tool.py`, `smoke.py`, `expected-counts.json`) against a local clone.
 
-1. Pick the commit to protect, normally the current `main` head. Write down its SHA:
-   `git ls-remote https://github.com/taiwan-chodofu/taiwan-art-now.git refs/heads/main`
-2. Fresh clone elsewhere, check out exactly that SHA:
+1. Pick the commit to protect, normally the current `main` head, and write down its full
+   40-character SHA: `git ls-remote https://github.com/taiwan-chodofu/taiwan-art-now.git refs/heads/main`
+2. From WORK, clone and check out exactly that SHA (no `cd` needed):
    `git clone https://github.com/taiwan-chodofu/taiwan-art-now.git snap-src`
-   `cd snap-src` then `git checkout <SHA>`
-3. Save Appendix B as `backup_tool.py` OUTSIDE `snap-src` (do not run Python from inside
-   a downloaded repo). Create the backup (data + REQUIRED code tar + manifest):
-   `py -I backup_tool.py make snap-src <SHA> exhibition-backup-YYYYMMDD-<SHA7>`
-   The manifest `MANIFEST-<SHA7>.json` is written next to (not inside) that folder.
-   The tool refuses to write if the record counts differ from the expected ones.
-4. Verify at once: `py -I backup_tool.py verify exhibition-backup-YYYYMMDD-<SHA7> MANIFEST-<SHA7>.json`
-   It must print `VERIFY OK`. Any missing file, extra file, checksum or count difference
-   is a failure: redo the backup. Do not use PowerShell `>` or `Out-File` for any of this.
-5. Copy the folder to storage that is NOT the project folder and NOT the same GitHub
+   `git -C snap-src checkout <SHA>`
+3. Save Appendix B as `WORK\backup_tool.py` and Appendix C as `WORK\smoke.py` (never inside
+   `snap-src`; do not run Python from inside a downloaded repo).
+4. Get the independently reviewed expected-counts record for that SHA (section 6A). If the
+   SHA is not in `expected-counts.json` yet, the tool refuses to run (fail closed). To add
+   it: run `py -I backup_tool.py count snap-src <SHA>`, which only PRINTS a candidate; a
+   second person (or the owner on a second occasion, from a source other than this tool,
+   for example the numbers in the reviewed PR or a separate spreadsheet count) compares it
+   and only then pastes the entry into `expected-counts.json`.
+5. Make the backup (data + REQUIRED code tar + manifest), all from WORK:
+   `py -I backup_tool.py make snap-src <SHA> exhibition-backup-YYYYMMDD-<SHA7> expected-counts.json`
+   The manifest `MANIFEST-<SHA7>.json` is written next to (not inside) that folder, in WORK.
+   The tool refuses to write anything if counts, association/ambiguity numbers or the code
+   file count differ from the reviewed record.
+6. Verify at once, still from WORK:
+   `py -I backup_tool.py verify exhibition-backup-YYYYMMDD-<SHA7> MANIFEST-<SHA7>.json expected-counts.json`
+   It must print `VERIFY OK` and exit 0. Any missing file, extra file, checksum, count,
+   association or code-file difference is a failure (exit 1): redo the backup. Do not use
+   PowerShell `>` or `Out-File` for any of this.
+7. Copy the folder to storage that is NOT the project folder and NOT the same GitHub
    repository (separate disk or an owner-controlled device); optionally a second copy
-   (section 3). Keep the MANIFEST in a different place from the data.
-6. Authoritative current registry: also save the current issued-ID list (the registry of
-   the live head, or the owner's own record of issued IDs) as `current-registry.json`
-   next to the manifest. Without it a restore can only be checked for self-consistency
-   (section 6A), not for being the current one (section 6B).
-7. Restore drill, only into a NEW empty folder (never the live project):
-   `py -I backup_tool.py verify <copy> <manifest> current-registry.json`, then extract the
-   code tar into a second new folder and run the smoke test (section 9). Record date,
-   SHA, result. Repeat after any change of the protected commit.
+   (section 3). Keep the MANIFEST and `expected-counts.json` in a different place from the
+   data (the manifest alone is not the review record).
+8. Authoritative current registry: also save the current issued-ID list (the registry of
+   the live head, or the owner's own record of issued IDs) as `current-registry.json` in
+   WORK. Without it a restore can only be checked for self-consistency (section 6A), not
+   for being the current one (section 6B).
+9. Restore drill, only into new empty folders (never the live project), from WORK:
+   `py -I backup_tool.py verify <copy of the backup folder> MANIFEST-<SHA7>.json expected-counts.json current-registry.json`
+   (exit 3 means data OK but slugs/link differences need hand review, section 6B), then
+   `py -I smoke.py <copy>\code-<SHA7>.tar WORK\smoke-out` (Appendix C, section 9). Record
+   date, SHA, results. Repeat after any change of the protected commit.
 
 Estimated storage: the data files total 2,952,261 bytes; the measured code tar at
 2e16fcf is 16,465,920 bytes (about 16 MB: fonts and images dominate), so about 19 MB per
@@ -220,15 +259,45 @@ Two different questions; passing A never implies B.
    `editorial/001.txt`, `editorial/001-second.txt` are present.
 4. Every file parses as JSON; `exhibition_identity_registry.json` has unique valid
    UUIDv4 `exhibition_id` values (`IdentityRegistry` in the repo does the same check).
-5. Counts equal EXACTLY the expected values: registry 155, manual 194, archive 468,
-   museums 209, details 222 (re-verified from the tree at 2e16fcf: 155 / 194 / 468 / 209
-   / 222). These numbers belong to commit 2e16fcf; for any later commit the owner must
-   re-count from that commit and change the expected values on purpose, in the manifest
-   step, not silently at restore time.
-6. Pair checks (section 1): report, do not "fix", the known ambiguity (1 archive
-   duplicate pair, 1 registry pair present in both manual and archive, 1 archive row
-   without `title_zh`). A new or larger ambiguity count than the manifest-time count is a
-   reason to stop and review.
+5. Counts equal EXACTLY the reviewed record for that commit (below), the manifest, and
+   the recount of the restored files (three-way equality; no tolerance).
+6. Association/ambiguity numbers (section 1: duplicate pairs, registry pairs found in
+   manual/archive/neither/both, rows without a registry record, rows with empty
+   `title_zh`, rows already carrying `exhibition_id`, registry museums not in the master,
+   manual links without a details entry) equal the reviewed record exactly. The known
+   ambiguity (1 archive duplicate pair, 1 registry pair in both manual and archive, 1 row
+   without `title_zh`) is PRINTED by `verify` (not fixed). Any difference, in either
+   direction, fails.
+
+#### Expected-counts record (independent review, fail closed)
+
+The expected numbers live in a separate file `expected-counts.json`, never in the tool, so
+a new snapshot never requires editing code. It maps the FULL 40-hex commit SHA to
+`{"counts":{...}, "assoc":{...}, "code_file_count":N}`. Rules: (a) `make` and `verify`
+exit 1 if the commit has no entry (fail closed); (b) the entry is compared by exact
+equality, never with a tolerance; (c) an entry is added only after review: the tool's
+`count` command prints a candidate and a second source confirms it (section 4 step 4);
+(d) the file is stored away from the data and the manifest, so one corrupted or swapped
+location cannot make all three agree.
+
+Entries reviewed here (both measured by recounting from git blobs in a clone; the
+numbers also match the counts re-read independently from the JSON files with a separate
+script, and sections 1-2):
+
+| Commit SHA | registry | manual | archive | museums | details | code files | assoc (see section 1) |
+|---|---|---|---|---|---|---|---|
+| `2e16fcf435947cd6dea976615bcf3802e2f2031d` | 155 | 194 | 468 | 209 | 222 | 198 | dup pairs 0/0/1; reg in manual 132, archive 24, neither 0, both 1; 506 rows w/o registry; 1 empty title; 0 rows with ID; 0 museums missing; 165 manual links w/o details |
+| `ec64b6703f8ffa45b51cc49fde366bbc05899f79` | 155 | 194 | 468 | 209 | 222 | 198 | identical to the row above |
+
+For any later commit the owner adds a new entry on purpose, with review, before the
+snapshot; it is never edited at restore time.
+
+#### 6A-bis. Cross-checks between manifest, data copy and code tar (implemented)
+
+The manifest stores sha256 of each data file, the tar sha256 and the sha256 of every code
+file. `verify` also requires that the tar's copy of each of the five data files equals the
+standalone data copy byte for byte, that the tar member list equals the manifest list
+exactly, and that the number of code files equals the reviewed record (198).
 
 ### 6B. Is it the authoritative CURRENT registry? (needs an independent source)
 
@@ -246,11 +315,31 @@ issued (public URLs). Required result:
 - IDs present only in the restored registry are not fatal but must be listed for the
   owner (they may be an older state having extra rows, or a different lineage).
 
-Appendix B `verify ... current-registry.json` implements the first two checks (lost IDs
-and changed pairs); `slugs`/`link` comparison and the manual review are left to the
-owner. At the time of writing, the public `sitemap.xml` of 2e16fcf contains 0
-UUID-style exhibition URLs (1,108 `<loc>` entries, none with an ID), so there is no
-public issued-ID list to compare against there; the owner's own record is the source.
+Appendix B `verify ... current-registry.json` implements all three: it fails (exit 1) on
+lost IDs or changed `(museum, title_zh)`; it lists IDs present only in the restored registry
+(count plus the first 20, informational, exit 0); and it compares `slugs` and `link` per
+shared ID and, if any differ, prints the IDs and exits 3 (`VERIFY OK (data) BUT REVIEW
+REQUIRED`): the restore is NOT cleared until the owner reviews each difference by hand.
+Tested against synthetic variants of the registry in a clone: an extra issued ID (exit 1,
+`1 issued IDs missing`), a changed title (exit 1, `1 changed pair`), a changed `slugs`
+(exit 3, 1 ID listed), a current list with one ID fewer (exit 0, 1 restored-only ID
+listed), and the identical list (exit 0, 0 and 0). At the time of writing, the public
+`sitemap.xml` of 2e16fcf contains 0 UUID-style exhibition URLs (1,108 `<loc>` entries, none
+with an ID), so there is no public issued-ID list to compare against there; the owner's own
+record is the source.
+
+### 6C. Implemented versus NOT implemented
+
+| Item | Status |
+|---|---|
+| Exact file set, sha256, byte size, tar member set, tar data copy equals data copy | Implemented (`verify`) |
+| Expected counts from independently reviewed record keyed by SHA, fail closed | Implemented |
+| Pair association/ambiguity numbers (section 1) compared exactly to the reviewed record | Implemented; known ambiguous pairs are printed, not auto-resolved |
+| Restored-only ID reporting | Implemented (needs `current-registry.json`) |
+| `slugs` / `link` comparison per shared ID | Implemented as a hand-review gate (exit 3); NOT an automatic pass/fail, and it says nothing about WHY they differ |
+| Slug review beyond equality (collision across registry rows, slug format, slug vs link validity) | NOT implemented; owner or reviewer must do it by hand; `scripts/exhibition_identity.py` `IdentityRegistry` is not invoked by the tool, only the UUIDv4/uniqueness rule is re-implemented |
+| Proof that a pair match means "same exhibition" (dates, artists, link per matched row) | NOT implemented; pair match is presence only |
+| Offline package installation / Python 3.11 | NOT implemented, not tested |
 
 ## 7. Existing tooling reuse and its limits
 
@@ -267,7 +356,8 @@ public issued-ID list to compare against there; the owner's own record is the so
   were written for this rehearsal and are documentation, not supported tools. Adding a
   script is a code change and is out of scope here. Appendix A's `restore_verify`
   predates the exact-set requirement (it did not detect extra files and did not cover
-  code); Appendix B supersedes it for manifest handling.
+  code); Appendix B supersedes it for manifest handling. Appendix A is kept only as a record of the
+  2026-12-12 synthetic drill (section 8); do not use it for a real backup.
 
 ## 8. Synthetic drill performed 2026-12-12 (results)
 
@@ -351,8 +441,45 @@ Prerequisites (not captured by the snapshot): Python (3.14.3 was used here; Rend
 installed. Offline, that needs a wheel cache the owner prepared in advance; this runbook
 does not create one (unverified offline). No `DATABASE_URL` is needed for these pages.
 
-Run (Flask test client, no listening socket, no network exposure):
+Network denial (required, two layers; the smoke test must not be run on a connected machine
+without both):
+
+1. OS layer (owner action, outside Python): before the run, disconnect the machine from
+   all networks (turn off Wi-Fi and unplug Ethernet, or enable airplane mode), or
+   put an outbound block-all firewall rule on the Python executable for the duration of the
+   run and remove it afterwards. Prove it before starting by running
+   `py -I -c "import socket; socket.create_connection(('1.1.1.1', 53), 3)"` from WORK: it must
+   fail (timeout or "network unreachable"); if it connects, STOP and fix the isolation.
+   This runbook does not perform or require this step in the drill below; it is an owner
+   step and was not executed here (this task's environment has no such isolation).
+2. In-process layer (implemented in Appendix C): before importing the app, `smoke.py` replaces
+   `socket.socket.connect`, `connect_ex`, `socket.create_connection`, `getaddrinfo` and
+   `gethostbyname` with a function that records the host and raises `OSError`. It self-tests the
+   guard first (an attempt to a reserved TEST-NET address must be blocked and counted, no
+   packet is sent), clears that count, runs all requests, and prints
+   `outbound connection attempts (all blocked): N [hosts]`. This layer only sees Python
+   sockets in the test process; a subprocess or native extension would bypass it, which is why
+   layer 1 is also required.
+
+Exit codes: 0 = statuses as expected AND zero attempts (a full pass); 1 = a status differs;
+2 = statuses are as expected but the app TRIED to reach the network (every attempt was
+blocked, hosts printed). Only 0 proves the code snapshot serves offline without trying
+the network. Nothing weakens this: exit 2 is reported as "not clean", not as a pass.
+
+Run (Flask test client, no listening socket, no network exposure), from WORK:
 `py -I smoke.py <code-<7>.tar> <NEW empty folder>` (Appendix C).
+
+Observed result at ec64b67 (run 2026-12-12 in a clone, in-process guard only): all 23
+statuses as expected, exit code 2: the guard recorded and blocked 4 outbound attempts, to
+`artemperor.tw`, `taipei.yuanru.gallery`, `www.instagram.com` and `www.moca.taipei`. Cause (from
+log lines `Detail extraction failed for <url>` in `scraper.py`): on the first request the app
+builds its exhibition cache and fetches detail pages for exhibitions that have no entry
+in `exhibition_details.json`; the failure is caught and the page is still served. So this
+runbook's claim is limited to: the snapshot serves the pages with network blocked, but the
+unmodified app is NOT network-silent. Making it silent needs an app change (for example a
+prebuilt `cache.json` or an offline switch), which is out of scope for a docs change.
+The "Validation found 4 issues" line is unrelated: `validation_log.txt` shows 4 `[SHARED LINK]`
+data warnings (the earlier note that it was "not investigated" is resolved).
 
 Expected results, observed on the code tar of 2e16fcf (HTTP status / response bytes):
 
@@ -371,14 +498,13 @@ Expected results, observed on the code tar of 2e16fcf (HTTP status / response by
 | `/static/manifest.json`, `/static/sw.js`, `/static/og-image.png`, `/static/fonts/NotoSansTC-Regular.otf` | 200 | 480 / 2,880 / 22,527 / 5,683,368 |
 | `/nope-404` | 404 | 207 |
 
-Byte sizes depend on the data date (some pages show dates), so compare status codes
-strictly and sizes only roughly (same order of magnitude, not 0). A 500 on
+Byte sizes depend on the data date (some pages show dates; at ec64b67 on 2026-12-12 `/` was
+741,213, `/sitemap.xml` 148,647, `/discover` 308,333, `/artists` 136,920, `/search?q=art` 37,790;
+the rest equal the table), so compare status codes strictly and sizes only roughly (same order of magnitude, not 0). A 500 on
 `/essays/001` means `editorial/` is missing; a 500 or import error on `/` means code or
-data is missing; any 404 on a path that is 200 above is a failure. The log line
-"Validation found 4 issues. See validation_log.txt" appeared in the observed run and is
-not a failure by itself (written by `scraper.py`; not investigated). This test does not
+data is missing; any 404 on a path that is 200 above is a failure. This test does not
 prove push, Messenger, subscriber, or database features work, and it was not run against
-a real owner backup.
+a real owner backup, and it was not run with the OS-level isolation.
 
 ## 10. Verification performed for this revision (2026-12-12)
 
@@ -398,9 +524,20 @@ the public repo; nothing was written to the repo clone except this file.
 - Smoke test (Appendix C) on the code tar from that backup: results as in section 9.
 - Windows PowerShell 5.1 redirect corruption measured as stated in section 2.
 
+Follow-up revision 2 (2026-12-12, scratch folders under `.claude/workspace`, local clone of
+the branch, only git used; no other network): counts and pair numbers re-measured at 2e16fcf
+and ec64b67 (identical); allowlist re-applied to `git ls-tree` (198 at both); `make`/`verify`
+run from one working folder exactly as in section 4 with `expected-counts.json`; negative
+tests each rejected with exit 1: SHA missing from the record, a count altered in the record
+(for `verify` and for `make`, which wrote nothing), extra file, missing file, one flipped
+byte, manifest with a falsified association number; registry-versus-current variants as in
+section 6B; smoke test as in section 9 (exit 2, 4 blocked attempts).
+
 Not verified: a real backup location; Python 3.11; offline package installation; the
-fcntl-dependent tests under WSL; behaviour of any later commit than 2e16fcf; any
-restore of private data or database.
+fcntl-dependent tests under WSL; behaviour of any later commit than ec64b67; any
+restore of private data or database; the OS-level network isolation of section 9; the
+independent second-source review of `expected-counts.json` (the two entries above were
+cross-checked by one person with two scripts, which is weaker than the review rule).
 
 ## Appendix A: drill driver (documentation only, not a supported tool)
 
@@ -466,12 +603,15 @@ shutil.rmtree(work); print("temp dir removed")
 ## Appendix B: backup and verify tool (documentation only, not a supported tool)
 
 ```python
-"""make:   py backup_tool.py make <clone> <sha> <backup_dir>
-   verify: py backup_tool.py verify <backup_dir> <manifest.json> [<current_registry.json>]"""
+"""count:  py -I backup_tool.py count <clone> <sha>                      (prints a CANDIDATE record; never writes)
+   make:   py -I backup_tool.py make <clone> <sha> <backup_dir> <expected.json>
+   verify: py -I backup_tool.py verify <backup_dir> <manifest.json> <expected.json> [<current_registry.json>]
+   expected.json = independently reviewed record keyed by full 40-hex commit SHA (see runbook section 6A).
+   Exit codes: 0 ok, 1 failure (fail closed), 3 data ok but hand REVIEW REQUIRED (slugs/link differ)."""
 import hashlib, json, subprocess, sys, tarfile, uuid
+from collections import Counter
 from pathlib import Path
 DATA = ["exhibition_identity_registry.json","manual_exhibitions.json","archive.json","museums_master.json","exhibition_details.json"]
-EXPECT = {"registry":155,"manual":194,"archive":468,"museums":209,"details":222}   # verified at 2e16fcf; update per commit
 CODE_TOP = {"museums_master.json","manual_exhibitions.json","archive.json","exhibition_details.json","exhibition_identity_registry.json",
             "artist_activities.json","taishin_award.json","excluded_exhibitions.json","requirements.txt","render.yaml"}
 def allowed(p):
@@ -480,69 +620,117 @@ def allowed(p):
     return top in ("templates","static","editorial") or (top=="scripts" and p.count("/")==1 and p.endswith(".py"))
 sha256 = lambda b: hashlib.sha256(b).hexdigest()
 def git(clone, *a): return subprocess.check_output(["git","-C",str(clone),*a])   # bytes, no shell, no re-encoding
-def counts(read):
+pair = lambda r: (r.get("museum"), r.get("title_zh"))
+def measure(read):
+    """Everything the record pins, recomputed from file bytes. Pair = (museum, title_zh); presence only, NOT identity proof."""
     j = lambda f: json.loads(read(f).decode("utf-8"))
-    return {"registry":len(j(DATA[0])["exhibitions"]),"manual":len(j(DATA[1])["exhibitions"]),"archive":len(j(DATA[2])["exhibitions"]),
-            "museums":len(j(DATA[3])["museums"]),"details":len(j(DATA[4]))}
-def make(clone, sha, out):
-    out = Path(out).resolve(); out.mkdir(parents=True, exist_ok=False)
+    reg, man, arc = j(DATA[0])["exhibitions"], j(DATA[1])["exhibitions"], j(DATA[2])["exhibitions"]
+    mm, det = j(DATA[3])["museums"], j(DATA[4])
+    dup = lambda rows: sorted(p for p, n in Counter(map(pair, rows)).items() if n > 1)
+    rk, mk, ak = {pair(r) for r in reg}, {pair(r) for r in man}, {pair(r) for r in arc}
+    ids = {m.get("id") for m in mm}
+    counts = {"registry":len(reg),"manual":len(man),"archive":len(arc),"museums":len(mm),"details":len(det)}
+    assoc = {"registry_dup_pairs":len(dup(reg)),"manual_dup_pairs":len(dup(man)),"archive_dup_pairs":len(dup(arc)),
+             "registry_pair_in_manual":len(rk&mk),"registry_pair_in_archive":len(rk&ak),"registry_pair_in_neither":len(rk-mk-ak),
+             "registry_pair_in_both":len(rk&mk&ak),"manual_archive_rows_without_registry":sum(1 for r in man+arc if pair(r) not in rk),
+             "rows_with_empty_title_zh":sum(1 for r in man+arc if not r.get("title_zh")),
+             "rows_carrying_exhibition_id":sum(1 for r in man+arc if r.get("exhibition_id")),
+             "registry_museum_not_in_master":sum(1 for r in reg if r.get("museum") not in ids),
+             "manual_links_without_details":sum(1 for r in man if r.get("link") not in det)}
+    return counts, assoc, {"archive_dup":dup(arc),"manual_dup":dup(man),"registry_dup":dup(reg)}
+def expected_for(expected_path, sha):
+    rec = json.loads(Path(expected_path).read_bytes().decode("utf-8")).get(sha)
+    if rec is None: raise ValueError(f"no reviewed expected-counts record for commit {sha} (fail closed; add one after review)")
+    if set(rec) != {"counts","assoc","code_file_count"}: raise ValueError("expected record has wrong keys")
+    return rec
+def code_names(clone, sha):
+    return sorted(x for x in git(clone,"ls-tree","-r","-z","--name-only",sha).decode("utf-8").split("\0") if x and allowed(x))
+def check_registry(reg):
+    ids = [r["exhibition_id"] for r in reg]
+    if len(set(ids)) != len(ids) or not all(uuid.UUID(i).version == 4 for i in ids): raise ValueError("registry ids not unique UUIDv4")
+def count(clone, sha):
     sha = git(clone,"rev-parse","--verify",sha+"^{commit}").decode().strip()
+    c, a, amb = measure(lambda f: git(clone,"show",f"{sha}:{f}"))
+    print(json.dumps({sha:{"counts":c,"assoc":a,"code_file_count":len(code_names(clone,sha))}}, indent=1)); print("ambiguous pairs:", ascii(amb))
+def make(clone, sha, out, expected):
+    sha = git(clone,"rev-parse","--verify",sha+"^{commit}").decode().strip()
+    rec = expected_for(expected, sha)                                   # fail closed BEFORE writing anything
+    blobs = {f: git(clone,"show",f"{sha}:{f}") for f in DATA}
+    c, a, _ = measure(lambda f: blobs[f]); names = code_names(clone, sha)
+    if c != rec["counts"] or a != rec["assoc"] or len(names) != rec["code_file_count"]:
+        raise ValueError(f"commit {sha} differs from reviewed record: {c} {a} {len(names)}")
+    out = Path(out).resolve(); out.mkdir(parents=True, exist_ok=False)
     files = {}
-    for f in DATA:
-        b = git(clone,"show",f"{sha}:{f}"); (out/f).write_bytes(b); files[f] = {"sha256":sha256(b),"bytes":len(b)}
-    names = sorted(x for x in git(clone,"ls-tree","-r","-z","--name-only",sha).decode("utf-8").split("\0") if x and allowed(x))
+    for f, b in blobs.items(): (out/f).write_bytes(b); files[f] = {"sha256":sha256(b),"bytes":len(b)}
     tarp = out/f"code-{sha[:7]}.tar"
     subprocess.run(["git","-C",str(clone),"archive","--format=tar","--output="+str(tarp),sha,"--",*names],check=True)
-    code = {n:sha256(git(clone,"show",f"{sha}:{n}")) for n in names}
-    man = {"commit":sha,"data_files":files,"counts":counts(lambda f:(out/f).read_bytes()),
-           "code_tar":{"name":tarp.name,"sha256":sha256(tarp.read_bytes())},"code_files":code}
-    assert man["counts"]==EXPECT, ("counts differ from EXPECT", man["counts"])
+    man = {"commit":sha,"data_files":files,"counts":c,"assoc":a,"code_tar":{"name":tarp.name,"sha256":sha256(tarp.read_bytes())},
+           "code_files":{n:sha256(git(clone,"show",f"{sha}:{n}")) for n in names}}
     (out.parent/f"MANIFEST-{sha[:7]}.json").write_text(json.dumps(man,indent=1),encoding="utf-8")
-    print("made", out, len(code), "code files")
-def verify(bk, manp, cur=None):
-    bk = Path(bk); man = json.loads(Path(manp).read_text(encoding="utf-8")); err = []
+    print("made", out, len(names), "code files")
+def verify(bk, manp, expected, cur=None):
+    bk = Path(bk); man = json.loads(Path(manp).read_bytes().decode("utf-8")); err = []
+    rec = expected_for(expected, man["commit"])                         # independent of the manifest and of the backup
     if set(man["data_files"]) != set(DATA): err.append("manifest data set != required set")
-    present = {p.name for p in bk.iterdir()}
-    want = set(man["data_files"]) | {man["code_tar"]["name"]}
+    present = {p.name for p in bk.iterdir()}; want = set(man["data_files"]) | {man["code_tar"]["name"]}
     err += [f"missing {n}" for n in sorted(want-present)] + [f"extra {n}" for n in sorted(present-want)]
     if err: raise ValueError("; ".join(err))
-    for f,m in man["data_files"].items():
+    for f, m in man["data_files"].items():
         b = (bk/f).read_bytes()
-        if sha256(b)!=m["sha256"] or len(b)!=m["bytes"]: err.append(f"checksum {f}")
+        if sha256(b) != m["sha256"] or len(b) != m["bytes"]: err.append(f"checksum {f}")
     if err: raise ValueError("; ".join(err))
-    c = counts(lambda f:(bk/f).read_bytes())
-    if c!=man["counts"] or c!=EXPECT: err.append(f"counts {c}")
+    c, a, amb = measure(lambda f: (bk/f).read_bytes())
+    if not (c == man["counts"] == rec["counts"]): err.append(f"counts {c}")
+    if not (a == man["assoc"] == rec["assoc"]): err.append(f"association/ambiguity {a}")
     tp = bk/man["code_tar"]["name"]
-    if sha256(tp.read_bytes())!=man["code_tar"]["sha256"]: err.append("code tar checksum")
+    if sha256(tp.read_bytes()) != man["code_tar"]["sha256"]: err.append("code tar checksum")
     else:
-        with tarfile.open(tp) as t:
-            mem = {m.name:sha256(t.extractfile(m).read()) for m in t.getmembers() if m.isfile()}
-        if set(mem)!=set(man["code_files"]): err.append(f"code set differs: missing {sorted(set(man['code_files'])-set(mem))[:5]} extra {sorted(set(mem)-set(man['code_files']))[:5]}")
-        elif mem!=man["code_files"]: err.append("code file checksum")
+        with tarfile.open(tp) as t: mem = {m.name:sha256(t.extractfile(m).read()) for m in t.getmembers() if m.isfile()}
+        if set(mem) != set(man["code_files"]): err.append(f"code set differs: missing {sorted(set(man['code_files'])-set(mem))[:5]} extra {sorted(set(mem)-set(man['code_files']))[:5]}")
+        elif mem != man["code_files"]: err.append("code file checksum")
+        if len(man["code_files"]) != rec["code_file_count"]: err.append("code file count != reviewed record")
+        for f in DATA:   # the code tar's copy of each data file must equal the standalone data copy
+            if mem.get(f) != man["data_files"][f]["sha256"]: err.append(f"tar copy of {f} != data copy")
         for need in ("app.py","editorial/001.txt","editorial/001-second.txt","requirements.txt"):
             if need not in mem: err.append(f"required code file absent {need}")
     if err: raise ValueError("; ".join(err))
-    reg = json.loads((bk/DATA[0]).read_bytes())["exhibitions"]
-    ids = [r["exhibition_id"] for r in reg]
-    assert len(set(ids))==len(ids) and all(uuid.UUID(i).version==4 for i in ids)
-    if cur:   # authoritative CURRENT registry: every issued ID must exist with the same pair
-        now = {r["exhibition_id"]:(r["museum"],r["title_zh"]) for r in json.loads(Path(cur).read_bytes())["exhibitions"]}
-        got = {r["exhibition_id"]:(r["museum"],r["title_zh"]) for r in reg}
-        lost = sorted(set(now)-set(got)); moved = sorted(i for i in now if i in got and now[i]!=got[i])
-        if lost or moved: raise ValueError(f"vs current: {len(lost)} issued IDs missing, {len(moved)} changed")
-    return c
-if __name__=="__main__":
+    reg = json.loads((bk/DATA[0]).read_bytes().decode("utf-8"))["exhibitions"]; check_registry(reg)
+    print("known ambiguous pairs (reported, not fixed):", ascii(amb)); review = 0
+    if cur:   # authoritative CURRENT registry obtained independently of the backup
+        now = {r["exhibition_id"]:r for r in json.loads(Path(cur).read_bytes().decode("utf-8"))["exhibitions"]}
+        got = {r["exhibition_id"]:r for r in reg}
+        lost = sorted(set(now)-set(got)); moved = sorted(i for i in now if i in got and pair(now[i]) != pair(got[i]))
+        if lost or moved: raise ValueError(f"vs current: {len(lost)} issued IDs missing, {len(moved)} changed pair")
+        only = sorted(set(got)-set(now)); print(f"restored-only IDs (owner must review): {len(only)}", only[:20])
+        diff = sorted(i for i in now if now[i].get("slugs") != got[i].get("slugs") or now[i].get("link") != got[i].get("link"))
+        print(f"slugs/link differences (owner must review by hand): {len(diff)}", diff[:20]); review = len(diff)
+    return c, review
+if __name__ == "__main__":
     a = sys.argv
-    if a[1]=="make": make(a[2],a[3],a[4])
-    else: print("VERIFY OK", verify(a[2],a[3],a[4] if len(a)>4 else None))
+    try:
+        if a[1] == "count": count(a[2], a[3])
+        elif a[1] == "make": make(a[2], a[3], a[4], a[5])
+        else:
+            c, review = verify(a[2], a[3], a[4], a[5] if len(a) > 5 else None)
+            print("VERIFY OK" if not review else "VERIFY OK (data) BUT REVIEW REQUIRED", c); sys.exit(3 if review else 0)
+    except (ValueError, OSError, KeyError, subprocess.CalledProcessError) as e: print("FAIL:", ascii(str(e))); sys.exit(1)
 ```
 
 ## Appendix C: offline smoke test script (documentation only)
 
 ```python
-# usage: py -I smoke.py <code-tar> <NEW empty folder>   (exits non-zero on any unexpected status)
-import sys, tarfile, os
+# usage: py -I smoke.py <code-tar> <NEW empty folder>
+# exit 0 = statuses OK and ZERO outbound attempts; 1 = status failure; 2 = statuses OK but the app TRIED to reach the network (all blocked)
+# Layer 1 (this guard) only sees Python sockets in this process; layer 2 (OS-level disconnect, runbook section 9) is mandatory too.
+import sys, tarfile, os, socket
 from pathlib import Path
+ATT = []
+def _deny(*a, **k): ATT.append(str(a[0]) if a else '?'); raise OSError("network denied by smoke guard")
+for n in ("connect","connect_ex"): setattr(socket.socket, n, _deny)
+for n in ("create_connection","getaddrinfo","gethostbyname"): setattr(socket, n, _deny)
+try: socket.create_connection(("203.0.113.1", 9), 1)   # self-test: reserved TEST-NET address, must be blocked in-process
+except OSError: pass
+assert len(ATT) == 1, "guard self-test failed"; ATT.clear()
 tar, dst = Path(sys.argv[1]), Path(sys.argv[2]).resolve()
 dst.mkdir(parents=True, exist_ok=False)
 with tarfile.open(tar) as t:
@@ -560,5 +748,6 @@ bad = 0
 for p, want in EXPECT.items():
     r = c.get(p); ok = r.status_code == want and len(r.data) > 0
     bad += not ok; print("OK  " if ok else "FAIL", r.status_code, len(r.data), p)
-sys.exit(1 if bad else 0)
+print("outbound connection attempts (all blocked):", len(ATT), sorted(set(ATT)))
+sys.exit(1 if bad else (2 if ATT else 0))
 ```
