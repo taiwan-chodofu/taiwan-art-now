@@ -152,13 +152,19 @@ _validate_exhibitions.VALIDATION_LOG_FILE = str(_ISOLATED_VALIDATION_LOG_FILE)
 # to exercise that must point app.__file__ at a temp dir (see
 # tests/test_test_isolation_guards.py). This is a test-time backstop only;
 # production behaviour is unchanged.
+# dir_fd handling: shutil.rmtree / tempfile cleanup call
+# os.unlink(<bare name>, dir_fd=<fd>). A bare name must be resolved against the
+# directory behind dir_fd, NOT the process cwd (the repo root in CI), otherwise
+# temp files that share a name with a real repo file are wrongly refused.
 # LIMITS (accurate scope, not a sandbox): this guard only wraps os.remove /
-# os.unlink called with a path. It does NOT cover dir_fd-relative calls (a
-# relative name plus dir_fd is not resolved against the repo root), nor any
-# other write or destructive operation: open(..., 'w'/'a'), shutil.*,
-# os.rename/os.replace, pathlib write/rename, etc. are all unguarded. Writes
-# are kept off tracked files by redirecting the known paths above, not by
-# this guard.
+# os.unlink. With dir_fd it maps the fd to a path via /proc/self/fd (Linux) or
+# fcntl.F_GETPATH (macOS); where neither works (or the fd cannot be mapped) it
+# falls back to refusing only when the target is the very same file (dev/inode)
+# as <real root>/<name>, which does not cover files in real subdirectories.
+# dir_fd is unsupported for unlink on Windows. It does NOT cover any other
+# write or destructive operation: open(..., 'w'/'a'), shutil.*, os.rename /
+# os.replace, pathlib write/rename, etc. are all unguarded. Writes are kept off
+# tracked files by redirecting the known paths above, not by this guard.
 # ---------------------------------------------------------------------------
 import os as _os  # noqa: E402
 
@@ -166,9 +172,39 @@ _real_remove = _os.remove
 _real_unlink = _os.unlink
 
 
-def _inside_real_root(path):
+def _dir_fd_path(dir_fd):
+    """Best-effort filesystem path of an open directory fd, else None."""
     try:
-        resolved = Path(_os.fspath(path)).resolve()
+        return _os.readlink(f"/proc/self/fd/{int(dir_fd)}")
+    except (OSError, ValueError, TypeError):
+        pass
+    try:
+        import fcntl
+        raw = fcntl.fcntl(int(dir_fd), fcntl.F_GETPATH, b"\0" * 1024)
+        return raw.split(b"\0", 1)[0].decode("utf-8", "surrogateescape")
+    except (ImportError, AttributeError, OSError, ValueError, TypeError):
+        return None
+
+
+def _same_file_in_real_root(name, dir_fd):
+    try:
+        target = _os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+        real = _os.stat(Path(_REAL_ROOT) / name, follow_symlinks=False)
+    except (OSError, ValueError, TypeError):
+        return False
+    return _os.path.samestat(target, real)
+
+
+def _inside_real_root(path, dir_fd=None):
+    try:
+        raw = _os.fspath(path)
+        if dir_fd is not None and not _os.path.isabs(raw):
+            base = _dir_fd_path(dir_fd)
+            if base is None:
+                # fd cannot be mapped to a path: narrowest safe fallback.
+                return _same_file_in_real_root(raw, dir_fd)
+            raw = _os.path.join(_os.fsdecode(base), _os.fsdecode(raw))
+        resolved = Path(raw).resolve()
     except (TypeError, ValueError, OSError):
         return False
     try:
@@ -179,13 +215,13 @@ def _inside_real_root(path):
 
 
 def _guarded_remove(path, *args, **kwargs):
-    if _inside_real_root(path):
+    if _inside_real_root(path, kwargs.get("dir_fd")):
         raise PermissionError(f"test isolation: refusing to delete real repo file {path!s}")
     return _real_remove(path, *args, **kwargs)
 
 
 def _guarded_unlink(path, *args, **kwargs):
-    if _inside_real_root(path):
+    if _inside_real_root(path, kwargs.get("dir_fd")):
         raise PermissionError(f"test isolation: refusing to delete real repo file {path!s}")
     return _real_unlink(path, *args, **kwargs)
 

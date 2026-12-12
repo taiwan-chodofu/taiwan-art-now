@@ -70,6 +70,98 @@ class RefreshCacheDeletionTest(unittest.TestCase):
             os.unlink(REAL_ROOT / "cache.json")
 
 
+_HAS_DIR_FD = tests._real_unlink in os.supports_dir_fd
+_REAL_NAMES = ("registry.json", "archive.json", "registry.json.backup")
+
+
+@unittest.skipUnless(_HAS_DIR_FD, "os.unlink(dir_fd=...) unsupported on this platform")
+class DirFdUnlinkGuardTest(unittest.TestCase):
+    """CI regression (Python 3.12.16): shutil.rmtree / tempfile cleanup calls
+    os.unlink(<bare name>, dir_fd=<tmpdir fd>). The guard used to resolve the
+    bare name against the process cwd (the repo root in CI), refusing to delete
+    temp files that merely share a name with a real repo file."""
+
+    def _open_dir(self, path):
+        fd = os.open(str(path), os.O_RDONLY)
+        self.addCleanup(os.close, fd)
+        return fd
+
+    def test_dir_fd_unlink_of_temp_file_named_like_repo_file_succeeds(self):
+        for name in _REAL_NAMES:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as d:
+                (Path(d) / name).write_text("x", encoding="utf-8")
+                fd = os.open(d, os.O_RDONLY)
+                try:
+                    os.unlink(name, dir_fd=fd)
+                finally:
+                    os.close(fd)
+                self.assertFalse((Path(d) / name).exists())
+
+    def test_rmtree_and_tempdir_cleanup_with_repo_like_names_succeed(self):
+        import shutil
+        td = tempfile.TemporaryDirectory()
+        for name in _REAL_NAMES:
+            (Path(td.name) / name).write_text("x", encoding="utf-8")
+        td.cleanup()  # must not raise PermissionError
+        self.assertFalse(Path(td.name).exists())
+        with tempfile.TemporaryDirectory() as d2:
+            (Path(d2) / "sub").mkdir()
+            (Path(d2) / "sub" / "archive.json").write_text("x", encoding="utf-8")
+            shutil.rmtree(Path(d2) / "sub")
+            self.assertFalse((Path(d2) / "sub").exists())
+
+    def test_dir_fd_pointing_at_real_root_is_refused(self):
+        # Nonexistent probe name: if the guard ever failed this would raise
+        # FileNotFoundError (test fails) instead of deleting a real file.
+        fd = self._open_dir(REAL_ROOT)
+        with self.assertRaises(PermissionError):
+            os.unlink("no_such_probe_file.json", dir_fd=fd)
+        with self.assertRaises(PermissionError):
+            os.remove("no_such_probe_file.json", dir_fd=fd)
+
+    def test_dir_fd_pointing_at_real_subdirectory_is_refused(self):
+        fd = self._open_dir(REAL_ROOT / "tests")
+        with self.assertRaises(PermissionError):
+            os.unlink("no_such_probe_file.json", dir_fd=fd)
+
+    def test_absolute_and_relative_paths_to_real_files_still_refused(self):
+        with tempfile.TemporaryDirectory() as fake:
+            fake_root = Path(fake).resolve()
+            victim = fake_root / "registry.json"
+            victim.write_text("keep", encoding="utf-8")
+            cwd = os.getcwd()
+            with patch.object(tests, "_REAL_ROOT", fake_root):
+                os.chdir(fake_root)
+                try:
+                    with self.assertRaises(PermissionError):
+                        os.unlink(str(victim))  # absolute
+                    with self.assertRaises(PermissionError):
+                        os.unlink("registry.json")  # relative, no dir_fd
+                    fd = self._open_dir(fake_root)
+                    with self.assertRaises(PermissionError):
+                        os.unlink("registry.json", dir_fd=fd)  # existing real file
+                finally:
+                    os.chdir(cwd)
+            self.assertEqual(victim.read_text(encoding="utf-8"), "keep")
+
+    def test_fallback_without_fd_path_lookup_refuses_same_file_only(self):
+        # Platforms where the fd cannot be mapped to a path: the guard falls
+        # back to a same-file (dev/inode) check against <real root>/<name>.
+        with tempfile.TemporaryDirectory() as fake, tempfile.TemporaryDirectory() as other:
+            fake_root = Path(fake).resolve()
+            (fake_root / "archive.json").write_text("keep", encoding="utf-8")
+            (Path(other) / "archive.json").write_text("tmp", encoding="utf-8")
+            with patch.object(tests, "_REAL_ROOT", fake_root), \
+                 patch.object(tests, "_dir_fd_path", return_value=None):
+                fd = self._open_dir(fake_root)
+                with self.assertRaises(PermissionError):
+                    os.unlink("archive.json", dir_fd=fd)
+                ofd = self._open_dir(other)
+                os.unlink("archive.json", dir_fd=ofd)  # same name, different file: allowed
+            self.assertTrue((fake_root / "archive.json").exists())
+            self.assertFalse((Path(other) / "archive.json").exists())
+
+
 class NetworkDenialTest(unittest.TestCase):
     def test_external_dns_and_connect_are_blocked(self):
         with self.assertRaises(tests.NetworkAccessBlocked):
