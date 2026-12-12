@@ -795,7 +795,7 @@ question. Each option text is quoted exactly. Status labels follow 15.12.
 | 5 | Pending file or direct write to `manual_exhibitions.json` | 「承認待ち用の別ファイルに一時置く（推奨）」 | **RESOLVED, firm.** This confirms the design's existing default (4.1, `submissions/pending/`). The conditional "direct write" lean in 15.12 is superseded. No code changed. |
 | 8 | Fuzzy-duplicate handling (`duplicate_review_confirmed`) | 「差分表示を実装してから最終決定（推奨）」 | **Decision recorded; condition now built in scratch; final rule still pending the owner.** The owner made the final decision depend on a diff display existing first. That display now exists as a scratch prototype (below). The fuzzy-match-with-confirm-flag rule is **not yet finalized**. That needs the owner to look at this display and confirm. The rule "an exact match against an unidentified or archived row is never overridable" (15.5) is unchanged. |
 | 14 | Git history on GitHub as the only durable copy | 「認める（パイロット規模なので十分）」 | **RESOLVED, firm-with-caveat.** Accepted **only for the 1–3-exhibition pilot (15.9)**. This is **not** a general backup policy. Before any larger scale, an independent copy plus a restore drill (15.7) is required again. Gate 1's "independent backup / restore drill" stays open beyond the pilot. |
-| 15 | Protect `main` against force-push and deletion | (owner decided to enable it) | **Owner-decided, PENDING MANUAL EXECUTION BY THE OWNER. Not done.** The owner wants branch protection on `main` that blocks force-pushes and deletion. This needs repository admin rights through GitHub Settings → Branches (or an authenticated API call). No agent session in this environment has that access, and executing it is **explicitly out of scope for any agent here**. No write API call was attempted. **Read-only check (unauthenticated, 2026-12-10):** `GET /repos/taiwan-chodofu/taiwan-art-now/branches/main` returns `"protected": false` and `protection.enabled: false`. After the owner enables it, the same public call can confirm `"protected": true`. (`GET .../branches/main/protection`, which shows the detailed rules, returns `401` without auth.) |
+| 15 | Protect `main` against force-push and deletion | (owner decided to enable it) | **Owner-decided, PENDING MANUAL EXECUTION BY THE OWNER. Not done (at the time this row was written).** The owner wants branch protection on `main` that blocks force-pushes and deletion. This needs repository admin rights through GitHub Settings → Branches (or an authenticated API call). No agent session in this environment has that access, and executing it is **explicitly out of scope for any agent here**. No write API call was attempted. **Read-only check (unauthenticated, 2026-12-10):** `GET /repos/taiwan-chodofu/taiwan-art-now/branches/main` returns `"protected": false` and `protection.enabled: false`. After the owner enables it, the same public call can confirm `"protected": true`. (`GET .../branches/main/protection`, which shows the detailed rules, returns `401` without auth.) *(2026-12-12 follow-up, superseding the "Not done" status above: the owner has since performed this manual action. A fresh unauthenticated check on 2026-12-12 now returns `"protected": true`. See §20 for the full re-confirmation. The text above is kept as it was written at the time.)* |
 | 6.3 | Permission check: read-scoped token or not | 「認証なしの公開 APIで代替（推奨）」 | **RESOLVED, with a narrower guarantee than the token check.** No token is created. A scratch prototype derives the merger's permission from unauthenticated public responses. It works only in the single case described below, and it fails closed in every other case. |
 
 #### Item 8: diff display (scratch prototype)
@@ -850,13 +850,18 @@ this. Widening the detector would be a new matching subsystem and was not done.
 | `/issues/166/events` | 200 | exactly one `merged` event: actor `taiwan-chodofu`, `commit_id` = the merge commit, `performed_via_github_app: null` |
 | `/issues/166/comments` | 200 | `author_association` per comment (`OWNER`) |
 | `/commits/f4086ea…` (the merge commit) | 200 | committer `web-flow`, `verification.verified: true` (`valid`), 2 parents |
-| `/branches/main` | 200 | `protected: false` |
+| `/branches/main` | 200 | `protected: false` (as of 2026-12-10; see 2026-12-12 follow-up note below) |
 | `/branches/main/protection` | **401** | none |
 | `POST https://api.github.com/graphql` | **403** (returned a rate-limit message) | none; not usable without auth |
 
 The unauthenticated REST limit is 60 requests per hour **per IP address**. The remaining count was seen
 falling from 54 to 45 during this check, and this egress IP may be shared with other users. Any
 `401/403/404/429` is treated as "not approved", never as "approved".
+
+(2026-12-12 follow-up, superseding the `/branches/main` row above: the owner has since enabled branch
+protection on `main`. A fresh unauthenticated `GET /branches/main` on 2026-12-12 now returns
+`"protected": true`. `/branches/main/protection` is unaffected by this and still returns `401` without
+auth. See §20 for the full re-confirmation. The table row above is kept as it was written at the time.)
 
 **What the prototype does.** `merge_record_from_public_api(fetch, owner, repo, pr)` never reads a
 permission level, because no unauthenticated endpoint provides one. It derives `admin` for exactly one
@@ -1015,16 +1020,20 @@ branched from `docs/exhibition-identity-simplified-editorial-approval` at `145bc
   diff is the whole PR. Multi-commit rebase merges are detected and rejected fail-closed. The
   single-commit case is a documented limitation that is not solved by design (the binding to the
   reviewed blob still holds in that case).
-- **`main` branch protection is still NOT enabled.** On 2026-12-11, an unauthenticated
+- **`main` branch protection is still NOT enabled (as of 2026-12-11).** On 2026-12-11, an unauthenticated
   `GET /repos/taiwan-chodofu/taiwan-art-now/branches/main` returned `"protected": false`. Enabling
   force-push and deletion protection is the owner's own manual action in GitHub Settings. Nothing here
-  attempts it.
+  attempts it. *(2026-12-12 follow-up, superseding this bullet: the owner has since performed that
+  manual action. A fresh unauthenticated check on 2026-12-12 now returns `"protected": true`. See §20
+  for the full re-confirmation. The text above is kept as it was written at the time.)*
 - **Backup.** The owner accepted git history as the sole durable backup **only for the 1–3-exhibition
   pilot**. Independent backup beyond that remains an open gap.
 
 ### 16.3 Open items after this increment
 
-1. `main` branch protection (owner's manual action; still `protected: false`).
+1. `main` branch protection (owner's manual action; still `protected: false` as of 2026-12-11 --
+   **RESOLVED 2026-12-12: the owner has since enabled it, and an independent unauthenticated check on
+   2026-12-12 confirms `protected: true`. See §20.**).
 2. Independent backup beyond git history, if the pilot grows beyond 1–3 exhibitions.
 3. Final fuzzy-duplicate override rule (owner decision; the tool refuses every override until then).
 4. Single-commit rebase ambiguity: rejected only where detectable; unresolved by design.
@@ -1521,3 +1530,32 @@ the resolved anchor. `WRITER_RETIRED = True`, every real data file
 `exhibition_details.json`) and every `.github/workflows/*.yml` file remained byte-identical against
 `main` after this commit, verified by sha256 on 2026-12-12. No GitHub write API call, no token, nothing
 merged, no PR opened.
+
+## 20. Addendum (2026-12-12): correction -- `main` branch protection is now enabled
+
+This section is a factual sync only; nothing here changes any code or data file, and only this
+document was touched.
+
+**What changed since item 15 (15.12/16.2) and 16.3 item 1.** Those passages, and the matching line in
+the 6.3 empirical-findings table (16.2), record that as of 2026-12-10/11 the owner had *decided* to
+enable branch protection on `main` but had not yet done so, and that an unauthenticated
+`GET /repos/taiwan-chodofu/taiwan-art-now/branches/main` returned `"protected": false`. The owner has
+since performed that manual action in GitHub Settings -> Branches (or an equivalent Ruleset), outside
+of any agent session, consistent with "executing it is explicitly out of scope for any agent here"
+as written at the time.
+
+**Independent re-confirmation (2026-12-12).** A fresh, unauthenticated
+`GET https://api.github.com/repos/taiwan-chodofu/taiwan-art-now/branches/main` was run again today and
+now returns `"protected": true` (top-level field). For completeness: the same response's nested
+`protection.enabled` field reads `false` and `protection.required_status_checks.enforcement_level`
+reads `"off"` -- this is the documented GitHub REST quirk where the top-level `protected` boolean (the
+one that governs force-push/deletion protection, which is what item 15 asked for) and the legacy nested
+`protection` object are not the same signal; `/branches/main/protection`, which would show the detailed
+rule set, still returns `401` without auth, same as before, so the specific rules (e.g. whether linear
+history or required reviews are also on) remain unconfirmed by this public check. What is now confirmed
+is exactly what item 15 asked about: `main` is protected.
+
+**Correction applied.** Item 15's status line (15.12/16.2 table), the 6.3 findings-table row for
+`/branches/main`, the 16.2 bullet, and 16.3 item 1 are all superseded by this section; each now carries
+a forward-pointer note rather than being silently rewritten. The text at each of those locations is
+kept as it was written at the time, per the same convention used for the 18.3 -> 19 correction above.
