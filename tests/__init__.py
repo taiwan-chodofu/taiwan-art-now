@@ -124,6 +124,129 @@ scraper.MANUAL_FILE = _ISOLATED_MANUAL_FILE
 scraper.ARCHIVE_FILE = _ISOLATED_ARCHIVE_FILE
 scraper.CACHE_FILE = _ISOLATED_CACHE_FILE
 
+# Follow-up to #148: the real scrape pipeline (fetch_all_exhibitions ->
+# _do_scrape_all -> _enrich_exhibitions / _validate_*) also appends to
+# validation_log.txt, dedup_log.txt and rewrites exhibition_details.json
+# (all tracked or repo-root files). Reproduced with plain
+# `py -m unittest tests.test_seo_canonical_hreflang`, which alone dirtied
+# exhibition_details.json and validation_log.txt. Redirect them as well.
+# Seed details with a one-time snapshot (read-only use of the real file).
+_ISOLATED_DETAILS_FILE = _ISOLATION_DIR / "exhibition_details.json"
+_real_details = _REAL_ROOT / "exhibition_details.json"
+if _real_details.exists():
+    shutil.copyfile(_real_details, _ISOLATED_DETAILS_FILE)
+_ISOLATED_VALIDATION_LOG_FILE = _ISOLATION_DIR / "validation_log.txt"
+_ISOLATED_DEDUP_LOG_FILE = _ISOLATION_DIR / "dedup_log.txt"
+
+scraper.DETAILS_FILE = str(_ISOLATED_DETAILS_FILE)
+scraper.VALIDATION_LOG_FILE = str(_ISOLATED_VALIDATION_LOG_FILE)
+scraper.DEDUP_LOG_FILE = str(_ISOLATED_DEDUP_LOG_FILE)
+
+import validate_exhibitions as _validate_exhibitions  # noqa: E402
+
+_validate_exhibitions.VALIDATION_LOG_FILE = str(_ISOLATED_VALIDATION_LOG_FILE)
+
+# ---------------------------------------------------------------------------
+# Guard 1: refuse deletion of anything under the real repo root. app.py's
+# index() does os.remove(<repo>/cache.json) on `?refresh=1`; tests that want
+# to exercise that must point app.__file__ at a temp dir (see
+# tests/test_test_isolation_guards.py). This is a test-time backstop only;
+# production behaviour is unchanged.
+# ---------------------------------------------------------------------------
+import os as _os  # noqa: E402
+
+_real_remove = _os.remove
+_real_unlink = _os.unlink
+
+
+def _inside_real_root(path):
+    try:
+        resolved = Path(_os.fspath(path)).resolve()
+    except (TypeError, ValueError, OSError):
+        return False
+    try:
+        resolved.relative_to(_REAL_ROOT)
+    except ValueError:
+        return False
+    return True
+
+
+def _guarded_remove(path, *args, **kwargs):
+    if _inside_real_root(path):
+        raise PermissionError(f"test isolation: refusing to delete real repo file {path!s}")
+    return _real_remove(path, *args, **kwargs)
+
+
+def _guarded_unlink(path, *args, **kwargs):
+    if _inside_real_root(path):
+        raise PermissionError(f"test isolation: refusing to delete real repo file {path!s}")
+    return _real_unlink(path, *args, **kwargs)
+
+
+_os.remove = _guarded_remove
+_os.unlink = _guarded_unlink
+
+# ---------------------------------------------------------------------------
+# Guard 2: block unintended external network access (requests, urllib,
+# raw sockets all bottom out in socket.getaddrinfo / socket.connect).
+# Loopback is allowed. Set TEST_ALLOW_NETWORK=1 to opt out deliberately.
+# ---------------------------------------------------------------------------
+import socket as _socket  # noqa: E402
+
+
+class NetworkAccessBlocked(OSError):
+    """Raised when a test tries to reach a non-loopback host."""
+
+
+_LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0", ""}
+
+
+def _is_loopback_host(host):
+    if host is None:
+        return True
+    if isinstance(host, bytes):
+        host = host.decode("ascii", "ignore")
+    return str(host).strip("[]").lower() in _LOOPBACK_HOSTS or str(host).startswith("127.")
+
+
+def _network_allowed():
+    return _os.environ.get("TEST_ALLOW_NETWORK") == "1"
+
+
+_real_getaddrinfo = _socket.getaddrinfo
+_real_connect = _socket.socket.connect
+_real_connect_ex = _socket.socket.connect_ex
+
+
+def _guarded_getaddrinfo(host, *args, **kwargs):
+    if not _network_allowed() and not _is_loopback_host(host):
+        raise NetworkAccessBlocked(f"test isolation: external DNS lookup blocked for {host!r}")
+    return _real_getaddrinfo(host, *args, **kwargs)
+
+
+def _guard_address(address):
+    if _network_allowed():
+        return
+    if isinstance(address, tuple) and address and not _is_loopback_host(address[0]):
+        raise NetworkAccessBlocked(f"test isolation: external connect blocked for {address[0]!r}")
+
+
+def _guarded_connect(self, address):
+    if self.family != getattr(_socket, "AF_UNIX", None):
+        _guard_address(address)
+    return _real_connect(self, address)
+
+
+def _guarded_connect_ex(self, address):
+    if self.family != getattr(_socket, "AF_UNIX", None):
+        _guard_address(address)
+    return _real_connect_ex(self, address)
+
+
+_socket.getaddrinfo = _guarded_getaddrinfo
+_socket.socket.connect = _guarded_connect
+_socket.socket.connect_ex = _guarded_connect_ex
+
 
 _SPAWNED_TEST_THREADS = []
 

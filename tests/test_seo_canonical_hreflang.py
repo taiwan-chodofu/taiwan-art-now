@@ -169,12 +169,16 @@ class RoutesPassCanonicalAndHreflangTest(unittest.TestCase):
         self.assertEqual(len(kwargs.get("hreflang_links") or []), 4)
 
     def test_index(self):
-        with patch.object(webapp, "render_template", return_value="ok") as render:
+        # app.py binds fetch_all_exhibitions at import (`from scraper import
+        # ...`), so patch the app-bound name; patching scraper.* is a no-op.
+        with patch.object(webapp, "fetch_all_exhibitions", return_value=[]), \
+             patch.object(webapp, "render_template", return_value="ok") as render:
             webapp.app.test_client().get("/")
         self._assert_kwargs(render, "https://taiwan-art-now.onrender.com/")
 
     def test_discover(self):
         with patch.object(webapp, "_load_master", return_value={"museums": [], "regions": {}, "categories": {}}), \
+             patch.object(webapp, "fetch_all_exhibitions", return_value=[]), \
              patch("scraper.fetch_all_exhibitions", return_value=[]), \
              patch.object(webapp, "render_template", return_value="ok") as render:
             webapp.app.test_client().get("/discover?lang=en")

@@ -6,6 +6,9 @@ import re
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 
+VALIDATION_LOG_FILE = os.path.join(os.path.dirname(__file__), 'validation_log.txt')
+
+
 def validate_exhibitions():
     # cache.json はローカルの一時キャッシュ（6時間TTL、gitで管理されない）で
     # 古くなっていることが多く、これを検証してもmanual_exhibitions.jsonへの
@@ -13,7 +16,7 @@ def validate_exhibitions():
     # 134件のまま、その間に171件まで追加されたデータが未検証だった）。
     # source of truthであるmanual_exhibitions.jsonを直接検証する。
     manual_path = os.path.join(os.path.dirname(__file__), 'manual_exhibitions.json')
-    log_path = os.path.join(os.path.dirname(__file__), 'validation_log.txt')
+    log_path = VALIDATION_LOG_FILE
 
     if not os.path.exists(manual_path):
         return

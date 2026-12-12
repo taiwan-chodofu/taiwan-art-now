@@ -1765,6 +1765,10 @@ def _scrape_generic(museum_id, exhibition_url):
 
 
 DETAILS_FILE = os.path.join(os.path.dirname(__file__), "exhibition_details.json")
+# Module-level so tests can redirect appends away from the tracked repo files.
+# Runtime values are identical to the previous inline os.path.join(...) calls.
+VALIDATION_LOG_FILE = os.path.join(os.path.dirname(__file__), "validation_log.txt")
+DEDUP_LOG_FILE = os.path.join(os.path.dirname(__file__), "dedup_log.txt")
 DETAILS_TTL_DAYS = 14
 
 
@@ -1947,7 +1951,7 @@ def _run_validation(exhibitions):
     if issues:
         from datetime import datetime, timezone, timedelta
         tw_now = datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M')
-        log_path = os.path.join(os.path.dirname(__file__), 'validation_log.txt')
+        log_path = VALIDATION_LOG_FILE
         with open(log_path, 'a', encoding='utf-8') as f:
             f.write(f"\n--- Validation {tw_now} ---\n")
             for issue in issues:
@@ -2423,7 +2427,7 @@ def _dedup_exhibitions(exhibitions):
         result.extend(keep)
 
     if dedup_log:
-        log_path = os.path.join(os.path.dirname(__file__), "dedup_log.txt")
+        log_path = DEDUP_LOG_FILE
         try:
             with open(log_path, "a", encoding="utf-8") as f:
                 from datetime import datetime, timezone, timedelta
