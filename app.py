@@ -435,7 +435,7 @@ def _get_localized(obj, lang):
 #
 # Query-string policy (fixed 2026-12-05 per ChatGPT's independent review of
 # PR #137): the *real* browser URL and GA4 keep every query param the
-# visitor actually arrived with (utm_*, fbclid, gclid, refresh=1, ...) --
+# visitor actually arrived with (utm_*, fbclid, gclid, ...) --
 # this policy only governs the canonical/hreflang/og:url *values*, which
 # must never vary by tracking params or every tracked click would look like
 # its own "canonical" page to search engines. Only `lang` plus each route's
@@ -506,12 +506,6 @@ def index():
     lang = request.args.get("lang", "zh")
     if lang not in UI_LABELS:
         lang = "zh"
-
-    force_refresh = request.args.get("refresh") == "1"
-    if force_refresh:
-        cache_path = os.path.join(os.path.dirname(__file__), "cache.json")
-        if os.path.exists(cache_path):
-            os.remove(cache_path)
 
     master = _load_master()
     exhibitions = fetch_all_exhibitions()
