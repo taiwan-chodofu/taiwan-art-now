@@ -21,7 +21,11 @@ _IMMUTABLE_IDEMPOTENCY_FIELDS = ("create_request_id", "create_request_fingerprin
 # gets the exact same immutability protection as the pre-existing
 # idempotency fields -- an ordinary edit/archive must never add, change, or
 # strip it, even to set the same value it already has.
-_IMMUTABLE_PROVENANCE_FIELDS = ("source",)
+#
+# `editorial_approval` (the stamp the batch mint writes: batch_id, merge_commit, batch_sha256, ...)
+# is added to the same list: it is written once by the mint (which sets it directly on the new
+# record, not through update_record) and ordinary edits/archives must never add, change or strip it.
+_IMMUTABLE_PROVENANCE_FIELDS = ("source", "editorial_approval")
 
 def update_record(original, changes):
     identity = original.get("exhibition_id")

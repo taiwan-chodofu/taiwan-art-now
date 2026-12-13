@@ -27,10 +27,11 @@ Two modes:
     mode cannot be pointed at the real data files without a separate,
     reviewed promotion step.
 
-Reuse, not rebuild: the primitives are imported from the reviewed scratch
-prototype module (tests/test_exhibition_identity_editorial_approval_verification.py)
-and scripts/exhibition_identity_lifecycle.py. That a tool imports a test
-module is a deliberate pilot-stage property, recorded as an open item.
+Reuse, not rebuild: the primitives are imported from
+scripts/exhibition_identity_editorial_approval.py (the prototype logic promoted
+VERBATIM out of tests/test_exhibition_identity_editorial_approval_verification.py,
+which now imports it back) and scripts/exhibition_identity_lifecycle.py. This
+module no longer imports anything from tests/.
 
 Fuzzy-duplicate override (owner decision 2026-12-11, option B, design doc
 section 17): a FUZZY candidate may proceed only if the reviewed batch item
@@ -92,7 +93,7 @@ from pathlib import Path
 from scripts.exhibition_identity import IdentityRegistry
 from scripts.exhibition_identity_lifecycle import _detect_likely_duplicate
 from scripts.exhibition_identity_snapshot import load_snapshot
-from tests import test_exhibition_identity_editorial_approval_verification as proto
+from scripts import exhibition_identity_editorial_approval as proto
 
 # Owner decision 2026-12-11 (option B): enabled ONLY with structured, officially
 # anchored source evidence (validate_override_evidence). Setting this to False

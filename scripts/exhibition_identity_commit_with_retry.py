@@ -19,7 +19,7 @@ from scripts.exhibition_identity_transaction import transaction
 from scripts.exhibition_identity_git_commit import commit_and_push
 
 
-def attempt_with_retry(path, mutate, message, *, max_attempts=3, run=subprocess.run):
+def attempt_with_retry(path, mutate, message, *, max_attempts=3, extra_paths=(), run=subprocess.run):
     if max_attempts < 1:
         raise ValueError("max_attempts must be at least 1")
     path = Path(path)
@@ -30,7 +30,7 @@ def attempt_with_retry(path, mutate, message, *, max_attempts=3, run=subprocess.
             run(["git", "reset", "--hard", "@{u}"], check=True)
         records = transaction(path, mutate)
         try:
-            result = commit_and_push(path, message, run=run)
+            result = commit_and_push(path, message, extra_paths=extra_paths, run=run)
         except subprocess.CalledProcessError as e:
             last_error = e
             continue
