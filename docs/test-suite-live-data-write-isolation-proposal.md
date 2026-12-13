@@ -1,6 +1,6 @@
 # Proposal: close the live-data write hole in the test suite (exhibition_details.json / validation_log.txt)
 
-Status: PARTLY IMPLEMENTED on branch `fix/test-suite-live-write-isolation` (items A, B, C and the test-side part of the ?refresh=1 guard; see section 6 for exactly what was done vs. what is still only proposed). No workflow (`.github/`) or data file is changed.
+Status: PARTLY IMPLEMENTED on branch `fix/test-suite-live-write-isolation` (items A, B, C and the test-side part of the ?refresh=1 guard, since superseded by PR #174; see section 6 for exactly what was done vs. what is still only proposed). No workflow (`.github/`) or data file is changed.
 Base: main at 2e16fcf435947cd6dea976615bcf3802e2f2031d. Investigated on Windows, Python 3.14, in a disposable clone.
 
 ## 1. Symptom
@@ -65,7 +65,7 @@ Not covered, and written by a code path reachable from `fetch_all_exhibitions()`
 | `validation_log.txt` | `scraper.py:1950-1954` (inline path, in `_run_validation`) | no constant exists to reassign |
 | `validation_log.txt` | `validate_exhibitions.py:16` (inline path) | same; only reached if a test runs that script (not observed) |
 
-Also noteworthy: `app.py:510-514`, `/?refresh=1` does `os.remove(<repo>/cache.json)` where the path is built from `app.__file__`, so it is an unisolated real path (cache.json is gitignored, so it never shows in `git status`; no current test passes `refresh=1`). Before the fix tests also had no network guard, so any un-mocked scraper call performed live HTTP.
+Also noteworthy: (historical, before PR #174) `app.py:510-514`, `/?refresh=1` did `os.remove(<repo>/cache.json)` where the path was built from `app.__file__`, so it was an unisolated real path (cache.json is gitignored, so it never shows in `git status`; no current test passes `refresh=1`). Before the fix tests also had no network guard, so any un-mocked scraper call performed live HTTP.
 
 The docstring claim that "the real files are not reachable from inside such a test run" is therefore true only for the three redirected files.
 
@@ -91,9 +91,9 @@ B. DONE - `tests/__init__.py` now also redirects `scraper.DETAILS_FILE` (seeded 
 
 C. DONE - test-time network guard in `tests/__init__.py`: `socket.getaddrinfo`, `socket.socket.connect` and `connect_ex` raise `tests.NetworkAccessBlocked` (an OSError) for any non-loopback host (requests and urllib both go through these). Loopback and AF_UNIX stay allowed. Opt out deliberately with `TEST_ALLOW_NETWORK=1`. The real-pipeline safety-net test still passes because enrichment errors are swallowed; it no longer touches the network.
 
-?refresh=1: DONE (test side only). `tests/__init__.py` wraps `os.remove`/`os.unlink` to raise PermissionError for any path inside the real repo root, so a test can never delete the real `cache.json`. `tests/test_test_isolation_guards.py` exercises `/?refresh=1` with `app.__file__` pointed at a temp dir. NOT changed: production behaviour (`?refresh=1` still deletes `<app dir>/cache.json` for any anonymous visitor; whether that is acceptable is a separate product/security decision, reported only).
+?refresh=1: DONE (test side only). `tests/__init__.py` wraps `os.remove`/`os.unlink` to raise PermissionError for any path inside the real repo root, so a test can never delete the real `cache.json`. `tests/test_test_isolation_guards.py` originally exercised `/?refresh=1` with `app.__file__` pointed at a temp dir. Update after PR #174: `/?refresh=1` no longer deletes `<app dir>/cache.json` (the param is inert), so that test now asserts a 200 response and that the cache file is retained byte-for-byte; a separate test keeps covering deletion of a same-named temp file.
 
-New tests: `tests/test_test_isolation_guards.py` (path redirection, defaults unchanged, delete guard, refresh handling, network denial incl. requests/urllib, loopback allowed).
+New tests: `tests/test_test_isolation_guards.py` (path redirection, defaults unchanged, delete guard, inert refresh param, network denial incl. requests/urllib, loopback allowed).
 
 Still only PROPOSED (not done):
 
