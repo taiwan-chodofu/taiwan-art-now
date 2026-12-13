@@ -115,7 +115,10 @@ class _Base(proto._Guard):
         return proto.fake_public_api(OWNER, owner_id, mc=mc, head=head, pr_number=pr, **kw)
 
     def good_extras(self):
-        return {f"{self.BASE}/branches/main/protection": GOOD_PROTECTION, f"{self.BASE}/rulesets": []}
+        w = split_ruleset_world(self.BASE)
+        w[f"{self.BASE}/branches/main/protection"] = ap.PublicApiUnavailable("403")
+        w[f"{self.BASE}/rulesets"] = ap.PublicApiUnavailable("403")
+        return w
 
     def build(self, pr=201, items=None, method="squash", api_kw=None, **kw):
         items = items or proto.items_for(1, f"b{pr}")
@@ -455,36 +458,44 @@ class PublishTests(_Base):
             self.pub({"status": "already_minted"})
         self.assertEqual(self.pushes(), [])
 
-    def test_protection_and_ruleset_evidence_must_prove_no_stale_merge_and_no_admin_bypass(self):
+    def test_ruleset_evidence_is_mandatory_and_classic_never_substitutes(self):
         rep, wd, _ = self.build()
-        prot, rs = f"{self.BASE}/branches/main/protection", f"{self.BASE}/rulesets"
+        B = self.BASE
+        eff, lst = f"{B}/rules/branches/main?per_page=100", f"{B}/rulesets?per_page=100&includes_parents=true"
         unavailable = ap.PublicApiUnavailable("403 not authorised")
+        pr_only = [r for r in split_ruleset_world(B)[eff] if r["type"] != "pull_request"]
         variants = {
-            "protection absent": {prot: None},
-            "empty protection": {prot: {}},
-            "no status checks object": {prot: dict(GOOD_PROTECTION, required_status_checks=None)},
-            "strict false": {prot: dict(GOOD_PROTECTION, required_status_checks={"strict": False, "contexts": ["x"]})},
-            "no checks": {prot: dict(GOOD_PROTECTION, required_status_checks={"strict": True, "contexts": []})},
-            "enforce_admins false": {prot: dict(GOOD_PROTECTION, enforce_admins={"enabled": False})},
-            "enforce_admins missing": {prot: {k: v for k, v in GOOD_PROTECTION.items() if k != "enforce_admins"}},
-            "force push allowed": {prot: dict(GOOD_PROTECTION, allow_force_pushes={"enabled": True})},
-            "deletions allowed": {prot: dict(GOOD_PROTECTION, allow_deletions={"enabled": True})},
-            "review bypass allowance": {prot: dict(GOOD_PROTECTION, required_pull_request_reviews={"bypass_pull_request_allowances": {"users": [{"login": "x"}], "teams": [], "apps": []}})},
-            "ruleset with bypass actors": {rs: [{"id": 7, "enforcement": "active"}], f"{rs}/7": {"name": "r", "bypass_actors": [{"actor_id": 5}]}},
-            "protection unreadable": {prot: unavailable},
-            "rulesets unreadable": {rs: unavailable},
+            "effective rules unreadable": {eff: unavailable},
+            "ruleset list unreadable": {lst: unavailable},
+            "current two-rule configuration": {eff: [r for r in split_ruleset_world(B)[eff] if r["type"] in ("deletion", "non_fast_forward")]},
+            "pull_request rule missing": {eff: pr_only},
+            "ruleset list empty": {lst: []},
+            "effective rules malformed": {eff: {"message": "x"}},
         }
         for label, extras in variants.items():
-            with self.subTest(label):
-                with self.assertRaises(drv.ProtectionUnverified):
-                    self.pub(rep, fetch=layered(self.fetch, extras))
+            for classic_label, classic in (("classic passes", {f"{B}/branches/main/protection": GOOD_PROTECTION, f"{B}/rulesets": []}),
+                                           ("classic unreadable", {})):
+                with self.subTest(f"{label} / {classic_label}"):
+                    with self.assertRaises(drv.ProtectionUnverified):
+                        self.pub(rep, fetch=layered(self.fetch, {**classic, **extras}))
         self.assertEqual(self.pushes(), [])
         self.assertEqual(self.bare_branches(), ["main", "pr-201"])
 
-    def test_inactive_ruleset_with_bypass_actors_does_not_block(self):
+    def test_weak_or_absent_classic_protection_cannot_weaken_proven_rulesets(self):
         rep, wd, _ = self.build()
-        rs = f"{self.BASE}/rulesets"
-        out = self.pub(rep, fetch=layered(self.fetch, {rs: [{"id": 7, "enforcement": "disabled"}]}))
+        B = self.BASE
+        for label, prot in (("absent", None), ("enforce_admins off", dict(GOOD_PROTECTION, enforce_admins={"enabled": False})),
+                            ("unreadable", ap.PublicApiUnavailable("403"))):
+            with self.subTest(label):
+                out = self.pub(rep, fetch=layered(self.fetch, {f"{B}/branches/main/protection": prot}))
+                self.assertIn(out["status"], ("pushed", "already_published"))
+
+    def test_disabled_ruleset_with_bypass_actors_does_not_block(self):
+        rep, wd, _ = self.build()
+        B = self.BASE
+        lst = f"{B}/rulesets?per_page=100&includes_parents=true"
+        listing = split_ruleset_world(B)[lst] + [{"id": 7, "enforcement": "disabled"}]
+        out = self.pub(rep, fetch=layered(self.fetch, {lst: listing, f"{B}/rulesets/7": {"id": 7, "enforcement": "disabled", "bypass_actors": [{"actor_id": 5}]}}))
         self.assertEqual(out["status"], "pushed")
 
     def test_happy_path_pushes_one_branch_once_never_main(self):
@@ -683,9 +694,12 @@ class FinalVerificationTests(_Base):
         with self.assertRaises(drv.StaleBase):
             drv.verify_mint_pr(rep, fetch=layered(self.fetch, {f"{self.BASE}/pulls/{MINT_PR}": ap.PublicApiUnavailable("404")}))
 
-    def test_pr_check_fails_closed_when_protection_lost_enforce_admins(self):
+    def test_pr_check_fails_closed_when_ruleset_protection_is_lost(self):
         rep, wd = self.published(291)
-        weak = layered(self.pr_view(rep), {f"{self.BASE}/branches/main/protection": dict(GOOD_PROTECTION, enforce_admins={"enabled": False})})
+        B = self.BASE
+        gone = [r for r in split_ruleset_world(B)[f"{B}/rules/branches/main?per_page=100"] if r["type"] != "required_status_checks"]
+        weak = layered(self.pr_view(rep), {f"{B}/rules/branches/main?per_page=100": gone,
+                                           f"{B}/branches/main/protection": GOOD_PROTECTION, f"{B}/rulesets": []})
         with self.assertRaises(drv.ProtectionUnverified):
             drv.verify_mint_pr(rep, fetch=weak)
 
@@ -774,6 +788,7 @@ class UrlAndWantSeenPreservationTests(_Base):
 
 SEVEN = ["audit", "browser", "seo", "venue-python", "holiday-tests", "venue-browser (chromium)", "venue-browser (webkit)"]
 RS_ID = 4242
+EXISTING_RS_ID = 29259398
 
 
 def good_ruleset_world(base):
@@ -788,6 +803,21 @@ def good_ruleset_world(base):
     return {f"{base}/rules/branches/main?per_page=100": eff,
             f"{base}/rulesets?per_page=100&includes_parents=true": [{"id": RS_ID, "name": "pilot", "enforcement": "active"}],
             f"{base}/rulesets/{RS_ID}": detail}
+
+
+def split_ruleset_world(base):
+    """The planned production layout (fixture, NOT live evidence): the existing ruleset 29259398 keeps deletion and
+    non_fast_forward; the temporary window ruleset carries ONLY pull_request (merge only) + the seven strict checks."""
+    w = good_ruleset_world(base)
+    eff_k, lst_k, det_k = f"{base}/rules/branches/main?per_page=100", f"{base}/rulesets?per_page=100&includes_parents=true", f"{base}/rulesets/{RS_ID}"
+    window = [r for r in w[eff_k] if r["type"] in ("pull_request", "required_status_checks")]
+    existing = [{"type": t, "ruleset_id": EXISTING_RS_ID, "ruleset_source_type": "Repository", "ruleset_source": base} for t in ("deletion", "non_fast_forward")]
+    w[eff_k] = existing + window
+    w[lst_k] = [{"id": EXISTING_RS_ID, "name": "main", "enforcement": "active"}, {"id": RS_ID, "name": "pilot-window-main", "enforcement": "active"}]
+    w[det_k] = dict(w[det_k], rules=[{"type": r["type"], "parameters": r["parameters"]} for r in window])
+    w[f"{base}/rulesets/{EXISTING_RS_ID}"] = {"id": EXISTING_RS_ID, "enforcement": "active", "bypass_actors": [], "current_user_can_bypass": "never",
+                                              "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}]}
+    return w
 
 
 class RulesetProtectionTests(unittest.TestCase):
@@ -829,22 +859,77 @@ class RulesetProtectionTests(unittest.TestCase):
     def rule(self, w, typ):
         return [r for r in self.eff(w) if r["type"] == typ][0]
 
-    def test_good_ruleset_evidence_passes_even_when_classic_is_403(self):
+    def test_good_ruleset_evidence_passes_when_classic_is_403(self):
         out = self.check(self.world())
         self.assertEqual(out["mode"], "ruleset")
         self.assertEqual(sorted(out["checks"]), sorted(SEVEN))
 
-    def test_classic_path_still_passes_and_is_preferred(self):
-        w = self.world(classic=GOOD_PROTECTION)
-        w[f"{self.B}/rulesets"] = []
-        self.assertNotEqual(self.check(w).get("mode"), "ruleset")
+    def test_classic_pass_never_substitutes_for_missing_invalid_or_unreadable_ruleset_evidence(self):
+        eff, lst, det = (f"{self.B}/rules/branches/main?per_page=100", f"{self.B}/rulesets?per_page=100&includes_parents=true", f"{self.B}/rulesets/{RS_ID}")
+        def two_rule(w):
+            w[eff] = [r for r in w[eff] if r["type"] in ("deletion", "non_fast_forward")]
+        cases = {"ruleset evidence absent": lambda w: [w.pop(k) for k in (eff, lst, det)],
+                 "effective rules unreadable": lambda w: w.__setitem__(eff, ap.PublicApiUnavailable("403")),
+                 "ruleset list unreadable": lambda w: w.__setitem__(lst, ap.PublicApiUnavailable("500")),
+                 "detail unreadable": lambda w: w.__setitem__(det, ap.PublicApiUnavailable("404")),
+                 "effective malformed": lambda w: w.__setitem__(eff, "oops"),
+                 "list malformed": lambda w: w.__setitem__(lst, {"x": 1}),
+                 "current two-rule configuration": two_rule,
+                 "required checks rule missing": lambda w: w.__setitem__(eff, [r for r in w[eff] if r["type"] != "required_status_checks"]),
+                 "non-strict": lambda w: self.rule(w, "required_status_checks")["parameters"].__setitem__("strict_required_status_checks_policy", False),
+                 "squash allowed": lambda w: self.rule(w, "pull_request")["parameters"].__setitem__("allowed_merge_methods", ["squash", "merge"]),
+                 "bypass actor": lambda w: self.detail(w).__setitem__("bypass_actors", [{"actor_id": 1}])}
+        for label, fn in cases.items():
+            with self.subTest(label):
+                w = self.world(classic=GOOD_PROTECTION)
+                w[f"{self.B}/rulesets"] = []
+                fn(w)
+                with self.assertRaises(drv.ProtectionUnverified):
+                    self.check(w)
 
-    def test_classic_403_alone_is_not_proof_and_not_absence(self):
-        w = self.world()
-        for k in [k for k in w if "rules/branches" in k or k.endswith("includes_parents=true") or f"/rulesets/{RS_ID}" in k]:
-            del w[k]
-        with self.assertRaises(drv.ProtectionUnverified):
-            self.check(w)
+    def test_classic_state_cannot_change_a_valid_ruleset_result(self):
+        for label, classic in (("passes", GOOD_PROTECTION), ("403", None), ("weak", dict(GOOD_PROTECTION, enforce_admins={"enabled": False})),
+                               ("malformed", ["x"])):
+            with self.subTest(label):
+                w = self.world(classic=classic)
+                out = self.check(w)
+                self.assertEqual(out["mode"], "ruleset")
+                self.assertEqual(sorted(out["checks"]), sorted(SEVEN))
+
+    def test_planned_split_rulesets_pass(self):
+        w = split_ruleset_world(self.B)
+        w[f"{self.B}/branches/main/protection"] = ap.PublicApiUnavailable("403")
+        w[f"{self.B}/rulesets"] = ap.PublicApiUnavailable("403")
+        out = self.check(w)
+        self.assertEqual(out["mode"], "ruleset")
+        self.assertEqual(out["rulesets"], sorted([EXISTING_RS_ID, RS_ID]))
+
+    def test_split_layout_refuses_duplicate_deletion_or_non_fast_forward(self):
+        for typ in ("deletion", "non_fast_forward"):
+            with self.subTest(typ):
+                w = split_ruleset_world(self.B)
+                w[f"{self.B}/rules/branches/main?per_page=100"].append({"type": typ, "ruleset_id": RS_ID})
+                with self.assertRaises(drv.ProtectionUnverified):
+                    self.check(w)
+
+    def test_split_layout_refuses_when_one_half_is_missing_disabled_or_bypassable(self):
+        B = self.B
+        def drop_existing(w):
+            w[f"{B}/rules/branches/main?per_page=100"] = [r for r in w[f"{B}/rules/branches/main?per_page=100"] if r["ruleset_id"] != EXISTING_RS_ID]
+        def existing_disabled(w):
+            w[f"{B}/rulesets?per_page=100&includes_parents=true"][0]["enforcement"] = "disabled"
+        def existing_bypass(w):
+            w[f"{B}/rulesets/{EXISTING_RS_ID}"]["bypass_actors"] = [{"actor_id": 5}]
+        def window_disabled(w):
+            w[f"{B}/rulesets?per_page=100&includes_parents=true"][1]["enforcement"] = "disabled"
+        def existing_can_bypass(w):
+            w[f"{B}/rulesets/{EXISTING_RS_ID}"]["current_user_can_bypass"] = "always"
+        for fn in (drop_existing, existing_disabled, existing_bypass, window_disabled, existing_can_bypass):
+            with self.subTest(fn.__name__):
+                w = split_ruleset_world(B)
+                fn(w)
+                with self.assertRaises(drv.ProtectionUnverified):
+                    self.check(w)
 
     def test_evidence_is_refetched_on_every_call(self):
         log = []
@@ -983,12 +1068,6 @@ class RulesetProtectionTests(unittest.TestCase):
                 w.update(over)
                 with self.assertRaises(drv.ProtectionUnverified):
                     self.check(w)
-
-    def test_both_paths_failing_reports_both_reasons(self):
-        w = self.world()
-        w[f"{self.B}/rules/branches/main?per_page=100"] = ap.PublicApiUnavailable("403")
-        with self.assertRaisesRegex(drv.ProtectionUnverified, "classic.*rulesets"):
-            self.check(w)
 
 
 class RulesetProtectionIntegrationTests(_Base):

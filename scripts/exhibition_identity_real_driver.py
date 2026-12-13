@@ -377,18 +377,21 @@ def _ruleset_protection(fetch, owner, repo_name, branch="main"):
 
 
 def require_up_to_date_protection(fetch, owner, repo_name, branch="main"):
-    """Fresh evidence only (fetch must be OWNER-authenticated: the public API does not expose protection). Two
-    independent ways to prove that a stale merge is impossible and nobody can bypass: (1) classic branch protection
-    (the strict path, unchanged) or (2) GitHub rulesets (_ruleset_protection). A classic failure, absence or 403 is
-    NEVER taken as proof of absence and never as success: the ruleset path then has to prove everything on its own
-    evidence, and if neither does, the refusal names both reasons."""
+    """Fresh evidence only (fetch must be OWNER-authenticated: the public API does not expose protection).
+
+    The pilot-specific RULESET evidence (_ruleset_protection) is MANDATORY on every call: the seven exact GitHub
+    Actions checks, strict up-to-date policy, merge-commit-only pull request rule, deletion / non-fast-forward
+    prohibition and no bypass. Classic branch protection can never substitute for it: it does not prove the seven
+    checks, the merge-only rule or the GitHub Actions source, and a classic success is therefore not a way past a
+    missing or invalid ruleset. Classic protection and a classic 403/absence are not decision inputs either way (a
+    weak classic rule cannot weaken an independently proven ruleset); the classic result is only reported."""
+    evidence = _ruleset_protection(fetch, owner, repo_name, branch)
     try:
-        return _classic_protection(fetch, owner, repo_name, branch)
-    except ProtectionUnverified as classic_err:
-        try:
-            return _ruleset_protection(fetch, owner, repo_name, branch)
-        except ProtectionUnverified as ruleset_err:
-            raise ProtectionUnverified(f"neither evidence path proves protection. classic: {classic_err}; rulesets: {ruleset_err}") from ruleset_err
+        _classic_protection(fetch, owner, repo_name, branch)
+        evidence["classic"] = "also proven (informational only)"
+    except Exception as e:  # informational: must never change the decision, whatever shape classic evidence has
+        evidence["classic"] = f"not proven, ignored: {type(e).__name__}"
+    return evidence
 
 
 # ------------------------------------------------------------------ build (local only)
