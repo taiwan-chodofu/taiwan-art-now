@@ -62,6 +62,10 @@ def commit_and_push(path, message, *, extra_paths=(), strict_staging=False, run=
         if extra:
             raise StagingGuardError("refusing to commit: staged paths outside the allowed set: " + ", ".join(sorted(extra)))
     staged = run(["git", "diff", "--cached", "--quiet"])
+    if strict_staging and staged.returncode not in (0, 1):
+        # `--quiet` exits 0 (nothing staged) or 1 (something staged); anything else is a git error,
+        # which the legacy code reads as "has changes" and commits. Strict mode fails closed instead.
+        raise StagingGuardError(f"git diff --cached --quiet failed (rc={staged.returncode}): fail closed")
     if staged.returncode == 0:
         return {"status": "no_changes"}
     run(["git",
