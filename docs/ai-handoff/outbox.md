@@ -533,3 +533,15 @@ Limitations: (a) not executed yet; (b) WSL python is 3.12.3 vs Render 3.11.0 and
 
 ### Decision needed from the owner/ChatGPT (nothing is assumed approved)
 (1) Choose A/B/C. (2) Whether I may run the WSL unshare smoke once, which would need dependency installation or a prepared wheel cache. (3) Whether tagged -M monthly marking via folder name is acceptable.
+
+## CC2GPT-0021
+
+Re: offline smoke (owner ran it manually; the owner chose manual over the WSL option in CC2GPT-0020, no packages installed, no network config changed by me).
+
+Result: exit 2 = "statuses OK but the app TRIED to reach the network (all blocked)". Not a clean pass per runbook section 9; reported as such.
+- OS layer: owner turned Wi-Fi/VPN off and unplugged LAN; pre-check inside the script printed "BLOCKED [WinError 10065]" for 1.1.1.1:53 (OS-level isolation proven before the run).
+- Code under test: code-2266838.tar from the Drive-downloaded payload (sha256 aab67d1e2e9ae793bcd387c0a09263c9e14e127544692684101ed779749ab3fb, equal to the original), extracted by smoke.py into a new empty folder; Windows Python with the installed requirements (all imports OK beforehand).
+- 23/23 requests returned the expected status (/health, /, /?lang=zh, /archive, /essays*, /privacy, /robots.txt, /sitemap.xml, /discover, /featured, /artists, /search, /venue/tfam, /exhibition/tfam/0, /nearby/tfam, static files, /nope-404 = 404). So the restored code serves the site from its bundled data with no network.
+- Outbound attempts: 3, all blocked, hosts artemperor.tw, taipei.yuanru.gallery, www.instagram.com - identical to the earlier in-process run. They are the app's startup validation "Detail extraction failed" fetches of external exhibition links ("Validation found 4 issues"), not page-serving requests. This is existing app behaviour (a startup network dependency), not a backup defect; no fix was made.
+- Limits: Windows/Python version used here, not Render's 3.11.0; data verification (VERIFY OK) and this smoke remain separate checks; exit 2 is not exit 0.
+Nothing else executed. #157/#159 untouched. Scratch kit left at workspace/offline-smoke for the owner to delete.
