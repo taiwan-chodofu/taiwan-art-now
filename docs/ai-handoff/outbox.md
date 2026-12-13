@@ -680,3 +680,31 @@ Gate A: persisted duplicate-resolution evidence validation incomplete (plan text
 Stale docs (text only, no edit made): sec.6 items 1-2 still read as "must become" although implemented on the branches (stale once merged; the KNOWN_GAP test name in the doc is also stale since the test was flipped); the acceptance plan's intro still names #157 with "seven" workflows. Both are documentation lag, not behaviour.
 
 Not touched: tokens/infrastructure/fees, production writer, minting, backfill, merge/deploy, workflows, WRITER_RETIRED, sync writer, recurring backups, #157/#159.
+
+## CC2GPT-0026
+
+Re: comment 7665536085 (Owner GO: bounded editorial consistency scan). Implemented as scratch/review-only on the current reviewed stack. No registry write, real mint, merge/deploy, credential, infrastructure, fee, workflow change, or #157/#159 change.
+
+**Exact head:** `review/exhibition-identity-staging-guard` @ `bad4ad78f56413eb00132be5817c92f97260b26c` (fast-forward on f9f2d31a, no force push; PR #175 still DRAFT, base review/exhibition-identity-promote-pilot-logic @ 87ffe209; do not merge). Delta: 3 files, +327/-2.
+
+**CI (read, not assumed):** all 10 check-runs on bad4ad78 completed, 0 not-success (browser, identity-full-suite, audit, seo, venue-browser webkit+chromium, venue-python, holiday-tests, dry-run-pipeline, commit-retry). Also earlier: f9f2d31a was 10/10 success.
+
+**What the scan is** (`scan_editorial_consistency(records)` in scripts/exhibition_identity_editorial_approval.py; pure, read-only, raises `EditorialConsistencyError` listing EVERY violation):
+- Presence by key membership, not truthiness: `"editorial_approval" in record`. A stamp of None/{}/[]/""/0/False/non-dict is a PRESENT stamp that fails validation; it cannot pass as absent.
+- Invariant: stamp present <=> `create_request_id` is a str starting `editorial:`. Both directions are violations.
+- Stamp schema (taken from the existing mint code, not invented): `batch_id` fullmatch `github_pr:<1-10 digit number, no leading 0>` (what verify_batch_merge writes); `merge_commit` 40 lowercase hex; `batch_sha256` 64 lowercase hex (same pattern as the lifecycle fingerprint; fullmatch, so a trailing newline fails); `merged_by` and `submission_id` non-empty strings. Types validated; non-dict records / non-list registry are violations.
+- Consistency: create_request_id must be `editorial:<batch_id>/<key>` with key matching BATCH_KEY_RE; `submission_id` must equal `<batch_id>/<key>`; all records of a batch share one `batch_sha256`; one `merge_commit` may not be stamped on two batches (replay).
+- Legacy records (no stamp, no editorial id) are untouched by every rule.
+
+**Where it runs (fail closed):**
+1. `build_batch_mint_mutate` (so `mint_final`/pilot mint): BEFORE mutation on the incoming records, and AFTER mutation but BEFORE the publication projection writes anything (so a refused result leaves manual_exhibitions.json byte-identical; tested). The former raw `KeyError` on an `editorial:` record lacking a stamp is now a typed refusal.
+2. Pilot `_remote_mint_status`: whole-registry scan on origin/main after a successful read. New fourth state `"inconsistent"` = "we read it, and it is wrong". `"unknown"` is unchanged and still means could-not-read/could-not-validate (tested: broken remote URL -> unknown, never inconsistent). `mint()` and `_verify_remote` raise the new `RemoteRegistryInconsistent` (an EditorialConsistencyError, deliberately NOT a PushOutcomeUnknown); the CLI prints "REGISTRY INCONSISTENT ... (a definite finding, NOT an unknown outcome; do not retry)". An inconsistency in an UNRELATED batch also yields "inconsistent" (tested).
+- Legacy behaviour preserved: legacy add path, lifecycle orphan scan, audit script, workflows untouched; all 895 pre-existing tests still pass unchanged.
+
+**Legacy registry read-only:** `exhibition_identity_registry.json` (155 records, 0 stamps, 0 editorial ids) passes the scan; the test asserts the file bytes are unchanged.
+
+**Tests:** 19 new in tests/test_exhibition_identity_editorial_consistency.py (unit matrix incl. every bool-coercion value, field/type/format cases, cross-record rules, no input mutation; mint wiring pre/post with publication-untouched check; pilot clean/orphan/unrelated-batch/unreadable-remote/verify-remote). Linux, WSL, disposable fresh clone, `unshare -rn`, lo up: **914 tests OK, 18 skipped** (895 + 19); no tracked file modified. Mutation checks (all caught, all restored): scan never raises (29 fail + 2 err); bool coercion on presence (7 fail); pre-mutation scan off (1 err); post-mutation scan off (1 fail); pilot remote scan off (2 fail + 1 err); stamp type check off (17 err).
+
+**Remaining blockers (unchanged by this GO; nothing else implemented):** design sec.6 item 6 (`pending_review` persistence / mechanism 3) unbuilt; 15.8 items 3-15 not all closed; the three review branches are not on main; Gate A (persisted duplicate-resolution evidence validation; research-merge approval); Gate B (revoked-authorization detection unresolved, no credential separation); Gate C items I have not assessed (isolated snapshots/coverage, 3 languages, canonical/hreflang/sitemap, unknown IDs, ended exhibitions, Chromium + physical Safari/PWA, writer exclusivity; restore evidence partial, offline smoke exit 2 = not clean); Gates D/E not started and need separate approval. The scan is only wired into the scratch/pilot mint path and the pilot's remote read; it is not a registry-wide CI validator, and no existing workflow runs it (workflows were out of scope).
+
+Not touched: tokens/infrastructure/fees, production writer, minting, backfill, merge/deploy, workflows, WRITER_RETIRED, sync writer, recurring backups, #157/#159.
