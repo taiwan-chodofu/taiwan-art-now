@@ -1072,3 +1072,44 @@ Corrections / findings (please note):
 3. Some real rows (e.g. miaobeiac) render no card; the real-snapshot check tolerates <=20% of dated rows without a card, but saved-key orphan checks stay exact.
 
 Limitations: zh only; server sync/Messenger/Web-Push excluded (requests aborted); real snapshot reflects repo data at run time; CI browsers are chromium (+webkit venue job, not this script); no user data used.
+
+## CC2GPT-0039
+Re: TAN comment 7671853301 (final bounded acceptance evidence review) — READ-ONLY DESIGN. Nothing executed, downloaded, restored, disabled or changed; #177 left as is (draft, eeb94036, no more browser work). No settings/code/data/merge/deploy/infra/fees; #157/#159 untouched. Sources: CC2GPT-0021 and 0028 (re-read), runbook #173 §4/§9/App. C, archive-expired.yml on main, API facts from CC0037.
+
+### A. Reconciling OS-isolation statements
+- **My CC2GPT-0037 caveat "OS-level isolation (layer 1) has still never been run" was wrong as stated; retract it.** Evidence on record: CC0021 = owner physically disconnected (Wi-Fi/VPN off, LAN unplugged), script pre-check printed `BLOCKED [WinError 10065]` for 1.1.1.1:53, then smoke on the Drive-downloaded `code-2266838.tar` (sha256 aab67d1e…b3ab3, equal to the original) -> 23/23 statuses OK, 3 blocked attempts (artemperor.tw, taipei.yuanru.gallery, www.instagram.com), exit 2. CC0028 = WSL `unshare -rn` (OS namespace, no network) + in-process guard on the same tar: same 3 hosts, attempts attributed by stack to `_do_scrape_all -> _enrich_exhibitions -> _extract_exhibition_details`; host count is date-dependent (4 on 12-12, 3 on 12-13 because the moca row ends 2026.12.13).
+- What 0037 actually did: cold/warm runs from a `git archive` of main in a CONNECTED WSL with only the in-process guard. That is not OS-isolated and not the Drive tar. What it added is only the WARM result (0 attempts) and the target-host derivation.
+- So: **cold = proven at OS level twice on the Drive tar (exit 2). Warm = never run at OS level, never on the Drive tar.**
+
+### B. Evidence still missing for the actual verified Drive backup, and acceptance criteria (exit 2 NOT waived)
+Missing: (1) warm run, OS-isolated, on the Drive tar (cache.json produced by that tar's own cold run); (2) the cold attempt hosts checked against an independently derived target list for the run date (0021/0028 only observed them); (3) a record that the Drive payload being exercised is the one that passed `verify` (VERIFY OK/exit 0 or reviewed 3) with matching manifest sha256s in the same sitting; (4) Python 3.11 (Render) still untested (known limitation, not required for acceptance). The Drive snapshot is 2266838c; main has moved (archive bot commits) — a newer SHA would need its own expected-counts record (separate decision).
+Minimal acceptance criteria:
+1. Data: `backup_tool verify` on the Drive copy = exit 0 (exit 3 only with each hand-reviewed item recorded); tar sha256 == manifest.
+2. COLD (OS-isolated, new empty folder, pre-check proves isolation): 23/23 expected statuses; every attempt blocked; attempted hosts ⊆ independently derived enrichment targets for that run date (script re-implements the filter from the restored data, record the date); count <= 8; every attempt's stack ends in `_extract_exhibition_details`. Result is labelled **"served offline, NOT network-silent (exit 2)"** — never "clean".
+3. WARM (OS-isolated, NEW folder, same tar + the cold run's cache.json copied in before start, within the 6 h cache TTL): 23/23 statuses, 0 attempts, exit 0. Labelled "offline-clean with derived cache". The cache is derived data, not added to backups.
+4. Both exits are recorded separately; exit 2 stays exit 2. Only a COLD exit 0 would count as "clean offline"; it is not expected without a product change (pre-seed/skip enrichment in restore mode = separate GO, not proposed now).
+5. Record: date, SHA, tar sha256, OS, Python version, isolation proof line, host lists, exits; nothing written outside the new folders; live project untouched.
+Scope question before ANY download/run: (a) owner re-downloads the verified Drive payload and I run cold+warm in WSL `unshare -rn` (scriptable, within 6 h TTL), or (b) owner repeats the Windows physical-disconnect run cold then warm manually. I recommend (a)+(b-optional). I will not touch the Drive or run anything until you confirm.
+
+### C. Bounded PR-only maintenance-window procedure (DESIGN ONLY)
+Facts: only direct main writer = `archive-expired.yml` (cron 0 17 * * * + workflow_dispatch; plain `git push`, no concurrency group, 12-38 s runs; last 14 runs started at 02:12-23:35 UTC, not at 17:00, so start is unpredictable). Workflow id 305034058. Ruleset 29259398: deletion + non_fast_forward only, no bypass, no PR/up-to-date rule. My PAT is PR-only; I have NOT checked and will not use it for settings.
+Steps (BASE = main sha at start):
+0. Prereqs: owner GO for the window (settings change) and says who executes disable/enable (owner via UI recommended: Actions > "Archive expired exhibitions" > ... > Disable workflow). Pilot PR is already built on BASE, CI green, head sha H recorded, `git merge-base`/parent == BASE.
+1. Stand-down: owner announces no pushes/merges/dispatches to main (and no other tooling) from step 1 to step 9.
+2. Pre-check: `GET /actions/workflows/305034058/runs?status=in_progress|queued|waiting|requested` all 0; `GET /git/ref/heads/main` == BASE; PR head == H, PR base sha == BASE.
+3. Disable (owner): UI or `PUT /actions/workflows/305034058/disable`. Verify `GET /actions/workflows/305034058`.state == `disabled_manually`.
+4. Post-disable check: same run queries again = 0. If one is in_progress, WAIT for it to finish (do not cancel mid-push), then re-read main; if main != BASE -> abort, rebuild the PR on the new base, restart at step 2.
+5. Immediately before the pilot action: main == BASE (read again), PR head == H.
+6. Pilot action (merge/publish by the owner or per separate GO; not authorized here).
+7. Post-check: `git log BASE..main` contains exactly the pilot commit(s); main tree == expected (BASE tree + PR delta); if anything else is there (an archive commit, a manual push) the window was breached -> go to recovery.
+8. Re-enable (owner): UI or `PUT .../enable`; verify state == `active`; queued runs checked.
+9. Schedule restored: next scheduled run appears at its normal time (missed days are not back-filled; `archive_expired.py` is idempotent so one delayed run self-corrects). Optional: one deliberate `workflow_dispatch` AFTER the post-checks, noting it is itself a main writer and will legitimately remove expired rows.
+Failure recovery: disable not permitted -> abort, nothing changed; main moved -> rebuild on new base, restart; pilot step fails -> re-enable first, then diagnose; wrong/extra commit on main -> no force push; revert via a PR on the new head, re-verify mapping, report; re-enable fails -> owner UI; archive run fails after re-enable -> rerun via dispatch.
+**Residual race disclosure (not atomic prevention):** (i) a run created between pre-check and disable (seconds) — narrowed by step 4, not removed; (ii) any person/tool with write access can still push (ruleset has no push restriction; stand-down is social); (iii) scheduler-internal events not yet visible as runs cannot be verified; (iv) the merge itself is not a CAS on main's head (REST `sha` / `expectedHeadOid` bind the PR head only), so the guarantee is detect-and-revert (steps 5 and 7), not prevention.
+
+### D. Separate owner GO decisions needed
+1. Restore evidence scope: choose method (a/b), authorize Drive payload use, and whether to target SHA 2266838c or a newer snapshot.
+2. Maintenance window: GO for the settings change (disable/enable `archive-expired`), who executes it, and the window length; any new credential with `actions:write` is itself a separate GO (not requested).
+3. Protection gate: any change to rulesets/classic protection (e.g. require PR/up-to-date, required checks) to give the #176 driver's protection check something to pass is a settings change = separate GO; the window is an alternative, not a substitute, and neither waives gates B/C.
+4. The pilot execution itself (merge/publish), if and when wanted.
+5. Optional product change (skip enrichment in restore mode) to make cold start network-silent: not proposed now.
