@@ -1,16 +1,19 @@
-"""Review-only tests for the inert real-layout driver (owner GO 2026-12-13). Every repository is a disposable
-bare remote + fresh clones with SYNTHETIC data; nothing real is read or written (the _Guard tearDown asserts
-the real registry/manual bytes are unchanged), nothing touches the network."""
+"""Review-only tests for the inert real-layout driver (owner GO 2026-12-13, seven acceptance corrections).
+Every repository is a disposable bare remote + fresh clones with SYNTHETIC data; every GitHub answer is an INJECTED
+fixture (not production evidence); nothing real is read or written (the _Guard tearDown asserts the real
+registry/manual bytes are unchanged) and nothing touches the network."""
 import ast
 import json
+import os
 import re
 import subprocess
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from unittest import mock
 
+from scripts import exhibition_identity_editorial_approval as ap
 from scripts import exhibition_identity_real_driver as drv
-from scripts.exhibition_identity_editorial_approval import UnauthorizedApprover, UnregisteredDuplicateRefused
 from tests import test_exhibition_identity_editorial_approval_verification as proto
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,8 +24,12 @@ _scope = {}
 exec(compile(ast.Module(body=_nodes, type_ignores=[]), "app.py", "exec"), _scope)
 app_stable_key = _scope["_stable_key"]
 
+OWNER = drv.REAL_OWNER_LOGIN
 GOOD_PROTECTION = {"required_status_checks": {"strict": True, "contexts": ["identity-full-suite"]},
-                   "allow_force_pushes": {"enabled": False}}
+                   "enforce_admins": {"enabled": True},
+                   "allow_force_pushes": {"enabled": False}, "allow_deletions": {"enabled": False},
+                   "required_pull_request_reviews": {"bypass_pull_request_allowances": {"users": [], "teams": [], "apps": []}}}
+MINT_PR = 300
 
 
 def independent_key(row):
@@ -41,25 +48,41 @@ def ordinal_urls(manual_rows):
     return out
 
 
-def real_record(pr, mc, **over):
-    rec = proto.merge_record(pr, mc, **{"merged_by": "taiwan-chodofu", "permission_basis": drv.REAL_PERMISSION_BASIS, **over})
-    return rec
+def layered(base, extras):
+    """fetch that answers `extras` first (value or Exception to raise), else `base`."""
+    def fetch(path):
+        if path in extras:
+            v = extras[path]
+            if isinstance(v, Exception):
+                raise v
+            return deepcopy(v)
+        return base(path)
+    return fetch
 
 
 class _Base(proto._Guard):
-    squash_merge_batch = proto.BatchTests.squash_merge_batch
+    BASE = f"/repos/{OWNER}/repo"
 
     def setUp(self):
         super().setUp()
         w = self.s.work
         proto.write_like_archive_job(w / "manual_exhibitions.json", {"generated": "g", "exhibitions": [proto.ROW_UNRELATED]})
         proto.write_like_archive_job(w / "archive.json", {"exhibitions": [proto.ROW_ARCHIVED]})
+        museums = [{"id": "u1"}, {"id": "a1"}] + [{"id": f"b{p}-m{i}"} for p in range(200, 300) for i in (1, 2)]
+        (w / "museums_master.json").write_text(json.dumps({"museums": museums}, ensure_ascii=False), encoding="utf-8")
         proto.git(w, "mv", "registry.json", drv.REAL_REGISTRY)
-        proto.git(w, "add", "manual_exhibitions.json", "archive.json")
+        proto.git(w, "add", "manual_exhibitions.json", "archive.json", "museums_master.json")
         proto.git(w, *proto.GIT_ID, "commit", "-m", "real-layout seed")
         proto.git(w, "push")
         self.cmds = []
         self.n = 0
+        self._homeenv = mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull})
+        self._homeenv.start()
+        self.addCleanup(self._homeenv.stop)
+
+    @property
+    def allowed(self):
+        return {str(self.s.bare)}
 
     def wd(self, name=None):
         self.n += 1
@@ -79,11 +102,37 @@ class _Base(proto._Guard):
     def bare_branches(self):
         return sorted(proto.git(self.s.bare, "for-each-ref", "--format=%(refname:short)", "refs/heads").stdout.split())
 
-    def build(self, pr=201, items=None, **kw):
-        mc = self.squash_merge_batch(pr, items or proto.items_for(1, f"b{pr}"))
+    def merged(self, pr, items, method="squash", commits=None):
+        path = f"{proto.PENDING_DIR}batch-{pr}.json"
+        mc, head = proto.OwnerDecisionTests.merge_pr(self, pr, commits or [{path: items}], method)
+        return mc, head
+
+    def api(self, pr, mc, head, **kw):
+        kw.setdefault("owner_id", drv.REAL_OWNER_ID)
+        owner_id = kw.pop("owner_id")
+        return proto.fake_public_api(OWNER, owner_id, mc=mc, head=head, pr_number=pr, **kw)
+
+    def good_extras(self):
+        return {f"{self.BASE}/branches/main/protection": GOOD_PROTECTION, f"{self.BASE}/rulesets": []}
+
+    def build(self, pr=201, items=None, method="squash", api_kw=None, **kw):
+        items = items or proto.items_for(1, f"b{pr}")
+        mc, head = self.merged(pr, items, method)
+        fetch = layered(self.api(pr, mc, head, **(api_kw or {})), self.good_extras())
         wd = self.wd()
-        rep = drv.build_mint_branch(self.s.bare, wd, pr, real_record(pr, mc), run_wrap=self.rec_wrap(), **kw)
+        rep = drv.build_mint_branch(self.s.bare, wd, pr, fetch=fetch, repo_name="repo", allowed_urls=self.allowed,
+                                    run_wrap=self.rec_wrap(), **kw)
+        self.fetch, self.mc, self.head = fetch, mc, head
         return rep, wd, mc
+
+    def build_raises(self, exc, pr, items=None, method="squash", commits=None, api_kw=None, regex=None, **kw):
+        mc, head = self.merged(pr, items or proto.items_for(1, f"b{pr}"), method, commits)
+        fetch = layered(self.api(pr, mc, head, **(api_kw or {})), self.good_extras())
+        wd = self.wd()
+        with self.assertRaisesRegex(exc, regex or "") as cm:
+            drv.build_mint_branch(self.s.bare, wd, pr, fetch=fetch, repo_name="repo", allowed_urls=kw.pop("allowed_urls", self.allowed),
+                                  run_wrap=kw.pop("run_wrap", self.rec_wrap()), **kw)
+        return cm.exception, wd
 
     def assert_never_reset_clean_or_force(self):
         bad = [c for c in self.cmds if c[:2] in (["git", "reset"], ["git", "clean"]) or "-f" in c or "--force" in c]
@@ -92,12 +141,15 @@ class _Base(proto._Guard):
     def show(self, rev, path, cwd):
         return json.loads(proto.git(cwd, "show", f"{rev}:{path}").stdout)
 
+    def runner(self, wd):
+        return lambda args, check=False: subprocess.run(args, cwd=wd, capture_output=True, text=True)
+
 
 class BuildTests(_Base):
     def test_builds_exact_two_file_append_locally_and_never_touches_main_or_the_remote(self):
         branches0 = self.bare_branches()
         rep, wd, _ = self.build()
-        main0 = rep["base"]  # main right after the owner's batch (approval) merge
+        main0 = rep["base"]
         self.assertEqual(rep["status"], "built")
         self.assertEqual(rep["branch"], "mint/github_pr-201")
         files = proto.git(wd, "diff", "--name-only", "HEAD^", "HEAD").stdout.split()
@@ -110,32 +162,32 @@ class BuildTests(_Base):
         self.assertEqual(new_man["exhibitions"][-1]["exhibition_id"], new_reg[-1]["exhibition_id"])
         self.assertEqual(self.show("HEAD^", drv.ARCHIVE, wd), self.show("HEAD", drv.ARCHIVE, wd))
         self.assertEqual(self.main_sha(), main0, "main untouched")
-        self.assertEqual(self.bare_branches(), branches0, "nothing pushed anywhere")
+        self.assertEqual(self.bare_branches(), branches0 + ["pr-201"], "nothing pushed (pr-201 is the fixture's PR head)")
         self.assertFalse([c for c in self.cmds if c[:2] == ["git", "push"]])
         self.assertEqual(proto.git(wd, "status", "--porcelain").stdout.replace("?? exhibition_identity_registry.json.lock", "")
                          .replace("?? exhibition_identity_registry.json.backup", "").strip(), "", "only transaction sidecars remain")
         self.assert_never_reset_clean_or_force()
 
     def test_non_empty_target_directory_is_refused_and_left_untouched(self):
-        mc = self.squash_merge_batch(202, proto.items_for(1, "b202"))
+        mc, head = self.merged(202, proto.items_for(1, "b202"))
+        fetch = self.api(202, mc, head)
         wd = self.wd()
         wd.mkdir()
         (wd / "precious.txt").write_text("mine\n", encoding="utf-8")
         with self.assertRaisesRegex(drv.DriverRefused, "not empty"):
-            drv.build_mint_branch(self.s.bare, wd, 202, real_record(202, mc))
+            drv.build_mint_branch(self.s.bare, wd, 202, fetch=fetch, repo_name="repo", allowed_urls=self.allowed)
         self.assertEqual([p.name for p in wd.iterdir()], ["precious.txt"])
-        self.assertEqual((wd / "precious.txt").read_text(encoding="utf-8"), "mine\n")
         empty = self.wd()
         empty.mkdir()
-        self.assertEqual(drv.build_mint_branch(self.s.bare, empty, 202, real_record(202, mc))["status"], "built")
+        self.assertEqual(drv.build_mint_branch(self.s.bare, empty, 202, fetch=fetch, repo_name="repo", allowed_urls=self.allowed)["status"], "built")
 
     def test_scratch_layout_is_refused(self):
         other = Path(self._tmp.name) / "other"
         other.mkdir()
         s2 = proto.Scratch(str(other))
-        mc = proto.BatchTests.squash_merge_batch(type("X", (), {"s": s2})(), 203, proto.items_for(1, "b203"))
+        mc, head = proto.OwnerDecisionTests.merge_pr(type("X", (), {"s": s2})(), 203, [{f"{proto.PENDING_DIR}batch-203.json": proto.items_for(1, "b203")}], "squash")
         with self.assertRaises(drv.WrongLayout):
-            drv.build_mint_branch(s2.bare, self.wd(), 203, real_record(203, mc))
+            drv.build_mint_branch(s2.bare, self.wd(), 203, fetch=self.api(203, mc, head), repo_name="repo", allowed_urls={str(s2.bare)})
 
     def test_a_repository_carrying_BOTH_layouts_is_refused(self):
         w = self.s.work
@@ -143,56 +195,129 @@ class BuildTests(_Base):
         proto.git(w, "add", "registry.json")
         proto.git(w, *proto.GIT_ID, "commit", "-m", "both layouts")
         proto.git(w, "push")
-        mc = self.squash_merge_batch(209, proto.items_for(1, "b209"))
-        with self.assertRaises(drv.WrongLayout):
-            drv.build_mint_branch(self.s.bare, self.wd(), 209, real_record(209, mc))
+        self.build_raises(drv.WrongLayout, 209)
 
-    def test_wrong_approver_and_non_public_api_evidence_are_refused(self):
-        mc = self.squash_merge_batch(204, proto.items_for(1, "b204"))
-        for rec in (proto.merge_record(204, mc, permission_basis=drv.REAL_PERMISSION_BASIS),  # scratch approver
-                    real_record(204, mc, merged_by="stranger"),
-                    {k: v for k, v in real_record(204, mc).items() if k != "permission_basis"},
-                    real_record(204, mc, merged_by_permission="read")):
-            with self.subTest(rec=rec):
-                with self.assertRaises(UnauthorizedApprover):
-                    drv.build_mint_branch(self.s.bare, self.wd(), 204, rec)
+    def test_missing_archive_or_museums_file_is_refused(self):
+        for n, name in enumerate(("archive.json", "museums_master.json")):
+            with self.subTest(name=name):
+                w = self.s.work
+                proto.git(w, "pull", "-q")
+                proto.git(w, "rm", "-q", name)
+                proto.git(w, *proto.GIT_ID, "commit", "-m", f"drop {name}")
+                proto.git(w, "push")
+                self.build_raises(drv.WrongLayout, 240 + n)
+                proto.git(w, "pull", "-q", "--no-rebase", "--no-edit")
+                self._restore(w, name)
+
+    @staticmethod
+    def _restore(w, name):
+        out = proto.git(w, "log", "--format=%H", "-n", "1", "--diff-filter=D", "--", name).stdout.strip()
+        proto.git(w, "checkout", "-q", out + "^", "--", name)
+        proto.git(w, "add", name)
+        proto.git(w, *proto.GIT_ID, "commit", "-q", "-m", f"restore {name}")
+        proto.git(w, "push", "-q")
+
+    def test_probe_D_museum_absent_from_museums_master_is_refused(self):
+        items = [{"key": "01", "payload": {"museum": "no-such-museum", "title_zh": "迷子の展", "dates": "2027.07.01 - 2027.08.01"}}]
+        exc, _ = self.build_raises(drv.DriverRefused, 250, items=items, regex="museum id")
+        self.assertEqual(self.bare_branches(), ["main", "pr-250"])
+
+    def test_wrong_merger_wrong_numeric_id_and_non_public_evidence_are_refused(self):
+        mc, head = self.merged(204, proto.items_for(1, "b204"))
+        stranger = {"login": "stranger", "id": 5, "type": "User"}
+        lookalike_id = proto.fake_public_api(OWNER, 999, mc=mc, head=head, pr_number=204)  # same login, a DIFFERENT account id
+        cases = {"stranger merger": self.api(204, mc, head, merger=stranger),
+                 "numeric id differs": lookalike_id,
+                 "api unavailable": self.api(204, mc, head, fail_path=f"{self.BASE}/issues/204/events"),
+                 "private repo": self.api(204, mc, head, private=True)}
+        for label, fetch in cases.items():
+            with self.subTest(label):
+                with self.assertRaises(ap.ApprovalRejected):
+                    drv.build_mint_branch(self.s.bare, self.wd(), 204, fetch=fetch, repo_name="repo", allowed_urls=self.allowed)
+
+    def test_the_driver_derives_the_record_itself_so_a_caller_cannot_inject_one(self):
+        with self.assertRaises(TypeError):
+            drv.build_mint_branch(self.s.bare, self.wd(), 1, {"merged_by": OWNER}, repo_name="repo", allowed_urls=self.allowed)  # no fetch, no record arg
+
+    def test_rebase_merge_and_wrong_head_sha_are_refused(self):
+        p = lambda pr: f"{proto.PENDING_DIR}batch-{pr}.json"
+        items = proto.items_for(2, "b260")
+        self.build_raises(ap.AmbiguousApproval, 260, items=items, method="rebase", commits=[{p(260): items[:1]}, {p(260): items}])
+        items = proto.items_for(1, "b261")
+        mc, head = self.merged(261, items)
+        wrong = proto.git(self.s.bare, "rev-parse", mc + "^").stdout.strip()  # a real commit, but not the PR head
+        fetch = layered(self.api(261, mc, wrong), self.good_extras())
+        with self.assertRaises(ap.ApprovalRejected):
+            drv.build_mint_branch(self.s.bare, self.wd(), 261, fetch=fetch, repo_name="repo", allowed_urls=self.allowed)
 
     def test_more_than_one_item_is_refused(self):
-        mc = self.squash_merge_batch(205, proto.items_for(2, "b205"))
-        with self.assertRaisesRegex(drv.DriverRefused, "exactly 1"):
-            drv.build_mint_branch(self.s.bare, self.wd(), 205, real_record(205, mc))
-
-    def test_replay_after_the_mint_landed_on_main_builds_nothing(self):
-        rep, wd, mc = self.build(206)
-        proto.git(wd, "push", "origin", "HEAD:main")  # test-only: the owner's merge of the mint PR, in a LOCAL bare remote
-        main1 = self.main_sha()
-        again = drv.build_mint_branch(self.s.bare, self.wd(), 206, real_record(206, mc))
-        self.assertEqual(again["status"], "already_minted")
-        self.assertEqual(self.main_sha(), main1)
+        self.build_raises(drv.DriverRefused, 205, items=proto.items_for(2, "b205"), regex="exactly 1")
 
     def test_duplicate_of_an_existing_unregistered_manual_row_is_refused(self):
         row = proto.ROW_UNRELATED
         item = [{"key": "01", "payload": {"museum": row["museum"], "title_zh": row["title_zh"], "dates": row["dates"]}}]
-        mc = self.squash_merge_batch(207, item)
-        with self.assertRaises(UnregisteredDuplicateRefused):
-            drv.build_mint_branch(self.s.bare, self.wd(), 207, real_record(207, mc))
+        self.build_raises(ap.UnregisteredDuplicateRefused, 207, items=item)
 
     def test_local_commit_failure_is_a_known_local_failure_nothing_pushed_nothing_reset(self):
-        mc = self.squash_merge_batch(208, proto.items_for(1, "b208"))
-        wd = self.wd()
+        wdbox = {}
 
         def hook(plain, args, check):
             if args[:2] == ["git", "-c"] and "commit" in args:
-                h = wd / ".git" / "hooks" / "pre-commit"
+                h = Path(args and wdbox["wd"]) / ".git" / "hooks" / "pre-commit"
                 h.write_text("#!/bin/sh\necho no >&2\nexit 1\n", encoding="utf-8")
                 h.chmod(0o755)
             return plain(args, check=check)
+        wd = self.wd()
+        wdbox["wd"] = wd
+        mc, head = self.merged(208, proto.items_for(1, "b208"))
+        fetch = layered(self.api(208, mc, head), self.good_extras())
         with self.assertRaises(drv.LocalFailure):
-            drv.build_mint_branch(self.s.bare, wd, 208, real_record(208, mc), run_wrap=self.rec_wrap(hook))
+            drv.build_mint_branch(self.s.bare, wd, 208, fetch=fetch, repo_name="repo", allowed_urls=self.allowed, run_wrap=self.rec_wrap(hook))
         self.assertEqual(sorted(proto.git(wd, "diff", "--cached", "--name-only").stdout.split()),
                          ["exhibition_identity_registry.json", "manual_exhibitions.json"], "state preserved for inspection")
-        self.assertEqual(self.bare_branches(), ["main"])
+        self.assertEqual(self.bare_branches(), ["main", "pr-208"])
         self.assert_never_reset_clean_or_force()
+
+
+class DestinationTests(_Base):
+    def test_clone_source_that_is_not_the_canonical_repository_is_refused_before_cloning(self):
+        wd = self.wd()
+        mc, head = self.merged(270, proto.items_for(1, "b270"))
+        with self.assertRaises(drv.WrongDestination):
+            drv.build_mint_branch(self.s.bare, wd, 270, fetch=self.api(270, mc, head), repo_name="repo", allowed_urls={"https://github.com/someone/else"})
+        self.assertFalse(wd.exists(), "nothing was cloned")
+
+    def test_a_global_insteadOf_or_pushInsteadOf_rewrite_is_refused(self):
+        for n, key in enumerate(("insteadOf", "pushInsteadOf")):
+            with self.subTest(key=key):
+                cfg = Path(self._tmp.name) / f"gitconfig{n}"
+                cfg.write_text(f'[url "/somewhere/else/"]\n\t{key} = {self.s.bare}\n', encoding="utf-8")
+                mc, head = self.merged(271 + n, proto.items_for(1, f"b{271 + n}"))
+                with mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": str(cfg)}):
+                    wd = self.wd()
+                    with self.assertRaisesRegex(drv.WrongDestination, "is configured"):
+                        drv.build_mint_branch(self.s.bare, wd, 271 + n, fetch=self.api(271 + n, mc, head), repo_name="repo", allowed_urls=self.allowed)
+
+    def test_a_push_url_that_differs_from_the_fetch_url_is_refused(self):
+        state = {}
+
+        def hook(plain, args, check):
+            if args[:3] == ["git", "config", "--get-regexp"] and "done" not in state and Path(self.last_wd, ".git").exists():
+                state["done"] = True
+                plain(["git", "remote", "set-url", "--push", "origin", "/elsewhere/other.git"], check=False)
+            return plain(args, check=check)
+        mc, head = self.merged(273, proto.items_for(1, "b273"))
+        self.last_wd = self.wd()
+        with self.assertRaisesRegex(drv.WrongDestination, "push URL"):
+            drv.build_mint_branch(self.s.bare, self.last_wd, 273, fetch=self.api(273, mc, head), repo_name="repo",
+                                  allowed_urls=self.allowed, run_wrap=self.rec_wrap(hook))
+
+    def test_publish_rechecks_the_destination(self):
+        rep, wd, _ = self.build(274)
+        proto.git(wd, "remote", "set-url", "--push", "origin", "/elsewhere/other.git")
+        with self.assertRaises(drv.WrongDestination):
+            drv.publish(rep, fetch=self.fetch, allow_publish=True)
+        self.assertEqual(self.bare_branches(), ["main", "pr-274"])
 
 
 class VerifyExactAppendTests(unittest.TestCase):
@@ -206,9 +331,11 @@ class VerifyExactAppendTests(unittest.TestCase):
         self.new_man = deepcopy(self.old_man)
         self.new_man["exhibitions"].append({"museum": "n", "title_zh": "t", "dates": "d2", "exhibition_id": nid})
         self.arc = {"exhibitions": []}
+        self.env = {"schema": 1}
 
-    def check(self, reg=None, man=None, arc=None):
-        drv.verify_exact_append(self.old_reg, reg or self.new_reg, self.old_man, man or self.new_man, self.arc, arc if arc is not None else self.arc)
+    def check(self, reg=None, man=None, arc=None, env_new=None):
+        drv.verify_exact_append(self.old_reg, reg or self.new_reg, self.old_man, man or self.new_man, self.arc,
+                                arc if arc is not None else self.arc, self.env, env_new if env_new is not None else self.env)
 
     def bad(self, needle, **kw):
         with self.assertRaisesRegex(drv.DiffViolation, needle):
@@ -231,10 +358,87 @@ class VerifyExactAppendTests(unittest.TestCase):
         with self.assertRaises(drv.DiffViolation):
             drv.verify_exact_append(self.old_reg, self.old_reg, self.old_man, self.new_man, self.arc, self.arc)
 
+    def test_probe_C_registry_envelope_change_is_refused(self):
+        self.bad("registry envelope", env_new={"schema": 2})
+        self.bad("registry envelope", env_new={"schema": 1, "extra": True})
+
+
+class ReplayPureTests(unittest.TestCase):
+    def setUp(self):
+        self.approval = {"batch_id": "github_pr:5", "merge_commit": "m", "merged_by": OWNER, "batch_sha256": "s"}
+        self.items = [{"key": "01", "payload": {"museum": "m1", "title_zh": "t", "dates": "d"}}]
+        rec = {"exhibition_id": "11111111-1111-4111-8111-111111111111", "museum": "m1", "title_zh": "t", "dates": "d",
+               "create_request_id": "editorial:github_pr:5/01",
+               "editorial_approval": dict(self.approval, submission_id="github_pr:5/01"),
+               "source": ap.item_source("github_pr:5", self.items[0])}
+        self.reg = [rec]
+        self.rows = [{"museum": "m1", "title_zh": "t", "dates": "d", "exhibition_id": rec["exhibition_id"]}]
+
+    def check(self, reg=None, rows=None):
+        with mock.patch.object(ap, "scan_registry_integrity", return_value=None):
+            drv.verify_replay(self.items, self.approval, reg or self.reg, rows if rows is not None else self.rows, [])
+
+    def test_exact_match_passes_and_each_deviation_is_a_mismatch(self):
+        self.check()
+        cases = []
+        r = deepcopy(self.reg); r[0]["editorial_approval"]["batch_sha256"] = "other"; cases.append(r)
+        r = deepcopy(self.reg); r[0]["title_zh"] = "tampered"; cases.append(r)
+        r = deepcopy(self.reg); r[0]["source"] = {"x": 1}; cases.append(r)
+        r = deepcopy(self.reg); r.append(dict(r[0], exhibition_id="22222222-2222-4222-8222-222222222222")); cases.append(r)
+        r = deepcopy(self.reg); r[0]["create_request_id"] = "editorial:github_pr:5/02"; cases.append(r)
+        r = deepcopy(self.reg); r.append(dict(r[0], exhibition_id="33333333-3333-4333-8333-333333333333", create_request_id="editorial:github_pr:5/99")); cases.append(r)
+        for reg in cases:
+            with self.subTest(reg=reg):
+                with self.assertRaises(drv.ReplayMismatch):
+                    self.check(reg=reg)
+        with self.assertRaises(drv.ReplayMismatch):
+            self.check(rows=[])  # not published in manual/archive
+
+
+class ReplayTests(_Base):
+    def landed(self, pr):
+        rep, wd, mc = self.build(pr)
+        proto.git(wd, "push", "origin", "HEAD:main")  # test-only: the owner's merge of the mint PR, in a LOCAL bare remote
+        return rep, wd
+
+    def rebuild(self, pr):
+        return drv.build_mint_branch(self.s.bare, self.wd(), pr, fetch=self.fetch, repo_name="repo", allowed_urls=self.allowed)
+
+    def test_replay_after_the_mint_landed_on_main_builds_nothing(self):
+        self.landed(206)
+        main1 = self.main_sha()
+        self.assertEqual(self.rebuild(206)["status"], "already_minted")
+        self.assertEqual(self.main_sha(), main1)
+
+    def test_probe_B_bogus_same_prefix_record_is_not_already_minted(self):
+        rep, wd = self.landed(280)
+        for n, tamper in enumerate(("stamp", "payload", "unpublished")):
+            with self.subTest(tamper=tamper):
+                w = self.s.work
+                proto.git(w, "pull", "-q")
+                reg = json.loads((w / drv.REAL_REGISTRY).read_text(encoding="utf-8"))
+                man = json.loads((w / drv.MANUAL).read_text(encoding="utf-8"))
+                if tamper == "stamp":
+                    reg["exhibitions"][-1]["editorial_approval"]["batch_sha256"] = "forged"
+                elif tamper == "payload":
+                    reg["exhibitions"][-1]["title_zh"] = "改ざん"
+                    man["exhibitions"][-1]["title_zh"] = "改ざん"
+                else:
+                    man["exhibitions"].pop()
+                (w / drv.REAL_REGISTRY).write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
+                proto.write_like_archive_job(w / drv.MANUAL, man)
+                proto.git(w, "add", "-u")
+                proto.git(w, *proto.GIT_ID, "commit", "-m", f"tamper {tamper}")
+                proto.git(w, "push")
+                with self.assertRaises(drv.ReplayMismatch):
+                    self.rebuild(280)
+                proto.git(w, "revert", "--no-edit", "HEAD")
+                proto.git(w, "push")
+
 
 class PublishTests(_Base):
-    def pub(self, rep, protection=GOOD_PROTECTION, extra=None, **kw):
-        return drv.publish(rep, protection=protection, allow_publish=True, run_wrap=self.rec_wrap(extra), **kw)
+    def pub(self, rep, fetch=None, extra=None, **kw):
+        return drv.publish(rep, fetch=fetch or self.fetch, allow_publish=True, run_wrap=self.rec_wrap(extra), **kw)
 
     def pushes(self):
         return [c for c in self.cmds if c[:2] == ["git", "push"]]
@@ -242,33 +446,53 @@ class PublishTests(_Base):
     def test_requires_explicit_allow_and_refuses_main_and_unbuilt(self):
         rep, wd, _ = self.build()
         with self.assertRaisesRegex(drv.DriverRefused, "allow_publish"):
-            drv.publish(rep, protection=GOOD_PROTECTION)
+            drv.publish(rep, fetch=self.fetch)
         with self.assertRaisesRegex(drv.DriverRefused, "never main"):
             self.pub(dict(rep, branch="main"))
         with self.assertRaises(drv.DriverRefused):
             self.pub({"status": "already_minted"})
         self.assertEqual(self.pushes(), [])
 
-    def test_protection_that_cannot_guarantee_up_to_date_fails_closed(self):
+    def test_protection_and_ruleset_evidence_must_prove_no_stale_merge_and_no_admin_bypass(self):
         rep, wd, _ = self.build()
-        bad = (None, {}, {"required_status_checks": None}, {"required_status_checks": {"strict": False, "contexts": ["x"]}},
-               {"required_status_checks": {"strict": True, "contexts": []}},
-               dict(GOOD_PROTECTION, allow_force_pushes={"enabled": True}))
-        for p in bad:
-            with self.subTest(p=p):
+        prot, rs = f"{self.BASE}/branches/main/protection", f"{self.BASE}/rulesets"
+        unavailable = ap.PublicApiUnavailable("403 not authorised")
+        variants = {
+            "protection absent": {prot: None},
+            "empty protection": {prot: {}},
+            "no status checks object": {prot: dict(GOOD_PROTECTION, required_status_checks=None)},
+            "strict false": {prot: dict(GOOD_PROTECTION, required_status_checks={"strict": False, "contexts": ["x"]})},
+            "no checks": {prot: dict(GOOD_PROTECTION, required_status_checks={"strict": True, "contexts": []})},
+            "enforce_admins false": {prot: dict(GOOD_PROTECTION, enforce_admins={"enabled": False})},
+            "enforce_admins missing": {prot: {k: v for k, v in GOOD_PROTECTION.items() if k != "enforce_admins"}},
+            "force push allowed": {prot: dict(GOOD_PROTECTION, allow_force_pushes={"enabled": True})},
+            "deletions allowed": {prot: dict(GOOD_PROTECTION, allow_deletions={"enabled": True})},
+            "review bypass allowance": {prot: dict(GOOD_PROTECTION, required_pull_request_reviews={"bypass_pull_request_allowances": {"users": [{"login": "x"}], "teams": [], "apps": []}})},
+            "ruleset with bypass actors": {rs: [{"id": 7, "enforcement": "active"}], f"{rs}/7": {"name": "r", "bypass_actors": [{"actor_id": 5}]}},
+            "protection unreadable": {prot: unavailable},
+            "rulesets unreadable": {rs: unavailable},
+        }
+        for label, extras in variants.items():
+            with self.subTest(label):
                 with self.assertRaises(drv.ProtectionUnverified):
-                    self.pub(rep, protection=p)
+                    self.pub(rep, fetch=layered(self.fetch, extras))
         self.assertEqual(self.pushes(), [])
-        self.assertEqual(self.bare_branches(), ["main"])
+        self.assertEqual(self.bare_branches(), ["main", "pr-201"])
+
+    def test_inactive_ruleset_with_bypass_actors_does_not_block(self):
+        rep, wd, _ = self.build()
+        rs = f"{self.BASE}/rulesets"
+        out = self.pub(rep, fetch=layered(self.fetch, {rs: [{"id": 7, "enforcement": "disabled"}]}))
+        self.assertEqual(out["status"], "pushed")
 
     def test_happy_path_pushes_one_branch_once_never_main(self):
         rep, wd, _ = self.build()
         main0 = rep["base"]
         out = self.pub(rep)
         self.assertEqual(out["status"], "pushed")
-        self.assertIn("up to date", out["pr_body"])
+        self.assertIn("Update branch", out["pr_body"])
         self.assertEqual(len(self.pushes()), 1)
-        self.assertEqual(self.bare_branches(), ["main", "mint/github_pr-201"])
+        self.assertEqual(self.bare_branches(), ["main", "mint/github_pr-201", "pr-201"])
         self.assertEqual(self.main_sha(), main0)
         self.assertEqual(proto.git(self.s.bare, "rev-parse", "mint/github_pr-201").stdout.strip(), rep["commit"])
         self.assertEqual(self.pub(rep)["status"], "already_published")
@@ -296,34 +520,72 @@ class PublishTests(_Base):
                 self.assertEqual(self.bare_branches(), before, "nothing pushed")
         self.assertEqual(self.pushes(), [])
 
-    def test_revoked_or_replaced_approval_blob_is_caught_at_publish(self):
-        rep, wd, _ = self.build()
-        rep2 = dict(rep, record=dict(rep["record"], merged_by="stranger"))
-        with self.assertRaises(UnauthorizedApprover):
+    def test_approval_evidence_is_rederived_at_publish_not_trusted_from_the_report(self):
+        rep, wd, mc = self.build()
+        stranger = {"login": "stranger", "id": 5, "type": "User"}
+        cases = {"stranger": self.api(201, mc, self.head, merger=stranger),
+                 "numeric id": proto.fake_public_api(OWNER, 999, mc=mc, head=self.head, pr_number=201)}
+        for label, base in cases.items():
+            with self.subTest(label):
+                with self.assertRaises(ap.ApprovalRejected):
+                    self.pub(rep, fetch=layered(base, self.good_extras()))
+        # a report that CLAIMS a different approval/record does not change what the fresh evidence says
+        rep2 = dict(rep, binding=dict(rep["binding"], merged_by="stranger"))
+        with self.assertRaises(drv.StaleBase):
             self.pub(rep2)
         self.assertEqual(self.pushes(), [])
 
-    def _amend(self, rep, wd, mutate):
+    def _amend(self, wd, mutate):
         mutate(wd)
-        proto.git(wd, "add", "-u")  # tracked files only: the transaction sidecars must not be what trips the check
+        proto.git(wd, "add", "-u")
         if (wd / "sneaky.txt").exists():
             proto.git(wd, "add", "sneaky.txt")
         proto.git(wd, *proto.GIT_ID, "commit", "-q", "--amend", "--no-edit")
-        return dict(rep, commit=proto.git(wd, "rev-parse", "HEAD").stdout.strip())
+        return proto.git(wd, "rev-parse", "HEAD").stdout.strip()
 
-    def test_a_tampered_local_commit_is_caught_at_publish_even_if_it_is_the_recorded_head(self):
+    @staticmethod
+    def _load(wd, name):
+        return json.loads((wd / name).read_text(encoding="utf-8"))
+
+    def test_tampered_local_commits_are_caught_at_publish_even_if_recorded_as_the_head(self):
         def extra_file(wd):
             (wd / "sneaky.txt").write_text("x\n", encoding="utf-8")
 
         def extra_row(wd):
-            doc = json.loads((wd / drv.MANUAL).read_text(encoding="utf-8"))
+            doc = self._load(wd, drv.MANUAL)
             doc["exhibitions"].append({"museum": "z", "title_zh": "smuggled", "dates": "2027.01.01 - 2027.02.01"})
             proto.write_like_archive_job(wd / drv.MANUAL, doc)
-        for n, tamper in enumerate((extra_file, extra_row)):
+
+        def probe_A_consistent_title_tamper(wd):
+            reg, man = self._load(wd, drv.REAL_REGISTRY), self._load(wd, drv.MANUAL)
+            reg["exhibitions"][-1]["title_zh"] = "別の展"
+            man["exhibitions"][-1]["title_zh"] = "別の展"
+            (wd / drv.REAL_REGISTRY).write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
+            proto.write_like_archive_job(wd / drv.MANUAL, man)
+
+        def extra_row_key(wd):
+            man = self._load(wd, drv.MANUAL)
+            man["exhibitions"][-1]["description"] = "smuggled text"
+            proto.write_like_archive_job(wd / drv.MANUAL, man)
+
+        def stamp_tamper(wd):
+            reg = self._load(wd, drv.REAL_REGISTRY)
+            reg["exhibitions"][-1]["editorial_approval"]["batch_sha256"] = "forged"
+            (wd / drv.REAL_REGISTRY).write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
+
+        def probe_C_envelope_tamper(wd):
+            reg = self._load(wd, drv.REAL_REGISTRY)
+            reg["schema_version"] = "tampered"
+            (wd / drv.REAL_REGISTRY).write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
+
+        for n, tamper in enumerate((extra_file, extra_row, probe_A_consistent_title_tamper, extra_row_key, stamp_tamper, probe_C_envelope_tamper)):
             with self.subTest(tamper=tamper.__name__):
                 rep, wd, _ = self.build(230 + n)
+                if tamper is probe_C_envelope_tamper:
+                    self.assertIn("schema_version", self._load(wd, drv.REAL_REGISTRY), "fixture registry has an envelope key to tamper with")
+                new_head = self._amend(wd, tamper)
                 with self.assertRaises(drv.DiffViolation):
-                    self.pub(self._amend(rep, wd, tamper))
+                    self.pub(dict(rep, commit=new_head))
         self.assertEqual(self.pushes(), [])
 
     def _porcelain_rejected(self, plain, args, check):
@@ -389,6 +651,102 @@ class PublishTests(_Base):
         self.assertEqual(len(self.pushes()), 1)
 
 
+class FinalVerificationTests(_Base):
+    def published(self, pr):
+        rep, wd, _ = self.build(pr)
+        drv.publish(rep, fetch=self.fetch, allow_publish=True)
+        return dict(rep, mint_pr=MINT_PR), wd
+
+    def pr_view(self, rep, **over):
+        pr = {"state": "open", "merged": False, "head": {"sha": rep["commit"]}, "base": {"ref": "main", "sha": rep["base"]},
+              "mergeable_state": "clean"}
+        pr.update(over)
+        return layered(self.fetch, {f"{self.BASE}/pulls/{MINT_PR}": pr})
+
+    def test_pr_head_and_base_must_be_exactly_the_verified_ones(self):
+        rep, wd = self.published(290)
+        drv.verify_mint_pr(rep, fetch=self.pr_view(rep))  # passes
+        bad = {"head differs (Update branch / force push)": {"head": {"sha": "f" * 40}},
+               "base differs": {"base": {"ref": "main", "sha": "e" * 40}},
+               "base is not main": {"base": {"ref": "dev", "sha": rep["base"]}},
+               "behind": {"mergeable_state": "behind"},
+               "conflicting": {"mergeable_state": "dirty"},
+               "state unknown": {"mergeable_state": "unknown"}}
+        for label, over in bad.items():
+            with self.subTest(label):
+                with self.assertRaises(drv.StaleBase):
+                    drv.verify_mint_pr(rep, fetch=self.pr_view(rep, **over))
+        with self.assertRaises(drv.DriverRefused):
+            drv.verify_mint_pr(rep, fetch=self.pr_view(rep, state="closed"))
+        with self.assertRaises(drv.StaleBase):
+            drv.verify_mint_pr(rep, fetch=layered(self.fetch, {f"{self.BASE}/pulls/{MINT_PR}": ap.PublicApiUnavailable("404")}))
+
+    def test_pr_check_fails_closed_when_protection_lost_enforce_admins(self):
+        rep, wd = self.published(291)
+        weak = layered(self.pr_view(rep), {f"{self.BASE}/branches/main/protection": dict(GOOD_PROTECTION, enforce_admins={"enabled": False})})
+        with self.assertRaises(drv.ProtectionUnverified):
+            drv.verify_mint_pr(rep, fetch=weak)
+
+    def _owner_squash_merge(self):
+        sub = self.s.submitter
+        proto.git(sub, "fetch")
+        proto.git(sub, "checkout", "-B", "main", "origin/main")
+        proto.git(sub, "merge", "--squash", "origin/mint/github_pr-292")
+        proto.git(sub, *proto.GIT_ID, "commit", "-m", "Squash merge mint")
+        proto.git(sub, "push", "origin", "main")
+        return proto.git(sub, "rev-parse", "HEAD").stdout.strip()
+
+    def merged_view(self, mc, merger_id=drv.REAL_OWNER_ID):
+        return layered(self.fetch, {f"{self.BASE}/pulls/{MINT_PR}": {"merged": True, "merge_commit_sha": mc, "merged_by": {"login": OWNER, "id": merger_id}}})
+
+    def test_merged_tree_must_equal_the_verified_tree(self):
+        rep, wd = self.published(292)
+        mc = self._owner_squash_merge()
+        self.assertEqual(drv.verify_merged_result(rep, self.runner(wd), fetch=self.merged_view(mc)), mc)
+
+    def test_tree_differs_with_correct_parent_and_parent_differs_with_equal_tree_are_each_refused(self):
+        rep, wd = self.published(294)
+        sub = self.s.submitter
+        proto.git(sub, "fetch")
+        proto.git(sub, "checkout", "-B", "main", "origin/main")
+        proto.git(sub, "merge", "--squash", "origin/mint/github_pr-294")
+        (sub / "rode-along.txt").write_text("extra\n", encoding="utf-8")
+        proto.git(sub, "add", "rode-along.txt")
+        proto.git(sub, *proto.GIT_ID, "commit", "-m", "squash with a rider")
+        proto.git(sub, "push", "origin", "main")
+        mc = proto.git(sub, "rev-parse", "HEAD").stdout.strip()
+        with self.assertRaisesRegex(drv.StaleBase, "tree"):
+            drv.verify_merged_result(rep, self.runner(wd), fetch=self.merged_view(mc))
+        rep2, wd2 = self.published(295)
+        proto.git(sub, "fetch")
+        proto.git(sub, "checkout", "-B", "main", "origin/main")
+        proto.git(sub, *proto.GIT_ID, "commit", "--allow-empty", "-m", "empty concurrent commit")
+        proto.git(sub, "merge", "--squash", "origin/mint/github_pr-295")
+        proto.git(sub, *proto.GIT_ID, "commit", "-m", "squash after an empty commit")
+        proto.git(sub, "push", "origin", "main")
+        mc2 = proto.git(sub, "rev-parse", "HEAD").stdout.strip()
+        with self.assertRaisesRegex(drv.StaleBase, "parent"):
+            drv.verify_merged_result(rep2, self.runner(wd2), fetch=self.merged_view(mc2))
+
+    def test_a_concurrent_change_or_foreign_merger_makes_the_merged_result_unverified(self):
+        rep, wd = self.published(293)
+        sub = self.s.submitter
+        proto.git(sub, "fetch")
+        proto.git(sub, "checkout", "-B", "main", "origin/main")
+        (sub / "concurrent.txt").write_text("landed in between\n", encoding="utf-8")
+        proto.git(sub, "add", "concurrent.txt")
+        proto.git(sub, *proto.GIT_ID, "commit", "-m", "concurrent")
+        proto.git(sub, "push", "origin", "main")
+        proto.git(sub, "merge", "--squash", "origin/mint/github_pr-293")
+        proto.git(sub, *proto.GIT_ID, "commit", "-m", "Squash merge mint on a moved main")
+        proto.git(sub, "push", "origin", "main")
+        mc = proto.git(sub, "rev-parse", "HEAD").stdout.strip()
+        with self.assertRaises(drv.StaleBase):
+            drv.verify_merged_result(rep, self.runner(wd), fetch=self.merged_view(mc))
+        with self.assertRaises(drv.DriverRefused):
+            drv.verify_merged_result(rep, self.runner(wd), fetch=self.merged_view(mc, merger_id=5))
+
+
 class UrlAndWantSeenPreservationTests(_Base):
     """Dynamic baseline (whatever the data currently holds), keys re-derived independently of the app."""
 
@@ -400,14 +758,12 @@ class UrlAndWantSeenPreservationTests(_Base):
         self.assertGreater(len(u0), 0)
         self.assertEqual({k: v for k, v in u1.items() if k in u0}, u0, "every baseline URL is unchanged")
         self.assertEqual(len(u1) - len(u0), 1, "exactly one URL added")
-        # independent want/seen fixture: saved state built from the BASELINE rows by the independent derivation
         saved = {independent_key(r): True for r in before}
         keys_after = {independent_key(r) for r in after}
         self.assertEqual(len(keys_after), len(after), "no key collision after the append")
         self.assertTrue(set(saved) <= keys_after, "no saved want/seen entry is orphaned")
         self.assertEqual([independent_key(r) for r in after + before], [app_stable_key(r["museum"], r) for r in after + before],
                          "independent derivation == the app's own _stable_key")
-        # negative controls: a front insert and a removal MUST be detected by the same checks
         shifted = deepcopy(after); shifted.insert(0, {"museum": before[0]["museum"], "title_zh": "front", "dates": "2027.01.01 - 2027.02.01"})
         self.assertNotEqual({k: v for k, v in ordinal_urls(shifted).items() if k in u0}, u0)
         removed = deepcopy(after); removed.pop(0)

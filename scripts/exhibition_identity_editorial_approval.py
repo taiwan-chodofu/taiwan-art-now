@@ -614,7 +614,7 @@ def merge_record_from_public_api(fetch, owner, repo, pr_number):
         raise AmbiguousApproval("merge commit was not created and signed by GitHub (web-flow)")
     return {
         "pr_number": pr_number, "merged": True, "merged_by": merger["login"],
-        "merged_by_permission": "admin",  # derived: owner of a public user-owned repo
+        "merged_by_id": merger["id"], "merged_by_permission": "admin",  # derived: owner of a public user-owned repo
         "permission_basis": "public-api:owner-of-user-repo",
         "performed_via_github_app": ev.get("performed_via_github_app"),
         "merge_commit_sha": mc, "head_sha": (pr.get("head") or {}).get("sha"), "merged_at": pr.get("merged_at"),
