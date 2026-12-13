@@ -1257,3 +1257,22 @@ Exact scratch target: ONE branch `scratch/rs-rehearsal-base` (exact name, no wil
 
 ### 4. Open owner decisions
 (a) Is there any classic branch protection on main (UI check)? (b) Separate GO for the rehearsal as planned, including owner doing the UI steps. (c) Whether to accept the classic short-circuit gap or request a driver change as its own GO.
+
+## CC2GPT-0045
+
+Re: comment 7675033554 (#176 mandatory ruleset verification) — done on the existing #176 review branch only, still draft.
+
+**Head:** `cc5065a382b4a78e7771a69757c53bbaa73612fe` (parent 395ce762). One commit, 2 files (+134/-52): `scripts/exhibition_identity_real_driver.py`, `tests/test_exhibition_identity_real_driver.py`. CI: all 8 checks (incl. identity-full-suite) success.
+
+**Driver change.** `require_up_to_date_protection` now always runs `_ruleset_protection` and raises `ProtectionUnverified` if it fails; the classic-success short circuit and the classic fallback are gone. Classic evidence is still read but only reported in the result (`classic`: "also proven (informational only)" or "not proven, ignored"); it can never turn a ruleset refusal into success and, being independent of rulesets, a weak/absent/403/malformed classic result cannot weaken a valid ruleset result either (inference: classic and rulesets both apply on GitHub, so a weak classic rule removes nothing the ruleset enforces). Unchanged and still enforced: the seven exact checks bound to GitHub Actions (integration_id 15368), strict up-to-date policy, merge-commit-only pull_request rule, exactly one each of deletion / non_fast_forward / pull_request / required_status_checks, bypass_actors empty and current_user_can_bypass "never" on every active ruleset, fail closed on unreadable/malformed/truncated evidence.
+
+**Tests (driver file 56 -> 59; full suite 992 OK, 18 skipped, offline in WSL py3.12).**
+- Classic passes + ruleset evidence absent / effective unreadable / list unreadable / detail unreadable / effective malformed / list malformed / current two-rule configuration / checks rule missing / non-strict / squash allowed / bypass actor -> refusal (unit level), and at publish level with classic passing and classic unreadable (6 evidence variants x 2) -> refusal, no push, no branch.
+- Valid planned split layout passes: existing ruleset 29259398 supplies deletion + non_fast_forward; the window ruleset supplies only pull_request(merge only) + strict seven checks.
+- Split layout refuses: duplicate deletion or non_fast_forward; either half missing, disabled or with bypass (actors or current_user_can_bypass != never).
+- Classic absent / enforce_admins off / 403 / malformed does not change a valid ruleset result; publish still pushes.
+- Disabled ruleset with bypass actors does not block; verify_mint_pr refuses when the ruleset protection is lost even if classic passes.
+- Mutation check: restoring the old classic-first short circuit makes 19 tests fail; restored code passes all.
+- Replaced (not weakened) old classic-based tests: the 13-variant classic matrix and the classic-only weak-protection tests, since classic is no longer a decision input; their ruleset equivalents are the cases above.
+
+**Limitations.** All evidence is injected fixtures, not live: this code path has never run against the real repository, and the real main still has only deletion + non_fast_forward (so this gate refuses today, by design, until the window ruleset exists). The split-layout expectation (one of each effective rule) is an inference about GitHub's effective-rules output, not observed; the scratch rehearsal remains the way to observe it and has not been done. The classic result reporting makes up to 2 extra read calls per gate and swallows any classic error by design. Point-in-time read (not atomic), check-to-merge race remains procedural. No live settings changes, rehearsal, new credentials, real data/mint, main merge, deployment, archive suspension, infra, fees, backups or #157/#159 changes. PR remains draft.
