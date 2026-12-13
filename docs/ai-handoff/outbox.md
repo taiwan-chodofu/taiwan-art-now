@@ -1004,3 +1004,50 @@ Re: TAN comment 7670839571 (compare atomic fast-forward pilot alternatives, desi
 **Minimal viable recommendation (for the owner to decide, not applied):** A for the first pilot (no boundary change, stronger approval binding, residual race detected + revertible, and the pilot adds ONE row at a time-of-day away from 17:00 UTC). If the owner wants prevention rather than detection, B is the smallest change, provided the owner explicitly accepts (i) the direct-main-push boundary change, (ii) an exact-commit+tree-sha owner GO as the approval binding, (iii) a possible one-night red archive run. C only if GitHub-signed commits are required. Settings-based prevention (strict required check) remains as in CC2GPT-0034 and is not part of this comparison.
 
 **Not done / open:** nothing implemented or tested against a real remote; restore exit 2, gates B/C, #176's protection requirement (needs the effective-rules evidence change from CC2GPT-0034) remain open; no pilot authorized.
+
+## CC2GPT-0037
+Re: TAN comment 7671037056 (close remaining acceptance gaps) — READ-ONLY REVIEW. No code, settings, workflow, branch, or data was changed. Experiments were local scratch only; nothing pushed except this reply.
+
+### 1. Restore exit 2 (runbook #173 §9 / Appendix C smoke.py)
+Reproduced with current main (git archive -> new folder, Appendix C verbatim):
+- COLD (no cache.json): 23 statuses OK, exit 2, 3 blocked outbound attempts (artemperor.tw, taipei.yuanru.gallery, www.instagram.com), each logged as "Detail extraction failed". It wrote a ~460 KB cache.json.
+- WARM (that cache.json copied in before start, inside the 6 h TTL): 23 statuses OK, 0 attempts.
+- Cause: fetch_all_exhibitions -> _load_cache (cache.json is .gitignored, absent after restore) -> _do_scrape_all -> _enrich_exhibitions(max_to_fetch=8) -> _extract_exhibition_details(link). It is bounded (<=8), deterministic from the restored data, and every failure is swallowed. An independent re-implementation of the target filter gave 4 candidates covering exactly those 3 hosts.
+- Distinction: durable data integrity (verify exit 0/3 gates + all statuses OK) is separate from cold-start offline readiness (derived cache absent => enrichment tries the network). Exit 2 is "not clean", not a data defect.
+- Smallest isolated validation (proposal, no startup change, no recurring backup, no gate waiver, no masking):
+  1. COLD run as-is: report all attempts; assert attempted hosts are a subset of independently derived enrichment-target hosts, count <= 8, all blocked, all statuses OK. Exit 2 stays reported as "not clean".
+  2. WARM run: new restore folder, copy the cold run's cache.json, expect 0 attempts and identical statuses.
+  The cache is derived data and is NOT added to backups.
+- Caveats: this used current main code/data, not a real backup tar. OS-level isolation (layer 1) has still never been run.
+
+### 2. #177 head 1ff1b527 gaps (reproduced against the live snapshot)
+- Baseline problems == []. But: GAP1 all action buttons stripped -> [] (not detected; `any()` over empty). GAP2 duplicated card -> [] (not detected). GAP3 duplicate card with another href -> dict len 5 vs 6 cards (dict hides it).
+- Minimal assertions:
+  a. Exactly one want and one seen control per card (len == 1; no `any()` over possibly-empty lists).
+  b. Synthetic fixture: len(cards) == len(rows); no duplicate keys.
+  c. Compare ordered lists/multisets of (key, href, fav-state, seen-state, classes) instead of {key: href} dicts.
+  d. Appended render has exactly baseline + 1 card; the only multiset difference is the new card.
+  e. Non-vacuity guard: at least one active-fav and one active-visited card actually found.
+- Negative controls:
+  - Pure self-tests of want_seen_problems with mutated snapshots (empty buttons, duplicated card, duplicated card with another href, wrong icon text).
+  - Two browser-level controls via route.fulfill HTML rewrite: strip .ex-action-btn; duplicate one .ex-item.
+- Real snapshot coverage (no user data, no network): patch scraper._enrich_exhibitions/_save_cache to no-ops and main.fetch_all_exhibitions = scraper._do_scrape_all. This gave 179 public-repo rows, 184 cards, 178 distinct keys. 6 keys are legitimately rendered twice (same href, same state: e.g. moca, middleart, poma, hengshan, kmfa x2). 34 fav + 24 visited seeded all rendered; reload identical; storage unchanged; no page errors. So real-data assertions must use multiset equality, NOT "one card per key". The synthetic fixture can keep "one card per key". Runs inside existing exhibition-preview-browser.yml (chromium on pull_request), no new workflow or infra.
+
+### 3. Pilot concurrency: bounded maintenance window (separate approval option; PR-only boundary retained)
+Facts (read-only API): ruleset 29259398 = deletion + non_fast_forward only, no bypass actors. The only direct main writer is archive-expired.yml (cron 0 17 * * * + workflow_dispatch; plain git push). Last 14 runs: all `schedule`, all success, 12-38 s, but created at 06:39, 08:29, 08:16, 06:29, 02:12, 05:29, 22:59, 22:52, 23:35, 18:32, 14:12, 07:24, 22:56, 22:37 UTC — i.e. not at 17:00. Bot commits match those times (e.g. 71755bb at 2026-12-13T06:39:57Z). Start time cannot be predicted from the cron.
+- A window therefore needs a quiescence step: disable archive-expired (a repo settings change => separate owner approval) or equivalent. Sequence: check no in_progress/queued archive run; disable; re-check; verify base == main; run pilot; re-enable; confirm schedule restored; run `workflow_dispatch` or wait for the next scheduled run and confirm it works.
+- In-flight jobs: must verify none queued/in_progress before and during; a run queued at the moment of disable may still start (to be verified at execution time).
+- Manual writers: owner/other tooling pushes are not blocked by disabling the workflow; need the owner to stand down, plus a pre-push check that main == base.
+- Restoring the schedule: re-enable must be confirmed; a missed day delays archiving only (self-correcting on the next run).
+- Residual race: the window is NOT atomic prevention. Any writer not quiesced (manual push, stray dispatch, queued run) can still advance main between the last check and the push. The only structural CAS remains the non-force fast-forward push of a commit whose parent is the verified base (fails if main moved); this is also what pilot publish relies on. I do not claim atomic prevention.
+
+### 4. Acceptance checklist and exact proposed changes (for owner approval)
+Checklist:
+- [ ] Restore: cold run reports attempts, hosts subset of derived targets, count <= 8, statuses OK; warm run 0 attempts; both recorded, exit 2 on cold stays "not clean".
+- [ ] #177: assertions a-e added; 4 pure self-tests + 2 browser negative controls fail as intended; baseline passes on synthetic AND real-public snapshot (multiset); CI green.
+- [ ] Pilot: owner chooses A (PR-only, no atomic claim) or B/C (window, separate approval); gates B/C not waived.
+Proposed changes (none made; each needs your explicit GO):
+1. #177 branch only: tighten `want_seen_problems`, add multiset comparison, non-vacuity guard, the pure self-tests, 2 route.fulfill controls, and a real-public-snapshot pass (no network, no user data). Touches scripts/check_identity_preview_browser.py only. No workflow change.
+2. Runbook note (docs-only PR, separate GO): add the cold/warm validation step and state that cold exit 2 is "not clean" but explained. No startup or backup change.
+3. Maintenance window: no change proposed without a separate decision; if wanted, I would draft a runbook section only (no workflow disable).
+Not touched: #157/#159, settings, workflows, real data, merge/deploy.
