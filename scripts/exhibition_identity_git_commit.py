@@ -35,6 +35,35 @@ def assert_index_clean(run):
         raise StagingGuardError("refusing: the index already holds staged changes: " + ", ".join(sorted(names)))
 
 
+def worktree_changed_paths(run):
+    """Repo-root-relative paths git reports as changed in the INDEX or WORKING TREE, including untracked
+    files (ignored files excluded). Any git failure raises StagingGuardError (fail closed)."""
+    out = _git_out(run, ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"])
+    parts, i, paths = out.split("\0"), 0, []
+    while i < len(parts):
+        entry, i = parts[i], i + 1
+        if not entry:
+            continue
+        if len(entry) < 4 or entry[2] != " ":
+            raise StagingGuardError(f"unparseable git status entry {entry!r}: fail closed")
+        paths.append(entry[3:])
+        if ("R" in entry[:2] or "C" in entry[:2]) and i < len(parts):  # rename/copy carry the origin path as one more field
+            paths.append(parts[i])
+            i += 1
+    return paths
+
+
+def assert_worktree_clean(run, allowed=()):
+    """Strict-mode preflight: refuse (never fix, never discard) when anything outside `allowed` is modified,
+    deleted, staged or untracked. `reset --hard` would silently destroy unrelated unstaged work."""
+    allowed = _allowed_names(run, allowed) if allowed else set()
+    dirty = sorted(p for p in worktree_changed_paths(run) if p not in allowed)
+    if dirty:
+        raise StagingGuardError("refusing: the working tree has changes outside the allowed paths "
+                                "(a retry's `git reset --hard` would discard them): " + ", ".join(dirty[:20])
+                                + (f" (+{len(dirty) - 20} more)" if len(dirty) > 20 else ""))
+
+
 def _allowed_names(run, paths):
     top = os.path.realpath(_git_out(run, ["git", "rev-parse", "--show-toplevel"]).strip())
     out = set()

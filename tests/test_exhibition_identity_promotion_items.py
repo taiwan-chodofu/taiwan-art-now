@@ -17,7 +17,11 @@ from pathlib import Path
 from uuid import uuid4
 
 from scripts.exhibition_identity_editor import update_record
-from scripts.exhibition_identity_git_commit import StagingGuardError, commit_and_push
+from unittest import mock
+
+from scripts.exhibition_identity_commit_with_retry import attempt_with_retry
+from scripts.exhibition_identity_git_commit import (
+    StagingGuardError, assert_worktree_clean, commit_and_push, worktree_changed_paths)
 from tests import test_exhibition_identity_editorial_approval_verification as proto
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -276,6 +280,124 @@ class StrictStagingGuardTests(proto._Guard):
         _, res = proto.mint_final(clone, 98, proto.merge_record(98, mc), run_wrap=race_wrap)
         self.assertEqual(res["attempts"], 2, "push rejected once -> exactly one retry, then success")
         self.assertEqual(self.files_in(self.tip()), ["manual_exhibitions.json", "registry.json"])
+
+    # ---- owner GO 2026-12-13, fix 3: strict clean-worktree preflight (refuse, never discard)
+    def _unrelated_tracked(self, clone):
+        names = [n for n in proto.git(clone, "ls-files").stdout.split()
+                 if n not in ("registry.json", "manual_exhibitions.json") and not n.startswith("submissions/")]
+        self.assertTrue(names, "fixture needs a tracked unrelated file")
+        return names[0]
+
+    def _assert_refused_untouched(self, clone, pr, mc, needle, snapshot):
+        mints = self.mint_commits()
+        head = proto.git(clone, "rev-parse", "HEAD").stdout.strip()
+        seen = []
+
+        def rec(plain):
+            def r(args, check=False):
+                seen.append(list(args))
+                return plain(args, check=check)
+            return r
+        with self.assertRaisesRegex(StagingGuardError, needle):
+            proto.mint_final(clone, pr, proto.merge_record(pr, mc), run_wrap=rec)
+        for path, content in snapshot.items():
+            self.assertEqual((clone / path).read_bytes(), content, f"{path} must be preserved byte for byte")
+        self.assertEqual(proto.git(clone, "rev-parse", "HEAD").stdout.strip(), head, "no commit")
+        self.assertEqual(self.mint_commits(), mints, "nothing pushed")
+        self.assertFalse([c for c in seen if c[:2] in (["git", "reset"], ["git", "push"], ["git", "add"])], seen)
+
+    def test_attempt_with_retry_strict_refuses_a_dirty_worktree_before_any_fetch_or_mutation(self):
+        seen = []
+
+        def run(args, check=False):
+            seen.append(list(args))
+            out = " M other.txt\0" if args[:2] == ["git", "status"] else ""
+            return subprocess.CompletedProcess(args, 0, stdout=out, stderr="")
+        with mock.patch("scripts.exhibition_identity_commit_with_retry.transaction") as tx:
+            with self.assertRaisesRegex(StagingGuardError, "other.txt"):
+                attempt_with_retry(Path("/repo/registry.json"), lambda r: r, "m", strict_staging=True, run=run)
+        tx.assert_not_called()
+        self.assertFalse([c for c in seen if c[:2] in (["git", "fetch"], ["git", "reset"], ["git", "add"], ["git", "push"])])
+
+    def test_unstaged_edit_to_unrelated_tracked_file_is_refused_and_preserved(self):
+        clone = self.s.clone("w1")  # cloned BEFORE the merge: an unguarded `merge --ff-only` would move HEAD
+        mc = self.squash_merge_batch(101, proto.items_for(2, "b101"))
+        f = self._unrelated_tracked(clone)
+        (clone / f).write_bytes((clone / f).read_bytes() + b"\nMY UNSAVED WORK\n")
+        self._assert_refused_untouched(clone, 101, mc, f, {f: (clone / f).read_bytes()})
+
+    def test_untracked_file_is_refused_and_preserved(self):
+        clone = self.s.clone("w2")  # cloned BEFORE the merge: an unguarded `merge --ff-only` would move HEAD
+        mc = self.squash_merge_batch(102, proto.items_for(2, "b102"))
+        (clone / "notes.txt").write_text("precious\n", encoding="utf-8")
+        self._assert_refused_untouched(clone, 102, mc, "notes.txt", {"notes.txt": b"precious\n"})
+
+    def test_preexisting_unstaged_edit_to_the_registry_itself_is_refused(self):
+        mc = self.squash_merge_batch(103, proto.items_for(2, "b103"))
+        clone = self.s.clone("w3")
+        reg = clone / "registry.json"
+        reg.write_bytes(reg.read_bytes() + b"\n")
+        self._assert_refused_untouched(clone, 103, mc, "registry.json", {"registry.json": reg.read_bytes()})
+
+    def test_leftover_transaction_sidecars_do_not_cause_a_false_refusal(self):
+        mc = self.squash_merge_batch(104, proto.items_for(2, "b104"))
+        clone = self.s.clone("w4")
+        proto.mint_final(clone, 104, proto.merge_record(104, mc))
+        left = sorted(proto.git(clone, "ls-files", "--others", "--exclude-standard").stdout.split())
+        self.assertEqual(left, ["registry.json.backup", "registry.json.lock"], "the real transaction leaves these untracked")
+        mc2 = self.squash_merge_batch(106, proto.items_for(2, "b106"))
+        proto.mint_final(clone, 106, proto.merge_record(106, mc2))  # must NOT refuse on its own sidecars
+        self.assertEqual(self.files_in(self.tip()), ["manual_exhibitions.json", "registry.json"])
+
+    def test_dirty_file_appearing_between_attempts_makes_the_retry_refuse_and_keeps_the_file(self):
+        mc = self.squash_merge_batch(105, proto.items_for(2, "b105"))
+        clone = self.s.clone("w5")
+        state, seen = {"raced": False}, []
+
+        def wrap(plain):
+            def r(args, check=False):
+                seen.append(list(args))
+                if args[:2] == ["git", "push"] and not state["raced"]:
+                    state["raced"] = True
+                    other = self.s.clone("racer5")
+                    (other / "racer.txt").write_text("x\n", encoding="utf-8")
+                    proto.git(other, "add", "racer.txt")
+                    proto.git(other, *proto.GIT_ID, "commit", "-m", "racing commit")
+                    proto.git(other, "push")
+                    (clone / "late.txt").write_text("appeared while pushing\n", encoding="utf-8")
+                return plain(args, check=check)
+            return r
+        mints = self.mint_commits()
+        with self.assertRaisesRegex(StagingGuardError, "late.txt"):
+            proto.mint_final(clone, 105, proto.merge_record(105, mc), run_wrap=wrap)
+        self.assertEqual((clone / "late.txt").read_text(encoding="utf-8"), "appeared while pushing\n")
+        self.assertFalse([c for c in seen if c[:2] == ["git", "reset"]], "reset --hard must never run")
+        self.assertEqual(self.mint_commits(), mints, "the rejected mint never landed")
+
+    def test_worktree_status_failure_fails_closed_and_parser_handles_renames(self):
+        bad = lambda args, check=False: subprocess.CompletedProcess(args, 128, stdout="", stderr="fatal")
+        with self.assertRaises(StagingGuardError):
+            assert_worktree_clean(bad)
+        odd = lambda args, check=False: subprocess.CompletedProcess(args, 0, stdout=None)
+        with self.assertRaises(StagingGuardError):
+            assert_worktree_clean(odd)
+        junk = lambda args, check=False: subprocess.CompletedProcess(args, 0, stdout="x\0")
+        with self.assertRaises(StagingGuardError):
+            worktree_changed_paths(junk)
+        ren = lambda args, check=False: subprocess.CompletedProcess(args, 0, stdout="R  new.txt\0old.txt\0?? u.txt\0")
+        self.assertEqual(worktree_changed_paths(ren), ["new.txt", "old.txt", "u.txt"])
+        clean = lambda args, check=False: subprocess.CompletedProcess(args, 0, stdout="")
+        assert_worktree_clean(clean)
+
+    def test_legacy_default_never_runs_git_status(self):
+        seen = []
+
+        def run(args, check=False):
+            seen.append(list(args))
+            return subprocess.CompletedProcess(args, 0, stdout="", stderr="")
+        with mock.patch("scripts.exhibition_identity_commit_with_retry.transaction", return_value=[]):
+            attempt_with_retry(Path("/repo/registry.json"), lambda r: r, "m", run=run)
+        self.assertFalse([c for c in seen if c[:2] == ["git", "status"]], "legacy path must not call git status")
 
     files_in = proto.FinalGapCheckTests.files_in
 

@@ -9,11 +9,12 @@ import json
 import subprocess
 import unittest
 from copy import deepcopy
+from uuid import uuid4
 from pathlib import Path
 
 from scripts import exhibition_identity_editorial_pilot as pilot
 from scripts.exhibition_identity_editorial_approval import (
-    EditorialConsistencyError, build_batch_mint_mutate, scan_editorial_consistency)
+    EditorialConsistencyError, build_batch_mint_mutate, scan_editorial_consistency, scan_registry_integrity)
 from tests import test_exhibition_identity_editorial_approval_verification as proto
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -164,6 +165,75 @@ class MintWiringTests(unittest.TestCase):
         self.assertIsNone(scan_editorial_consistency(recs))
 
 
+class BatchFieldAndIntegrityTests(unittest.TestCase):
+    """Owner GO 2026-12-13, fixes 1 and 2."""
+    def violations(self, fn, records):
+        with self.assertRaises(EditorialConsistencyError) as cm:
+            fn(records)
+        return cm.exception.violations
+
+    def uuid_good(self, n=42, key="a", **over):
+        rec = good(n, key, **over)
+        rec.setdefault("exhibition_id", str(uuid4()))
+        if "exhibition_id" not in over:
+            rec["exhibition_id"] = str(uuid4())
+        return rec
+
+    # fix 1: one merge = one merge_commit and one merged_by per batch
+    def test_same_batch_with_two_merge_commits_is_inconsistent(self):
+        v = self.violations(scan_editorial_consistency,
+                            [good(42, "a"), with_stamp(good(42, "b"), merge_commit="c" * 40)])
+        self.assertTrue(any("disagree on merge_commit" in x for x in v), v)
+
+    def test_same_batch_with_two_mergers_is_inconsistent(self):
+        v = self.violations(scan_editorial_consistency,
+                            [good(42, "a"), with_stamp(good(42, "b"), merged_by="someone-else")])
+        self.assertTrue(any("disagree on merged_by" in x for x in v), v)
+
+    def test_different_batches_may_have_different_commits_and_mergers(self):
+        self.assertIsNone(scan_editorial_consistency(
+            [good(42, "a"), with_stamp(good(43, "a"), merge_commit="c" * 40, merged_by="other")]))
+
+    # fix 2: registry-wide identity invariants, reusing the existing validators
+    def test_duplicate_missing_and_invalid_exhibition_ids(self):
+        a = self.uuid_good(42, "a")
+        dup = self.uuid_good(42, "b", exhibition_id=a["exhibition_id"])
+        v = self.violations(scan_registry_integrity, [a, dup])
+        self.assertTrue(any("duplicate exhibition_id" in x for x in v), v)
+        missing = self.uuid_good(42, "c"); del missing["exhibition_id"]
+        v = self.violations(scan_registry_integrity, [a, missing])
+        self.assertTrue(any("missing or invalid" in x for x in v), v)
+        v = self.violations(scan_registry_integrity, [self.uuid_good(42, "d", exhibition_id="not-a-uuid")])
+        self.assertTrue(any("missing or invalid" in x for x in v), v)
+
+    def test_duplicate_editorial_create_request_id_is_inconsistent(self):
+        a, b = self.uuid_good(42, "a"), self.uuid_good(42, "a")  # same editorial:github_pr:42/a, different ids
+        v = self.violations(scan_registry_integrity, [a, b])
+        self.assertTrue(any("idempotency" in x for x in v), v)
+
+    def test_orphan_fingerprint_is_inconsistent(self):
+        a = self.uuid_good(42, "a"); del a["create_request_id"]; del a["editorial_approval"]
+        v = self.violations(scan_registry_integrity, [a])
+        self.assertTrue(any("idempotency" in x for x in v), v)
+
+    def test_integrity_includes_the_editorial_scan_and_is_pure(self):
+        recs = [self.uuid_good(42, "a"), with_stamp(self.uuid_good(42, "b"), merged_by="x")]
+        before = deepcopy(recs)
+        v = self.violations(scan_registry_integrity, recs)
+        self.assertTrue(any("merged_by" in x for x in v), v)
+        self.assertEqual(recs, before)
+        clean = [self.uuid_good(42, "a"), self.uuid_good(42, "b"), with_stamp(self.uuid_good(43, "a"), merge_commit="c" * 40)]
+        self.assertIsNone(scan_registry_integrity(clean))
+
+    def test_real_registry_passes_the_integrity_scan_read_only(self):
+        path = REPO_ROOT / "exhibition_identity_registry.json"
+        before = path.read_bytes()
+        records = json.loads(before.decode("utf-8"))["exhibitions"]
+        self.assertGreater(len(records), 100)
+        self.assertIsNone(scan_registry_integrity(records))
+        self.assertEqual(path.read_bytes(), before)
+
+
 class PilotRemoteStateTests(proto._Guard):
     """`_remote_mint_status` must tell "the registry is wrong" (inconsistent) from "could not read" (unknown)."""
     BINDING = {"batch_id": "github_pr:42", "items": 1, "batch_sha256": D64}
@@ -218,6 +288,31 @@ class PilotRemoteStateTests(proto._Guard):
             pilot._verify_remote(self.s.clone("r5"), self.BINDING, [{"exhibition_id": "id-42-a"}])
         self.assertNotIsInstance(cm.exception, pilot.PushOutcomeUnknown)
         self.assertIsInstance(cm.exception, EditorialConsistencyError)
+
+    def test_duplicate_exhibition_id_or_create_request_id_on_origin_main_is_inconsistent_not_unknown(self):
+        def dup_id(recs):
+            recs.append(dict(recs[0]))
+        self.push_registry_edit(dup_id)
+        status, detail = pilot._remote_mint_status(self.s.clone("r6"), self.BINDING)
+        self.assertEqual(status, "inconsistent", detail)
+        self.assertIn("duplicate exhibition_id", detail)
+
+    def test_missing_exhibition_id_on_origin_main_is_inconsistent(self):
+        def drop(recs):
+            r = dict(recs[0]); r.pop("exhibition_id"); recs.append(r)
+        self.push_registry_edit(drop)
+        status, _ = pilot._remote_mint_status(self.s.clone("r7"), self.BINDING)
+        self.assertEqual(status, "inconsistent")
+
+    def test_two_merge_commits_in_one_batch_on_origin_main_is_inconsistent(self):
+        def add(recs):
+            a, b = good(42, "a"), with_stamp(good(42, "b"), merge_commit="c" * 40)
+            a["exhibition_id"], b["exhibition_id"] = str(uuid4()), str(uuid4())
+            recs.extend([a, b])
+        self.push_registry_edit(add)
+        status, detail = pilot._remote_mint_status(self.s.clone("r8"), self.BINDING)
+        self.assertEqual(status, "inconsistent")
+        self.assertIn("merge_commit", detail)
 
 
 if __name__ == "__main__":

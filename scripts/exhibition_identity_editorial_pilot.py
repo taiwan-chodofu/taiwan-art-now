@@ -925,7 +925,7 @@ def _remote_mint_status(repo, binding):
         # allowed to propagate out of this read-only, never-raises function -- and must not be
         # silently mistaken for "absent" either, since the batch_id WAS found, just not validated).
         try:
-            proto.scan_editorial_consistency(reg)  # whole-registry invariant (design 6.1) BEFORE any per-batch reading
+            proto.scan_registry_integrity(reg)  # editorial invariant + unique valid ids + unique create_request_id, BEFORE any per-batch reading
         except proto.EditorialConsistencyError as e:
             # We READ the registry fine and it is WRONG: a definite finding, not "could not tell".
             return "inconsistent", str(e)

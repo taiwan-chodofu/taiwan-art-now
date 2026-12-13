@@ -23,10 +23,14 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 
+from scripts.exhibition_identity import valid_id
 from scripts.exhibition_identity_commit_with_retry import attempt_with_retry
+from scripts.exhibition_identity_git_commit import assert_worktree_clean
 from scripts.exhibition_identity_lifecycle import (
+    CorruptIdempotencyRecordError,
     LikelyDuplicateRequiresReviewError,
     _detect_likely_duplicate,
+    _scan_for_orphaned_idempotency_fields,
     build_add_mutate,
 )
 
@@ -115,7 +119,7 @@ def scan_editorial_consistency(records):
     Presence is tested with key membership and types are validated explicitly: an empty/None/{}/non-dict
     stamp is a PRESENT stamp that fails validation -- it can never pass as "absent" through truthiness.
     Legacy records (no stamp, no `editorial:` id) are untouched by every rule."""
-    bad, by_batch, by_commit = [], {}, {}
+    bad, by_batch, by_commit, by_batch_field = [], {}, {}, {}
     if not isinstance(records, list):
         raise EditorialConsistencyError([f"records is {type(records).__name__}, not a list"])
     for i, r in enumerate(records):
@@ -156,14 +160,51 @@ def scan_editorial_consistency(records):
                 bad.append(f"{who}: submission_id {ea.get('submission_id')!r} != {bid}/{key}")
         if isinstance(bid, str) and isinstance(digest, str):
             by_batch.setdefault(bid, set()).add(digest)
+        if isinstance(bid, str):  # ONE merge = ONE merge commit and ONE merger, for every record of the batch
+            for f in ("merge_commit", "merged_by"):
+                if isinstance(ea.get(f), str):
+                    by_batch_field.setdefault((bid, f), set()).add(ea[f])
         if isinstance(mc, str) and isinstance(bid, str):
             by_commit.setdefault(mc, set()).add(bid)
     for bid, digests in by_batch.items():
         if len(digests) > 1:
             bad.append(f"batch {bid}: records disagree on batch_sha256 ({len(digests)} different digests)")
+    for (bid, f), vals in sorted(by_batch_field.items()):
+        if len(vals) > 1:
+            bad.append(f"batch {bid}: records disagree on {f} ({len(vals)} different values)")
     for mc, bids in by_commit.items():
         if len(bids) > 1:
             bad.append(f"merge_commit {mc[:10]} is stamped on more than one batch ({sorted(bids)}): replayed approval")
+    if bad:
+        raise EditorialConsistencyError(bad)
+
+
+def scan_registry_integrity(records):
+    """Pure, read-only. The editorial scan PLUS the registry-wide invariants it does not own: every
+    `exhibition_id` is a valid UUIDv4 and unique, and `create_request_id` is unique and travels with its
+    fingerprint (the lifecycle's own scan, reused, not re-implemented). Raises EditorialConsistencyError
+    listing every violation; returns None when consistent."""
+    bad = []
+    try:
+        scan_editorial_consistency(records)
+    except EditorialConsistencyError as e:
+        bad.extend(e.violations)
+    if isinstance(records, list):
+        seen = {}
+        for i, r in enumerate(records):
+            if not isinstance(r, dict):
+                continue  # already reported by the editorial scan
+            eid = r.get("exhibition_id")
+            if not valid_id(eid):
+                bad.append(f"record #{i}: exhibition_id missing or invalid ({eid!r})")
+            elif eid in seen:
+                bad.append(f"record #{i}: duplicate exhibition_id {eid!r} (also record #{seen[eid]})")
+            else:
+                seen[eid] = i
+        try:
+            _scan_for_orphaned_idempotency_fields([r for r in records if isinstance(r, dict)])
+        except CorruptIdempotencyRecordError as e:
+            bad.append(f"idempotency fields: {e}")
     if bad:
         raise EditorialConsistencyError(bad)
 
@@ -425,6 +466,9 @@ def mint_final(clone, pr, record, *, run_wrap=None, revalidate=True, archive_awa
     if given, also runs on every attempt (the pilot's override-evidence gate,
     doc section 17); default None leaves behavior unchanged."""
     clone = Path(clone)
+    # Strict preflight BEFORE `merge --ff-only` and any mutation: anything dirty here is someone's work that the
+    # retry loop's `reset --hard` would destroy. transaction()'s own sidecars are ours and may be left over.
+    assert_worktree_clean(runner(clone), allowed=[clone / "registry.json.lock", clone / "registry.json.backup"])
     git(clone, "fetch")
     git(clone, "merge", "--ff-only", "origin/main")
     items, approval = verify_batch_merge(clone, record, pr)
