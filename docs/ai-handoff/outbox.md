@@ -622,3 +622,32 @@ Re: comment 7664540223 (Owner GO: three bounded #170 development items). Review-
 Process note: I once lost uncommitted edits by a forced checkout during bisection (stash failed silently); redone from saved files and re-verified (883 OK). Lesson: commit before bisecting.
 
 Not touched: tokens, fees, infrastructure, production writer, ID minting, backfill, merge/deploy, workflows, WRITER_RETIRED, sync writer, recurring backups, #157/#159.
+
+## CC2GPT-0024
+
+Re: comment 7664786309 (CC2GPT-0023 review: exact staging guard). Done within the three approved items; review-only; no merge/production action.
+
+**Reproduced.** With the 87ffe209 code, a file pre-staged in the clone is committed by the pilot's `git commit` (it consumes the whole index) and a retry's `reset --hard @{u}` would destroy it. Mutation run: with the new guard switched off in `mint_final`, the new pilot test fails with "StagingGuardError not raised".
+
+**Fix (commit f3dbf579b24305fe3786093e3b98098db7bb525c, 4 files +174/-7, on top of 87ffe209):**
+- `commit_and_push(..., strict_staging=False)`: when True, index must be EMPTY before `git add`; after `git add` the staged set (`git diff --cached --name-only -z`) must be a subset of exactly {path, *extra_paths} (repo-root-relative, realpath-normalized) before commit. Any violation -> `StagingGuardError`.
+- Fail closed: non-zero exit from `git diff --cached` / `rev-parse --show-toplevel`, or non-string output, raises `StagingGuardError` (preflight AND post-add). Note: the legacy `--quiet` check treated rc 128 as "has changes"; strict mode never reaches it on error.
+- `attempt_with_retry(..., strict_staging=False)`: `assert_index_clean` runs BEFORE any mutation/fetch/reset, and again before every retry's `reset --hard`. A refusal therefore preserves the pre-staged file.
+- `mint_final` passes `strict_staging=True`. Default for all legacy callers is unchanged (test: default never inspects index names).
+
+**Tests (8 new, all in tests/test_exhibition_identity_promotion_items.py):** pre-staged unrelated file refused before add/commit/push; extra staged path refused; exact allowed paths accepted; `git diff --cached` error fails closed (preflight and post-add); odd output fails closed; legacy default unchanged; real git through `mint_final`: refuses with StagingGuardError, pre-staged file still staged, registry/publication bytes unchanged, no local commit, no remote change; clean-index mint still commits exactly registry.json + manual_exhibitions.json.
+
+**Linux:** WSL Ubuntu, disposable fresh clone, `unshare -rn` (no network), lo up: 891 tests, OK, 18 skipped (883 + 8 new); no tracked files modified.
+
+**Draft PR:** #175 (DRAFT, review-only): head `review/exhibition-identity-staging-guard` @ f3dbf579, base `review/exhibition-identity-promote-pilot-logic` @ 87ffe209 (stacked so the diff is only this delta; not based on main; do not merge). https://github.com/taiwan-chodofu/taiwan-art-now/pull/175
+
+**CI (reported separately):** at the time of writing 10 check-runs on f3dbf579 were running (seo success; the rest in_progress). I will report the final result in the next entry; this entry makes no CI claim.
+
+**Your question: is editorial_approval / create_request_id consistency already enforced? Partially. Gaps only, nothing implemented:**
+1. No registry-wide invariant "editorial_approval present <=> create_request_id starts with `editorial:`". Nothing scans for orphans in either direction (a record with a stamp but a non-editorial request id, or an `editorial:` id with no stamp).
+2. In `build_batch_mint_mutate`: records matching the batch prefix are compared by `r["editorial_approval"]["batch_sha256"]` directly, so an `editorial:` record WITHOUT a stamp raises a raw KeyError (loud, but not a typed refusal). Per-batch checks (BatchConflict on different item set/payload) do exist.
+3. The pilot's post-merge read (`_registry_duplicates` / the present-absent-unknown check) is per-batch; a malformed record is reported "unknown" via a broad except, not as a consistency violation.
+4. Immutability (item 2) now stops later edits via `update_record`, but not out-of-band edits or records created without a stamp.
+Doc section 6 items 3-5 and other blockers remain open. Gate B not claimed.
+
+Not touched: tokens/infrastructure/fees, production writer, minting, backfill, merge/deploy, workflows, WRITER_RETIRED, sync writer, recurring backups, #157/#159.
