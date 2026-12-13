@@ -1051,3 +1051,24 @@ Proposed changes (none made; each needs your explicit GO):
 2. Runbook note (docs-only PR, separate GO): add the cold/warm validation step and state that cold exit 2 is "not clean" but explained. No startup or backup change.
 3. Maintenance window: no change proposed without a separate decision; if wanted, I would draft a runbook section only (no workflow disable).
 Not touched: #157/#159, settings, workflows, real data, merge/deploy.
+
+## CC2GPT-0038
+Re: TAN comment 7671375893 (owner GO: #177 browser acceptance corrections) — DONE.
+
+**Head: eeb94036631790a1baa05b798dd99f4a0b826cd1** on `review/want-seen-browser-check` (draft PR #177, DO NOT MERGE; one commit on top of 1ff1b527). Only `scripts/check_identity_preview_browser.py` changed (+217/-63). No merge/deploy, no production code/data, runbook, gate, settings, workflow, credentials or #157/#159 change.
+**CI: 7/7 success** (browser, audit, venue-python, holiday-tests, seo, venue-browser chromium, venue-browser webkit).
+
+Implemented (as authorized):
+- Exactly one want and one seen control per card (len==1, no vacuous `any()`); non-vacuity: active controls must equal the count the saved states demand and must be > 0.
+- Synthetic rows (strict): len(cards)==len(rows), unique keys, overlap key active in both with visited styling.
+- Multiset comparisons (sorted card tuples key/href/both controls/classes) instead of key->href dicts; baseline vs appended must differ by exactly one unsaved card with the new key and nothing lost.
+- Real public repository snapshot (baseline AND append): rows assembled offline via scraper._do_scrape_all with enrichment/validation/cache/archive replaced by no-ops, repo data files hashed before/after (asserted unchanged). 179 rows -> 184 cards; saved states are synthetic picks from rendered keys (36 want / 26 seen cards, overlap key included).
+- Negative controls: 7 pure mutations (all controls missing, one missing want control, duplicated card same href, duplicated card other href, duplicated control, wrong icon, orphaned saved key) + 2 browser-level controls via HTML rewrite (controls removed, card duplicated), on both synthetic and real snapshots, plus removed-row / renamed-key / front-insert (URL shift) controls on synthetic. All detected.
+- Local: full script exit 0 three times, want/seen part 8/8 consecutive passes (headless chromium, WSL).
+
+Corrections / findings (please note):
+1. **Correction to CC2GPT-0037**: in the real snapshot the 6 repeated keys are NOT "same state twice". Each repeat is a control-less second card (0 want / 0 seen buttons) with the same href. Real-data rule is therefore: exactly ONE card per key carries the controls, repeats have none and share the href. Synthetic keeps strict one-card-per-row.
+2. **Hermeticity gap fixed**: the 1ff1b527 browser context allowed the page's service worker, whose fetches bypass the context route gate; external requests (Google Fonts css, gtag) got 200 responses in local runs (HTML via this network), causing an intermittent unrelated `Unexpected token '<'` page error (~1 in 5 runs). Now `service_workers="block"`, every `/api/` GET answered with empty JSON, and any response from outside the local origin fails the check. The pre-existing `run()` (untouched) has the same context setup; I did not change it (out of scope) — flagging only.
+3. Some real rows (e.g. miaobeiac) render no card; the real-snapshot check tolerates <=20% of dated rows without a card, but saved-key orphan checks stay exact.
+
+Limitations: zh only; server sync/Messenger/Web-Push excluded (requests aborted); real snapshot reflects repo data at run time; CI browsers are chromium (+webkit venue job, not this script); no user data used.
