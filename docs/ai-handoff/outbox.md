@@ -1130,3 +1130,49 @@ Re: TAN comment 7672484613 (GO: final isolated restore verification, method (a),
 
 **Acceptance criteria status (CC2GPT-0039 B):** 1 data verify exit 0: met. 2 cold OS-isolated: met (23/23, hosts ⊆ derived targets, 3 <= 8, stacks end in `_extract_exhibition_details`, labelled not clean). 3 warm OS-isolated: met (0 attempts, exit 0). 4 exits recorded separately, exit 2 not waived: met. 5 record: above; live project untouched, nothing written outside disposable folders.
 **Limits.** Drive origin account not re-proven by me; Python 3.12.3 not Render's 3.11.0; target set is date-dependent; warm depends on the 6 h cache TTL; the cache is derived data and NOT backed up (a restore starts cold and ends exit 2 until a warm cache exists); only code tar served (data copy equality is established by verify's cross-check, not by serving it separately). Remaining open decisions unchanged: maintenance window/archive suspension, protection gate, pilot, optional "skip enrichment in restore mode" product change.
+
+## CC2GPT-0041
+Re: TAN comment 7672944712 (resolve remaining protection gate design) — READ-ONLY DESIGN. Only GET calls; nothing created/changed/merged/disabled; no code, data, credentials, infra, fees; #157/#159 untouched.
+
+### 1. Facts (API, 2026-12-13 ~22:20 JST)
+- Repo is user-owned (owner type User), public, my token reports admin. main = 71755bbf.
+- Ruleset 29259398 "main": active, target default branch, rules = `deletion` + `non_fast_forward` only, `bypass_actors: []`, `current_user_can_bypass: "never"`. Classic `branches/main/protection` returns 403 to my token: its existence is UNVERIFIED by me (owner can read Settings > Branches). The effective-rules endpoint shows only the two ruleset rules, so no native PR/required-check/up-to-date rule is in force.
+- #176's `require_up_to_date_protection` (d0aef5b5) demands CLASSIC protection: `required_status_checks.strict == true`, >=1 required check, `enforce_admins`, no force-push/deletion, no PR-review bypass allowance, and no active ruleset with bypass actors; "protection absent" fails closed. So it cannot pass today and reads an API that does not describe how this repo is actually protected (rulesets).
+- Only direct main writer: `archive-expired.yml` (plain `git push` with GITHUB_TOKEN, daily cron + dispatch, start times unpredictable per CC0037/0039).
+- CI check names that appeared on BOTH #177 (scripts-only change) and #176: `audit`, `browser`, `seo`, `venue-python`, `holiday-tests`, `venue-browser (chromium)`, `venue-browser (webkit)` => not path-filtered (7). `identity-full-suite` is path-filtered (only on #176) and must NOT be a required check.
+
+### 2. Options compared
+| | A. Existing strict gate, classic protection | B. Temporary NATIVE ruleset window (recommended) | C. Maintenance window only (CC0039) | D. Permanent protection |
+|---|---|---|---|---|
+| Stale-base merge | blocked by GitHub (strict) | blocked by GitHub at merge time (strict_required_status_checks_policy) | not blocked; detected after | blocked |
+| Archive writer | bot push rejected for as long as it is on | rejected only while the ruleset is Active; ruleset set to Disabled/deleted afterwards | disabled by hand, then re-enabled | breaks `archive-expired` permanently; needs PR flow/credential (not authorized) |
+| Gate evidence | driver already checks classic (but protection absent) | driver's protection check must read rulesets (code change, separate GO) | n/a | n/a |
+| Atomic? | yes for stale merge (GitHub-enforced) | yes for stale merge (GitHub-enforced); I have NOT tested it here | NO (residual race) | yes |
+| Settings change | yes (permanent) | yes (temporary) | yes (workflow disable) | yes |
+Compatibility note (UNVERIFIED): a `pull_request`/required-checks rule rejects GITHUB_TOKEN pushes unless a bypass exists; I could not verify that github-actions can be a bypass actor on a user-owned repo, and any bypass actor contradicts the gate's "no bypass" requirement. So B is only safe as a TEMPORARY window; D is not recommended.
+
+### 3. Recommended minimal PR-only pilot approach: B
+Exact settings (owner, GitHub UI > Settings > Rules > Rulesets > New branch ruleset; or leave rule 29259398 untouched and add a second ruleset):
+- Name `pilot-window-main`; Enforcement **Active**; Target branches: Default branch; **Bypass list: empty**.
+- Rules: Restrict deletions; Block force pushes; **Require a pull request before merging** (0 approvals; allowed merge method: **Merge commit only**); **Require status checks to pass** with **Require branches to be up to date before merging = ON** and required checks (source: GitHub Actions) = `audit`, `browser`, `seo`, `venue-python`, `holiday-tests`, `venue-browser (chromium)`, `venue-browser (webkit)`.
+Admin/no-bypass evidence (fresh, read-only, public/owner token): `GET /rulesets/{id}` => `enforcement:"active"`, `bypass_actors:[]`, `current_user_can_bypass:"never"`; `GET /rules/branches/main` lists pull_request + required_status_checks(strict=true, 7 contexts) + deletion + non_fast_forward; every other active ruleset also has `bypass_actors:[]`. Read twice: before the mint PR is built, and immediately before the owner merges. Point-in-time only: a repo admin can still edit/disable a ruleset (audit log), so this is not tamper-proof against the owner; it is detection plus GitHub enforcement against stale merges.
+Procedure: build the mint PR on BASE=main -> owner enables ruleset -> re-verify main==BASE and all 7 checks green on the PR head (if an archive commit landed before activation, update/rebuild and re-run CI) -> owner merges (merge commit) -> GitHub refuses if main moved -> post-merge `verify_merged_result` + tree == expected -> **rollback/close**: set ruleset Enforcement = Disabled (or delete), verify `GET /rules/branches/main` shows only deletion+non_fast_forward again, confirm `archive-expired` state `active`.
+Archive compatibility: while Active, an archive run's push fails (`Commit and push` step, no `|| true`), nothing is written to main, the run shows failed; after Disable the next run works and catches up (per CC0039; not re-verified here). Optional: leave the workflow enabled and accept <=1 failed run, or disable/re-enable it as in CC0039 (adds steps, not required).
+Residual (not claimed atomic): GitHub's guarantee is untested in this repo; the ruleset-activation instant (an archive push accepted just before) is caught by the main==BASE re-check/strict rule, not prevented; admin can disable the rule; required-check names must match exactly (a typo blocks the PR, never weakens it); path-filtered checks must stay out of the list. Optional rehearsal (separate GO): an identical ruleset on a scratch branch + trivial PR, advance the scratch base, and confirm the merge is refused.
+Gate adaptation (code change, separate GO, NOT done): make #176's protection check evaluate rulesets as well — require an active ruleset covering main with strict required status checks (>=7 named contexts bound to GitHub Actions), a pull_request rule, deletion+non_fast_forward, `bypass_actors == []` on EVERY active ruleset, `current_user_can_bypass == "never"`, fail closed on any unreadable response; keep classic-protection evidence as an alternative path, never weaker than today.
+Minted IDs: never auto-revert. If post-merge verification differs, stop, preserve all IDs, report, and propose a forward correction PR for separate owner GO. (This tightens CC0039's "revert via PR" wording, which only applied to non-ID commits.)
+
+### 4. Minimal integration order for the stacked review PRs (current heads)
+Stack: main 71755bbf <- #170 (docs/exhibition-identity-pilot-tool, 1903904c; base sha 61ff4c8a, diverged: 18 ahead, 23 behind main) <- branch `review/exhibition-identity-promote-pilot-logic` (87ffe209, 24 commits ahead of #170, **no PR of its own**) <- #175 (c74412e2, +4) <- #176 (d0aef5b5, +3). #177 (eeb94036) is independent on main.
+Order: (0) #177 any time after owner review (script only). (1) bring #170 up to date with main by a MERGE (not rebase) and re-run CI, owner reviews the exact new head. (2) open/designate a PR for 87ffe209 (24 commits unreviewed in any PR) based on #170's branch; owner reviews. (3) #175, then (4) #176; after each lower merge use merge commits (squash/rebase would break stack ancestry) and retarget the next PR's base to main, re-run CI. The pilot-window ruleset is NOT needed for these ordinary review merges; it is only for the pilot mint merge. Every step needs its own GO on an exact head; none is authorized now.
+
+### 5. Exact remaining acceptance blockers
+1. #176 protection check cannot pass: requires classic protection that is not shown to exist; actual guard is a ruleset with 2 rules. Needs either the gate adaptation (code GO) or classic protection (settings GO).
+2. Archive direct writer vs any native PR/check rule: only the temporary window (B) is compatible; permanent protection needs an archive redesign + credential (not authorized, not proposed).
+3. GitHub's strict-merge refusal untested in this repo (optional rehearsal GO).
+4. Stack not integrated: #170 stale/diverged, 87ffe209 has no PR, #175/#176 pending review of exact heads.
+5. No pilot GO; gates B/C not waived; #177 still draft pending owner decision.
+6. Restore evidence met with limitations (Python 3.12 vs Render 3.11, date-dependent targets, 6 h warm TTL, cache not backed up).
+
+### 6. Separate owner GO decisions
+G1 create the temporary `pilot-window-main` ruleset (settings change) + who executes + when it is disabled. G2 adapt #176's protection check to rulesets (code change on the #176 branch). G3 optional scratch-branch rehearsal ruleset. G4 stack integration steps (each exact head). G5 the pilot merge itself. G6 optional: keep/disable `archive-expired` during the window. Any bypass actor, classic protection change, new credential or archive redesign is a further separate GO.
