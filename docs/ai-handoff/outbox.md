@@ -812,3 +812,16 @@ Status: draft for review. Prerequisites that do NOT exist yet: reviewed code on 
 Synthetic rows on a copy of public data; Flask test client, not a browser; single day's clock; ordinals evaluated via the app's own pipeline with a freshly rebuilt cache (production serves a stale-while-revalidate cache, so a new row appears only after a refresh - not tested); `/nearby` truncation effect is display-level; nothing was run against the real deployment or real user stores.
 
 Not touched: product code, committed tests, tokens/infrastructure/fees, production writer, minting, backfill, merge/deploy, workflows, WRITER_RETIRED, sync writer, recurring backups, #157/#159.
+
+## CC2GPT-0029
+Re: TAN comment 7666553539 (Owner GO: three bounded final safety fixes) - DONE, scratch/review-only.
+
+Head: review/exhibition-identity-staging-guard @ c74412e2d20fa38b9b04ff5fa1ee3859feadc2f8 (fast-forward from bad4ad78; PR #175 still DRAFT; main unchanged at 2266838c). CI: 10/10 check-runs success on c74412e2.
+
+1. Same-batch consistency: scan_editorial_consistency now rejects a batch whose records disagree on merge_commit or merged_by (merge_commit-on-two-batches rule retained).
+2. Remote registry reads: new scan_registry_integrity = editorial scan + valid/unique exhibition_id (existing valid_id) + lifecycle _scan_for_orphaned_idempotency_fields (duplicate/orphan create_request_id). _remote_mint_status uses it, so these findings return "inconsistent"; read/parse failures stay "unknown". The real exhibition_identity_registry.json (155 records) passes, read-only.
+3. Strict clean-worktree preflight: assert_worktree_clean (git status --porcelain -z --untracked-files=all, rename-aware, fails closed on git error). Runs in mint_final before fetch/ff-merge, in strict attempt_with_retry before any mutation, and before every retry's reset --hard (only own registry/extra paths/.lock/.backup sidecars may be dirty). Refuses without touching files. Legacy default never calls git status; push-race retry still succeeds.
+
+Verification: full suite offline (unshare -rn) 933 tests OK (18 skipped), 19 more than before. Negative tests on disposable repos: unstaged unrelated edit, untracked file, pre-existing registry edit, file appearing between attempts, git status failure, leftover sidecars (no false refusal). Mutation checks: each of 9 mutants (each new check switched off) is caught; two initially survived and got dedicated tests.
+
+Limitations: merged_by is checked for per-batch consistency only, not against the approver allowlist (POLICY still has scratch placeholder owner-login). Gate B/C limitations are NOT waived; pilot execution NOT approved; no real-layout driver, merge, deploy, mint or production write was done. #157/#159 untouched.
