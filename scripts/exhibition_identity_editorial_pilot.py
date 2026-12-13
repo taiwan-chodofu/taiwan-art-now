@@ -864,6 +864,9 @@ def mint(repo, pr_number, batch_file, fetch, *, owner, repo_name, confirm_dispos
             raise PilotRefused(f"push outcome CONFIRMED: nothing was pushed (origin/main shows no trace of this "
                                f"batch after re-fetching) after {max_attempts} attempts ({e}). Fail closed; safe "
                                "to retry later, the mint is idempotent.") from e
+        if status == "inconsistent":
+            raise RemoteRegistryInconsistent([f"origin/main registry violates the editorial invariant after a push "
+                                              f"error ({e}): {detail}"]) from e
         if status == "present":
             # It actually landed despite the reported error -- this is success, not a failure to report.
             return {"status": "pushed", "attempts": max_attempts, "bases": None,
@@ -879,10 +882,20 @@ def mint(repo, pr_number, batch_file, fetch, *, owner, repo_name, confirm_dispos
             "exhibition_ids": [r["exhibition_id"] for r in recs], "binding": report["binding"]}
 
 
+class RemoteRegistryInconsistent(proto.EditorialConsistencyError):
+    """origin/main was read successfully and its registry violates the editorial invariant. Distinct from
+    PushOutcomeUnknown (which means we could NOT tell): here we can tell, and it is bad. Do not retry; a
+    human must look at origin/main's registry.json."""
+
+
 def _remote_mint_status(repo, binding):
     """Read-only, re-fetches and inspects origin/main for this batch_id.
-    Returns (status, detail) where status is one of three DISTINCT states
-    (3e) -- never raises, never pushes, never retries anything:
+    Returns (status, detail) where status is one of FOUR DISTINCT states
+    (3e + the 6.1 scan) -- never raises, never pushes, never retries anything:
+
+      "inconsistent" -- the registry WAS read, and it violates the editorial invariant (stamp <=>
+                   `editorial:` id, well-formed stamps; see scan_editorial_consistency). A definite
+                   finding about data we hold; deliberately NOT folded into "unknown".
 
       "absent"  -- confirmed: origin/main has no registry record for this
                    batch_id at all. Only returned after a clean, fully-
@@ -911,6 +924,11 @@ def _remote_mint_status(repo, binding):
         # malformed/unexpected registry record, e.g. missing "editorial_approval", must not be
         # allowed to propagate out of this read-only, never-raises function -- and must not be
         # silently mistaken for "absent" either, since the batch_id WAS found, just not validated).
+        try:
+            proto.scan_editorial_consistency(reg)  # whole-registry invariant (design 6.1) BEFORE any per-batch reading
+        except proto.EditorialConsistencyError as e:
+            # We READ the registry fine and it is WRONG: a definite finding, not "could not tell".
+            return "inconsistent", str(e)
         prefix = f"editorial:{binding['batch_id']}/"
         mine = [r for r in reg if str(r.get("create_request_id", "")).startswith(prefix)]
         if not mine:
@@ -941,6 +959,9 @@ def _verify_remote(repo, binding, recs):
     ids = {r["exhibition_id"] for r in recs}
     if status == "present" and {r["exhibition_id"] for r in detail} == ids:
         return
+    if status == "inconsistent":
+        raise RemoteRegistryInconsistent([f"post-push verification found origin/main's registry inconsistent for "
+                                          f"batch_id={binding['batch_id']!r}: {detail}"])
     raise PushOutcomeUnknown(
         f"post-push verification of origin/main did NOT confirm success (status={status}: {detail}) for "
         f"batch_id={binding['batch_id']!r}, even though the push attempt reported success. This does NOT mean "
@@ -977,6 +998,10 @@ def main(argv=None):
         return 0 if report["ready"] else 2
     try:
         out = mint(a.repo, a.pr, a.batch_file, fetch, confirm_disposable=a.confirm_disposable_scratch_repo, **common)
+    except RemoteRegistryInconsistent as e:
+        print(f"REGISTRY INCONSISTENT on origin/main (a definite finding, NOT an unknown outcome; do not retry): "
+              f"{type(e).__name__}: {e}", file=sys.stderr)
+        return 2
     except PushOutcomeUnknown as e:
         # Must be caught BEFORE the general ApprovalRejected handler below: this is specifically the
         # case where the push outcome could NOT be confirmed either way, so claiming "nothing pushed"
