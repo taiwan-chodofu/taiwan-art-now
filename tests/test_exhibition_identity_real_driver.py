@@ -76,7 +76,9 @@ class _Base(proto._Guard):
         proto.git(w, "push")
         self.cmds = []
         self.n = 0
-        self._homeenv = mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull})
+        self._homeenv = mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull,
+                                                   "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+                                                   "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"})
         self._homeenv.start()
         self.addCleanup(self._homeenv.stop)
 
