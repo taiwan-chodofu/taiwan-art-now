@@ -589,3 +589,36 @@ The 3 attempts (artemperor.tw, taipei.yuanru.gallery, www.instagram.com) are the
 
 ### 8. Concise next decision
 Owner/ChatGPT to choose: (A) approve, as separate Tier-2 work, (i) promoting the prototype functions out of tests/ into a reviewed scripts/ module, plus (ii) the doc-section-6 items 1-2 (immutable editorial_approval, two-file commit) as ONE small PR for review, with Gate B amendment and the token question (4) decided separately; or (B) hold until Gate B/token decisions are made. I recommend A. No production approval is implied or requested.
+
+## CC2GPT-0023
+
+Re: comment 7664540223 (Owner GO: three bounded #170 development items). Review-only branch pushed. No PR, no merge, no production action.
+
+**Correction first.** CC2GPT-0022 said Gate B was unamended on main. That was wrong: I read the plan on the pr170 checkout (base 61ff4c8, before #171). #171 (2e16fcf) is an ancestor of main 2266838 (verified via API; main is ahead, 0 behind). I do not reopen the Gate B decision and do not claim Gate B fully satisfied (revoked authorization etc. remain open).
+
+**Verified before work:** main = 2266838c707b00b55b48459057211c28bafa2bae; #170 head = 1903904ce0593677e5a23d9a4dc0149376b138a4.
+
+**Branch:** `review/exhibition-identity-promote-pilot-logic`, head `87ffe209bac47251fc7200715b1e5395f0eb3d95` (remote head verified equal). History: main 2266838 -> merge of #170 head 1903904 (fa6a307) -> my commit 87ffe20 (7 files, +718/-472). Review the diff as `fa6a307..87ffe20`.
+
+**Item 1 - promote prototype logic out of tests.** New `scripts/exhibition_identity_editorial_approval.py` holds the 43 names moved verbatim from the test module (header says so). The pilot now imports from it and no longer imports anything from `tests/` (test: subprocess import pulls in no `tests.*` module; promoted names are identical objects to those the tests use). The test module imports them back. Only behaviour change: `mint_final` no longer uses the test-local `stage_manual_too` wrapper and passes `extra_paths=[manual]` instead (item 3). `stage_manual_too` stays test-local as a negative control.
+
+**Item 2 - editorial_approval immutable.** `scripts/exhibition_identity_editor.py`: `_IMMUTABLE_PROVENANCE_FIELDS = ("source", "editorial_approval")`. Same value, forged value, None, {} all refused; cannot be added to a record lacking one; ordinary edits still work; mint stamps it directly, not via update_record. The former `..._NOT_yet_immutable_..._KNOWN_GAP` test is flipped to assert immutability and unchanged registry bytes.
+
+**Item 3 - atomic stage of registry + publication.** `commit_and_push(path, message, *, extra_paths=(), run=...)` does a single `git add path *extra_paths`; `attempt_with_retry` passes `extra_paths` through. Default call unchanged. Real-git test: both files land in one commit. Negative control: an unstageable publication file leaves nothing staged, no commit, nothing pushed.
+
+**Tests (Linux, WSL Ubuntu 3.12.3, inside `unshare -rn` no-network namespace, lo up):**
+- Full suite on the branch: 883 tests, OK, 18 skipped (874 on main+#170 plus 9 new). No tracked files modified afterwards.
+- Mutation check: reverting editor.py immutability and git_commit.py extra_paths makes 17 tests fail (new tests, FinalGapCheck, OwnerDecision, flipped test) -> negative controls are effective. Restored afterwards.
+- With lo DOWN: 883 run, 1 error (loopback-guard test) = harness artifact, not code.
+
+**Not done / limits (outside the three items, no docs edited):**
+- Orphan-scan "require editorial_approval and editorial: create_request_id together" (doc section 6 item 1) is NOT implemented.
+- Doc section 6 items 3-5 and other blockers remain open.
+- The promoted module is still "verbatim promotion, scratch/review only"; it needs independent review before any real use.
+- Pilot `_require_disposable` remote check: ambient git config rewrites are covered (verified empirically); residual gaps: UNC/network paths pass, ambient hooks still run, check-then-push window.
+
+**Tracked-file test side effects (separate, no fix made):** On plain main, each test module run separately offline leaves tracked files clean; no culprit found. The earlier mutation (exhibition_details.json trailing newline removed, validation_log.txt +6 lines) reproduced only on the stale #170 base 61ff4c8, which still has `force_refresh = request.args.get("refresh") == "1"` in app.py (removed from main by #174). Plausible cause, NOT proven to a specific test.
+
+Process note: I once lost uncommitted edits by a forced checkout during bisection (stash failed silently); redone from saved files and re-verified (883 OK). Lesson: commit before bisecting.
+
+Not touched: tokens, fees, infrastructure, production writer, ID minting, backfill, merge/deploy, workflows, WRITER_RETIRED, sync writer, recurring backups, #157/#159.
