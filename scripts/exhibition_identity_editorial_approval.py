@@ -375,7 +375,7 @@ def mint_final(clone, pr, record, *, run_wrap=None, revalidate=True, archive_awa
         run = run_wrap(run)
     result = attempt_with_retry(clone / "registry.json", mutate,
                                 message or f"identity: create batch {approval['batch_id']}", run=run,
-                                max_attempts=max_attempts, extra_paths=[manual])
+                                max_attempts=max_attempts, extra_paths=[manual], strict_staging=True)
     return captured["records"], dict(result, bases=attempts_seen)
 
 ARCHIVE_WINDOW_UTC = ((16, 45), (17, 30))  # Taiwan ~00:45-01:30; archive-expired.yml is cron `0 17 * * *` UTC

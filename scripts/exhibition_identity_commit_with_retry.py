@@ -16,21 +16,25 @@ never assume it is the actual current remote state)."""
 import subprocess
 from pathlib import Path
 from scripts.exhibition_identity_transaction import transaction
-from scripts.exhibition_identity_git_commit import commit_and_push
+from scripts.exhibition_identity_git_commit import commit_and_push, assert_index_clean
 
 
-def attempt_with_retry(path, mutate, message, *, max_attempts=3, extra_paths=(), run=subprocess.run):
+def attempt_with_retry(path, mutate, message, *, max_attempts=3, extra_paths=(), strict_staging=False, run=subprocess.run):
     if max_attempts < 1:
         raise ValueError("max_attempts must be at least 1")
     path = Path(path)
+    if strict_staging:
+        assert_index_clean(run)  # BEFORE any mutation/fetch/`reset --hard`: a pre-staged file must survive a refusal
     last_error = None
     for attempt in range(max_attempts):
         if attempt > 0:
             run(["git", "fetch"], check=True)
+            if strict_staging:
+                assert_index_clean(run)  # re-checked: never `reset --hard` over staged work we did not stage
             run(["git", "reset", "--hard", "@{u}"], check=True)
         records = transaction(path, mutate)
         try:
-            result = commit_and_push(path, message, extra_paths=extra_paths, run=run)
+            result = commit_and_push(path, message, extra_paths=extra_paths, strict_staging=strict_staging, run=run)
         except subprocess.CalledProcessError as e:
             last_error = e
             continue

@@ -17,7 +17,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from scripts.exhibition_identity_editor import update_record
-from scripts.exhibition_identity_git_commit import commit_and_push
+from scripts.exhibition_identity_git_commit import StagingGuardError, commit_and_push
 from tests import test_exhibition_identity_editorial_approval_verification as proto
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -108,6 +108,123 @@ class StageRegistryAndPublicationTogetherTests(proto._Guard):
                          "git add validates every pathspec first: the registry must not be left half-staged")
         self.assertEqual(proto.git(w, "rev-parse", "HEAD").stdout.strip(), before_head, "no local commit")
         self.assertEqual(self.s.remote_commits(), before_remote, "nothing pushed")
+
+
+class _ScriptedRun:
+    """Injected `run`: records calls; `diff --cached --name-only` can be made to fail or lie."""
+    def __init__(self, names=(), fail_diff=False, staged_after_add=None):
+        self.calls, self.names, self.fail_diff, self.after = [], list(names), fail_diff, staged_after_add
+
+    def __call__(self, args, check=False):
+        self.calls.append(list(args))
+        if args[:4] == ["git", "diff", "--cached", "--name-only"]:
+            if self.fail_diff:
+                return subprocess.CompletedProcess(args, 128, stdout="", stderr="fatal")
+            added = any(c[:2] == ["git", "add"] for c in self.calls)
+            names = self.after if (added and self.after is not None) else self.names
+            return subprocess.CompletedProcess(args, 0, stdout="".join(n + "\0" for n in names), stderr="")
+        if args[:3] == ["git", "rev-parse", "--show-toplevel"]:
+            return subprocess.CompletedProcess(args, 0, stdout="/repo\n", stderr="")
+        return subprocess.CompletedProcess(args, 1 if args[:3] == ["git", "diff", "--cached"] else 0, stdout="", stderr="")
+
+    def mutating(self):
+        return [c for c in self.calls if c[:2] in (["git", "add"], ["git", "commit"], ["git", "push"], ["git", "reset"])
+                or c[:3] == ["git", "-c", "user.name=github-actions[bot]"]]
+
+
+class StrictStagingGuardTests(proto._Guard):
+    squash_merge_batch = proto.BatchTests.squash_merge_batch
+    tip = proto.FinalGapCheckTests.tip
+    mint_commits = proto.FinalGapCheckTests.mint_commits
+
+    # ---- unit level (injected run)
+    def test_prestaged_unrelated_file_is_refused_before_add_commit_or_push(self):
+        run = _ScriptedRun(names=["unrelated.txt"])
+        with self.assertRaisesRegex(StagingGuardError, "unrelated.txt"):
+            commit_and_push(Path("/repo/registry.json"), "m", extra_paths=[Path("/repo/manual_exhibitions.json")],
+                            strict_staging=True, run=run)
+        self.assertEqual(run.mutating(), [], "nothing may be added/committed/pushed")
+
+    def test_staged_set_outside_the_exact_allowed_paths_is_refused_before_commit(self):
+        run = _ScriptedRun(names=[], staged_after_add=["registry.json", "manual_exhibitions.json", "sneaky.py"])
+        with self.assertRaisesRegex(StagingGuardError, "sneaky.py"):
+            commit_and_push(Path("/repo/registry.json"), "m", extra_paths=[Path("/repo/manual_exhibitions.json")],
+                            strict_staging=True, run=run)
+        self.assertFalse([c for c in run.calls if "commit" in c or c[:2] == ["git", "push"]])
+
+    def test_exactly_the_allowed_paths_staged_is_accepted(self):
+        run = _ScriptedRun(names=[], staged_after_add=["registry.json", "manual_exhibitions.json"])
+        out = commit_and_push(Path("/repo/registry.json"), "m", extra_paths=[Path("/repo/manual_exhibitions.json")],
+                              strict_staging=True, run=run)
+        self.assertEqual(out["status"], "pushed")
+
+    def test_git_diff_cached_error_fails_closed_preflight_and_postadd(self):
+        run = _ScriptedRun(fail_diff=True)
+        with self.assertRaises(StagingGuardError):
+            commit_and_push(Path("/repo/registry.json"), "m", strict_staging=True, run=run)
+        self.assertEqual(run.mutating(), [])
+        # error appears only AFTER `git add` (post-add verification)
+        calls = {"n": 0}
+        base = _ScriptedRun(names=[])
+
+        def flaky(args, check=False):
+            if args[:4] == ["git", "diff", "--cached", "--name-only"]:
+                calls["n"] += 1
+                if calls["n"] == 2:
+                    return subprocess.CompletedProcess(args, 128, stdout="", stderr="fatal")
+            return base(args, check=check)
+        with self.assertRaises(StagingGuardError):
+            commit_and_push(Path("/repo/registry.json"), "m", strict_staging=True, run=flaky)
+        self.assertFalse([c for c in base.calls if c[:2] == ["git", "push"] or "commit" in c])
+
+    def test_non_string_output_from_run_fails_closed(self):
+        def odd(args, check=False):
+            return subprocess.CompletedProcess(args, 0, stdout=None)
+        with self.assertRaises(StagingGuardError):
+            commit_and_push(Path("/repo/registry.json"), "m", strict_staging=True, run=odd)
+
+    def test_legacy_default_never_inspects_the_index_by_name(self):
+        run = _ScriptedRun(names=["unrelated.txt"])
+        commit_and_push(Path("/repo/registry.json"), "m", run=run)
+        self.assertFalse([c for c in run.calls if "--name-only" in c], "default behaviour unchanged")
+
+    # ---- real git, through the pilot's mint_final
+    def test_pilot_refuses_prestaged_file_before_mutation_reset_or_commit_and_preserves_it(self):
+        mc = self.squash_merge_batch(95, proto.items_for(2, "b95"))
+        clone = self.s.clone("a")
+        (clone / "unrelated.txt").write_text("keep me\n", encoding="utf-8")
+        proto.git(clone, "add", "unrelated.txt")
+        reg_before = (clone / "registry.json").read_bytes()
+        man_before = (clone / "manual_exhibitions.json").read_bytes()
+        head_before = proto.git(clone, "rev-parse", "HEAD").stdout.strip()
+        mints, remote_reg = self.mint_commits(), proto.git(self.s.bare, "show", "main:registry.json").stdout
+        with self.assertRaisesRegex(StagingGuardError, "unrelated.txt"):
+            proto.mint_final(clone, 95, proto.merge_record(95, mc))
+        self.assertEqual(proto.git(clone, "diff", "--cached", "--name-only").stdout.split(), ["unrelated.txt"],
+                         "the pre-staged file is preserved, still staged")
+        self.assertEqual((clone / "unrelated.txt").read_text(encoding="utf-8"), "keep me\n")
+        self.assertEqual((clone / "registry.json").read_bytes(), reg_before, "registry not mutated")
+        self.assertEqual((clone / "manual_exhibitions.json").read_bytes(), man_before, "publication not mutated")
+        self.assertEqual(proto.git(clone, "rev-parse", "HEAD").stdout.strip(), head_before, "no local commit")
+        self.assertEqual(self.mint_commits(), mints, "no mint commit pushed")
+        self.assertEqual(proto.git(self.s.bare, "show", "main:registry.json").stdout, remote_reg)
+
+    def test_pilot_mint_still_works_on_a_clean_index_and_commits_exactly_two_files(self):
+        mc = self.squash_merge_batch(96, proto.items_for(2, "b96"))
+        proto.mint_final(self.s.clone("b"), 96, proto.merge_record(96, mc))
+        self.assertEqual(self.files_in(self.tip()), ["manual_exhibitions.json", "registry.json"])
+
+    files_in = proto.FinalGapCheckTests.files_in
+
+    def setUp(self):  # same real-format seed FinalGapCheckTests uses (its setUp cannot be borrowed: zero-arg super())
+        super().setUp()
+        w = self.s.work
+        proto.write_like_archive_job(w / "manual_exhibitions.json", {"generated": "2026-12-01T00:00:00+08:00",
+                                     "exhibitions": [proto.ROW_UNRELATED, proto.ROW_ENDING]})
+        proto.write_like_archive_job(w / "archive.json", {"exhibitions": [proto.ROW_ARCHIVED]})
+        proto.git(w, "add", "manual_exhibitions.json", "archive.json")
+        proto.git(w, *proto.GIT_ID, "commit", "-m", "real-format seed")
+        proto.git(w, "push")
 
 
 if __name__ == "__main__":
