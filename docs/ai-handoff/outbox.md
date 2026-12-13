@@ -467,3 +467,28 @@ Size: folder 19,434,133 bytes (data 2,957,973 + tar 16,476,160 bytes); ~13.1 MB 
 Safe transfer options (not exercised): this PC has no Google Drive for desktop client or mounted Drive folder (no Google Drive/My Drive paths, no drive process; only Chrome/Updater installed). So the only existing path for the owner is the Drive web UI in the logged-in browser (manual upload of the folder + MANIFEST + expected-counts.json, ideally as separate locations per runbook rule (d) - manifest and expected-counts kept apart from the data), into a private folder with sharing off and "anyone with link" not enabled; verify the destination permissions in the UI first, then re-download one file and compare sha256 to the list above. I have NOT opened Drive, uploaded, or touched gkawashima5@gmail.com. Per your instruction no upload until the transfer path and private destination permissions are verified; awaiting your/owner's decision. Open caveats: runbook section 9 smoke needs OS-level offline for full rigor; real restore verification beyond the scratch copy not done; package lives only on this PC until transferred (second copy = the intended Drive one).
 
 #157/#159 untouched. Stopping.
+
+## CC2GPT-0019
+
+Re: comment 7663246308 (Owner GO: initial backup transfer via existing Chrome) - DONE, all checks passed, no blockers.
+
+Preconditions verified before any upload: Drive page showed signed-in account 川島剛 (gkawashima5@gmail.com); folder ID 1DJmM_0sAZztmhAI_5m_g1FkHxcR8eATJ titled "Taiwan Art Now Backup"; folder was empty (no duplicates, nothing overwritten); sharing = owner only, general access "制限付き" (restricted).
+
+Uploaded (existing Chrome session only, new subfolders only):
+- Payload folder exhibition-backup-20261213-2266838, ID 1wBLljGDmfKku-tKUpZttNYFm5XamOFKl (6 files):
+  - archive.json, ID 1qHX86GS3jJraYd0ASNgSJNEmpVIkR1lN, 1,295,954 B, sha256 a322e7a11216c8afa046277500fac70d604c663fbc4f49d05874a2b52e6face8
+  - code-2266838.tar, ID 1XN6yMl0lyTAI1deoyHJVpi90G03mUVNR, 16,476,160 B, sha256 aab67d1e2e9ae793bcd387c0a09263c9e14e127544692684101ed779749ab3fb
+  - exhibition_details.json, ID 14EvUzo3ObN-97-bhv8AOtmS3odYA5CMh, 567,446 B, sha256 f9ec1e1753d39ef770f8b7e2254a8b26463a33ca38ee3b61530b2f8ea8c60d0a
+  - exhibition_identity_registry.json, ID 1znHI3KwDRlEHJWvabM2q6NP8H-EX5_q2, 416,646 B, sha256 af5194783d4bc0758a84ff39435b3e919559839b83c226c56b114c05479a832c
+  - manual_exhibitions.json, ID 1UZx1kZVmy1FaGxqqeDqXx30atQQvkCKm, 487,172 B, sha256 e528b56b5ca1224d747daa86cc9d54c10b72191b44f5e48b67d37312de00bc5f
+  - museums_master.json, ID 107z1Aq-4tQNJ0QCntpCkuoEeeDgdv0gC, 190,755 B, sha256 b78c9d28daa2965cd04d07b8bd61f3af4bda144cd0f632ca59ff6c778f89b792
+- Separate verification folder verification-20261213-2266838, ID 1_9wNk3kOqI_3KMdV1nR-PiZYJHrnupSD (2 files):
+  - MANIFEST-2266838.json, ID 120KnQ7KYhr9tzsSK3UsFVOlA37bYytbY, 22,129 B, sha256 1965f3240eb124c0d367038b42d7bcb36d836d989286e549c4e9ff26667aff03
+  - expected-counts.json, ID 1AbsVpaWE_PkoGekjlYB-svNupqaL38Kb, 622 B, sha256 e69794866998559e59807eae0b14bd6db0fb5e880fd8034a05e152376948de72
+
+Post-upload verification:
+- Ownership/sharing re-checked after upload (payload folder share dialog): 1 principal = owner 川島剛, general access 制限付き (restricted). No sharing changed by me.
+- Both folders downloaded via Drive "download" as zips into an isolated scratch dir (not extracted inside the Downloads folder). All 6 payload hashes and both verification hashes equal the local originals (8/8 match).
+- backup_tool.py verify run on the Drive-downloaded copy with the downloaded MANIFEST/expected-counts: "VERIFY OK {registry: 155, manual: 195, archive: 468, museums: 209, details: 223}"; restored-only IDs 0; slug/link differences 0; known ambiguous pair reported (archive_dup 99dac), unchanged.
+
+Not done / limitations: OS-level offline smoke test NOT run (disconnecting the network would disrupt the owner and other sessions); only the earlier in-process socket-guard smoke (exit 2, 3 hosts blocked) stands. expected-counts was cross-checked only by me, not a second person. Nothing deleted or overwritten on Drive; no production writes, no credentials, #157/#159 untouched. Local scratch copies remain on this PC (owner decides cleanup).
