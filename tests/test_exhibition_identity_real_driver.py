@@ -772,5 +772,261 @@ class UrlAndWantSeenPreservationTests(_Base):
         self.assertFalse(set(saved) <= {independent_key(r) for r in removed})
 
 
+SEVEN = ["audit", "browser", "seo", "venue-python", "holiday-tests", "venue-browser (chromium)", "venue-browser (webkit)"]
+RS_ID = 4242
+
+
+def good_ruleset_world(base):
+    """Fixture (NOT live evidence) of the temporary pilot ruleset the driver is willing to accept."""
+    checks = [{"context": c, "integration_id": 15368} for c in SEVEN]
+    rules = [{"type": "deletion"}, {"type": "non_fast_forward"},
+             {"type": "pull_request", "parameters": {"allowed_merge_methods": ["merge"]}},
+             {"type": "required_status_checks", "parameters": {"strict_required_status_checks_policy": True,
+                                                              "required_status_checks": checks}}]
+    eff = [dict(r, ruleset_id=RS_ID, ruleset_source_type="Repository", ruleset_source=base) for r in rules]
+    detail = {"id": RS_ID, "enforcement": "active", "bypass_actors": [], "current_user_can_bypass": "never", "rules": rules}
+    return {f"{base}/rules/branches/main?per_page=100": eff,
+            f"{base}/rulesets?per_page=100&includes_parents=true": [{"id": RS_ID, "name": "pilot", "enforcement": "active"}],
+            f"{base}/rulesets/{RS_ID}": detail}
+
+
+class RulesetProtectionTests(unittest.TestCase):
+    """The ruleset alternative to classic branch protection. Every case is an injected fixture, not live evidence."""
+    B = f"/repos/{OWNER}/repo"
+
+    def world(self, classic=None):
+        w = good_ruleset_world(self.B)
+        w[f"{self.B}/branches/main/protection"] = classic if classic is not None else ap.PublicApiUnavailable("403")
+        w[f"{self.B}/rulesets"] = ap.PublicApiUnavailable("403")
+        return w
+
+    def fetcher(self, w, log=None):
+        def fetch(path):
+            if log is not None:
+                log.append(path)
+            if path not in w:
+                raise ap.PublicApiUnavailable("404 " + path)
+            v = w[path]
+            if isinstance(v, Exception):
+                raise v
+            return deepcopy(v)
+        return fetch
+
+    def check(self, w):
+        return drv.require_up_to_date_protection(self.fetcher(w), OWNER, "repo")
+
+    def mutate(self, fn):
+        w = self.world()
+        fn(w)
+        return w
+
+    def detail(self, w):
+        return w[f"{self.B}/rulesets/{RS_ID}"]
+
+    def eff(self, w):
+        return w[f"{self.B}/rules/branches/main?per_page=100"]
+
+    def rule(self, w, typ):
+        return [r for r in self.eff(w) if r["type"] == typ][0]
+
+    def test_good_ruleset_evidence_passes_even_when_classic_is_403(self):
+        out = self.check(self.world())
+        self.assertEqual(out["mode"], "ruleset")
+        self.assertEqual(sorted(out["checks"]), sorted(SEVEN))
+
+    def test_classic_path_still_passes_and_is_preferred(self):
+        w = self.world(classic=GOOD_PROTECTION)
+        w[f"{self.B}/rulesets"] = []
+        self.assertNotEqual(self.check(w).get("mode"), "ruleset")
+
+    def test_classic_403_alone_is_not_proof_and_not_absence(self):
+        w = self.world()
+        for k in [k for k in w if "rules/branches" in k or k.endswith("includes_parents=true") or f"/rulesets/{RS_ID}" in k]:
+            del w[k]
+        with self.assertRaises(drv.ProtectionUnverified):
+            self.check(w)
+
+    def test_evidence_is_refetched_on_every_call(self):
+        log = []
+        f = self.fetcher(self.world(), log)
+        drv.require_up_to_date_protection(f, OWNER, "repo")
+        n = len(log)
+        drv.require_up_to_date_protection(f, OWNER, "repo")
+        self.assertEqual(len(log), 2 * n)
+
+    def test_current_two_rule_configuration_is_refused(self):
+        def f(w):
+            self.eff(w)[:] = [r for r in self.eff(w) if r["type"] in ("deletion", "non_fast_forward")]
+            self.detail(w)["rules"] = [{"type": "deletion"}, {"type": "non_fast_forward"}]
+        with self.assertRaises(drv.ProtectionUnverified):
+            self.check(self.mutate(f))
+
+    def test_stale_or_disabled_rulesets_are_refused(self):
+        def disabled_listing(w):
+            w[f"{self.B}/rulesets?per_page=100&includes_parents=true"][0]["enforcement"] = "disabled"
+        def evaluate_listing(w):
+            w[f"{self.B}/rulesets?per_page=100&includes_parents=true"][0]["enforcement"] = "evaluate"
+        def disabled_detail(w):
+            self.detail(w)["enforcement"] = "disabled"
+        def rule_from_unlisted_ruleset(w):
+            self.eff(w)[2]["ruleset_id"] = 999
+        def no_rulesets(w):
+            w[f"{self.B}/rulesets?per_page=100&includes_parents=true"] = []
+        for fn in (disabled_listing, evaluate_listing, disabled_detail, rule_from_unlisted_ruleset, no_rulesets):
+            with self.subTest(fn.__name__):
+                with self.assertRaises(drv.ProtectionUnverified):
+                    self.check(self.mutate(fn))
+
+    def test_bypass_is_refused(self):
+        def setd(k, v):
+            return lambda w: self.detail(w).__setitem__(k, v)
+        def dropd(k):
+            return lambda w: self.detail(w).pop(k)
+        cases = {"actor listed": setd("bypass_actors", [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]),
+                 "bypass_actors missing": dropd("bypass_actors"), "bypass_actors null": setd("bypass_actors", None),
+                 "bypass_actors dict": setd("bypass_actors", {}),
+                 "always": setd("current_user_can_bypass", "always"), "pull_requests_only": setd("current_user_can_bypass", "pull_requests_only"),
+                 "exempt": setd("current_user_can_bypass", "exempt"), "missing": dropd("current_user_can_bypass")}
+        for label, fn in cases.items():
+            with self.subTest(label):
+                with self.assertRaises(drv.ProtectionUnverified):
+                    self.check(self.mutate(fn))
+
+    def test_second_active_ruleset_with_bypass_is_refused(self):
+        def f(w):
+            w[f"{self.B}/rulesets?per_page=100&includes_parents=true"].append({"id": 7, "enforcement": "active"})
+            w[f"{self.B}/rulesets/7"] = {"id": 7, "enforcement": "active", "bypass_actors": [{"actor_id": 1}], "current_user_can_bypass": "never", "rules": []}
+        with self.assertRaises(drv.ProtectionUnverified):
+            self.check(self.mutate(f))
+
+    def test_check_source_must_be_github_actions(self):
+        def src(v):
+            def f(w):
+                self.rule(w, "required_status_checks")["parameters"]["required_status_checks"][0]["integration_id"] = v
+            return f
+        def drop(w):
+            del self.rule(w, "required_status_checks")["parameters"]["required_status_checks"][0]["integration_id"]
+        cases = {"wrong app": src(1234), "none (any source)": src(None), "bool": src(True), "string": src("15368"), "missing": drop}
+        for label, fn in cases.items():
+            with self.subTest(label):
+                with self.assertRaises(drv.ProtectionUnverified):
+                    self.check(self.mutate(fn))
+
+    def test_required_contexts_must_be_exactly_the_seven(self):
+        def setc(fn):
+            def f(w):
+                lst = self.rule(w, "required_status_checks")["parameters"]["required_status_checks"]
+                fn(lst)
+            return f
+        cases = {"six of seven": setc(lambda l: l.pop()), "extra identity-full-suite": setc(lambda l: l.append({"context": "identity-full-suite", "integration_id": 15368})),
+                 "duplicate": setc(lambda l: l.__setitem__(1, dict(l[0]))), "renamed": setc(lambda l: l[0].update(context="audit2")),
+                 "empty": setc(lambda l: l.clear()), "no context key": setc(lambda l: l[0].pop("context"))}
+        for label, fn in cases.items():
+            with self.subTest(label):
+                with self.assertRaises(drv.ProtectionUnverified):
+                    self.check(self.mutate(fn))
+
+    def test_non_strict_is_refused(self):
+        for label, v in {"false": False, "string true": "true", "one": 1, "none": None}.items():
+            with self.subTest(label):
+                def f(w, v=v):
+                    self.rule(w, "required_status_checks")["parameters"]["strict_required_status_checks_policy"] = v
+                with self.assertRaises(drv.ProtectionUnverified):
+                    self.check(self.mutate(f))
+        def gone(w):
+            del self.rule(w, "required_status_checks")["parameters"]["strict_required_status_checks_policy"]
+        with self.assertRaises(drv.ProtectionUnverified):
+            self.check(self.mutate(gone))
+
+    def test_rule_structure_is_enforced(self):
+        def rm(typ):
+            return lambda w: self.eff(w).__setitem__(slice(None), [r for r in self.eff(w) if r["type"] != typ])
+        def dup(typ):
+            return lambda w: self.eff(w).append(deepcopy(self.rule(w, typ)))
+        def methods(v):
+            return lambda w: self.rule(w, "pull_request")["parameters"].__setitem__("allowed_merge_methods", v)
+        cases = {"no pull_request": rm("pull_request"), "no deletion": rm("deletion"), "no non_fast_forward": rm("non_fast_forward"),
+                 "no required_status_checks": rm("required_status_checks"),
+                 "duplicate pull_request": dup("pull_request"), "duplicate checks": dup("required_status_checks"),
+                 "duplicate deletion": dup("deletion"),
+                 "squash and merge allowed": methods(["squash", "merge"]), "squash only": methods(["squash"]), "methods empty": methods([]),
+                 "methods missing": lambda w: self.rule(w, "pull_request")["parameters"].pop("allowed_merge_methods")}
+        for label, fn in cases.items():
+            with self.subTest(label):
+                with self.assertRaises(drv.ProtectionUnverified):
+                    self.check(self.mutate(fn))
+
+    def test_unreadable_malformed_or_truncated_evidence_fails_closed(self):
+        eff, lst, det = (f"{self.B}/rules/branches/main?per_page=100", f"{self.B}/rulesets?per_page=100&includes_parents=true", f"{self.B}/rulesets/{RS_ID}")
+        cases = {"effective unreadable": {eff: ap.PublicApiUnavailable("403")}, "list unreadable": {lst: ap.PublicApiUnavailable("500")},
+                 "detail unreadable": {det: ap.PublicApiUnavailable("404")},
+                 "effective not a list": {eff: {"message": "x"}}, "list not a list": {lst: "oops"}, "detail not a dict": {det: []},
+                 "effective items not dicts": {eff: ["deletion"]}, "list items not dicts": {lst: [5]},
+                 "list entry without id": {lst: [{"enforcement": "active"}]},
+                 "effective page full (possibly truncated)": {eff: [{"type": "deletion", "ruleset_id": RS_ID}] * 100},
+                 "list page full (possibly truncated)": {lst: [{"id": RS_ID + i, "enforcement": "active"} for i in range(100)]},
+                 "effective empty": {eff: []}}
+        w0 = good_ruleset_world(self.B)
+        pad_eff = w0[eff] + [{"type": "creation", "ruleset_id": RS_ID}] * (100 - len(w0[eff]))
+        pad_lst = w0[lst] + [{"id": 9000 + i, "enforcement": "disabled"} for i in range(99)]
+        cases["otherwise-good effective rules padded to a full page"] = {eff: pad_eff}
+        cases["otherwise-good ruleset list padded to a full page"] = {lst: pad_lst}
+        bad_eff = deepcopy(w0[eff]); bad_eff[0]["type"] = 5
+        cases["effective rule with non-string type"] = {eff: bad_eff}
+        for label, v in (("checks not a list", "x"), ("checks items not objects", ["audit"] * 7)):
+            e = deepcopy(w0[eff])
+            [r for r in e if r["type"] == "required_status_checks"][0]["parameters"]["required_status_checks"] = v
+            cases[label] = {eff: e}
+        for label, over in cases.items():
+            with self.subTest(label):
+                w = self.world()
+                w.update(over)
+                with self.assertRaises(drv.ProtectionUnverified):
+                    self.check(w)
+
+    def test_both_paths_failing_reports_both_reasons(self):
+        w = self.world()
+        w[f"{self.B}/rules/branches/main?per_page=100"] = ap.PublicApiUnavailable("403")
+        with self.assertRaisesRegex(drv.ProtectionUnverified, "classic.*rulesets"):
+            self.check(w)
+
+
+class RulesetProtectionIntegrationTests(_Base):
+    """publish() and verify_mint_pr() accept ruleset-only evidence and still refuse the two-rule configuration."""
+
+    def pub(self, rep, fetch):
+        return drv.publish(rep, fetch=fetch, allow_publish=True, run_wrap=self.rec_wrap())
+
+    def pushes(self):
+        return [c for c in self.cmds if c[:2] == ["git", "push"]]
+
+    def ruleset_only(self, base_fetch):
+        w = good_ruleset_world(self.BASE)
+        w[f"{self.BASE}/branches/main/protection"] = ap.PublicApiUnavailable("403")
+        w[f"{self.BASE}/rulesets"] = ap.PublicApiUnavailable("403")
+        return layered(base_fetch, w)
+
+    def test_publish_and_verify_with_ruleset_only_evidence(self):
+        rep, wd, _ = self.build(261)
+        f = self.ruleset_only(self.fetch)
+        self.pub(rep, fetch=f)
+        self.assertTrue(self.pushes())
+        rep2 = dict(rep, mint_pr=MINT_PR)
+        view = layered(f, {f"{self.BASE}/pulls/{MINT_PR}": {"state": "open", "merged": False, "head": {"sha": rep["commit"]},
+                                                           "base": {"ref": "main", "sha": rep["base"]}, "mergeable_state": "clean"}})
+        drv.verify_mint_pr(rep2, fetch=view)
+
+    def test_publish_refuses_the_current_two_rule_configuration(self):
+        rep, wd, _ = self.build(262)
+        w = good_ruleset_world(self.BASE)
+        two = [r for r in w[f"{self.BASE}/rules/branches/main?per_page=100"] if r["type"] in ("deletion", "non_fast_forward")]
+        w[f"{self.BASE}/rules/branches/main?per_page=100"] = two
+        w[f"{self.BASE}/branches/main/protection"] = ap.PublicApiUnavailable("403")
+        w[f"{self.BASE}/rulesets"] = ap.PublicApiUnavailable("403")
+        with self.assertRaises(drv.ProtectionUnverified):
+            self.pub(rep, fetch=layered(self.fetch, w))
+        self.assertEqual(self.pushes(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

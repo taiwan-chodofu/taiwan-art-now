@@ -254,7 +254,7 @@ def fresh_merge_record(fetch, owner, repo_name, pr, workdir, policy=REAL_POLICY)
     return record, items, approval
 
 
-def require_up_to_date_protection(fetch, owner, repo_name, branch="main"):
+def _classic_protection(fetch, owner, repo_name, branch="main"):
     """Fresh evidence only (fetch must be OWNER-authenticated: the public API does not expose protection). Fails closed
     unless the branch provably (a) requires status checks AND up-to-date branches, (b) applies to admins (no bypass),
     (c) has no PR-review bypass allowance, (d) blocks force pushes/deletions, and (e) no active ruleset has bypass actors."""
@@ -284,6 +284,111 @@ def require_up_to_date_protection(fetch, owner, repo_name, branch="main"):
         if d.get("bypass_actors"):
             raise ProtectionUnverified(f"active ruleset {d.get('name')!r} has bypass actors")
     return {"checks": rsc.get("contexts") or rsc.get("checks"), "rulesets": len(details)}
+
+
+# The seven CI checks that run on every pull request (not path filtered) and are named in the design (CC2GPT-0041).
+# `identity-full-suite` is path filtered and must NEVER be a required check: it would block unrelated PRs.
+RULESET_REQUIRED_CHECKS = frozenset({"audit", "browser", "seo", "venue-python", "holiday-tests",
+                                     "venue-browser (chromium)", "venue-browser (webkit)"})
+GITHUB_ACTIONS_APP_ID = 15368  # the GitHub Actions app: a required check bound to it cannot be satisfied by another app
+RULESET_PAGE = 100  # fetch() returns parsed JSON only (no Link header), so a full page is treated as possibly truncated
+
+
+def _ruleset_protection(fetch, owner, repo_name, branch="main"):
+    """Alternative evidence path: the repository is protected by GitHub RULESETS, not by classic branch protection.
+    Fresh (never cached) evidence only, and every doubt fails closed:
+      * the EFFECTIVE rules on `branch` (authoritative for what applies) must contain exactly one `pull_request` rule
+        that allows ONLY the merge-commit method, exactly one `required_status_checks` rule with the strict up-to-date
+        policy and EXACTLY the seven named contexts, each bound to the GitHub Actions app, plus `deletion` and
+        `non_fast_forward`;
+      * every ruleset that contributes a rule must be listed as active, and EVERY active ruleset (not only the ones
+        that apply to `branch`, deliberately conservative) must show an empty `bypass_actors` list and
+        `current_user_can_bypass == "never"` for the authenticated reader;
+      * an unreadable, malformed, ambiguous (duplicate rule types) or possibly truncated (a full page) answer is a
+        refusal, and so is a missing field: nothing is inferred from absence.
+    Merge-method semantics: the squash/merge acceptance in ACCEPTED_MERGE_METHODS belongs to the editorial APPROVAL PR
+    (merged earlier, outside any window). The MINT PR is merged inside the temporary window, which allows the merge-commit
+    method only, so the merged tree is the tested tree; this function therefore requires ["merge"] for the window."""
+    base = f"/repos/{owner}/{repo_name}"
+    try:
+        effective = fetch(f"{base}/rules/branches/{branch}?per_page={RULESET_PAGE}")
+        listing = fetch(f"{base}/rulesets?per_page={RULESET_PAGE}&includes_parents=true")
+    except ap.PublicApiUnavailable as e:
+        raise ProtectionUnverified(f"effective rules/rulesets unreadable: {e}") from e
+    for label, data in (("effective rules", effective), ("ruleset list", listing)):
+        if not isinstance(data, list) or not all(isinstance(x, dict) for x in data):
+            raise ProtectionUnverified(f"{label} are malformed (not a list of objects)")
+        if len(data) >= RULESET_PAGE:
+            raise ProtectionUnverified(f"{label} fill a whole page: possibly truncated, refusing to infer from it")
+    active = {}
+    for rs in listing:
+        if rs.get("enforcement") == "active":
+            if type(rs.get("id")) is not int:
+                raise ProtectionUnverified("an active ruleset has no integer id")
+            active[rs["id"]] = rs
+    if not active:
+        raise ProtectionUnverified("no active ruleset")
+    details = {}
+    for rid in active:
+        try:
+            d = fetch(f"{base}/rulesets/{rid}")
+        except ap.PublicApiUnavailable as e:
+            raise ProtectionUnverified(f"ruleset {rid} unreadable: {e}") from e
+        if not isinstance(d, dict) or d.get("id") != rid or d.get("enforcement") != "active":
+            raise ProtectionUnverified(f"ruleset {rid} detail is malformed or no longer active")
+        if not isinstance(d.get("bypass_actors"), list):
+            raise ProtectionUnverified(f"ruleset {rid} does not report bypass_actors (cannot show there is no bypass)")
+        if d["bypass_actors"]:
+            raise ProtectionUnverified(f"active ruleset {d.get('name')!r} has bypass actors")
+        if d.get("current_user_can_bypass") != "never":
+            raise ProtectionUnverified(f"ruleset {rid}: current_user_can_bypass is {d.get('current_user_can_bypass')!r}, not 'never'")
+        details[rid] = d
+    by_type = {}
+    for rule in effective:
+        t = rule.get("type")
+        if not isinstance(t, str):
+            raise ProtectionUnverified("an effective rule has no type")
+        if rule.get("ruleset_id") not in active:
+            raise ProtectionUnverified(f"effective rule {t!r} comes from a ruleset that is not listed as active")
+        by_type.setdefault(t, []).append(rule)
+    for t in ("deletion", "non_fast_forward"):
+        if len(by_type.get(t, [])) != 1:
+            raise ProtectionUnverified(f"effective rule {t!r} is absent or ambiguous ({len(by_type.get(t, []))})")
+    pr_rules, rsc_rules = by_type.get("pull_request", []), by_type.get("required_status_checks", [])
+    if len(pr_rules) != 1:
+        raise ProtectionUnverified(f"pull-request requirement is absent or ambiguous ({len(pr_rules)} rules)")
+    if len(rsc_rules) != 1:
+        raise ProtectionUnverified(f"required status checks rule is absent or ambiguous ({len(rsc_rules)} rules)")
+    if (pr_rules[0].get("parameters") or {}).get("allowed_merge_methods") != ["merge"]:
+        raise ProtectionUnverified("the pull_request rule does not allow the merge-commit method ONLY (the mint window needs exactly ['merge'])")
+    params = rsc_rules[0].get("parameters") or {}
+    if params.get("strict_required_status_checks_policy") is not True:
+        raise ProtectionUnverified("strict_required_status_checks_policy is not true: a stale branch could merge")
+    checks = params.get("required_status_checks")
+    if not isinstance(checks, list) or not all(isinstance(c, dict) for c in checks):
+        raise ProtectionUnverified("required_status_checks is malformed")
+    contexts = [c.get("context") for c in checks]
+    if len(contexts) != len(set(contexts)) or set(contexts) != RULESET_REQUIRED_CHECKS:
+        raise ProtectionUnverified(f"required contexts are not exactly the seven named checks: {sorted(map(str, contexts))}")
+    for c in checks:
+        if type(c.get("integration_id")) is not int or c["integration_id"] != GITHUB_ACTIONS_APP_ID:
+            raise ProtectionUnverified(f"check {c.get('context')!r} is not bound to the GitHub Actions app (integration_id {c.get('integration_id')!r})")
+    return {"mode": "ruleset", "checks": sorted(contexts), "rulesets": sorted(active)}
+
+
+def require_up_to_date_protection(fetch, owner, repo_name, branch="main"):
+    """Fresh evidence only (fetch must be OWNER-authenticated: the public API does not expose protection). Two
+    independent ways to prove that a stale merge is impossible and nobody can bypass: (1) classic branch protection
+    (the strict path, unchanged) or (2) GitHub rulesets (_ruleset_protection). A classic failure, absence or 403 is
+    NEVER taken as proof of absence and never as success: the ruleset path then has to prove everything on its own
+    evidence, and if neither does, the refusal names both reasons."""
+    try:
+        return _classic_protection(fetch, owner, repo_name, branch)
+    except ProtectionUnverified as classic_err:
+        try:
+            return _ruleset_protection(fetch, owner, repo_name, branch)
+        except ProtectionUnverified as ruleset_err:
+            raise ProtectionUnverified(f"neither evidence path proves protection. classic: {classic_err}; rulesets: {ruleset_err}") from ruleset_err
 
 
 # ------------------------------------------------------------------ build (local only)
