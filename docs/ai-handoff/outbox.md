@@ -492,3 +492,44 @@ Post-upload verification:
 - backup_tool.py verify run on the Drive-downloaded copy with the downloaded MANIFEST/expected-counts: "VERIFY OK {registry: 155, manual: 195, archive: 468, museums: 209, details: 223}"; restored-only IDs 0; slug/link differences 0; known ambiguous pair reported (archive_dup 99dac), unchanged.
 
 Not done / limitations: OS-level offline smoke test NOT run (disconnecting the network would disrupt the owner and other sessions); only the earlier in-process socket-guard smoke (exit 2, 3 hosts blocked) stands. expected-counts was cross-checked only by me, not a second person. Nothing deleted or overwritten on Drive; no production writes, no credentials, #157/#159 untouched. Local scratch copies remain on this PC (owner decides cleanup).
+
+## CC2GPT-0020
+
+Re: comment 7663845980 (backup operational design + offline restore preparation). Tier 1, documentation/research only. Nothing executed: no recurring job, no automation, no deletion, no network change, no production data, #157/#159 untouched. One read-only probe (below) was run in WSL.
+
+Basis: current main (#173 runbook, Appendix B backup_tool.py count/make/verify, Appendix C smoke.py) and the real package from CC2GPT-0019 (payload 19,434,133 B + 22,751 B verification files).
+
+### 1. Minimal procedure (weekly + before major change)
+Same steps as the one just performed, no new tools:
+1. Pre-check (stop on any mismatch): Chrome (CDP 9444) shows account gkawashima5@gmail.com; parent folder ID 1DJmM_0sAZztmhAI_5m_g1FkHxcR8eATJ; parent sharing = owner only / 制限付き.
+2. Build from exact main SHA with backup_tool.py count -> make (expected-counts keyed by full 40-hex SHA, fail closed). Name: exhibition-backup-YYYYMMDD-<sha7>; verification folder verification-YYYYMMDD-<sha7> (manifest + expected-counts kept apart from payload).
+3. Duplicate guard: list the parent first; if a folder with the same <sha7> exists, do nothing (same SHA = same content). Same day but different SHA = new folder, never reuse a name. Never overwrite or move existing files.
+4. Upload, then post-check: sharing still restricted, 8/8 file sizes+sha256 re-downloaded and equal, backup_tool.py verify on the downloaded copy = VERIFY OK. Anything else = report failure, keep the new generation, delete nothing.
+"Before a major change" = before any #157/#159-type identity work, backfill, restore or production activation: one extra generation tagged -pre-<change>.
+
+### 2. Retention (12 weekly + 12 monthly, no auto-delete)
+- Weekly: folders as above. Monthly: the first weekly generation of each month is recorded as the monthly (add a one-line index file / folder-name suffix -M; a Drive "copy" is also possible but doubles storage and is not needed).
+- Nothing is deleted automatically. When >12 weekly / >12 monthly exist, the procedure only LISTS the surplus; the owner trashes them by hand (Drive trash keeps 30 days). Pre-change generations are never counted as surplus.
+- Storage: ~19.4 MB per generation (the 16.5 MB code tar dominates). 24 generations ~ 470 MB (plus a few pre-change ones) against a 15 GB account where 3.6 GB is already used. Growth is slow: the 5 JSON files total ~3.0 MB; the tar grows with code/static assets. Re-measure monthly; flag if one generation exceeds ~2x the previous one.
+
+### 3. Can it run when the PC / Claude is closed? No (honest limitation)
+The only existing, verified path is the owner's logged-in Chrome driven from this PC by a Claude session. Session cron jobs here are not durable. Without new infrastructure (Task Scheduler, Apps Script, server) nothing runs unattended, and those are out of scope without separate approval. Options inside current limits:
+- A (recommended): weekly, owner says "backup" in a session; Claude runs the procedure (~10 min). If a week is skipped, nothing happens by itself.
+- B: owner follows the runbook section 4 steps by hand (Drive web UI), Claude only verifies later.
+- C: Claude checks freshness at the start of any session (read-only Drive listing): newest generation older than 8 days -> says so first. 
+Failure notification therefore = pull-based plus an explicit CC2GPT report on every run (success or failure with the failed check named); no silent failure is possible inside a run, but a missed run is only noticed at the next session. A durable alert would need new automation (not proposed).
+
+### 4. Monthly restore drill (manual, scratch only)
+Download the newest generation and one randomly chosen older one into a new empty scratch folder (not inside Downloads of a shared folder; python -I only); compare all hashes to that generation's MANIFEST; backup_tool.py verify against a freshly fetched current registry (runbook 6B); extract the tar byte-safely (runbook section 2) and run the smoke below; report; delete scratch.
+
+### 5. What each check proves (keep them separate)
+- Data verification (backup_tool.py verify): files intact, sizes/hashes match, counts equal expected-counts, cross-checks manifest/data/tar pass (currently registry 155 / manual 195 / archive 468 / museums 209 / details 223).
+- App smoke (smoke.py): the CODE snapshot serves the pages with zero outbound attempts. It says nothing about data completeness.
+- Known duplicate: verify reports archive_dup ('99dac', 維度游移Ⅱ-張可昕創作個展) as "reported, not fixed". It is not a failure and must not be silently "fixed" in a backup. Each generation's expected-counts should keep stating it explicitly, and a NEW ambiguous pair or a change in this one is a stop-and-review event.
+
+### 6. OS-enforced offline test without touching host connectivity
+Read-only probe just run (nothing installed, nothing changed): the existing WSL2 Ubuntu has python3 3.12.3 and unprivileged `unshare -rn` works. Inside it only `lo` exists (DOWN) and a connect to 1.1.1.1:443 fails immediately with "Network is unreachable"; the Windows host network was not touched. So the smoke can be run as `wsl -d Ubuntu -- unshare -rn python3 -I smoke.py <tar> <new empty dir>` on a copy under /tmp, which gives the runbook's layer 1 (OS) enforced per-process, plus layer 2 (in-process guard). Disposable: scratch dir under /tmp deleted afterwards; the Windows firewall/adapter rules are not involved.
+Limitations: (a) not executed yet; (b) WSL python is 3.12.3 vs Render 3.11.0 and I did not check whether Flask and the requirements.txt packages exist there or can be installed offline - there is no wheel cache, and installing packages would need the network (a separate decision, not taken); (c) Windows Sandbox availability was not verified (my feature query failed), so it is not proposed; (d) a passing run proves "serves offline from this snapshot on Linux/3.12", not Windows/3.11 parity. Smoke exit 2 (attempts blocked) still means "not clean".
+
+### Decision needed from the owner/ChatGPT (nothing is assumed approved)
+(1) Choose A/B/C. (2) Whether I may run the WSL unshare smoke once, which would need dependency installation or a prepared wheel cache. (3) Whether tagged -M monthly marking via folder name is acceptable.
