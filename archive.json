@@ -10283,6 +10283,294 @@
       "artists": [],
       "added_at": "2026-11-18T14:58:00.912629+09:00",
       "status": "ended"
+    },
+    {
+      "museum": "chishangbarn",
+      "title_zh": "我們 台灣",
+      "title_en": "We, Taiwan",
+      "title_ja": "",
+      "dates": "2026.08.15 – 2026.12.13",
+      "link": "https://www.cna.com.tw/news/acul/202608150207.aspx",
+      "artists": [
+        "張才",
+        "柯錫杰",
+        "鄭桑溪",
+        "等29位攝影師 (29 photographers, curated by 黃建亮)"
+      ],
+      "description": "池上穀倉藝術館為台灣第一座由穀倉改建而成的藝術館，2017年由台灣好基金會於台東縣池上鄉創立，已成為當地居民共同的記憶與新地標。特展《我們 台灣》由台灣好基金會首度攜手國立台灣美術館、國家攝影文化中心，由策展人黃建亮精選張才、柯錫杰、鄭桑溪等29位攝影師共54件典藏作品，引領觀者透過鏡頭重新看見20世紀台灣的模樣。",
+      "description_en": "The Chishang Rice Barn Art Museum, opened in 2017 by the Taiwan Homegrown Foundation in Chishang Township, Taitung, was Taiwan's first art museum converted from a rice granary and has become both a cherished memory and a new landmark for the local community. The special exhibition \"We, Taiwan\" marks the foundation's first collaboration with the National Taiwan Museum of Fine Arts and the National Center of Photography and Imaging Arts. Curated by Huang Chien-Liang, it features 54 works by 29 photographers — including Chang Tsai, Jack Ke Chao-Chieh, and Cheng Sang-Hsi — offering a lens-based look back at 20th-century Taiwan.",
+      "description_ja": "池上穀倉藝術館は台湾初の穀物倉庫を改装した美術館で、2017年に台灣好基金會によって台東県池上郷に開設され、地元住民にとって思い出深い場所であり新たなランドマークとなっています。特別展「我們 台灣（私たち・台湾）」は、同基金会が国立台湾美術館および国家撮影文化センターと初めて協力した企画展で、キュレーターの黄建亮が張才、柯錫杰、鄭桑溪ら29名の写真家による54点の収蔵作品を厳選し、レンズを通して20世紀台湾の姿を見つめ直します。",
+      "added_at": "2026-08-26",
+      "status": "ended"
+    },
+    {
+      "museum": "tkcc",
+      "title_zh": "2026開江紀．未來世",
+      "title_en": "A New Era of Taikang: The World to Come",
+      "title_ja": "2026開江紀・未来世",
+      "dates": "2026.10.02 – 2026.12.13",
+      "location": "",
+      "link": "https://tkcc.tnc.gov.tw",
+      "artists": [],
+      "description": "「開江紀」自2023年台江建庄二百年之際啟動，透過戶外大型藝術裝置，將藝術帶入地方日常，使創作與土地、居民及環境產生深刻連結。2026年以「未來世」為題，以安南區「海尾與媽祖宮庄生活圈」為主要範圍，串聯台江文化中心、吉安公園、安通公園、山海圳綠道自行車道及九份子抽水站旁綠地等多個戶外展區，匯集多位藝術家與在地學校共創，呈現生態、信仰與地方歷史的多元面貌。開幕當日並首映同名紀錄片，展示藝術家與台江居民共同創作的歷程。",
+      "description_en": "\"A New Era of Taikang\" launched in 2023, marking the 200th anniversary of the Taikang settlement, bringing large-scale outdoor art installations into everyday local life to forge deep connections between creative practice, the land, residents, and the environment. The 2026 edition, themed \"The World to Come,\" centers on Annan District's Haiwei and Mazugongzhuang living area, linking multiple outdoor sites — Taikang Cultural Center, Ji'an Park, Antong Park, the Shanhaijun Greenway bike path, and the green space beside the Jiufenzi pumping station. The project brings together numerous artists and local schools in collaborative creation, presenting the area's ecology, folk belief, and local history in diverse forms. The opening day featured the premiere of an eponymous documentary tracing the collaborative process between the artists and Taikang residents.",
+      "description_ja": "「開江紀」は、台江地区の建庄200周年にあわせて2023年に始動した大型アウトドア・アートプロジェクトで、作品を地域の日常に組み込み、創作と土地・住民・環境との深い結びつきを生み出すことを目指す。2026年は「未來世（来るべき世界）」をテーマに、安南区の「海尾・媽祖宮庄生活圈」を中心範囲とし、台江文化中心、吉安公園、安通公園、山海圳グリーンウェイ自転車道、九份子排水ポンプ場横の緑地など複数の屋外会場を結びつける。多くのアーティストと地元の学校が共創に参加し、生態・信仰・地域史の多様な側面を提示する。開幕当日には同名のドキュメンタリーが初上映され、アーティストと台江の住民が共に創作してきた過程が紹介された。",
+      "status": "ended",
+      "added_at": "2026-10-06T11:02:52.768662+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/10/02",
+          "time": "10:00-11:05",
+          "title_zh": "開幕記者會",
+          "title_en": "Opening Press Conference",
+          "title_ja": "オープニング記者会見",
+          "note_zh": "台江文化中心A棟大廳",
+          "note_en": "Lobby, Building A, Taikang Cultural Center",
+          "note_ja": "台江文化センターA棟ロビー",
+          "source_url": "https://www.tkcc.tnc.gov.tw"
+        },
+        {
+          "type": "guided_tour",
+          "date": "2026/10/04",
+          "time": "15:00-18:00",
+          "title_zh": "大崎山海圳小旅行",
+          "title_en": "Taikang Mountain-Sea-Canal Historical Tour",
+          "title_ja": "大崎山海圳ヒストリーツアー",
+          "note_zh": "由吳茂成執行長帶領",
+          "note_en": "Led by Executive Director Wu Mao-cheng",
+          "note_ja": "吳茂成エグゼクティブディレクター同行",
+          "source_url": "https://www.tkcc.tnc.gov.tw"
+        }
+      ]
+    },
+    {
+      "museum": "tyart",
+      "title_zh": "2026總爺和風文化祭-高知縣工藝特展",
+      "title_en": "2026 Tsungyeh Japanese Culture Festival: Kochi Prefecture Crafts Exhibition",
+      "title_ja": "2026總爺和風文化祭－高知県工芸特別展",
+      "dates": "2026.08.28 – 2026.12.13",
+      "location": "",
+      "link": "https://tyart.tnc.gov.tw",
+      "artists": [],
+      "description": "總爺藝文中心紅磚工藝館展出來自日本高知縣的79件國家級傳統工藝品，內容涵蓋土佐和紙、土佐打刃物（刀具）、竹工藝（如虎斑竹製品）、漆器、尾戶燒陶藝，以及風箏與祭典旗幟等，展現高知縣深厚的傳統工藝文化與台日文化交流的成果。",
+      "description_en": "The Red Brick Craft Hall at Tsungyeh Art and Culture Center presents 79 nationally recognized traditional crafts from Japan's Kochi Prefecture, spanning Tosa washi paper, Tosa forged blades, bamboo crafts (including tiger-bamboo products), lacquerware, Odo-yaki ceramics, and kites and festival banners — showcasing Kochi's deep traditional craft culture and the fruits of Taiwan-Japan cultural exchange.",
+      "description_ja": "總爺藝文中心の紅磚工藝館（レンガ造り工芸館）では、日本・高知県の国指定伝統工芸品79点を展示する。内容は土佐和紙、土佐打刃物（刃物）、竹工芸（虎斑竹製品など）、漆器、尾戸焼の陶芸、さらに凧や祭りの旗など多岐にわたり、高知県の奥深い伝統工芸文化と台日文化交流の成果を示す。",
+      "status": "ended",
+      "added_at": "2026-10-06T11:02:52.768662+09:00"
+    },
+    {
+      "museum": "fotoaura",
+      "title_zh": "100歲 One hundred years old｜賴志盛、蘇育賢",
+      "title_en": "One Hundred Years Old: Lai Chih-Sheng, Su Yu-Hsien",
+      "title_ja": "100歳 One hundred years old－賴志盛、蘇育賢",
+      "dates": "2026.11.20 – 2026.12.13",
+      "location": "",
+      "link": "https://www.facebook.com/events/1464742292528914/",
+      "description": "賴志盛與蘇育賢二人展「100歲」。",
+      "description_en": "A two-person exhibition, \"One Hundred Years Old,\" by Lai Chih-Sheng and Su Yu-Hsien.",
+      "description_ja": "賴志盛と蘇育賢による二人展「100歳」。",
+      "artists": [
+        "賴志盛 Lai Chih-Sheng",
+        "蘇育賢 Su Yu-Hsien"
+      ],
+      "added_at": "2026-11-17T16:34:06.709116+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/11/20",
+          "time": "17:00",
+          "title_zh": "開幕茶會",
+          "title_en": "Opening Tea Reception",
+          "title_ja": "オープニング茶会",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://www.facebook.com/events/1464742292528914/"
+        }
+      ],
+      "status": "ended"
+    },
+    {
+      "museum": "knowphotogallery",
+      "title_zh": "the trapped stone is still on its way 高穎琳個展",
+      "title_en": "The Trapped Stone Is Still on Its Way: Kobe Ko Solo Exhibition",
+      "title_ja": "the trapped stone is still on its way－高穎琳個展",
+      "dates": "2026.11.20 – 2026.12.13",
+      "location": "",
+      "link": "https://artemperor.tw/tidbits/20650",
+      "description": "高穎琳以旅人的視角，記錄城市痕跡與偶然相遇的瞬間——被水溝蓋卡住的石頭、劃過天空的飛機雲、燃盡的仙女棒殘影。展覽以詩意的影像語言，捕捉旅途中短暫的停歇與持續前行之間的狀態。",
+      "description_en": "Kobe Ko records, from a traveler's perspective, traces of the city and chance encounters — a stone caught in a drain grate, a jet trail crossing the sky, the afterglow of a spent sparkler. The exhibition captures, in poetic images, the state between a brief pause and the journey's continuation.",
+      "description_ja": "高穎琳は旅人の視点で、都市の痕跡と偶然の出会いの瞬間を記録する——溝蓋に引っかかった石、空を横切る飛行機雲、燃え尽きた線香花火の残像。詩的な映像言語を通じて、旅の中の短い休止と続く道程の間にある状態を捉える。",
+      "artists": [
+        "高穎琳 Kobe Ko"
+      ],
+      "added_at": "2026-11-17T16:38:47.179402+09:00",
+      "status": "ended"
+    },
+    {
+      "museum": "tongli",
+      "title_zh": "【Mökillä – 走進芬蘭的森林小木屋】Emmi Jormalainen 插畫展",
+      "title_en": "Mökillä: Into Finland's Forest Cabins — Emmi Jormalainen Illustration Exhibition",
+      "title_ja": "【Mökillä－フィンランドの森の小屋へ】Emmi Jormalainen イラスト展",
+      "dates": "2026.12.02 – 2026.12.13",
+      "location": "",
+      "link": "https://artemperor.tw/tidbits/20667",
+      "description": "「Mökillä」芬蘭語意指在小木屋生活，展現芬蘭人每年花時間待在森林、湖泊或海邊小木屋中放鬆身心、遠離塵囂的生活方式。本展展出Emmi Jormalainen以此主題創作的插畫作品。",
+      "description_en": "\"Mökillä,\" Finnish for \"at the cabin,\" captures the Finnish custom of spending time each year at a cabin by the forest, a lake or the sea to relax and escape daily pressures. This exhibition presents Emmi Jormalainen's illustrations on the theme.",
+      "description_ja": "「Mökillä」はフィンランド語で「小屋で暮らす」ことを意味し、フィンランド人が毎年、森や湖、海辺の小屋で過ごし心身を休め、日常から離れる生活様式を表す。本展はこのテーマによるEmmi Jormalainenのイラスト作品を展示する。",
+      "artists": [
+        "Emmi Jormalainen"
+      ],
+      "added_at": "2026-11-17T16:53:14.300394+09:00",
+      "events": [
+        {
+          "type": "talk",
+          "date": "2026/12/06",
+          "time": "",
+          "title_zh": "芬蘭插畫家分享會",
+          "title_en": "Artist Talk with Emmi Jormalainen",
+          "title_ja": "フィンランドのイラストレーターによるトーク",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://artemperor.tw/tidbits/20667"
+        }
+      ],
+      "status": "ended"
+    },
+    {
+      "museum": "chinigallery",
+      "title_zh": "童真之眼：霍剛與兒童美術——霍剛個展",
+      "title_en": "The Innocence of the Eye: HO Kan and Children's Art",
+      "title_ja": "童真の眼：霍剛と児童美術——霍剛個展",
+      "dates": "2026.10.17 – 2026.12.13",
+      "location": "采泥藝術 CHINI GALLERY（台北市大直敬業一路128巷48號1樓）",
+      "link": "https://www.chinigallery.com/load_page/get_exhibition_content/208",
+      "description": "本展是從「兒童」視角重新檢視霍剛（1932年生）藝術的首次嘗試，展出繪畫、素描、攝影、文獻與書信，並包含藝術家私人收藏的玩具與手工藝品。展覽以霍剛作品中的「喜悅、好奇心與想像力」為核心，並借用英國思想家約翰．拉斯金「童真之眼」（innocence of the eye）的概念，提供與傳統藝術史解讀不同的觀看視角。",
+      "description_en": "This exhibition is the first attempt to reconsider the art of HO Kan (b. 1932) through the lens of childhood, presenting paintings, drawings, photographs, documents and letters alongside toys and handcrafted objects from the artist's personal collection. Centered on the \"joy, curiosity and imagination\" found in HO Kan's work, the exhibition borrows British thinker John Ruskin's concept of the \"innocence of the eye\" to offer a viewing perspective distinct from conventional art-historical interpretation.",
+      "description_ja": "本展は、霍剛（1932年生）の芸術を「子ども」の視点から再検討する初めての試みで、絵画、素描、写真、文献、書簡に加え、作家が個人的に収集した玩具や手工芸品も展示する。霍剛の作品に見られる「喜び、好奇心、想像力」を中心に据え、英国の思想家ジョン・ラスキンの「童心の眼（innocence of the eye）」という概念を手がかりに、従来の美術史的解釈とは異なる視点を提示する。",
+      "artists": [
+        "霍剛 HO Kan"
+      ],
+      "added_at": "2026-11-17T17:44:47.564911+09:00",
+      "events": [
+        {
+          "type": "talk",
+          "date": "2026/10/17",
+          "time": "15:00-16:00",
+          "title_zh": "展覽座談",
+          "title_en": "Exhibition Talk",
+          "title_ja": "展覧会トーク",
+          "note_zh": "16:00開幕",
+          "note_en": "Opening follows at 16:00",
+          "note_ja": "16:00にオープニング",
+          "source_url": "https://www.chinigallery.com/load_page/get_exhibition_content/208"
+        }
+      ],
+      "status": "ended"
+    },
+    {
+      "museum": "yitobia",
+      "title_zh": "曹小容油畫個展《時間的沈積》",
+      "title_en": "Sediment of Time: Tsao Hsiao-Jung Oil Painting Solo Exhibition",
+      "title_ja": "曹小容 油絵個展《時間の沈積》",
+      "dates": "2026.11.13 – 2026.12.13",
+      "location": "藝托邦藝文空間（花蓮市博愛街156之5號）",
+      "link": "https://www.facebook.com/people/%E8%97%9D%E6%89%98%E9%82%A6-Artopia/",
+      "description": "適逢曹小容移居花蓮30週年，展覽一樓呈現早期的抽象表現作品，二樓則展示近年具象風景創作（涵蓋荷花、農田、山景以及首張以七星潭為主角的作品）與私家速寫，呈現其創作風格與心境的轉變軌跡。",
+      "description_en": "Marking the 30th anniversary of Tsao Hsiao-Jung's move to Hualien, the first floor of the exhibition presents her early abstract expressionist works, while the second floor shows her more recent figurative landscapes — lotus ponds, farmland, mountain views and her first work centered on Qixingtan — alongside personal sketches, tracing the arc of her stylistic and emotional transformation.",
+      "description_ja": "曹小容が花蓮に移り住んで30周年を記念し、展示の1階では初期の抽象表現作品を、2階では近年の具象的な風景創作（蓮池、農地、山の風景、そして七星潭を主役とした初めての作品）と私的なスケッチを展示し、その創作スタイルと心境の変化の軌跡を示す。",
+      "artists": [
+        "曹小容"
+      ],
+      "added_at": "2026-11-18T15:50:32.324239+09:00",
+      "events": [
+        {
+          "type": "talk",
+          "date": "2026/11/14",
+          "time": "14:00",
+          "title_zh": "開幕活動",
+          "title_en": "Opening Event",
+          "title_ja": "オープニングイベント",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://www.facebook.com/people/%E8%97%9D%E6%89%98%E9%82%A6-Artopia/"
+        }
+      ],
+      "status": "ended"
+    },
+    {
+      "museum": "ntuamuseum",
+      "title_zh": "【2026第九屆「古漕新韻」海峽兩岸青年文化藝術匯】",
+      "title_en": "2026 9th \"Old Canal, New Rhyme\" Cross-Strait Youth Culture & Art Exchange",
+      "title_ja": "2026年 第九回「古漕新韻」両岸青年文化芸術交流会",
+      "dates": "2026.11.30 – 2026.12.13",
+      "location": "國立臺灣藝術大學有章藝術博物館（大漢藝廊、大觀藝廊、真善美藝廊）",
+      "link": "https://artemperor.tw/tidbits/20706",
+      "artists": [
+        "王怡文",
+        "周雨",
+        "周庭卉",
+        "盧品安",
+        "魏雨婷",
+        "江承榛"
+      ],
+      "description": "「古漕新韻」已邁入第九年，是兩岸青年文化藝術交流平台。今年成果首次於國立臺灣藝術大學有章藝術博物館之大漢藝廊、大觀藝廊及真善美藝廊展出，共展出90件作品（臺灣79件、江蘇11件，含教師作品及獲獎作品），並結合戶外寫生、學術論壇與專題研討。",
+      "description_en": "Now in its 9th year, \"Old Canal, New Rhyme\" is a cross-strait youth cultural and arts exchange platform. This year's showcase, held for the first time at NTUA's Youzhang Art Museum (Dahan, Daguan, and Zhenshanmei galleries), presents 90 works — 79 from Taiwan and 11 from Jiangsu, including faculty and award-winning pieces — alongside outdoor sketching and academic forums.",
+      "description_ja": "今年で9回目を迎える「古漕新韻」は両岸青年の文化芸術交流プラットフォーム。今回初めて国立台湾芸術大学有章芸術博物館（大漢・大観・真善美の3ギャラリー）で開催され、台湾79点・江蘇11点、計90点の作品を展示。野外スケッチや学術フォーラムも併催される。",
+      "added_at": "2026-12-04T19:06:29.560789+09:00",
+      "status": "ended"
+    },
+    {
+      "museum": "simpleobject",
+      "title_zh": "日常之中：王美雲、翁清賢 陶．畫展",
+      "title_en": "In the Everyday: Wang Mei-Yun & Weng Ching-Hsien Ceramics & Painting Exhibition",
+      "title_ja": "日常之中：王美雲、翁清賢 陶・絵画展",
+      "dates": "2026.11.26 – 2026.12.13",
+      "location": "純Object（台北市大安區敦化南路二段63巷21弄27號1樓）",
+      "link": "https://www.facebook.com/simpleobjectofficial/",
+      "description": "王美雲與翁清賢的陶藝與繪畫雙人展「日常之中」，於純Object展出。11月29日（日）下午2點30分舉行開幕茶會。",
+      "description_en": "A ceramics and painting duo exhibition by Wang Mei-Yun and Weng Ching-Hsien, \"In the Everyday\", presented at Simple Object. An opening reception takes place at 2:30pm on Sunday, November 29.",
+      "description_ja": "王美雲と翁清賢による陶芸と絵画の二人展「日常之中」が純Objectで開催。11月29日（日）14時30分にオープニング茶会を実施。",
+      "artists": [
+        "王美雲",
+        "翁清賢"
+      ],
+      "added_at": "2026-12-04T22:50:00+09:00",
+      "status": "ended"
+    },
+    {
+      "museum": "xinyingculture",
+      "title_zh": "疊憶之痕—林煊哲創作個展",
+      "title_en": "Traces of Layered Memory — 林煊哲 Solo Exhibition",
+      "title_ja": "重なる記憶の痕—林煊哲個展",
+      "dates": "2026.11.27 – 2026.12.13",
+      "location": "新營文化中心第二畫廊",
+      "link": "https://xinying-culture.tainan.gov.tw/?inter=activity&id=6&did=945",
+      "description": "林煊哲創作個展《疊憶之痕》，以「疊憶」手法探討「行跡」與「印象」，呈現經身體經驗塑形的風景與創作中疊加的想像層次，試圖跳脫傳統風景畫框架，將自然視為「行跡」與「個人訊號」的集合，探討情感脈絡、記憶延續，及人與環境關係的流動。",
+      "description_en": "Lin Hsuan-che's solo exhibition Traces of Layered Memory uses a layered-memory approach to explore \"traces of movement\" and \"impressions,\" presenting landscapes shaped by bodily experience overlaid with imagined, utopian layers added during creation. The artist treats nature as a collection of traces and personal signals, moving beyond conventional landscape painting to explore emotional continuity, memory, and the shifting relationship between people and their environment.",
+      "description_ja": "林煊哲個展《疊憶之痕（重なる記憶の痕）》は、「行跡」と「印象」を「疊憶」という手法で描き出す。身体的経験が形づくる風景に、創作過程で加えられた理想郷的な層が重なる。自然を単なる風景ではなく「行跡」と「個人的信号」の集積として捉え、従来の風景画の枠組みを超えようとする試みである。感情の連なり、記憶の継続性、人と環境の関係の変化を主題とする。",
+      "artists": [
+        "林煊哲"
+      ],
+      "added_at": "2026-12-07T11:25:17+09:00",
+      "status": "ended"
+    },
+    {
+      "museum": "moca",
+      "title_zh": "2026關渡國際動畫節X台北當代藝術館─藝術串聯計劃",
+      "title_en": "2026 Kuandu International Animation Festival × MoCA Taipei — Art Connection Project",
+      "title_ja": "2026關渡国際アニメーション映画祭×台北當代藝術館 アート連携プロジェクト",
+      "description": "MoCA Video：關渡國際動畫節與台北當代藝術館跨館串聯動畫放映計劃。",
+      "description_en": "MoCA Video is a cross-venue animation screening program connecting the Kuandu International Animation Festival and the Museum of Contemporary Art Taipei (MoCA Taipei).",
+      "description_ja": "MoCA Videoは、關渡国際アニメーション映画祭と台北當代藝術館（MoCA Taipei）を結ぶ、館を越えたアニメーション上映連携プログラムである。",
+      "dates": "2026.11.14 – 2026.12.13",
+      "link": "https://www.moca.taipei/tw/ExhibitionAndEvent/Info/2026%E9%97%9C%E6%B8%A1%E5%9C%8B%E9%9A%9B%E5%8B%95%E7%95%AB%E7%AF%80X%E5%8F%B0%E5%8C%97%E7%95%B6%E4%BB%A3%E8%97%9D%E8%A1%93%E9%A4%A8%E2%94%80%E8%97%9D%E8%A1%93%E4%B8%B2%E8%81%AF%E8%A8%88%E5%8A%83",
+      "location": "台北當代藝術館",
+      "added_at": "2026-12-07T21:50:00+09:00",
+      "status": "ended"
     }
   ]
 }
