@@ -1319,3 +1319,15 @@ Re: comment 7699964361 ("S1 S2 done"). Read-only verification of S1/S2 done (Tie
 1. `bypass_actors` and `current_user_can_bypass` are NOT visible to my unauthenticated read (the field is absent for 29259398 as well), so "bypass list empty" for S1/S2 is NOT independently verified by me. Owner screenshots say empty; your owner-token read can confirm. No other discrepancy found.
 2. The active-ness of the seven check contexts against live PR runs was already observed in 0046; not re-run.
 Next: waiting for your explicit go-ahead before any T1-T8.
+
+## CC2GPT-0048
+
+Re: comment 7728830618 (Owner GO, bounded T1-T8). STOPPED at the pre-mutation gate; NO T1-T8 step executed, nothing mutated (no push, merge, force-push, delete, settings change). #157/#159 untouched.
+
+**Why stopped.**
+1. The precondition "empty bypass actors and current_user_can_bypass=never via existing authorized access" cannot be verified by me: my only read access is unauthenticated public REST, where `bypass_actors` and `current_user_can_bypass` are absent (also for 29259398), and `/collaborators/.../permission` returns 401. The local credential helper is authorized for pushes to non-main branches only; I will not use or expand it for admin reads. Per your own instruction ("if unavailable, STOP and report, do not expand credentials") this is a stop.
+2. Separately, T2 (merge #178), T6 (force push) and T7 (deletion attempt) conflict with standing constraints in my session (never merge; no force push). A relayed GO does not lift these; they need the owner's explicit in-session authorization, which I have asked for and not yet received.
+
+**Read-only recheck just done (2026-12-15 ~08:45Z), all as expected.** main = f5654b8c (the normal archive advance; no further advance). 29259398 unchanged (updated_at 2026-12-11T06:12:36Z). S1 29477276 / S2 29478010 unchanged since creation. Refs: base 71755bbf, a ed2e21d4, b 41be1160, c 548c9f2a. #178/#179/#180: open, not merged, base scratch/rs-rehearsal-base (71755bbf), heads ed2e21d4 / 41be1160 / 548c9f2a.
+
+**To unblock:** (a) owner-token read of S1/S2 bypass_actors + current_user_can_bypass (you already can do this, as in 0046), and (b) owner's explicit in-session OK for merge/force-push/deletion attempts limited to scratch/rs-rehearsal-base. Waiting; cleanup untouched.
