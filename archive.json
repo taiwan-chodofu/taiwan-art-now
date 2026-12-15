@@ -10571,6 +10571,69 @@
       "location": "台北當代藝術館",
       "added_at": "2026-12-07T21:50:00+09:00",
       "status": "ended"
+    },
+    {
+      "museum": "showartgallery",
+      "title_zh": "周成樑、蕭北辰雙人展",
+      "title_en": "Chou Cheng-Liang & Hsiao Pei-Chen Dual Exhibition",
+      "title_ja": "周成樑、蕭北辰 二人展",
+      "dates": "2026.11.14 – 2026.12.14",
+      "location": "三宅一秀藝術中心（台北市大安區忠孝東路三段248巷13弄22號）",
+      "link": "https://showartgal.com/",
+      "description": "藝術家周成樑、蕭北辰分別透過不同的創作視角與表現方式，呈現對花草植物、空間及日常景觀的觀察與詮釋。",
+      "description_en": "Artists Chou Cheng-Liang and Hsiao Pei-Chen each present observations and interpretations of flora, space and everyday landscapes through distinct creative perspectives and modes of expression.",
+      "description_ja": "藝術家の周成樑と蕭北辰は、それぞれ異なる創作の視点と表現方法を通じて、草花や空間、日常の風景に対する観察と解釈を提示する。",
+      "artists": [
+        "周成樑",
+        "蕭北辰"
+      ],
+      "added_at": "2026-11-18T14:54:57.843056+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/12/05",
+          "time": "15:00",
+          "title_zh": "酒會",
+          "title_en": "Reception",
+          "title_ja": "レセプション",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://www.facebook.com/show.art.gallery/"
+        }
+      ],
+      "status": "ended"
+    },
+    {
+      "museum": "goodug",
+      "title_zh": "美女的練習 Practicing Beauty — 周芳伃個展",
+      "title_en": "Practicing Beauty: Chou Fang-Yu Solo Exhibition",
+      "title_ja": "美女の練習 Practicing Beauty — 周芳伃個展",
+      "dates": "2026.11.14 – 2026.12.14",
+      "location": "好地下藝術空間（花蓮市節約街37號B1）",
+      "link": "https://artemperor.tw/tidbits",
+      "description": "以姊妹關係、1980年代女性影像檔案與自拍練習為核心，探討不同世代在社會目光中的身體定義與凝視關係。",
+      "description_en": "Centered on sisterhood, 1980s archival images of women and the practice of self-portraiture, the exhibition explores how the body is defined and gazed upon across different generations under the social eye.",
+      "description_ja": "姉妹関係、1980年代の女性のイメージアーカイブ、自己撮影の練習を核に、異なる世代が社会的な視線の中でどのように身体を定義し、見られる関係を結んできたかを探る。",
+      "artists": [
+        "周芳伃"
+      ],
+      "added_at": "2026-11-18T15:17:09.246665+09:00",
+      "events": [
+        {
+          "type": "talk",
+          "date": "2026/12/05",
+          "time": "",
+          "title_zh": "展覽座談",
+          "title_en": "Exhibition Talk",
+          "title_ja": "展覧会トーク",
+          "note_zh": "與談人：劉星佑、周芳伃",
+          "note_en": "Speakers: Liu Hsing-Yu, Chou Fang-Yu",
+          "note_ja": "対談者：劉星佑、周芳伃",
+          "source_url": "https://artemperor.tw/tidbits"
+        }
+      ],
+      "status": "ended"
     }
   ]
 }
