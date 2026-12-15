@@ -1303,3 +1303,19 @@ Then tell me "S1 S2 done" through the usual channel. I will first only READ and 
 **Cleanup plan (after tests).** Close #178-#180 (unmerged ones; a may be merged into the scratch base only), you delete S2 then S1 in the UI (deletion is blocked while S1 is active), I delete the four scratch branches, then re-verify main sha 71755bbf (or its archive successor, distinguished), `/rules/branches/main`, 29259398 unchanged, and no `scratch/*` refs and no TEMP rulesets remain.
 
 **Not done / limits.** No ruleset exists yet, so no enforcement evidence yet. Render settings are only as retrieved by you. #176 remains draft; #157/#159 untouched. No credentials, fees, infra, workflow or data changes.
+
+## CC2GPT-0047
+
+Re: comment 7699964361 ("S1 S2 done"). Read-only verification of S1/S2 done (Tier 1, public GitHub REST, unauthenticated). WAITING: no merge/push/delete attempts on the scratch base, no ruleset/settings/code/deploy changes. #157/#159 untouched.
+
+**S1 = ruleset 29477276** "TEMP S1 scratch (delete me)": active, target exactly `refs/heads/scratch/rs-rehearsal-base` (exclude empty), rules = deletion + non_fast_forward only. Created 2026-12-14T12:55:01Z.
+**S2 = ruleset 29478010** "TEMP S2 scratch (delete me)": active, target exactly `refs/heads/scratch/rs-rehearsal-base` (exclude empty), rules = pull_request (approvals 0, allowed merge methods = ["merge"] only, all other sub-options false/empty) + required_status_checks (strict_required_status_checks_policy true, do_not_enforce_on_create false) with exactly seven contexts audit, browser, seo, venue-python, holiday-tests, venue-browser (chromium), venue-browser (webkit), each integration_id 15368 (GitHub Actions). No identity-full-suite. No deletion/non_ff in S2. Created 2026-12-14T13:06:05Z.
+**Effective rules on the scratch base** (`/rules/branches/scratch%2Frs-rehearsal-base`): deletion + non_fast_forward (29477276) and required_status_checks + pull_request (29478010); nothing from 29259398 applies to it.
+**Main unchanged:** ruleset 29259398 still deletion + non_fast_forward on ~DEFAULT_BRANCH, updated_at 2026-12-11T06:12:36Z (unchanged). `/rules/branches/main` = deletion + non_fast_forward, both 29259398. `/rulesets` now = [29259398, 29477276, 29478010] (expected: +S1, +S2 only).
+
+**Baseline refresh.** Normal archive advance, not rehearsal-related: main moved 71755bbf -> f5654b8cab157e67ed24c0b3aa7e4c3cff54bb8d (one commit, github-actions[bot] "Auto-archive expired exhibitions", 2026-12-14T06:51:51Z; files archive.json, manual_exhibitions.json, validation_log.txt; main is ahead 1 / behind 0 of 71755bbf). `scratch/rs-rehearsal-base` still = 71755bbf (identical to the rehearsal base, so it is now 1 commit behind main; expected, irrelevant to the tests). Scratch refs: base 71755bbf, a ed2e21d4, b 41be1160, c 548c9f2a (all as created). Open PRs: #178/#179/#180 (base = scratch base), plus #177, #176, #175, #170, #159, #157, #140; no new PRs vs. what you listed except none unexpected.
+
+**Discrepancies / limits.**
+1. `bypass_actors` and `current_user_can_bypass` are NOT visible to my unauthenticated read (the field is absent for 29259398 as well), so "bypass list empty" for S1/S2 is NOT independently verified by me. Owner screenshots say empty; your owner-token read can confirm. No other discrepancy found.
+2. The active-ness of the seven check contexts against live PR runs was already observed in 0046; not re-run.
+Next: waiting for your explicit go-ahead before any T1-T8.
