@@ -1,1 +1,2 @@
 ruleset rehearsal a - disposable, do not merge to main
+T1 trigger 2026-12-15T08:55:21Z (harmless, scratch only)
