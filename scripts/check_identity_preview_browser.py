@@ -82,12 +82,39 @@ def want_seen_appended(museum_a,today):
     d=lambda n:(today+timedelta(days=n)).strftime("%Y.%m.%d")
     return {"museum":museum_a,"title_zh":"新規追加展","title_en":"New","dates":d(-1)+" - "+d(45),"status":"current","link":"https://example.invalid/new"}
 
+DATE_RE=re.compile(r"(\d{4})[./\-](\d{1,2})[./\-](\d{1,2})")
+
 def independent_key(row):
-    """museum__title__YYYYMMDD re-derived from the row's own date string (never calls the app's helper), then the page's
-    own _normalizeKey rule (every character outside ASCII alnum / CJK becomes '_'). None if the date is unparsable."""
-    m=re.match(r"(\d{4})\.(\d{2})\.(\d{2})",row.get("dates",""))
-    if not m: return None
-    return KEY_RE.sub("_",row["museum"]+"__"+(row.get("title_zh") or row.get("title_en") or "")+"__"+"".join(m.groups()))
+    """museum__title[__YYYYMMDD] re-derived from the row's own fields (never calls the app's helpers), then the page's own
+    _normalizeKey rule (every character outside ASCII alnum / CJK becomes '_'). The first date in the string is the start
+    date; '.', '/' and '-' separators and 1- or 2-digit month/day are all valid (the full-width slash is folded first).
+    A row with no valid calendar start date (e.g. the title-only '常設展覽' rows) gets the explicit title-only key, never
+    a skipped row and never an invented date. Never returns None."""
+    m=DATE_RE.search((row.get("dates") or "").replace("／","/"))
+    stamp=""
+    if m:
+        try: stamp="__"+datetime(int(m.group(1)),int(m.group(2)),int(m.group(3))).strftime("%Y%m%d")
+        except ValueError: stamp=""
+    return KEY_RE.sub("_",row["museum"]+"__"+(row.get("title_zh") or row.get("title_en") or "")+stamp)
+
+def eligible_rows(rows,master_museums,region_order):
+    """Split rows into those the home page can render (venue exists in the master AND its region is iterated by the page)
+    and those it cannot, with the reason. Excluded rows are REPORTED, never silently accepted as a legitimate loss."""
+    region={m["id"]:m["region"] for m in master_museums}
+    elig,excluded=[],[]
+    for r in rows:
+        mid=r.get("museum")
+        if mid not in region: excluded.append((r,"unknown venue"))
+        elif region[mid] not in region_order: excluded.append((r,"region %r is not in REGION_ORDER"%region[mid]))
+        else: elig.append(r)
+    return elig,excluded
+
+def expected_keys(rows):
+    """Distinct expected card keys of the eligible rows; fails on an ambiguous collision instead of merging rows."""
+    keys=[independent_key(r) for r in rows]
+    dup=[k for k,n in collections.Counter(keys).items() if n>1]
+    assert not dup,"ambiguous key collision between distinct rows: %s"%dup[:3]
+    return keys
 
 SNAP_JS="""()=>[...document.querySelectorAll('.ex-item[data-fav-key]')].map(i=>({
  key:_normalizeKey(i.getAttribute('data-fav-key')), href:i.getAttribute('href'),
@@ -143,7 +170,7 @@ def want_seen_problems(rows,favs,visited,snap,strict=True):
     card per row and unique keys; strict=False (real public snapshot) tolerates legitimately repeated cards but still
     checks every card, using multisets rather than key->value maps."""
     out=[]
-    exp_keys=[k for k in (independent_key(r) for r in rows) if k]
+    exp_keys=expected_keys(rows)
     for tag in ("first","second"):
         items=snap[tag]
         if not items: out.append(f"{tag}: no cards rendered"); continue
@@ -173,11 +200,13 @@ def want_seen_problems(rows,favs,visited,snap,strict=True):
                 if len({it["href"] for it in grp})!=1: out.append(f"{tag}: repeated key {k} points at several URLs")
         for k in list(favs)+list(visited):
             if k not in counts: out.append(f"{tag}: saved key not rendered by any card (orphaned): {k}")
-        missing=[k for k in exp_keys if k not in counts]
-        if strict:
-            for k in missing: out.append(f"{tag}: row has no card with its independent key: {k}")
-        elif len(missing)*5>len(exp_keys):  # the real page may legitimately hide some rows (filters), never a large share
-            out.append(f"{tag}: {len(missing)} of {len(exp_keys)} dated rows have no card")
+        # EXACT coverage in both modes: every expected key (derived only from the eligible input rows) must have a card.
+        # Client-side filters hide DOM nodes, they never remove them, and an upcoming row is NOT a legitimate omission.
+        for k in exp_keys:
+            if k not in counts: out.append(f"{tag}: row has no card with its independent key: {k}")
+        if not strict:
+            for k in counts:
+                if k not in exp_keys: out.append(f"{tag}: card key is not derived from any eligible row: {k}")
         # non-vacuity: the number of active controls must equal what the saved states demand, and must be > 0
         want_fav=sum(1 for it in items if it['key'] in favs and it['fav']); want_vis=sum(1 for it in items if it['key'] in visited and it['vis'])
         got_fav=sum(1 for it in items for b in it["fav"] if b["a"]); got_vis=sum(1 for it in items for b in it["vis"] if b["a"])
@@ -302,12 +331,37 @@ def run_want_seen():
             assert any("orphaned" in x for x in want_seen_problems(renamed,favs,visited,ctl_renamed)),"control: changed key not detected"
             ctl_shift=go([new]+base,favs,visited)  # front insert shifts positional URLs
             assert appended_diff(snap0,ctl_shift,knew,1),"control: URL shift not detected"
+            # ---- 1b. date-format / title-only / upcoming coverage (strict, synthetic) ----
+            d=lambda n,f="%Y.%m.%d":(today+timedelta(days=n)).strftime(f)
+            fmt_rows=[
+                {"museum":ma,"title_zh":"斜線日期展","title_en":"x","dates":(today-timedelta(days=3)).strftime("%Y/")+str((today-timedelta(days=3)).month)+"/"+str((today-timedelta(days=3)).day)+" - "+d(20,"%Y/%m/%d"),"status":"current","link":"https://example.invalid/slash"},
+                {"museum":ma,"title_zh":"連字號日期展","title_en":"x","dates":d(-2,"%Y-%m-%d")+" - "+d(21,"%Y-%m-%d"),"status":"current","link":"https://example.invalid/dash"},
+                {"museum":mb,"title_zh":"常設展覽","title_en":"x","dates":"常設展覽","status":"current","link":"https://example.invalid/perm"},
+                {"museum":ma,"title_zh":"尚未開始展","title_en":"x","dates":d(10)+" - "+d(60),"status":"upcoming","link":"https://example.invalid/up"},
+            ]
+            fk=expected_keys(fmt_rows)
+            assert re.search(r"__\d{8}$",fk[0]) and re.search(r"__\d{8}$",fk[1]) and fk[2]==independent_key(fmt_rows[2]) and not re.search(r"__\d{8}$",fk[2]) and re.search(r"__\d{8}$",fk[3]),fk
+            try:
+                expected_keys(fmt_rows+[dict(fmt_rows[2])]); raise SystemExit("control: key collision not detected")
+            except AssertionError: pass
+            f_favs={fk[0]:STAMP,fk[2]:STAMP,fk[3]:STAMP}; f_vis={fk[1]:STAMP,fk[2]:STAMP}
+            fsnap=go(fmt_rows,f_favs,f_vis)
+            fprob=want_seen_problems(fmt_rows,f_favs,f_vis,fsnap)
+            assert not fprob,fprob
+            assert len(fsnap["first"])==len(fmt_rows)==4,len(fsnap["first"])
+            fdrop=go(fmt_rows,f_favs,f_vis,lambda h:h.replace("</body>","<script>document.querySelectorAll('.ex-item[data-fav-key]').forEach(function(e){if(e.getAttribute('data-fav-key').indexOf('%s')>=0)e.remove()})</script></body>"%fmt_rows[1]["title_zh"]))
+            assert any("no card" in x or "orphan" in x or "cards for" in x for x in want_seen_problems(fmt_rows,f_favs,f_vis,fdrop)),"control: dropped card in format group not detected"
             browser.close()
     finally:
         close()
     # ---- 2. real public repository snapshot (multiset), saved states synthetic ----
     rows=public_snapshot_rows()
-    keys=[k for k in (independent_key(r) for r in rows) if k]
+    master_museums=main._load_master()["museums"]
+    elig,excluded=eligible_rows(rows,master_museums,main.REGION_ORDER)
+    for r,why in excluded:
+        print("PRE-EXISTING PRODUCT ISSUE, row has NO card on the home page (reported, NOT accepted as a legitimate loss): %s | %s | %s | %s"%(r["museum"],(r.get("title_zh") or r.get("title_en") or "")[:30],r.get("dates"),why))
+    print("eligible rows: %d of %d; excluded: %d"%(len(elig),len(rows),len(excluded)))
+    keys=expected_keys(elig)
     assert len(keys)>=20,len(keys)
     holder={"rows":rows}
     origin,close=_serve(holder)
@@ -317,13 +371,12 @@ def run_want_seen():
             def go(rows_,mutate=None):
                 holder["rows"]=rows_
                 return render_snapshot(browser,origin,rfavs,rvis,mutate)
-            # saved states are SYNTHETIC picks from the keys the page really renders (some real rows are filtered out)
-            rfavs,rvis={},{}
-            pre=sorted({it["key"] for it in render_snapshot(browser,origin,{},{})["first"] if k_dated(it["key"])})
-            assert len(pre)>=20,len(pre)
-            rfavs={k:STAMP for k in pre[0::5]}; rvis={k:STAMP for k in pre[2::7]}; rvis[pre[0]]=STAMP  # overlap
+            # saved states are SYNTHETIC deterministic picks from the INDEPENDENTLY derived eligible keys, never from the
+            # rendered page, so a card the page stops rendering is still expected (and flagged) instead of silently unseeded
+            ek=sorted(set(keys))
+            rfavs={k:STAMP for k in ek[0::5]}; rvis={k:STAMP for k in ek[2::7]}; rvis[ek[0]]=STAMP  # overlap
             snap0=go(rows)
-            problems=want_seen_problems(rows,rfavs,rvis,snap0,strict=False)
+            problems=want_seen_problems(elig,rfavs,rvis,snap0,strict=False)
             assert not problems,problems[:5]
             nd=sum(1 for n in collections.Counter(it["key"] for it in snap0["first"]).values() if n>1)
             print(f"real public snapshot: {len(rows)} rows, {len(snap0['first'])} cards, {nd} repeated keys (control-less repeats), "
@@ -331,9 +384,19 @@ def run_want_seen():
             new=want_seen_appended(ma,today); new["title_zh"]="公開快照追加展"; knew=independent_key(new)
             assert knew not in keys
             snap1=go(rows+[new])
-            assert not want_seen_problems(rows+[new],rfavs,rvis,snap1,strict=False),want_seen_problems(rows+[new],rfavs,rvis,snap1,strict=False)[:5]
+            assert not want_seen_problems(elig+[new],rfavs,rvis,snap1,strict=False),want_seen_problems(elig+[new],rfavs,rvis,snap1,strict=False)[:5]
             assert not appended_diff(snap0,snap1,knew,1),appended_diff(snap0,snap1,knew,1)
-            _check_controls(rows+[new],rfavs,rvis,snap1,False,lambda fn:go(rows+[new],fn))
+            _check_controls(elig+[new],rfavs,rvis,snap1,False,lambda fn:go(rows+[new],fn))
+            # negative: ONE eligible, unmarked card disappears from the DOM while the expected input is unchanged; it must be
+            # flagged even when it is missing from BOTH the baseline and the appended capture (consistent omission)
+            unmarked=next(k for k in ek if k not in rfavs and k not in rvis)
+            def drop_one(h):
+                js="var K=%s;document.querySelectorAll('.ex-item[data-fav-key]').forEach(function(e){if(e.getAttribute('data-fav-key').replace(/[^a-zA-Z0-9\u4e00-\u9fff\u3400-\u4dbf]/g,'_')===K)e.remove()})"%json.dumps(unmarked)
+                return h.replace("</body>","<script>"+js+"</script></body>")
+            d0=go(rows,drop_one); d1=go(rows+[new],drop_one)
+            assert any(unmarked in x for x in want_seen_problems(elig,rfavs,rvis,d0,strict=False)),"control: one dropped card not detected (baseline)"
+            assert any(unmarked in x for x in want_seen_problems(elig+[new],rfavs,rvis,d1,strict=False)),"control: one dropped card not detected (appended)"
+            assert not appended_diff(d0,d1,knew,1),"the consistent omission is invisible to appended_diff by design; coverage must catch it"
             browser.close()
     finally:
         close()
