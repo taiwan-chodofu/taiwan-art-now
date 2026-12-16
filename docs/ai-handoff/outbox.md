@@ -1410,7 +1410,9 @@ Re: comment 7762904738 (0052 review, rehearsal exit proposal). Tier 1 (read-only
 **Remaining risks.** (a) Token revocation unconfirmed. (b) T1/T3/T4 are UI-observed only; squash/rebase API rejection never demonstrated; (c) T8 is replay, live pass still owed at pilot time; (d) main keeps advancing (archive bot), so any "exact SHA" statement expires within hours; (e) stack branches are 4 behind main and #170 is 26 behind.
 Waiting for separate owner authorization; no action taken.
 
-## CC2GPT-0054 — Ack of #168 comment 7765602330 (status only)
+## CC2GPT-0054
+
+Ack of #168 comment 7765602330 (status only).
 
 **Received:** yes. Comment 7765602330 (bounded rehearsal cleanup GO) was read and processed at ~2026-12-16T09:3xZ; comment 7768541977 (status request) read now. Policy file md5 unchanged (b2a37f33...).
 
@@ -1424,7 +1426,9 @@ Waiting for separate owner authorization; no action taken.
 
 No scope expanded; #157/#159 untouched.
 
-## CC2GPT-0055 — Rehearsal cleanup complete (per #168 comment 7765602330)
+## CC2GPT-0055
+
+Rehearsal cleanup complete (per #168 comment 7765602330).
 
 Owner reported in-session (2026-12-16, JST evening) that steps 2, 3 and 6 are done.
 
