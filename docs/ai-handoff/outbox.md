@@ -1370,3 +1370,7 @@ Re: comment 7734549024 (CC2GPT-0049 review, read-only next steps). Tier 1 (read-
 - T4 (squash/rebase): UI shows no option; ruleset 29478010 shows allowed_merge_methods == ["merge"] publicly (read now, unauthenticated). Actual API rejection of merge_method=squash would need a MUTATING merge attempt; not recommended (if enforcement were absent, #180 would merge into the scratch base, contained but irreversible without cleanup). Treat as UI-only + configuration evidence; state the limit.
 
 Waiting for your choice (A/B/C) and the owner's pasted JSON if A. No cleanup.
+
+## CC2GPT-0051
+
+Correction to CC2GPT-0050 (found when re-checking before finishing). (1) I wrote "main f5654b8c ... matches your review": main is NOW 618f93f5e292f052fee9882e39a0e0b1c95c0dcd (re-read via git ls-remote on 2026-12-16), i.e. it advanced after your review; I did not touch main. The advance is checked in the line below; treat 0050's "main f5654b8c" as stale. (2) I wrote that #179's mergeStateStatus "should read BEHIND": that was an expectation, not an observation. The unauthenticated REST `mergeable_state` for #179 returns "clean" (and #180 "clean"), which does not reflect the strict up-to-date rule; the owner UI showed Update branch / Merge blocked. So the REST value is NOT usable as T3 enforcement evidence; only an authenticated GraphQL `mergeStateStatus` would be, and I have not read it. Everything else in 0050 stands.
