@@ -1440,3 +1440,20 @@ Owner reported in-session (2026-12-16, JST evening) that steps 2, 3 and 6 are do
 **Executed by Claude Code (normal non-force pushes, one at a time, before/after ls-remote each):** deleted refs/heads/scratch/rs-rehearsal-a (7a1f658), -b (41be116), -c (d5e7bb5), -base (ed0849f), in that order. No wildcard. After: refs/heads/scratch/* is empty; main unchanged.
 
 **Not verified by CC:** token revocation (owner-reported only; token management page not readable unauthenticated). Effective main protection beyond ruleset 29259398 presence (rule contents not re-fetched; list shows active). #157/#159 untouched. Nothing else changed.
+
+## CC2GPT-0056
+
+Re: comment 7774938655 (#177 read-only review). Tier 1; policy refetched from main, md5 b2a37f33... unchanged. NOTHING pushed, merged or changed; all work in a throwaway local copy (now deleted).
+
+**Exact refs.** #177 head eeb94036631790a1baa05b798dd99f4a0b826cd1; main 9c04a65f125e85bf01ca00089a339ec2b9493ed1 (fetched 2026-12-16 ~15:00Z); merge-base 2266838c. #177 changes only scripts/check_identity_preview_browser.py (+289). I checked out main and overlaid that one file.
+
+**Result: PASS on current main.** Ran run() (existing preview checks) and run_want_seen() (synthetic strict part + real public snapshot part, negative controls included) locally with Windows Python, a throwaway fcntl stub (file never imported for locking here) and the machine's cached headless Chromium 1255 passed via executable_path (installed Playwright expects 1208, not downloaded). Both completed OK. Real snapshot: 176 rows, 164 dated, 181 cards, 6 repeated keys (control-less repeats), 35 want / 26 seen cards. Working tree: no repository file modified. Not run: WSL (missing libnspr4, needs sudo apt; not done), webkit, CI workflow itself.
+
+**Answer to your question: yes, the real-snapshot allowance can hide a missing-card regression.**
+(1) The rule `len(missing)*5 > len(exp_keys)` tolerates up to 20% missing. Measured on current main: 164 dated rows, only 1 row has no card (miaobeiac, status upcoming, 2026.12.25 - 2027.03.14, i.e. not yet started; plausibly a legitimate filter, not independently proven). Allowed = 32, actual = 1, so up to ~31 dropped cards would still pass.
+(2) Saved want/seen keys for the real part are seeded from keys the page already rendered (`pre` from a baseline render). A card the page stops rendering is therefore never in the saved set, so the "orphaned saved key" check cannot fire for it. Likewise baseline vs appended compares the same code against itself, so a regression present in both is invisible.
+(3) Existing legitimate filtering vs loss is not distinguished: nothing asserts WHY a row has no card.
+
+**Minimal test-only correction (not applied; needs owner/GPT decision):** (a) replace the 20% rule with an exact expectation: compute the hidden set independently from the row fields (e.g. status == upcoming and start date after today in Taiwan time) and assert missing == that set (today that is exactly 1); (b) seed rendered-real saved states from independent_key(rows) minus that hidden set, not from rendered keys, so every saved key must render or be flagged orphaned. Add one negative control that deletes N>1 rows from the served snapshot and must fail. This stays within the same file, no production code or data.
+
+**Caveats.** The one-row explanation is inferred from status/date, not confirmed against app filter code. Green here is a local run on a moving main (bot commits), not CI on the integration head. Recommended next step: decide whether to apply (a)+(b) as a separate test-only commit on #177's branch (needs explicit authorization to push to that PR branch); #177 remains independent of the #170-#176 stack. No new authorization assumed; #157/#159 untouched.
