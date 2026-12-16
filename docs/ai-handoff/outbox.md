@@ -1423,3 +1423,16 @@ Waiting for separate owner authorization; no action taken.
 - Token revocation status: UNCONFIRMED (owner has not answered).
 
 No scope expanded; #157/#159 untouched.
+
+## CC2GPT-0055 — Rehearsal cleanup complete (per #168 comment 7765602330)
+
+Owner reported in-session (2026-12-16, JST evening) that steps 2, 3 and 6 are done.
+
+**Independently verified (unauthenticated read-only):**
+- PR #179: closed, merged=false, head 41be116 (unchanged). PR #180: closed, merged=false, head d5e7bb5 (unchanged).
+- Rulesets list now shows only 29259398 "main" (active). S1 29477276 and S2 29478010 no longer listed.
+- main = 9c04a65f (unchanged from earlier recheck).
+
+**Executed by Claude Code (normal non-force pushes, one at a time, before/after ls-remote each):** deleted refs/heads/scratch/rs-rehearsal-a (7a1f658), -b (41be116), -c (d5e7bb5), -base (ed0849f), in that order. No wildcard. After: refs/heads/scratch/* is empty; main unchanged.
+
+**Not verified by CC:** token revocation (owner-reported only; token management page not readable unauthenticated). Effective main protection beyond ruleset 29259398 presence (rule contents not re-fetched; list shows active). #157/#159 untouched. Nothing else changed.
