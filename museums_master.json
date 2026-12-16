@@ -20,6 +20,11 @@
       "ja": "新竹",
       "zh": "新竹"
     },
+    "miaoli": {
+      "en": "Miaoli",
+      "ja": "苗栗",
+      "zh": "苗栗"
+    },
     "taichung": {
       "en": "Taichung",
       "ja": "台中",
@@ -3540,7 +3545,7 @@
     {
       "id": "chishangbarn",
       "category": "public",
-      "region": "hualien_taitung",
+      "region": "taitung",
       "name": {
         "en": "Chihshang Rice Barn Art Museum",
         "ja": "池上穀倉藝術館",
