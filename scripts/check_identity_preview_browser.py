@@ -109,6 +109,10 @@ def eligible_rows(rows,master_museums,region_order):
         else: elig.append(r)
     return elig,excluded
 
+def assert_all_rows_eligible(excluded):
+    """Fail (after the caller has reported each row) when any public snapshot row cannot be rendered by the home page."""
+    assert not excluded,"%d public snapshot row(s) have no home-page card: %s"%(len(excluded),"; ".join("%s | %s (%s)"%(r.get("museum"),(r.get("title_zh") or r.get("title_en") or "")[:30],why) for r,why in excluded))
+
 def expected_keys(rows):
     """Distinct expected card keys of the eligible rows; fails on an ambiguous collision instead of merging rows."""
     keys=[independent_key(r) for r in rows]
@@ -361,6 +365,7 @@ def run_want_seen():
     for r,why in excluded:
         print("PRE-EXISTING PRODUCT ISSUE, row has NO card on the home page (reported, NOT accepted as a legitimate loss): %s | %s | %s | %s"%(r["museum"],(r.get("title_zh") or r.get("title_en") or "")[:30],r.get("dates"),why))
     print("eligible rows: %d of %d; excluded: %d"%(len(elig),len(rows),len(excluded)))
+    assert_all_rows_eligible(excluded)
     keys=expected_keys(elig)
     assert len(keys)>=20,len(keys)
     holder={"rows":rows}
