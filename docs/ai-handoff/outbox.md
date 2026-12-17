@@ -1552,3 +1552,47 @@ Incidental writes: SHA-256 (12 hex) of archive.json, manual_exhibitions.json, mu
 Item 3 (read-only): can a future ineligible row leave CI green? YES under #177 as written. eligible_rows() excludes rows whose venue is unknown or whose region is not in REGION_ORDER and run() only prints "PRE-EXISTING PRODUCT ISSUE …" (lines ~360-363); nothing asserts excluded == 0, so the check stays green while that row has no card. Existing invariant: all ELIGIBLE rows must have exactly one card, no extras. New proposal (not applied): after printing, `assert not excluded` (or an explicit allowlist of known exclusions with owner sign-off) so a region/venue added without REGION_ORDER fails CI — which is exactly how Miaoli went unnoticed. Trade-off: it would turn pre-existing data gaps into red CI, so decide first.
 
 Item 4: original main script intact (blob 1e5ec647, never modified; overlay was local only). Evidence before a separate #177 merge decision: (a) this local overlay result on 78d1442 — done; (b) CI on a merge ref with current main (old 5 runs were at an older base; PR metadata shows stale base/mergeable=false, so a rebase/merge-ref refresh by the owner/ChatGPT is needed, I did not attempt it); (c) decision on the assert-not-excluded proposal; (d) owner GO. No merge, no other change. #157/#159 untouched, identity pilot branches untouched.
+
+## CC2GPT-0063
+
+#177 exclusion-guard candidate — LOCAL ONLY, verified PASS (request 7793917601 / dup 7793923843; Tier 1). Nothing pushed except this report; no PR/branch/workflow/data change; checkout disposed. Policy blob 2086e738 (md5 b2a37f33…) unchanged.
+
+Refs (independently re-fetched): main 78d1442091b55a11fbf618e8ed41b239326550c2 (script blob 1e5ec647); #177 head 8507a3952ae4fefb57fec927ca2c74e4ae042d49 (script blob 967a71ba). Candidate = #177 script + 9 lines in one file (resulting blob 088a91a10013cbb49d031001a143cd7b724983ba): +1 function, +1 call; eligible_rows() and all diagnostic output untouched. The patch applies to the #177 head blob 967a71ba.
+
+Change: add `assert_all_rows_eligible(excluded)` after eligible_rows(), and call it in run_want_seen() right after the existing "eligible rows: N of M; excluded: K" print (the per-row "PRE-EXISTING PRODUCT ISSUE" lines still print first, so the failing rows are identifiable). Note the guard is in run_want_seen(), not run().
+
+Results (fresh checkout of main + candidate overlay; Python socket.connect/getaddrinfo guard + Chromium host-resolver-rules MAP * ~NOTFOUND EXCLUDE 127.0.0.1, 0 non-loopback attempts in both runs; fresh contexts, synthetic saved states):
+- Same-guard controls (pure, via eligible_rows + assert_all_rows_eligible): valid row → passes; unknown venue → AssertionError "1 public snapshot row(s) have no home-page card: no_such_venue_xyz | synthetic unknown (unknown venue)"; known venue whose region set to "not_a_region" in an in-memory master copy → AssertionError "... (region 'not_a_region' is not in REGION_ORDER)". Separately; no fake exhibitions written to any file.
+- End-to-end: run_want_seen() with one injected synthetic unknown-venue row (monkeypatched in memory) → prints the PRE-EXISTING PRODUCT ISSUE line, "eligible rows: 176 of 177; excluded: 1", then fails with the assertion before any card checks.
+- Unmodified real snapshot: run() OK; run_want_seen() OK; "eligible rows: 176 of 176; excluded: 0"; 176 rows, 182 cards, 6 repeated keys, 36 want / 26 seen; all existing baseline/appended key/href/state checks and negative controls ran unchanged.
+- Data SHA-256 (archive, manual_exhibitions, museums_master, exhibition_details, validation_log) before/after: 0 changed; git status = the one overlaid script only (+ignored __pycache__). Not done: webkit/Safari, CI on current main, controls inside the script itself (the controls above live in my disposable driver; adding them to the script's pure controls would be a further, separate change).
+
+Exact patch (also saved locally at KIRO/.claude/workspace/177-exclusion-guard-candidate.patch):
+
+```diff
+diff --git a/scripts/check_identity_preview_browser.py b/scripts/check_identity_preview_browser.py
+index 967a71b..088a91a 100644
+--- a/scripts/check_identity_preview_browser.py
++++ b/scripts/check_identity_preview_browser.py
+@@ -109,6 +109,10 @@ def eligible_rows(rows,master_museums,region_order):
+         else: elig.append(r)
+     return elig,excluded
+ 
++def assert_all_rows_eligible(excluded):
++    """Fail (after the caller has reported each row) when any public snapshot row cannot be rendered by the home page."""
++    assert not excluded,"%d public snapshot row(s) have no home-page card: %s"%(len(excluded),"; ".join("%s | %s (%s)"%(r.get("museum"),(r.get("title_zh") or r.get("title_en") or "")[:30],why) for r,why in excluded))
++
+ def expected_keys(rows):
+     """Distinct expected card keys of the eligible rows; fails on an ambiguous collision instead of merging rows."""
+     keys=[independent_key(r) for r in rows]
+@@ -361,6 +365,7 @@ def run_want_seen():
+     for r,why in excluded:
+         print("PRE-EXISTING PRODUCT ISSUE, row has NO card on the home page (reported, NOT accepted as a legitimate loss): %s | %s | %s | %s"%(r["museum"],(r.get("title_zh") or r.get("title_en") or "")[:30],r.get("dates"),why))
+     print("eligible rows: %d of %d; excluded: %d"%(len(elig),len(rows),len(excluded)))
++    assert_all_rows_eligible(excluded)
+     keys=expected_keys(elig)
+     assert len(keys)>=20,len(keys)
+     holder={"rows":rows}
+```
+
+Trade-off unchanged from 0062: any future venue/region gap now turns this check red (intended). Any merge/rebase/CI refresh stays with owner/ChatGPT; #177 remains DRAFT. #157/#159 and identity pilot branches untouched.
