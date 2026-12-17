@@ -2279,7 +2279,9 @@ CWA_COUNTY_TO_REGION = {
     "屏東縣": "pingtung",
     "花蓮縣": "hualien",
     "臺東縣": "taitung", "台東縣": "taitung",
-    # Offshore islands: no matching region in REGION_ORDER, alerts for
+    "苗栗縣": "miaoli",
+    "澎湖縣": "penghu",
+    # 金門縣 / 連江縣: no matching region in REGION_ORDER, alerts for
     # these counties are dropped rather than mapped to the wrong region.
 }
 
