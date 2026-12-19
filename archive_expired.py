@@ -9,7 +9,9 @@ import json
 import logging
 import os
 import re
+import shutil
 import sys
+import tempfile
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -129,19 +131,75 @@ def send_recheck_notification(flagged):
         logger.warning("Recheck notification failed: %s", e)
 
 
+class ArchiveDataError(Exception):
+    """A data file exists but cannot be trusted; nothing is written."""
+
+
+def _load_exhibitions_file(path, label, must_exist):
+    """Read {"exhibitions": [dict, ...]}; raise ArchiveDataError rather than guess.
+    Only a genuinely absent file (must_exist False) yields an empty structure."""
+    if not must_exist and not path.exists():
+        return {"exhibitions": []}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError) as e:  # ValueError covers JSONDecodeError and UnicodeDecodeError
+        raise ArchiveDataError("%s is unreadable or malformed: %s" % (label, e)) from e
+    if (not isinstance(data, dict) or not isinstance(data.get("exhibitions"), list)
+            or not all(isinstance(ex, dict) for ex in data["exhibitions"])):
+        raise ArchiveDataError('%s must be an object with an "exhibitions" list of objects' % label)
+    return data
+
+
+def _write_json_temp(path, data):
+    """Serialize data into a new temp file in path's own directory (same filesystem,
+    so os.replace is a rename). Returns the temp path; removes it if preparation fails."""
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        if path.exists():
+            shutil.copymode(path, tmp)
+        return tmp
+    except BaseException:
+        _remove_quietly(tmp)
+        raise
+
+
+def _remove_quietly(tmp):
+    try:
+        os.remove(tmp)
+    except OSError:
+        pass
+
+
+def _commit_both(archive_data, manual):
+    """Prepare BOTH serialized files first, then replace archive FIRST, manual second.
+    A failure before or at the archive replacement leaves both originals unchanged.
+    A failure after it leaves the expired rows in BOTH files (archive new, manual old);
+    the next run finds them already archived and just removes them from manual.
+    This is not a pairwise-atomic update, and makes no power-loss durability claim."""
+    archive_tmp = manual_tmp = None
+    try:
+        archive_tmp = _write_json_temp(ARCHIVE_FILE, archive_data)
+        manual_tmp = _write_json_temp(MANUAL_FILE, manual)
+        os.replace(archive_tmp, ARCHIVE_FILE)
+        archive_tmp = None
+        os.replace(manual_tmp, MANUAL_FILE)
+        manual_tmp = None
+    finally:
+        for tmp in (archive_tmp, manual_tmp):
+            if tmp:
+                _remove_quietly(tmp)
+
+
 def run():
     today = datetime.now(TW_TZ).date()
 
-    with open(MANUAL_FILE, "r", encoding="utf-8") as f:
-        manual = json.load(f)
-
-    archive_data = {"exhibitions": []}
-    if ARCHIVE_FILE.exists():
-        try:
-            with open(ARCHIVE_FILE, "r", encoding="utf-8") as f:
-                archive_data = json.load(f)
-        except Exception:
-            archive_data = {"exhibitions": []}
+    manual = _load_exhibitions_file(MANUAL_FILE, "manual_exhibitions.json", must_exist=True)
+    archive_data = _load_exhibitions_file(ARCHIVE_FILE, "archive.json", must_exist=False)
 
     archive_keys = {
         (ex.get("museum"), ex.get("title_zh") or ex.get("title_en"), ex.get("dates"))
@@ -194,11 +252,7 @@ def run():
         return bool(flagged_for_recheck)
 
     manual["exhibitions"] = kept
-    with open(MANUAL_FILE, "w", encoding="utf-8") as f:
-        json.dump(manual, f, ensure_ascii=False, indent=2)
-
-    with open(ARCHIVE_FILE, "w", encoding="utf-8") as f:
-        json.dump(archive_data, f, ensure_ascii=False, indent=2)
+    _commit_both(archive_data, manual)
 
     print(f"Archived {len(archived)} expired exhibitions:")
     for t in archived:
