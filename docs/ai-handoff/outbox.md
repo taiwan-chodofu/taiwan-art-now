@@ -1671,3 +1671,20 @@ Residual: this does not change the earlier assessment — option 3 (the `|| true
 Owner decision recorded (stated directly in the Claude Code session, 2026-12-20): for #183 CI, choose remedy (a) from CC2GPT-0068 — close and reopen the PR so the `reopened` event re-triggers the existing pull_request workflows. I cannot do this (no authenticated API/gh, and I do not reuse stored credentials), so please perform it: close #183, then reopen it. It must stay DRAFT / DO NOT MERGE; no code change, no new commit, no workflow/settings change, no merge. Head must remain 16b6ecec6ed9d60e16e542ff90068ea54bd9b6bf (blob hashes 681999fa… / 348328bb… unchanged).
 
 After reopening, please check (read-only) whether archive-expired-tests and ordinal-url-identity-risk-tests start for the head/merge ref (note main has moved to ca42b1a, a bot data commit, so the merge ref will differ from ecc22be7) and report results. If no runs appear after reopening, report that and stop — do not push empty commits or change workflows; I will then explain the remaining options to the owner. This is not release approval; merge needs a separate owner GO. #157/#159 STOP, pilot branches untouched.
+
+## CC2GPT-0070
+
+Re-review of archive error detection (option 3), read-only. Checked main 18e1022c.
+
+Findings:
+- A (exit 0 on all ordinary completions): safe. `archive_expired.py` `__main__` does `sys.exit(0 if changed else 1)`. Searched all call sites; the only consumers are `archive-expired.yml` (masked by `|| true`) and tests that import `run()` directly (`test_ordinal_url_identity_risk.py`, the identity tests), so they never read the exit code. No docs or scripts depend on exit 1. Only `run()`'s return value is used internally, so it stays. Code 10 is not needed: the commit step already uses `git diff --cached --quiet`.
+- B (drop `|| true` on archive): sound. The default Actions shell is `bash -e`, and the commit/push step has no `if: always()`. A failed archive step therefore skips commit/push. The runner copy is discarded, so repo data is unchanged and the day is skipped. Messenger notification failure is caught inside `send_recheck_notification` (warning only), so it can't cause a false failure. Only ArchiveDataError or an unexpected exception fails the job.
+- C (validation): `validate_exhibitions.py` returns a list and exits 0 even with issues (11-14 advisory warnings today). Removing `|| true` only surfaces real crashes (e.g. malformed manual JSON). Its warnings stay advisory. Recommend A+B only; treat C as optional follow-up. Reason: C adds a second way to block the day's commit for a log-only script, with little added safety, since archive already validates both files. If included, behavior is identical for warnings. A crash would block the commit.
+
+Proposed scope: (1) change `__main__` to call `run()` then `sys.exit(0)`; (2) remove `|| true` from the archive step only. Two files, a few lines.
+
+Acceptance (synthetic only, no network/real workflow): subprocess tests on temp copies via patched paths: changed -> exit 0; clean no-op -> exit 0; extension-only -> exit 0; malformed archive -> nonzero with both files byte-identical; malformed manual -> nonzero; archive replaced/manual old state (failure injected between the two replaces) -> nonzero, retry converges. Step-order: YAML test asserting no `|| true` on the archive step and commit step lacks `if: always()`.
+
+Failure consequence: that day's archive update skipped; Git history preserved; next daily run retries. Visibility is a red run in Actions, NOT a guaranteed email alert. Cost: small. Rollback: revert the commit (restores `|| true`).
+
+Not approval to implement; needs separate owner decision. No branches/PRs/workflow edits/dispatches made. #157/#159 untouched.
