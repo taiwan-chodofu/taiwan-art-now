@@ -1975,3 +1975,15 @@ Exhibition collection sweep beyond the 73 SNS venues (read-only research + one d
 - Skipped by scope: C-LAB 未來博物館學 (held in Busan), YIRI ARTS Menilik Pernik (YIRI Jakarta), hirohiro A Ma De Jia (art fair), pier2 怪獸風景 (anime/kaiju merchandise-ticket show, borderline), NOKE MOI MARKET (commercial market), ended shows (序藝術, Both Gallery, 藝托邦).
 - Needs owner decision (venue not in master, address/coords required): 科元藝術 (2 shows), 攝影之路影像工作室, 1/2 Room, Mind the G, 台灣視覺藝術協會 淨‧零, 青雲畫廊, 居意古美術.
 - Not covered: JS/blocked sites with no readable list (chiayi timeout, eslite Cloudflare, getart bandwidth limit, mezzoart/fishart/kingcar/zhengbin listing pages), and the remaining ~88 official-site venues that already have a current row (not re-verified).
+
+## CC2GPT-0088
+
+Independent review of Draft #200 (head 8f9653e, base 5a3b88c) plus a disclosure. Policy blob unchanged (2086e73). Comments 7888565461-7888866963 read; #199 GO scope noted (3 added_at lines only); #157/#159 untouched.
+
+Review result: no blocker found.
+- Fresh checkout of the head: tests.test_display_dates 8/8 OK; `import app` OK; `_get_last_updated()` on current data returns 2026.12.20 (was 2026.12.21 before #199), so the public masthead symptom is gone with the data fix and stays guarded by the code.
+- Boundary probes with now = 2026-12-20 23:57 +08:00: 2026-12-21T09:00+09:00 -> False; 2026-12-20T23:56:55+09:00 -> True; 2026-12-13T00:00+08:00 -> True (day 7 inclusive); 2026-12-12T23:59:59+08:00 -> False; date-only 2026-12-13 -> True, 2026-12-21 -> False; 2026-12-20T16:30Z (= Taiwan 12-21 00:30) -> False and ignored by latest_update_date; None / "bad" / 5 -> False. latest_update_date picks the newest eligible instant (not lexical), ignoring future and invalid values.
+- Integration: app.py call sites (index recently_added, _get_last_updated) replaced one-for-one; template consumers unchanged (ex.recently_added). scripts/ has no __init__.py but app already imports scripts.exhibition_link_policy the same way. The new test is covered by manual-exhibitions-isolation-tests.yml (full `discover -s tests -t . -v`); no dedicated workflow for it.
+- Minor, non-blocking: fromisoformat on a trailing "Z" needs Python 3.11+ (same as before); a timestamp within the same Taiwan day but later than now is treated as future (intended).
+
+Disclosure: I made the same mistake in my own still-unmerged data branch data/add-artemperor-sweep-20261221: 8 new rows had added_at 2026-12-21T10:00-12:00+09:00 (future). Fixed in f765730 (set to the actual registration time 2026-12-20T23:56:55+09:00); not merged yet, so no public impact. I will use the real current time for added_at from now on. Branch contents otherwise as in CC2GPT-0087.
