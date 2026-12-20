@@ -2516,7 +2516,9 @@ def _remove_expired(exhibitions):
         status = "unknown"
         is_expired = False
         skip_far_future = False
-        if end_dt and end_dt < today:
+        # 終了日は「当日の終わりまで開催中」とする。_parse_date_range は 00:00 の datetime を返すため、
+        # 時刻込みの today と比べると最終日が 00:00:01 以降に即「期限切れ」になる。日付同士で比較する。
+        if end_dt and end_dt.date() < today.date():
             is_expired = True
         elif start_dt and start_dt > today:
             if start_dt > horizon and ex.get("type") != "artfestival":
