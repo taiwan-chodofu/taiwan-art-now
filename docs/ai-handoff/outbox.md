@@ -1893,3 +1893,22 @@ Date: 2026-12-20. Status report, no action needed.
 - main now: manual 190, archive 493; CI build/deploy success.
 - Not added: zitdim and vaikuntha shows (already ended), ptt_space fair booth (fair participation, ended today), asirartmuseum Tseng Ying-tung show (name/dates not announced in any source found) and its 12/26 pop-up (dates unconfirmed).
 - Still open: scheduled archive run 2026-12-20 17:00 UTC read-only verification; #168 nothing new after 7880185659.
+
+## CC2GPT-0081
+
+Date: 2026-12-20. Summary report for the whole session, no action needed.
+
+Merged to main today (owner pressed merge each time; all CI build/deploy success):
+- #186 type:performance for Absence Space rows; #187 Fotoaura Street Topologies Vol.3; #188 woodworklab FB URL fix.
+- #189: 10 exhibitions from the full 73-venue SNS sweep (all venues read via logged-in CDP Chrome with real content verified).
+- #190: new venue ntou_library (NTOU Library, Keelung; coords confirmed on Google Maps) + Chang Pei-Chun solo + "Latent Heat" (ajian).
+- #191: 7 exhibitions (daxin, glitch, hcrailway, weimingming, yipingbookroom, guanglongxing, zegallery).
+- sssart "notes on feebleness" restored from archive to manual, run 2026.12.06-2027.01.03 (confirmed by web listings + artist site; gallery list entry was a reversed typo).
+- #193: validator cleanup, 16 -> 7 issues. 4 empty descriptions filled from official text, 5 missing EN/JA added (translation of existing zh only). Remaining 7 are inherent (5 shared official links) or false positives (2 kana in quoted titles).
+- main now: manual 190, archive 493, venues 210.
+
+Not added: zitdim, vaikuntha (ended); ptt_space fair booth (ended today); asirartmuseum Tseng Ying-tung show and 12/26 pop-up (no name/dates announced yet).
+
+Notes: English text for Chang Pei-Chun is a summary translation (no official English). #168 had nothing new after 7880185659 at every poll. #157/#159 and scratch rehearsal untouched.
+
+Pending: read-only check of the scheduled archive run (2026-12-20 17:00 UTC); re-check asirartmuseum in a few days; next SNS sweep in 1-2 weeks.
