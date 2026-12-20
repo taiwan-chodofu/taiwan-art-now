@@ -7,6 +7,8 @@ import json
 import os
 import logging
 import re
+import shutil
+import tempfile
 import threading
 
 logger = logging.getLogger(__name__)
@@ -2539,17 +2541,64 @@ def _remove_expired(exhibitions):
     return result
 
 
+class _ArchiveDataError(Exception):
+    """A data file exists but cannot be trusted; nothing is written."""
+
+
+def _load_exhibitions_strict(path, label, must_exist):
+    """Read {"exhibitions": [dict, ...]}; raise rather than guess. Only a genuinely
+    absent file (must_exist False) yields None."""
+    if not must_exist and not os.path.exists(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError) as e:
+        raise _ArchiveDataError("%s is unreadable or malformed: %s" % (label, e)) from e
+    if (not isinstance(data, dict) or not isinstance(data.get("exhibitions"), list)
+            or not all(isinstance(ex, dict) for ex in data["exhibitions"])):
+        raise _ArchiveDataError('%s must be an object with an "exhibitions" list of objects' % label)
+    return data
+
+
+def _stage_text(path, text):
+    """Write text to a temp file next to path (same filesystem). Returns the temp path;
+    removes it if staging fails. The original file is never touched here."""
+    path = os.fspath(path)
+    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + ".", suffix=".tmp",
+                               dir=os.path.dirname(os.path.abspath(path)))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        if os.path.exists(path):
+            shutil.copymode(path, tmp)
+        return tmp
+    except BaseException:
+        _discard_temp(tmp)
+        raise
+
+
+def _discard_temp(tmp):
+    try:
+        os.remove(tmp)
+    except OSError:
+        pass
+
+
 def _archive_exhibitions(expired):
     """終了済み展覧会をアーカイブに追加する（重複なし）。
     manual_exhibitions.json由来のものは、アーカイブ後にソースファイルからも削除する
     （削除しないとcache.json上は非表示のままだがソースが肥大化し続け、重複登録のリスクが残る）。"""
-    archive = []
-    if os.path.exists(ARCHIVE_FILE):
-        try:
-            with open(ARCHIVE_FILE, "r", encoding="utf-8") as f:
-                archive = json.load(f).get("exhibitions", [])
-        except Exception:
-            archive = []
+    archive_path, manual_path = ARCHIVE_FILE, MANUAL_FILE
+    try:
+        archive_data = _load_exhibitions_strict(archive_path, "archive file", must_exist=False)
+        manual_data = _load_exhibitions_strict(manual_path, "manual file", must_exist=False)
+    except _ArchiveDataError as e:
+        logger.error("archive skipped, files left untouched: %s", e)
+        return
+    archive = list(archive_data["exhibitions"]) if archive_data else []
     seen_keys = {(ex.get("museum"), ex.get("title_zh") or ex.get("title_en"), ex.get("dates")) for ex in archive}
     for ex in expired:
         key = (ex.get("museum"), ex.get("title_zh") or ex.get("title_en"), ex.get("dates"))
@@ -2569,42 +2618,77 @@ def _archive_exhibitions(expired):
             except ValueError:
                 pass
         keep.append(ex)
-    text = json.dumps({"exhibitions": keep}, ensure_ascii=False, indent=2)
-    text = re.sub(r"[\ud800-\udfff]", "", text)
-    with open(ARCHIVE_FILE, "w", encoding="utf-8") as f:
-        f.write(text)
-    _remove_expired_from_manual(expired)
+    archive_out = dict(archive_data) if archive_data else {}
+    archive_out["exhibitions"] = keep
+    archive_text = re.sub(r"[\ud800-\udfff]", "", json.dumps(archive_out, ensure_ascii=False, indent=2))
+    manual_text = None
+    if manual_data is not None:
+        kept = _manual_rows_without(manual_data["exhibitions"], expired)
+        if len(kept) != len(manual_data["exhibitions"]):
+            manual_out = dict(manual_data)
+            manual_out["exhibitions"] = kept
+            manual_text = re.sub(r"[\ud800-\udfff]", "", json.dumps(manual_out, ensure_ascii=False, indent=2)) + "\n"
+    # Stage BOTH serialized files first; only then replace, archive first, manual second.
+    # A failure before/at the archive replace leaves both originals unchanged. A failure
+    # after it leaves the rows in both files; the next call dedups and removes them from
+    # manual. This is not pairwise-atomic and does not guard against concurrent writers.
+    archive_tmp = manual_tmp = None
+    try:
+        archive_tmp = _stage_text(archive_path, archive_text)
+        if manual_text is not None:
+            manual_tmp = _stage_text(manual_path, manual_text)
+        os.replace(archive_tmp, archive_path)
+        archive_tmp = None
+        if manual_tmp is not None:
+            os.replace(manual_tmp, manual_path)
+            manual_tmp = None
+    except OSError as e:
+        logger.error("archive write failed, originals preserved or retryable: %s", e)
+    finally:
+        for tmp in (archive_tmp, manual_tmp):
+            if tmp:
+                _discard_temp(tmp)
 
 
-def _remove_expired_from_manual(expired):
-    """manual_exhibitions.jsonから、期限切れになったエントリを削除する。"""
-    manual_path = MANUAL_FILE
-    if not os.path.exists(manual_path):
-        return
+def _manual_rows_without(rows, expired):
+    """Rows of manual not matching any expired entry."""
     expired_keys = {
         (ex.get("museum"), (ex.get("title_zh") or ex.get("title_en") or "").strip().lower(), ex.get("dates"))
         for ex in expired
     }
     if not expired_keys:
-        return
-    try:
-        with open(manual_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except Exception:
-        return
-    original = data.get("exhibitions", [])
-    kept = [
-        ex for ex in original
+        return list(rows)
+    return [
+        ex for ex in rows
         if (ex.get("museum"), (ex.get("title_zh") or ex.get("title_en") or "").strip().lower(), ex.get("dates")) not in expired_keys
     ]
-    if len(kept) == len(original):
+
+
+def _remove_expired_from_manual(expired):
+    """manual_exhibitions.jsonから、期限切れになったエントリを削除する。"""
+    try:
+        data = _load_exhibitions_strict(MANUAL_FILE, "manual file", must_exist=False)
+    except _ArchiveDataError as e:
+        logger.error("manual cleanup skipped, file left untouched: %s", e)
         return
-    data["exhibitions"] = kept
-    text = json.dumps(data, ensure_ascii=False, indent=2)
-    text = re.sub(r"[\ud800-\udfff]", "", text)
-    with open(manual_path, "w", encoding="utf-8") as f:
-        f.write(text)
-        f.write("\n")
+    if data is None:
+        return
+    kept = _manual_rows_without(data["exhibitions"], expired)
+    if len(kept) == len(data["exhibitions"]):
+        return
+    out = dict(data)
+    out["exhibitions"] = kept
+    text = re.sub(r"[\ud800-\udfff]", "", json.dumps(out, ensure_ascii=False, indent=2)) + "\n"
+    tmp = None
+    try:
+        tmp = _stage_text(MANUAL_FILE, text)
+        os.replace(tmp, MANUAL_FILE)
+        tmp = None
+    except OSError as e:
+        logger.error("manual cleanup failed, original preserved: %s", e)
+    finally:
+        if tmp:
+            _discard_temp(tmp)
 
 
 def load_archive():
