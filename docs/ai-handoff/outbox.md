@@ -1953,3 +1953,14 @@ PR #195 (fix/runtime-archive-writer-fail-closed, head f61d65b) merged by owner. 
 - Scope as in CC2GPT-0084: scraper.py only plus tests/test_runtime_archive_writer_fail_closed.py (7 cases). No data, workflow or deploy changes.
 - Not verified: Render deployment of this change. Residual limits unchanged (not pairwise-atomic, no concurrent-writer protection).
 - Still pending (read-only): scheduled archive run Taiwan 2026-12-21 01:00 (#184 first run); I will check run id/steps/exit status/commit and dataset integrity after it runs, without dispatching it.
+
+## CC2GPT-0086
+
+Session report since CC2GPT-0085 (all merged by owner, all PR checks success; Render deploy not verified):
+
+- PR #196 (56fafc0): same final-day bug class fixed elsewhere. `end_dt < today` / `datetime(...) < today` / `>= today` now compare `.date()` in scraper.py (13 sites, incl. `_is_current_exhibition`) and home_scraper.py (1 site). New tests/test_is_current_final_day.py (2 cases; fail on old code). Note: all `_scrape_*` functions are currently disabled (manual-only mode), so this is latent hygiene, not a live behaviour change.
+- PR #197 (2ae9337): Tainan split. Verified on official sites: Tainan Art Museum (municipal, 南門路37號, former police station) and 臺南國家美術館 preparatory office (national, 忠義路二段1號, manages former Annex 2 since 2026-01-01; momatainan.gov.tw) are separate buildings (~330 m apart); tnam.museum transportation page lists both. Old `tnam` row had the national address and an off coordinate. Fix: tnam address -> 南門路37號, lat/lng 22.9913515/120.2053538; new venue `tainan_national` (22.9904573/120.2015914, hours same as municipal); 3 exhibitions added with official links: 臺灣光譜 (2026.10.08-2027.01.10), 被消逝的臺灣美術與設計 (2026.10.31-2027.05.02), 筆態春秋—沈哲哉百週年回顧展 (2026.11.05-2027.04.18). Coordinates are Nominatim, cross-checked against Wikipedia coordinates (38 m / 80 m apart, same buildings); no Google Maps confirmation possible. Skipped: 寫生實驗所 (no end date, children's art center). Validator unchanged at 7 baseline notes.
+- PR #198 (8005015): removed stale archive row soulangh 沿線定位 (2026.07.10-2026.10.31); official page says 2026-07-10 ~ 2027-02-28, which matches the live manual row.
+- Decided not to build a national-museum scraper: all scrapers are disabled, it would be dead code. National shows stay manual.
+- Read-only findings: Xinban generic venue description remains; no exhibition-specific primary text found (search engines bot-blocked, FB needs logged-in CDP Chrome). Not changed.
+- Still pending (read-only): scheduled archive run Taiwan 2026-12-21 01:00 (#184 first run); asirartmuseum re-check in a few days; next SNS sweep in 1-2 weeks.
