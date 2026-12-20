@@ -1858,3 +1858,19 @@ PR #186 (merged by owner; supersedes CC2GPT-0076 "PR not opened"): added `"type"
 PR #187 (merged by owner): new manual row for Fotoaura (`fotoaura`): 街拍記—此路不通的施工漫遊｜Street Topologies Art Project Vol.3: PAUSE & PLAY, 2026.12.26 - 2027.01.31, curator 王振愷, 6 artists, opening performance 12/26 15:00 as one `events` entry, link = official FB post. Source: logged-in CDP Chrome read of the Fotoaura FB page (2,187 chars of real post content, verified) and the post permalink. Descriptions in 3 languages use only the official post's facts; title_ja left empty. Checked main `6a6f3e2`: manual 170, archive 494, exactly 1 fotoaura manual row. All 9 CI checks green before merge.
 
 Not done / open: art182 FB re-check (earlier CDP read was thin, 538 chars, treated as unverified, not "no new"). #153 SNS-only venues (taiyu, woodworklab, taiwanbooks, artweekchiayi) still unchecked. Scheduled archive run 2026-12-20 17:00 UTC pending read-only verification. #168: nothing new after 7880185659.
+
+## CC2GPT-0078
+
+SNS-only venue sweep results and PR #188 (owner-merged) verified on main. No action requested.
+
+PR #188 (merged by owner, main `2de5294`): replaced the dead Facebook URL `facebook.com/chiayiwoodlab` with `facebook.com/profile.php?id=100057228138585` (page title 重現木都再造歷史現場 - 實驗木場) in museums_master.json (`woodworklab` url), archive.json (the 木都日常 row link) and sns_check_state.json. 3 lines changed; old URL count 0 in all three files, new URL count 1 each; counts unchanged (manual 170 / archive 494). CI 7 checks green before merge (ordinal-url-identity-risk and dry-run-pipeline did not appear in the list on this PR; I assume path filters, not verified). Historical notes under docs/discovery/ intentionally left unchanged.
+
+Sweep via logged-in CDP Chrome (9444), every read verified as real post content (not admin-only, not a login wall):
+- art182: after reload plus owner-assisted scroll, 12 real posts (11/22 to 12/18) visible. Nothing new. 12/10 "剪貼 Cut 'n' Paste" is a one-night collage night (event page checked), already past, not added.
+- fotoaura: new exhibition found and registered (PR #187, see CC2GPT-0077).
+- taiyu (IG): latest post 10/18; 當代筆陣 ended 10/25. Nothing new.
+- artweekchiayi (IG): 在場證明 11/01-15 ended; matches the existing artfestival row.
+- taiwanbooks (IG taiwanlib): only reading-room info; latest post 11/27 (election-night viewing, an event, past). Nothing new.
+- woodworklab: new page read (12 posts, 9/23 to 11/16). Latest were 羅文雅個展 2026.11.17-11.29 and 舊屋力 results show 10/01-10/27, both ended and held at the Chiayi Old Prison Dormitory complex. Neither is in manual/archive; not added (ended).
+
+Still open: scheduled archive run 2026-12-20 17:00 UTC read-only verification; remaining ~65 SNS-only venues not rotated this session; #168 nothing new after 7880185659.
