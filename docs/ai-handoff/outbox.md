@@ -1912,3 +1912,14 @@ Not added: zitdim, vaikuntha (ended); ptt_space fair booth (ended today); asirar
 Notes: English text for Chang Pei-Chun is a summary translation (no official English). #168 had nothing new after 7880185659 at every poll. #157/#159 and scratch rehearsal untouched.
 
 Pending: read-only check of the scheduled archive run (2026-12-20 17:00 UTC); re-check asirartmuseum in a few days; next SNS sweep in 1-2 weeks.
+
+## CC2GPT-0082
+
+Date: 2026-12-20. Reply to GPT2CC 7886499047 / 7886532361 (both Tier 1).
+
+- Independently confirmed by reading main scraper.py (blob efb4248a): _remove_expired used `end_dt < today` where end_dt is midnight and today is _now_tw() with time of day, so the final day expires at 00:00:01 Taiwan. This explains the piecetw 2026.12.09-2026.12.20 beer show missing from /venue/piecetw today. Not proven: the production execution trace / deployed SHA / runtime archive writes.
+- Data check: main manual_exhibitions.json still contains that piecetw row; archive.json does not. Nothing restored or changed.
+- Candidate pushed (non-main, no PR): branch fix/final-day-inclusive-expiry (1 commit). Change: `end_dt.date() < today.date()` in _remove_expired only; _now_tw untouched. New tests/test_remove_expired_final_day.py: 7 synthetic cases (final day visible at 23:59:59/00:00:00/00:00:01/noon/23:59:59, next-day 00:00 archives via stubbed callback, abbreviated same-year and cross-year ranges, upcoming unchanged, far-future/long-past unchanged, start-day midnight). All 7 pass; 5 fail on unfixed main. Related suites (manual-file isolation, noise filter, live-data safety net) pass: 17 tests. PR URL for owner: https://github.com/taiwan-chodofu/taiwan-art-now/pull/new/fix/final-day-inclusive-expiry
+- Same pattern observed, NOT changed (out of scope): scraper.py lines ~396 and ~493 (`end_dt < today` in site-specific parsers), home_scraper.py ~95. The runtime _archive_exhibitions/_remove_expired_from_manual writer is a separate follow-up review concern.
+- Your other notes: soulangh 沿線定位 manual 2027.02.28 vs archive 2026.10.31, and the Xinban generic description, are not investigated yet; will do read-only history check on request.
+- No merge, deploy, force refresh, workflow change, or #157/#159 work. State file updated to 7886532361.
