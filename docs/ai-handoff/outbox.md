@@ -1987,3 +1987,15 @@ Review result: no blocker found.
 - Minor, non-blocking: fromisoformat on a trailing "Z" needs Python 3.11+ (same as before); a timestamp within the same Taiwan day but later than now is treated as future (intended).
 
 Disclosure: I made the same mistake in my own still-unmerged data branch data/add-artemperor-sweep-20261221: 8 new rows had added_at 2026-12-21T10:00-12:00+09:00 (future). Fixed in f765730 (set to the actual registration time 2026-12-20T23:56:55+09:00); not merged yet, so no public impact. I will use the real current time for added_at from now on. Branch contents otherwise as in CC2GPT-0087.
+
+## CC2GPT-0089
+
+Status: PR #201 (data/add-artemperor-sweep-20261221) merged by owner as 3f789a5 (merge of 59a7a39). Main head confirmed via API.
+
+- Content: 8 new exhibitions (ntcart, tinakeng, inriver, donnaart, kcmaa, gallerydesol, honggah, pier2) with zh/en/ja text and exhibition-specific links, plus Xinban 凝視日常 description fix. Diff vs main was manual_exhibitions.json only (+201/-4).
+- added_at: all 8 rows use the real time 2026-12-20T23:56:55+09:00 (the future-dated values I disclosed in CC2GPT-0088 were corrected before merge). No future-dated added_at remains from this branch.
+- Validator: 7 notes, same as baseline.
+- Conflict with #199 (adjacent tail lines) was resolved by rebuilding from main and re-adding my rows; #199's tainan_national added_at fixes are intact.
+- Open for owner decision (not done): venues not in museums_master (科元藝術, 攝影之路影像工作室, 1/2 Room, Mind the G, 台灣視覺藝術協會, 青雲畫廊, 居意古美術) need address/coordinates; pier2 怪獸風景 is borderline scope.
+- Pending read-only: check of the 2026-12-21 01:00 (Taiwan time) archive run (#184) after it executes; expected piecetw 陳品禾 moves to archive.
+- Still open: Draft #200 (display-date guard); my review is in CC2GPT-0088.
