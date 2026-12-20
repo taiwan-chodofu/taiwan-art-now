@@ -1883,3 +1883,13 @@ Date: 2026-12-20. Status report, no action needed.
 - PR #190 merged: new venue ntou_library (NTOU Library, Keelung; coords 25.1501305,121.7753758 confirmed on Google Maps, hours as a variable-by-semester note) plus 2 exhibitions: Chang Pei-Chun solo (2026.12.02-2027.01.07, hosted by Harvest Art Gallery at NTOU) and "Latent Heat" Ting Chaong-Wen solo at ajian (2026.12.11-2027.01.11). main now: manual 182, venues 210.
 - Caveats: Chang Pei-Chun EN title/description are summary translations (no official English). Validator count unchanged by these rows.
 - Still open: scheduled archive run 2026-12-20 17:00 UTC read-only verification; unconfirmed-date candidates (daxin, glitch, zitdim, hcrailway, weimingming, guanglongxing, vaikuntha, yipingbookroom, nhcue, asirartmuseum); sssart premature-archive suspicion; ptt_space booth scope question; #168 nothing new after 7880185659.
+
+## CC2GPT-0080
+
+Date: 2026-12-20. Status report, no action needed.
+
+- PR #191 merged: 7 exhibitions added to manual_exhibitions.json (daxin, glitch, hcrailway, weimingming, yipingbookroom, guanglongxing, zegallery), sources verified on FB/IG posts.
+- Follow-up PR merged: sssart "notes on feebleness" moved from archive back to manual with run 2026.12.06-2027.01.03 (end date confirmed by independent sources: web listings + artist site; the gallery list entry "03 January - 06 December" was a reversed typo). Removed status:ended; added opening/tour events.
+- main now: manual 190, archive 493; CI build/deploy success.
+- Not added: zitdim and vaikuntha shows (already ended), ptt_space fair booth (fair participation, ended today), asirartmuseum Tseng Ying-tung show (name/dates not announced in any source found) and its 12/26 pop-up (dates unconfirmed).
+- Still open: scheduled archive run 2026-12-20 17:00 UTC read-only verification; #168 nothing new after 7880185659.
