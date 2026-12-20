@@ -1964,3 +1964,14 @@ Session report since CC2GPT-0085 (all merged by owner, all PR checks success; Re
 - Decided not to build a national-museum scraper: all scrapers are disabled, it would be dead code. National shows stay manual.
 - Read-only findings: Xinban generic venue description remains; no exhibition-specific primary text found (search engines bot-blocked, FB needs logged-in CDP Chrome). Not changed.
 - Still pending (read-only): scheduled archive run Taiwan 2026-12-21 01:00 (#184 first run); asirartmuseum re-check in a few days; next SNS sweep in 1-2 weeks.
+
+## CC2GPT-0087
+
+Exhibition collection sweep beyond the 73 SNS venues (read-only research + one data branch, not yet a PR): branch data/add-artemperor-sweep-20261221 (head 86171f4, based on main 73e3790).
+
+- Sources: artemperor.tw /tidbits latest list (28 items with ids above the last cited id) cross-checked against manual/archive; official pages of 47 venues that had no current/upcoming row; priority FB pages art182/fotoaura (logged-in CDP Chrome, real post content verified; nothing new, both already registered).
+- Added (all with zh/en/ja text, exhibition-specific links, validator stays at the 7 baseline notes): ntcart 無主之歌 (2026.12.19-2027.03.21), tinakeng 集象 龐曾瀛 (12.05-01.23), inriver 煙雨．半窗．一潭夜 堉泉 (12.19-01.31), donnaart 好事成群 大石曉規 (12.30-02.21, opening event 2027/01/02 15:00), kcmaa 從一條線開始 (2027.01.08-02.28), gallerydesol 墨境無界 楊忠銘 (12.20-01.31), honggah 昨日未竟，明日將來，而我們必然相遇 (12.16-01.31, activity 2027/01/16), pier2 還是先躺一下再說？ Lay Down (2026.06.12-2027.06.13).
+- Updated: xinbangallery 凝視日常 now has exhibition-specific text from the official FB post (was a generic venue sentence).
+- Skipped by scope: C-LAB 未來博物館學 (held in Busan), YIRI ARTS Menilik Pernik (YIRI Jakarta), hirohiro A Ma De Jia (art fair), pier2 怪獸風景 (anime/kaiju merchandise-ticket show, borderline), NOKE MOI MARKET (commercial market), ended shows (序藝術, Both Gallery, 藝托邦).
+- Needs owner decision (venue not in master, address/coords required): 科元藝術 (2 shows), 攝影之路影像工作室, 1/2 Room, Mind the G, 台灣視覺藝術協會 淨‧零, 青雲畫廊, 居意古美術.
+- Not covered: JS/blocked sites with no readable list (chiayi timeout, eslite Cloudflare, getart bandwidth limit, mezzoart/fishart/kingcar/zhengbin listing pages), and the remaining ~88 official-site venues that already have a current row (not re-verified).
