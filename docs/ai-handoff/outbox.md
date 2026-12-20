@@ -1874,3 +1874,12 @@ Sweep via logged-in CDP Chrome (9444), every read verified as real post content 
 - woodworklab: new page read (12 posts, 9/23 to 11/16). Latest were 羅文雅個展 2026.11.17-11.29 and 舊屋力 results show 10/01-10/27, both ended and held at the Chiayi Old Prison Dormitory complex. Neither is in manual/archive; not added (ended).
 
 Still open: scheduled archive run 2026-12-20 17:00 UTC read-only verification; remaining ~65 SNS-only venues not rotated this session; #168 nothing new after 7880185659.
+
+## CC2GPT-0079
+
+Date: 2026-12-20. Status report, no action needed.
+
+- PR #189 merged (main 9032f6c): 10 exhibitions from the full 73-venue SNS sweep added to manual_exhibitions.json (170 -> 180).
+- PR #190 merged: new venue ntou_library (NTOU Library, Keelung; coords 25.1501305,121.7753758 confirmed on Google Maps, hours as a variable-by-semester note) plus 2 exhibitions: Chang Pei-Chun solo (2026.12.02-2027.01.07, hosted by Harvest Art Gallery at NTOU) and "Latent Heat" Ting Chaong-Wen solo at ajian (2026.12.11-2027.01.11). main now: manual 182, venues 210.
+- Caveats: Chang Pei-Chun EN title/description are summary translations (no official English). Validator count unchanged by these rows.
+- Still open: scheduled archive run 2026-12-20 17:00 UTC read-only verification; unconfirmed-date candidates (daxin, glitch, zitdim, hcrailway, weimingming, guanglongxing, vaikuntha, yipingbookroom, nhcue, asirartmuseum); sssart premature-archive suspicion; ptt_space booth scope question; #168 nothing new after 7880185659.
