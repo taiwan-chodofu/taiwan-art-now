@@ -92,7 +92,7 @@ def scrape_fb_page(page, museum_id, fb_url):
                 if len(end_match) >= 2:
                     try:
                         ey, em, ed = int(end_match[1][0]), int(end_match[1][1]), int(end_match[1][2])
-                        if datetime(ey, em, ed) < today:
+                        if datetime(ey, em, ed).date() < today.date():
                             continue
                     except ValueError:
                         continue
