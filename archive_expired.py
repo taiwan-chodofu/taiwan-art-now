@@ -262,5 +262,9 @@ def run():
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    changed = run()
-    sys.exit(0 if changed else 1)
+    # Every ordinary completion (changed, clean no-op, extension-only) exits 0;
+    # whether files changed is decided by `git diff` in the workflow. Only an
+    # exception (e.g. ArchiveDataError) exits nonzero, so the workflow step
+    # fails and the commit/push step is skipped.
+    run()
+    sys.exit(0)

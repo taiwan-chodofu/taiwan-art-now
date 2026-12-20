@@ -23,7 +23,7 @@ jobs:
       - name: Run archive script
         env:
           MESSENGER_PAGE_TOKEN: ${{ secrets.MESSENGER_PAGE_TOKEN }}
-        run: python archive_expired.py || true
+        run: python archive_expired.py
 
       - name: Run validation
         run: python validate_exhibitions.py || true
