@@ -395,7 +395,7 @@ def _scrape_tfam_api():
             try:
                 if end:
                     end_dt = datetime.strptime(end, "%Y/%m/%d")
-                    if end_dt < today:
+                    if end_dt.date() < today.date():
                         continue
                 if begin:
                     begin_dt = datetime.strptime(begin, "%Y/%m/%d")
@@ -435,7 +435,7 @@ def _is_current_exhibition(dates_str, today=None):
         # 2つ目が終了日
         y, m, d = int(all_dates[1][0]), int(all_dates[1][1]), int(all_dates[1][2])
         try:
-            return datetime(y, m, d) >= today
+            return datetime(y, m, d).date() >= today.date()
         except ValueError:
             return True
     if len(all_dates) == 1:
@@ -445,7 +445,7 @@ def _is_current_exhibition(dates_str, today=None):
             y = int(all_dates[0][0])
             m, d = int(short_end.group(1)), int(short_end.group(2))
             try:
-                return datetime(y, m, d) >= today
+                return datetime(y, m, d).date() >= today.date()
             except ValueError:
                 pass
         # 開始日のみ: 開始日から90日以内なら当期
@@ -492,7 +492,7 @@ def _scrape_honggah():
                 try:
                     end_dt = datetime(y, em, ed)
                     start_dt = datetime(y, sm, sd)
-                    if end_dt < today:
+                    if end_dt.date() < today.date():
                         continue
                     if start_dt > horizon:
                         continue
@@ -681,7 +681,7 @@ def _scrape_clab():
         if len(end_match) >= 2:
             try:
                 ey, em, ed = int(end_match[1][0]), int(end_match[1][1]), int(end_match[1][2])
-                if datetime(ey, em, ed) < today:
+                if datetime(ey, em, ed).date() < today.date():
                     continue
             except ValueError:
                 pass
@@ -924,7 +924,7 @@ def _scrape_artlogic_gallery(museum_id, exhibition_url, location_filter=None):
                     continue
                 start_dt = datetime(sy, sm, sd)
                 end_dt = datetime(ey, em, ed)
-                if end_dt < today or start_dt > horizon:
+                if end_dt.date() < today.date() or start_dt > horizon:
                     continue
                 if location_filter and location_filter.lower() not in loc_line.lower():
                     continue
@@ -976,7 +976,7 @@ def _scrape_fubon():
                     ey, em, ed = int(m.group(4)), int(m.group(5)), int(m.group(6))
                     start_dt = datetime(sy, sm, sd)
                     end_dt = datetime(ey, em, ed)
-                    if end_dt < today or start_dt > horizon:
+                    if end_dt.date() < today.date() or start_dt > horizon:
                         i += 4
                         continue
                 except ValueError:
@@ -1031,7 +1031,7 @@ def _scrape_jut():
                             ey, em, ed = [int(x) for x in end_str.split("/")]
                             start_dt = datetime(sy, sm, sd)
                             end_dt = datetime(ey, em, ed)
-                            if end_dt < today or start_dt > horizon:
+                            if end_dt.date() < today.date() or start_dt > horizon:
                                 i += 5
                                 continue
                             if title and 3 < len(title) < 200:
@@ -1101,7 +1101,7 @@ def _scrape_soka():
                 sy = ey if (sm, sd) <= (em, ed) else ey - 1
                 start_dt = datetime(sy, sm, sd)
                 end_dt = datetime(ey, em, ed)
-                if end_dt < today or start_dt > horizon:
+                if end_dt.date() < today.date() or start_dt > horizon:
                     continue
             except (ValueError, KeyError):
                 continue
@@ -1169,7 +1169,7 @@ def _scrape_tnam():
                         ey, em, ed = [int(x) for x in end.split("/")]
                         start_dt = datetime(sy, sm, sd)
                         end_dt = datetime(ey, em, ed)
-                        if end_dt < today or start_dt > horizon:
+                        if end_dt.date() < today.date() or start_dt > horizon:
                             i += 1
                             continue
                     except ValueError:
@@ -1221,7 +1221,7 @@ def _scrape_pingtung():
                     continue
                 start_dt = datetime(*[int(g) for g in start_parts.groups()])
                 end_dt = datetime(*[int(g) for g in end_parts.groups()])
-                if end_dt < today:
+                if end_dt.date() < today.date():
                     continue
                 if start_dt > horizon:
                     continue
@@ -1303,7 +1303,7 @@ def _scrape_montue():
                 if end_match:
                     try:
                         end_dt = datetime.strptime(end_match.group(0), "%Y.%m.%d")
-                        if end_dt < today:
+                        if end_dt.date() < today.date():
                             continue
                     except ValueError:
                         pass
@@ -2128,7 +2128,7 @@ def _scrape_facebook(museum_id, fb_url):
                 if len(end_match) >= 2:
                     try:
                         ey, em, ed = int(end_match[1][0]), int(end_match[1][1]), int(end_match[1][2])
-                        if datetime(ey, em, ed) < today:
+                        if datetime(ey, em, ed).date() < today.date():
                             continue
                     except ValueError:
                         continue
