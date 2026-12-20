@@ -4362,6 +4362,52 @@
         "COTOH"
       ],
       "added_at": "2026-12-20T18:25:47.321205+09:00"
+    },
+    {
+      "museum": "ntou_library",
+      "title_zh": "繁星點點・萬物一體的精神圖景 — 張培均個展",
+      "title_en": "Starry Dots: A Spiritual Landscape of All Things as One – Solo Exhibition by Chang Pei-Chun",
+      "title_ja": "",
+      "dates": "2026.12.02 – 2027.01.07",
+      "location": "圖書館1樓展示空間",
+      "link": "https://www.facebook.com/Harvest.tw/posts/pfbid0PqdKc81DZpinFsC7G1qQZZUiAvpfov2re73GKtFPUpJiT4HRWLDuSweBR9CcnZvdl",
+      "description": "張培均承襲新印象派秀拉的點描精神，以細膩繁複的技法將無數色點層層交織，構築色彩斑斕且充滿生命律動的圖景。本次應國立臺灣海洋大學之邀，以「萬物一體」為核心，透過動物、自然與色彩的交融，呈現生命彼此依存、和諧共生的意象。",
+      "description_en": "Carrying on the pointillist spirit of Georges Seurat, Chang Pei-Chun layers countless dots of colour with fine, intricate technique to build vibrant images full of life. Invited by National Taiwan Ocean University, this solo exhibition takes \"all things as one\" as its core, presenting through the interplay of animals, nature and colour an image of life in mutual dependence and harmony.",
+      "description_ja": "張培均はスーラの点描の精神を受け継ぎ、無数の色点を繊細かつ緻密に重ねて、生命のリズムに満ちた色彩豊かな画面を構築する。国立台湾海洋大学の招きによる本個展は「万物一体」を核に、動物・自然・色彩の交わりを通して、命が互いに依存し調和して生きる姿を描き出す。",
+      "artists": [
+        "張培均"
+      ],
+      "added_at": "2026-12-20T18:46:27.857724+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/12/03",
+          "time": "14:30",
+          "title_zh": "開幕",
+          "title_en": "Opening",
+          "title_ja": "オープニング",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://www.facebook.com/Harvest.tw/posts/pfbid0PqdKc81DZpinFsC7G1qQZZUiAvpfov2re73GKtFPUpJiT4HRWLDuSweBR9CcnZvdl"
+        }
+      ]
+    },
+    {
+      "museum": "ajian",
+      "title_zh": "「潛熱」丁昶文個展",
+      "title_en": "Latent Heat – Solo Exhibition by Ting Chaong-Wen",
+      "title_ja": "",
+      "dates": "2026.12.11 – 2027.01.11",
+      "location": "",
+      "link": "https://www.facebook.com/events/1206682625352151/",
+      "description": "熱並不總以溫度的形式存在，它滯留於物質、滲入結構，並持續作用於身體的感知。展覽透過鋼珠、明礬、混凝土、影像與日常物件，觀察物質在不同條件下的變化，以及自然與人為之間的錯置與干擾。「潛熱」思考環境如何塑造身體與記憶，以及物質如何在既定功能之外生成其他可能。",
+      "description_en": "Heat does not always exist in the form of temperature. It lingers within matter, seeps into structures, and continues to shape bodily perception. Through steel ball bearings, alum, concrete, moving images, and everyday objects, the exhibition observes how materials transform under different conditions, as well as the displacement and interference between the natural and the artificial. Latent Heat thus considers how environments shape the body and memory, and how materials generate possibilities beyond their prescribed functions.",
+      "description_ja": "熱は必ずしも温度の形で存在するわけではなく、物質にとどまり、構造に染み込み、身体の知覚に作用し続ける。本展は鋼球、ミョウバン、コンクリート、映像、日用品を通して、条件によって変化する物質と、自然と人為の間のずれや干渉を観察する。「潛熱」は、環境が身体と記憶をどう形づくるか、物質が既定の機能の外でどんな可能性を生むかを考える。",
+      "artists": [
+        "丁昶文 Ting Chaong-Wen"
+      ],
+      "added_at": "2026-12-20T18:46:27.857724+09:00"
     }
   ]
 }

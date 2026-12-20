@@ -5969,6 +5969,31 @@
       },
       "lat": 25.0579645,
       "lng": 121.5315
+    },
+    {
+      "id": "ntou_library",
+      "category": "public",
+      "region": "keelung",
+      "name": {
+        "en": "NTOU Library",
+        "ja": "国立台湾海洋大学 図書館",
+        "zh": "國立臺灣海洋大學 圖書館"
+      },
+      "address": {
+        "en": "No. 2, Beining Rd., Zhongzheng Dist., Keelung",
+        "ja": "基隆市中正區北寧路2號",
+        "zh": "基隆市中正區北寧路2號"
+      },
+      "url": "https://lib.ntou.edu.tw/",
+      "hours": {
+        "en": "Weekdays 8:10–22:00 | Sat–Sun 9:10–17:00 (varies by semester; check official page)",
+        "ja": "平日 8:10–22:00｜土日 9:10–17:00（学期により変動、公式ページで確認推奨）",
+        "zh": "平日 8:10–22:00｜週六日 9:10–17:00（依學期調整，請確認官方頁面）"
+      },
+      "closed_day": null,
+      "lat": 25.1501305,
+      "lng": 121.7753758,
+      "hours_uncertain": true
     }
   ]
 }
