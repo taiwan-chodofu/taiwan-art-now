@@ -4536,6 +4536,49 @@
         "吳若曦 Wu RuoXi"
       ],
       "added_at": "2026-12-20T19:27:35.639828+09:00"
+    },
+    {
+      "museum": "sssart",
+      "title_zh": "脆弱筆記",
+      "title_en": "notes on feebleness",
+      "title_ja": "脆弱筆記",
+      "dates": "2026.12.06 – 2027.01.03",
+      "location": "ss space space（新北市八里區中華路二段199號）",
+      "link": "https://www.ssspacespace.work/notes-on-feebleness",
+      "description": "新加坡藝術家 Genevieve Leong 與旅居德國臺灣藝術家陳可軒的雙人聯展「脆弱筆記」。兩人透過現成物組裝、繪畫、雕塑、文字創作與現地裝置展開對話，探問語言脫離精準定義、日常物件失去原有用途後，還能以何種姿態被看見與感知。12月6日下午2點開幕，下午3點兩位藝術家現場導覽。",
+      "description_en": "A duo exhibition by Singaporean artist Genevieve Leong and Germany-based Taiwanese artist Ke-Hsuan Chen. Spanning found-object assemblage, painting, sculpture, text-based works, and site-specific installation, the two artists explore how things can still be seen and perceived when language slips free of precise definition and everyday objects lose their original functions. Opens 2:00pm on Dec 6, with a guided tour by both artists at 3:00pm.",
+      "description_ja": "シンガポール出身の作家Genevieve Leongと、ドイツ在住の台湾人作家陳可軒による二人展「脆弱筆記」。既製品のアッサンブラージュ、絵画、彫刻、テキスト作品、サイトスペシフィックな インスタレーションを通して、言語が精確な定義から逸脱し、日常の物がその用途を失ったとき、それらがどのような姿で見られ、感知されうるかを探る。12月6日14時に開幕、15時には両作家によるガイドツアーを実施。",
+      "artists": [
+        "Genevieve Leong",
+        "陳可軒 Ke-Hsuan Chen"
+      ],
+      "added_at": "2026-12-04T22:50:00+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/12/06",
+          "time": "14:00",
+          "title_zh": "開幕",
+          "title_en": "Opening",
+          "title_ja": "オープニング",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://www.facebook.com/ssspacespace"
+        },
+        {
+          "type": "talk",
+          "date": "2026/12/06",
+          "time": "15:00",
+          "title_zh": "藝術家導覽",
+          "title_en": "Artist-led tour",
+          "title_ja": "アーティストによるガイドツアー",
+          "note_zh": "",
+          "note_en": "",
+          "note_ja": "",
+          "source_url": "https://www.facebook.com/ssspacespace"
+        }
+      ]
     }
   ]
 }
