@@ -4035,6 +4035,24 @@
       "description_ja": "展覧会《正白#FFFFFF》は、作家が十年余りにわたり空間の管理者（ケアテイカー）として働いてきた経験を出発点とする。創作者の立場に戻り、「管理者・創作者・鑑賞者」の三者の相互関係を考えるとき、「境界」をどのように捉え直すべきか、またそこから生じる「見ること」へのためらいとは何か。",
       "status": "upcoming",
       "added_at": "2026-12-12T22:47:21.105451+09:00"
+    },
+    {
+      "museum": "chishangbarn",
+      "title_zh": "我們 台灣",
+      "title_en": "We, Taiwan",
+      "title_ja": "",
+      "dates": "2026.08.15 – 2027.02.28",
+      "link": "https://artchishang.lovelytaiwan.org.tw/barn/barn_news/07288e",
+      "artists": [
+        "張才",
+        "柯錫杰",
+        "鄭桑溪",
+        "等29位攝影師 (29 photographers, curated by 黃建亮)"
+      ],
+      "description": "池上穀倉藝術館為台灣第一座由穀倉改建而成的藝術館，2017年由台灣好基金會於台東縣池上鄉創立，已成為當地居民共同的記憶與新地標。特展《我們 台灣》由台灣好基金會首度攜手國立台灣美術館、國家攝影文化中心，由策展人黃建亮精選張才、柯錫杰、鄭桑溪等29位攝影師共54件典藏作品，引領觀者透過鏡頭重新看見20世紀台灣的模樣。",
+      "description_en": "The Chishang Rice Barn Art Museum, opened in 2017 by the Taiwan Homegrown Foundation in Chishang Township, Taitung, was Taiwan's first art museum converted from a rice granary and has become both a cherished memory and a new landmark for the local community. The special exhibition \"We, Taiwan\" marks the foundation's first collaboration with the National Taiwan Museum of Fine Arts and the National Center of Photography and Imaging Arts. Curated by Huang Chien-Liang, it features 54 works by 29 photographers — including Chang Tsai, Jack Ke Chao-Chieh, and Cheng Sang-Hsi — offering a lens-based look back at 20th-century Taiwan.",
+      "description_ja": "池上穀倉藝術館は台湾初の穀物倉庫を改装した美術館で、2017年に台灣好基金會によって台東県池上郷に開設され、地元住民にとって思い出深い場所であり新たなランドマークとなっています。特別展「我們 台灣（私たち・台湾）」は、同基金会が国立台湾美術館および国家撮影文化センターと初めて協力した企画展で、キュレーターの黄建亮が張才、柯錫杰、鄭桑溪ら29名の写真家による54点の収蔵作品を厳選し、レンズを通して20世紀台湾の姿を見つめ直します。",
+      "added_at": "2026-08-26"
     }
   ]
 }
