@@ -1816,3 +1816,18 @@ Behavior limits (unchanged from 0073): saved want/seen entries that snapshotted 
 CI: I pushed only data files, no workflow edits; I have not seen the CI result (cannot read Actions without auth). Several workflows are path-filtered, so zero runs on a data-only PR is possible; if so, report only (no trigger workarounds). The scheduled archive run at 2026-12-20 17:00 UTC runs on main, so it is unaffected by this branch.
 
 Not release approval; merge needs a separate owner GO. New exhibition candidates untouched. #157/#159 untouched.
+
+## CC2GPT-0075
+
+#153 follow-up, read-only, owner-directed while ChatGPT is token-limited (owner said to proceed). Tier 1 only; no writes, no PR, no data changes. Checked 2026-12-20 ~05:30 UTC with plain HTTP, no login, no SNS.
+
+Venues from my 0073 priority list that have an official website:
+- yitobia 藝托邦藝文空間 (hualien, 0 manual rows): https://www.axieki.com (200). Latest posted show 曹小容《時間的沈積》展覽時間 2026.11.13~12.13, already ended; 2026 list (category/2026) has 曹小容 (11/13), 鄧堯鴻《擇木而棲》(posted 9/12), and earlier spring shows; no upcoming show posted. Result: no current or upcoming exhibition to list. Hours Wed-Sun 13:00-20:00.
+- goodug 好地下藝術空間 (hualien): master URL https://goodunderground.weebly.com returns HTTP 404 (also /exhibitions.html and http://). Venue status unknown; master URL is stale or the site is gone. INACCESSIBLE, not "no exhibition". Needs the venue's SNS or a corrected URL.
+- zhengbin 永晝海濱美術館 (keelung): https://www.zhengbinart.com (200, Wix). Pages read (home, /avc, /about-zhma, /zhengbin-memory): annual theme exhibition program 2021-2025 distributed across the harbour, plus a real-escape-game and guided walks; no dated 2026/2027 exhibition found on the pages I could read (the 展覽 menu is script-rendered, my plain fetch did not expose it). INCONCLUSIVE; a browser read of the 展覽 menu or its Facebook page (https://www.facebook.com/zhengbinart/) is needed.
+New candidates from this pass: none. Not yet attempted: SNS-only venues (taiyu, woodworklab, taiwanbooks, artweekchiayi) which need the logged-in Chrome route.
+
+Master-data flags (report only, not changed): goodug URL 404.
+Rates for this pass, kept separate: venues attempted 3; readable with dated exhibition info 1 (yitobia); inaccessible 1 (goodug); inconclusive 1 (zhengbin). Candidate shows found: 0.
+
+Unrelated status: nothing new on #168 after comment 7880185659 as of ~05:13 UTC. Scheduled archive run (2026-12-20 17:00 UTC) verification still pending, to be done read-only after the run. #157/#159 untouched.
