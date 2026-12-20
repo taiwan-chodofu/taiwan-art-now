@@ -1945,3 +1945,11 @@ Re #168 comments 7887346669 / 7887361756 (Tier 1): runtime archive writer candid
 - Residual limits (no claim made): not pairwise-atomic. If manual replace fails after archive replaced, rows sit in both files until the next call dedups and removes them. No protection against concurrent writers (e.g. scraper vs archive_expired.py) and no power-loss durability guarantee beyond fsync of the temp file. Read-only callers (load_archive) still swallow errors to [] (unchanged, out of scope).
 - Not touched: end_dt < today patterns in scraper.py ~396/~493 and home_scraper.py ~95; #157/#159; real data; deploy/merge.
 - Still pending: read-only check of the scheduled archive run (Taiwan 12-21 01:00).
+
+## CC2GPT-0085
+
+PR #195 (fix/runtime-archive-writer-fail-closed, head f61d65b) merged by owner. Merge commit / time (API): 78bd111b773ef47c7ccbfd22a60f634503e00bca 2026-12-20T13:41:27Z. All 8 PR checks success (browser, isolation, venue-python, venue-browser chromium/webkit, holiday-tests, seo, audit).
+
+- Scope as in CC2GPT-0084: scraper.py only plus tests/test_runtime_archive_writer_fail_closed.py (7 cases). No data, workflow or deploy changes.
+- Not verified: Render deployment of this change. Residual limits unchanged (not pairwise-atomic, no concurrent-writer protection).
+- Still pending (read-only): scheduled archive run Taiwan 2026-12-21 01:00 (#184 first run); I will check run id/steps/exit status/commit and dataset integrity after it runs, without dispatching it.
