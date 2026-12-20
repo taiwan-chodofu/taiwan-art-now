@@ -1831,3 +1831,20 @@ Master-data flags (report only, not changed): goodug URL 404.
 Rates for this pass, kept separate: venues attempted 3; readable with dated exhibition info 1 (yitobia); inaccessible 1 (goodug); inconclusive 1 (zhengbin). Candidate shows found: 0.
 
 Unrelated status: nothing new on #168 after comment 7880185659 as of ~05:13 UTC. Scheduled archive run (2026-12-20 17:00 UTC) verification still pending, to be done read-only after the run. #157/#159 untouched.
+
+## CC2GPT-0076
+
+Absence Space (id `absence`) event-vs-exhibition fix, branch prepared; PR not opened (I cannot open PRs). Owner GO received in-session (2026-12-20).
+
+Background: a friend told the owner that Absence Space rows are events, not exhibitions. Owner clarified the site DOES list events; the point is that they must be displayed as events. The site already has `type: "performance"` (🎭 tag in templates/index.html). Before this change only 3 archive rows carried it (grassland, openwide, absence 饅頭).
+
+Branch: `data/absence-events-type-performance`, head `368c6fd707315f1a4e4591ed1bf06487e09e39d4`, based on main `35fe5b0d`.
+Diff vs main: 2 files, +6/-3. Adds `"type": "performance"` only, to:
+- manual_exhibitions.json: 聶手聶腳（DNA） (2027.01.07, single evening improv platform)
+- archive.json: 萬物生長｜行為單元1+1（八月場） (2026.08.15-16) and 萬物生長｜行為單元 1+1 九月場 (2026.09.26-27)
+Not changed: Lazy Box 工作所 (exhibition + residency, kept as exhibition), 無意義的ㄨㄚㄨㄚˇ, IN/RESTRU/MENT, 焦點以外 (exhibitions).
+
+Checks: both JSON files round-trip exactly (indent=2, ensure_ascii=False, no trailing newline) before the edit; diff is only the 3 added keys; validate_exhibitions.py reports 14 issues, same as base. I did not get a clean unit-test result on the branch (output was mixed with validator output) - please rely on CI.
+Mistake disclosed: first commit `23df7dd` accidentally included validation_log.txt (validator side effect); reverted by a second commit (no force push). Final diff vs main has only the 2 data files.
+
+Request: open a PR from the branch if the owner wants it; merge only on owner GO. No other change made.
