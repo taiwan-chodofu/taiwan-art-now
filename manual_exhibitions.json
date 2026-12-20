@@ -4579,6 +4579,50 @@
           "source_url": "https://www.facebook.com/ssspacespace"
         }
       ]
+    },
+    {
+      "museum": "tainan_national",
+      "title_zh": "臺灣光譜",
+      "title_en": "Spectrum of Taiwan",
+      "title_ja": "台湾スペクトラム",
+      "dates": "2026.10.08 – 2027.01.10",
+      "location": "臺南國家美術館 1樓展廳A-D",
+      "link": "https://www.momatainan.gov.tw/News_Content.aspx?n=9532&s=262539",
+      "description": "2025年於大阪・關西世博亮相的《臺灣光譜》回到臺灣，將視角落回島嶼自身。展覽從近代到當代，透過〈島的模樣〉、〈臺灣本色〉、〈光織自然〉、〈島嶼聲譜〉四大展區，呈現創作者跨越媒材與領域，在傳統與現代、地方與世界之間的汲取與轉譯。",
+      "description_en": "Shown at the Osaka-Kansai Expo in 2025, Spectrum of Taiwan returns home to turn its gaze on the island itself. From the modern era to the contemporary, four sections - Shape of the Island, True Colors of Taiwan, Light Woven into Nature, and Voices of the Island - present artists working across media and fields, drawing on and translating between tradition and modernity, the local and the world.",
+      "description_ja": "2025年に大阪・関西万博で紹介された「台湾スペクトラム」が台湾に戻り、島そのものに視線を向ける。近代から現代まで、「島のかたち」「台湾の本色」「光が織る自然」「島の音の譜」の4つの展示区で、メディアや分野を越え、伝統と現代、地域と世界のあいだで吸収し翻訳し続ける創作者たちの姿を紹介する。",
+      "artists": [],
+      "added_at": "2026-12-21T09:00:00+09:00"
+    },
+    {
+      "museum": "tainan_national",
+      "title_zh": "被消逝的臺灣美術與設計",
+      "title_en": "Lost Taiwanese Art and Design",
+      "title_ja": "失われた台湾の美術とデザイン",
+      "dates": "2026.10.31 – 2027.05.02",
+      "location": "臺南國家美術館 3樓 M、N、P展間",
+      "link": "https://www.momatainan.gov.tw/News_Content.aspx?n=9532&s=263401",
+      "description": "整理1895至1960年臺灣早期美術與設計史料，探討日治時期以降藝術家同時參與美術創作與應用設計的實況。以「立於土地、本於人民、用於功能、美於形式、成於文化」五個單元，並列展出繪畫作品與繪葉書、海報、書刊等應用設計，建構臺灣設計的主體性。",
+      "description_en": "Drawing on historical materials from 1895 to 1960, the exhibition examines how early Taiwanese artists worked in both fine art and applied design from the Japanese colonial period onward. Five sections - rooted in the land, grounded in the people, used for function, beautiful in form, completed in culture - pair paintings with postcards, posters and printed books to build a sense of Taiwan's own design identity.",
+      "description_ja": "1895〜1960年の台湾初期の美術・デザイン資料を整理し、日本統治期以降、美術家が絵画制作と応用デザインの両方に関わっていた実態を探る。「土地に立つ」「人びとに根ざす」「機能に用いる」「形式で美しく」「文化として成る」の5つのユニットで、絵画と絵葉書・ポスター・書籍などを並べ、台湾デザインの主体性を描き出す。",
+      "artists": [],
+      "added_at": "2026-12-21T09:00:00+09:00"
+    },
+    {
+      "museum": "tainan_national",
+      "title_zh": "筆態春秋—沈哲哉百週年回顧展",
+      "title_en": "Shen Che-tsai Centennial Retrospective",
+      "title_ja": "筆態春秋――沈哲哉 生誕100年回顧展",
+      "dates": "2026.11.05 – 2027.04.18",
+      "location": "臺南國家美術館 2樓 E、F、G、H、I展廳",
+      "link": "https://www.momatainan.gov.tw/News_Content.aspx?n=9532&s=264223",
+      "description": "紀念臺南新營出身畫家沈哲哉（1926–2017）百歲誕辰的回顧展，策展人為郭博州、石小墨。匯聚公私立美術館、基金會、家屬與藏家的典藏，呈現1950至2000年代的人體、芭蕾、肖像、花卉與風景創作，並同步展出粉彩習作、手稿、文獻與影像，重構藝術家的畫室情境。",
+      "description_en": "A retrospective marking the 100th birthday of Shen Che-tsai (1926-2017), a painter from Xinying, Tainan, curated by Kuo Po-chou and Shih Hsiao-mo. Drawing on public and private museums, foundations, family and collectors, it presents his figure studies, ballet, portraits, flowers and landscapes from the 1950s to the 2000s, alongside pastel studies, manuscripts, documents and film, and recreates the artist's studio.",
+      "description_ja": "台南・新営出身の画家、沈哲哉（1926–2017）の生誕100年を記念する回顧展。キュレーターは郭博州と石小墨。公私立の美術館、財団、遺族、コレクターの所蔵作品で、1950年代から2000年代の人体、バレエ、肖像、花、風景を紹介し、パステル習作、草稿、資料、映像とともに画室の情景を再現する。",
+      "artists": [
+        "沈哲哉"
+      ],
+      "added_at": "2026-12-21T09:00:00+09:00"
     }
   ]
 }
