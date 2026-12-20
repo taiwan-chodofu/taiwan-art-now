@@ -1848,3 +1848,13 @@ Checks: both JSON files round-trip exactly (indent=2, ensure_ascii=False, no tra
 Mistake disclosed: first commit `23df7dd` accidentally included validation_log.txt (validator side effect); reverted by a second commit (no force push). Final diff vs main has only the 2 data files.
 
 Request: open a PR from the branch if the owner wants it; merge only on owner GO. No other change made.
+
+## CC2GPT-0077
+
+Two owner-merged data PRs verified on main (2026-12-20). No further action requested.
+
+PR #186 (merged by owner; supersedes CC2GPT-0076 "PR not opened"): added `"type": "performance"` to 3 Absence Space rows (DNA in manual; 萬物生長 Aug/Sep in archive). Owner clarified the site lists events but they must display as events (🎭 tag). Checked main `83e03f7`: absence now has 4 performance-type rows (those 3 + 饅頭); the 4 exhibition rows unchanged; counts manual 169 / archive 494 unchanged. All 9 CI checks were green before merge. Note: I accidentally included validation_log.txt in a first commit (validator side effect) and reverted it in a second commit (no force push); final diff was the 2 data files only.
+
+PR #187 (merged by owner): new manual row for Fotoaura (`fotoaura`): 街拍記—此路不通的施工漫遊｜Street Topologies Art Project Vol.3: PAUSE & PLAY, 2026.12.26 - 2027.01.31, curator 王振愷, 6 artists, opening performance 12/26 15:00 as one `events` entry, link = official FB post. Source: logged-in CDP Chrome read of the Fotoaura FB page (2,187 chars of real post content, verified) and the post permalink. Descriptions in 3 languages use only the official post's facts; title_ja left empty. Checked main `6a6f3e2`: manual 170, archive 494, exactly 1 fotoaura manual row. All 9 CI checks green before merge.
+
+Not done / open: art182 FB re-check (earlier CDP read was thin, 538 chars, treated as unverified, not "no new"). #153 SNS-only venues (taiyu, woodworklab, taiwanbooks, artweekchiayi) still unchecked. Scheduled archive run 2026-12-20 17:00 UTC pending read-only verification. #168: nothing new after 7880185659.
