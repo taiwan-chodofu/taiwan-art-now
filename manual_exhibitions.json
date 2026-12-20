@@ -4759,6 +4759,45 @@
         "楊忠銘 Yang Chung-Ming"
       ],
       "added_at": "2026-12-21T11:00:00+09:00"
+    },
+    {
+      "museum": "honggah",
+      "title_zh": "昨日未竟，明日將來，而我們必然相遇",
+      "title_en": "Where Yesterdays Linger, Where Tomorrows Beckon: We Are Bound to Meet",
+      "title_ja": "昨日はいまだ終わらず、明日はやって来る、そして私たちは必ず出会う",
+      "dates": "2026.12.16 – 2027.01.31",
+      "location": "鳳甲美術館（台北市北投區大業路166號11樓）",
+      "link": "https://hong-gah.org.tw/hong-gah/https-hong-gah-org-tw-en-hong-gah-where-yesterdays-linger-where-tomorrows-beckon-we-are-bound-to-meet_ch",
+      "description": "獨立策展人蔡家榛與吳虹霏共同策劃。從個人生命與家族記憶出發，延伸至東北亞交錯的戰後歷史與未竟敘事，在地緣政治再度劇烈震盪的當下，追問如何從破碎的個體經驗中形成能共同面對未來的「我們」。匯聚台灣、日本、韓國的九組藝術家與團隊，並有特別企劃「親密公地」。",
+      "description_en": "Co-curated by independent curators Tsai Jia-Zhen and Wu Hung-Fei. Starting from personal lives and family memories, the exhibition extends into the intertwined post-war histories and unfinished narratives of Northeast Asia, and asks how a new \"us\" can be forged from fractured individual experiences to face the future together. It brings together nine artists and collectives from Taiwan, Japan and South Korea, with the special project Intimate Commons.",
+      "description_ja": "独立キュレーターの蔡家榛と吳虹霏による共同企画。個人の生活と家族の記憶を出発点に、北東アジアで交錯する戦後史と未完の語りへと広がり、地政学が再び激しく揺れるいま、断片化した個人の経験から、未来に共に向き合える「私たち」をどう形づくれるかを問う。台湾・日本・韓国の9組のアーティストとグループが参加し、特別企画「親密公地（Intimate Commons）」も行われる。",
+      "artists": [
+        "安正柱 AN Jungju",
+        "琴惠元 KEUM Hyewon",
+        "陳飛豪 CHEN Fei-Hao",
+        "宇治野宗輝 UJINO Muneteru",
+        "全昭侹 JUN Sojung",
+        "白木麻子 SHIROKI Asako",
+        "張恩滿 Chang En-Man",
+        "池田Lily茜藍 Ikeda Lily Chenran",
+        "鄭亭亭 Ting-Ting CHENG",
+        "引用吧 Citing Bar"
+      ],
+      "added_at": "2026-12-21T11:30:00+09:00",
+      "events": [
+        {
+          "type": "activity",
+          "date": "2027/01/16",
+          "time": "14:00",
+          "title_zh": "〈親密公地聊天會〉／引用吧",
+          "title_en": "Intimate Commons: A Conversation / Citing Bar",
+          "title_ja": "〈親密公地チャットの会〉／引用吧",
+          "note_zh": "需報名",
+          "note_en": "Advance registration required",
+          "note_ja": "要事前申込",
+          "source_url": "https://hong-gah.org.tw/hong-gah/https-hong-gah-org-tw-en-hong-gah-where-yesterdays-linger-where-tomorrows-beckon-we-are-bound-to-meet_ch"
+        }
+      ]
     }
   ]
 }
