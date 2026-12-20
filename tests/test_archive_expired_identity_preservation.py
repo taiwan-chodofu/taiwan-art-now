@@ -282,5 +282,165 @@ class ArchiveWriteSafetyTests(unittest.TestCase):
         self.assertEqual(self.manual_path.stat().st_mode & 0o777, 0o644)
 
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW = REPO_ROOT / ".github" / "workflows" / "archive-expired.yml"
+
+_SITECUSTOMIZE_FAIL_SECOND_REPLACE = """\
+import os
+_real = os.replace
+_n = [0]
+def _replace(src, dst, *a, **kw):
+    _n[0] += 1
+    if _n[0] == 2:
+        raise OSError("synthetic failure on second os.replace")
+    return _real(src, dst, *a, **kw)
+os.replace = _replace
+"""
+
+# Offline stand-in for curl_cffi: returns a page that mentions a later date, so
+# check_possible_extension flags the row ("extension-only" outcome).
+_STUB_CURL_CFFI_REQUESTS = """\
+from datetime import datetime
+class _R:
+    status_code = 200
+    def __init__(self):
+        y = datetime.now().year + 1
+        self.text = "T extended until %d/06/01" % y
+def get(url, **kw):
+    return _R()
+"""
+
+
+class ArchiveCliExitCodeTests(unittest.TestCase):
+    """Runs the real `python archive_expired.py` entry point in a subprocess on a
+    private copy of the script with synthetic files. No network (links are empty
+    or hit an offline curl_cffi stub), no credentials (MESSENGER_PAGE_TOKEN is
+    removed from the child environment), nothing outside the temp dir is touched."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+        (self.dir / "archive_expired.py").write_bytes((REPO_ROOT / "archive_expired.py").read_bytes())
+        self.manual = self.dir / "manual_exhibitions.json"
+        self.archive = self.dir / "archive.json"
+
+    def write(self, manual, archive=b'{"exhibitions": []}'):
+        self.manual.write_bytes(manual if isinstance(manual, bytes) else json.dumps({"exhibitions": manual}).encode())
+        self.archive.write_bytes(archive if isinstance(archive, bytes) else json.dumps({"exhibitions": archive}).encode())
+
+    def cli(self, pythonpath=None):
+        import subprocess
+        import sys
+        env = {k: v for k, v in os.environ.items() if k not in ("MESSENGER_PAGE_TOKEN", "PYTHONPATH")}
+        if pythonpath:
+            env["PYTHONPATH"] = str(pythonpath)
+        return subprocess.run([sys.executable, "archive_expired.py"], cwd=self.dir, env=env,
+                              capture_output=True, text=True, timeout=120)
+
+    def titles(self, path):
+        return [e["title_zh"] for e in json.loads(path.read_text(encoding="utf-8"))["exhibitions"]]
+
+    def snapshot(self):
+        return {p.name: p.read_bytes() for p in (self.manual, self.archive)}
+
+    def test_changed_exits_zero(self):
+        self.write([_ex("expired"), _ex("live", LIVE_DATES)], [_ex("old")])
+        r = self.cli()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.titles(self.manual), ["live"])
+        self.assertEqual(self.titles(self.archive), ["old", "expired"])
+
+    def test_clean_no_op_exits_zero_and_leaves_files_untouched(self):
+        self.write([_ex("live", LIVE_DATES)], [_ex("old")])
+        before = self.snapshot()
+        r = self.cli()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_extension_only_exits_zero_and_keeps_row(self):
+        stub = self.dir / "stubs"
+        (stub / "curl_cffi").mkdir(parents=True)
+        (stub / "curl_cffi" / "__init__.py").write_text("", encoding="utf-8")
+        (stub / "curl_cffi" / "requests.py").write_text(_STUB_CURL_CFFI_REQUESTS, encoding="utf-8")
+        self.write([_ex("T", link="http://stub.invalid/x")], [_ex("old")])
+        before = self.snapshot()
+        r = self.cli(pythonpath=stub)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("possible date extension", r.stdout)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_malformed_archive_or_manual_exits_nonzero_with_files_intact(self):
+        for label, manual, archive in (
+            ("archive truncated", [_ex("expired")], b"{truncated"),
+            ("archive wrong shape", [_ex("expired")], b'{"exhibitions": "nope"}'),
+            ("manual truncated", b"{truncated", [_ex("old")]),
+            ("manual wrong shape", b'{"exhibitions": "nope"}', [_ex("old")]),
+        ):
+            with self.subTest(label):
+                self.write(manual, archive)
+                before = self.snapshot()
+                r = self.cli()
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("ArchiveDataError", r.stderr)
+                self.assertEqual(self.snapshot(), before)
+
+    def test_failure_after_archive_replace_exits_nonzero_then_retry_converges(self):
+        inject = self.dir / "inject"
+        inject.mkdir()
+        (inject / "sitecustomize.py").write_text(_SITECUSTOMIZE_FAIL_SECOND_REPLACE, encoding="utf-8")
+        self.write([_ex("expired"), _ex("live", LIVE_DATES)], [_ex("old")])
+        r = self.cli(pythonpath=inject)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("synthetic failure", r.stderr)
+        # archive already replaced, manual still old: the row exists in both, never in neither
+        self.assertEqual(self.titles(self.archive), ["old", "expired"])
+        self.assertEqual(self.titles(self.manual), ["expired", "live"])
+        r = self.cli()  # retry without injection
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.titles(self.archive), ["old", "expired"])  # no duplicate
+        self.assertEqual(self.titles(self.manual), ["live"])
+
+
+class ArchiveWorkflowStepTests(unittest.TestCase):
+    """Static assertions plus a local bash simulation of the archive step. This is
+    NOT live GitHub Actions evidence; it checks the step command's exit semantics
+    and that nothing in the workflow bypasses a failed archive step."""
+
+    def setUp(self):
+        self.text = WORKFLOW.read_text(encoding="utf-8")
+
+    def run_lines(self):
+        return [ln.strip()[len("run: "):] for ln in self.text.splitlines() if ln.strip().startswith("run: ")]
+
+    def test_archive_step_is_not_masked_but_validation_is_unchanged(self):
+        runs = self.run_lines()
+        self.assertIn("python archive_expired.py", runs)
+        self.assertIn("python validate_exhibitions.py || true", runs)
+        for cmd in runs:
+            if "archive_expired.py" in cmd:
+                self.assertNotIn("||", cmd)
+
+    def test_no_step_bypasses_a_failed_archive_step(self):
+        for forbidden in ("always()", "continue-on-error", "failure()", "if:"):
+            self.assertNotIn(forbidden, self.text)
+        # commit/push stays the last step, after archive and validation
+        self.assertLess(self.text.index("python archive_expired.py"), self.text.index("python validate_exhibitions.py"))
+        self.assertLess(self.text.index("python validate_exhibitions.py"), self.text.index("git push"))
+
+    def test_bash_simulation_of_archive_step_exit_status(self):
+        import shutil
+        import subprocess
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("bash not available")
+        cmd = next(c for c in self.run_lines() if "archive_expired.py" in c)
+        for rc, ok in ((0, True), (1, False)):  # stub `python` as a shell function
+            with self.subTest(python_exit=rc):
+                r = subprocess.run([bash, "-e", "-c", "python() { return %d; }\n%s" % (rc, cmd)],
+                                   capture_output=True, text=True, timeout=30)
+                self.assertEqual(r.returncode == 0, ok)
+
+
 if __name__ == "__main__":
     unittest.main()
