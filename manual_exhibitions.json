@@ -4054,6 +4054,42 @@
       "description_en": "The Chishang Rice Barn Art Museum, opened in 2017 by the Taiwan Homegrown Foundation in Chishang Township, Taitung, was Taiwan's first art museum converted from a rice granary and has become both a cherished memory and a new landmark for the local community. The special exhibition \"We, Taiwan\" marks the foundation's first collaboration with the National Taiwan Museum of Fine Arts and the National Center of Photography and Imaging Arts. Curated by Huang Chien-Liang, it features 54 works by 29 photographers — including Chang Tsai, Jack Ke Chao-Chieh, and Cheng Sang-Hsi — offering a lens-based look back at 20th-century Taiwan.",
       "description_ja": "池上穀倉藝術館は台湾初の穀物倉庫を改装した美術館で、2017年に台灣好基金會によって台東県池上郷に開設され、地元住民にとって思い出深い場所であり新たなランドマークとなっています。特別展「我們 台灣（私たち・台湾）」は、同基金会が国立台湾美術館および国家撮影文化センターと初めて協力した企画展で、キュレーターの黄建亮が張才、柯錫杰、鄭桑溪ら29名の写真家による54点の収蔵作品を厳選し、レンズを通して20世紀台湾の姿を見つめ直します。",
       "added_at": "2026-08-26"
+    },
+    {
+      "museum": "fotoaura",
+      "title_zh": "街拍記—此路不通的施工漫遊｜Street Topologies Art Project Vol.3：PAUSE & PLAY",
+      "title_en": "Street Topologies Art Project Vol.3: PAUSE & PLAY",
+      "title_ja": "",
+      "dates": "2026.12.26 – 2027.01.31",
+      "location": "",
+      "link": "https://www.facebook.com/fotoaura.tw/posts/pfbid02jMokEioWhddUnrCJBbRhrvdvuzgZ4Y37ZZYmCrCCfsgK7RnfNFBf2VDPqxZuPSyUl",
+      "description": "「街拍記—此路不通的施工漫遊」為海馬迴光畫館「Street Topologies Art Project」系列第三回「PAUSE & PLAY」，由王振愷策展，邀請丘智偉、陳以軒、黃婷玉、廖昭豪、蔡明岳、蘇睿豪參展。本展為第一屆臺南藝術雙年展「迴圈．超展開」衛星展區，12月26日15:00舉行開幕演出（古伊琳、楊雨樵）。",
+      "description_en": "\"Street Topologies Art Project Vol.3: PAUSE & PLAY\" is the third edition of Fotoaura Institute of Photography's Street Topologies Art Project, curated by Wang Jhen-Kai, with artists Chiu Chin-Wei, Chen I-Hsuen, Huang Ting-Yu, Liao Chao-Hao, Tsai Ming-Yueh and Su Jui-Hao. It is a satellite exhibition of the 1st Tainan Art Biennial, with an opening performance by Ku Yi-Lin and Yang Yu-Chiao on December 26 at 15:00.",
+      "description_ja": "海馬迴光畫館「Street Topologies Art Project」シリーズ第3回「PAUSE & PLAY」。王振愷キュレーションのもと、丘智偉、陳以軒、黃婷玉、廖昭豪、蔡明岳、蘇睿豪が参加。第1回台南藝術ビエンナーレ「迴圈．超展開」のサテライト展で、12月26日15:00に古伊琳と楊雨樵によるオープニングパフォーマンスが行われる。",
+      "artists": [
+        "丘智偉 Chiu Chin-Wei",
+        "陳以軒 Chen I-Hsuen",
+        "黃婷玉 Huang Ting-Yu",
+        "廖昭豪 Liao Chao-Hao",
+        "蔡明岳 Tsai Ming-Yueh",
+        "蘇睿豪 Su Jui-Hao"
+      ],
+      "curator": "王振愷 Wang Jhen-Kai",
+      "added_at": "2026-12-20T15:07:45.134663+09:00",
+      "events": [
+        {
+          "type": "opening",
+          "date": "2026/12/26",
+          "time": "15:00",
+          "title_zh": "開幕演出",
+          "title_en": "Opening Performance",
+          "title_ja": "オープニングパフォーマンス",
+          "note_zh": "演出者：古伊琳、楊雨樵",
+          "note_en": "Performers: Ku Yi-Lin, Yang Yu-Chiao",
+          "note_ja": "出演：古伊琳、楊雨樵",
+          "source_url": "https://www.facebook.com/fotoaura.tw/posts/pfbid02jMokEioWhddUnrCJBbRhrvdvuzgZ4Y37ZZYmCrCCfsgK7RnfNFBf2VDPqxZuPSyUl"
+        }
+      ]
     }
   ]
 }
