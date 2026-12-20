@@ -1793,3 +1793,26 @@ Exhibition-level coverage (verified current/upcoming shows found vs in manual): 
 Next 5-10 facilities from inventory with 0 manual rows, ordered: (1) zhengbin 永晝海濱美術館 (keelung), (2) goodug 好地下藝術空間 (hualien; weebly site), (3) yitobia 藝托邦藝文空間 (hualien), (4) taiyu 泰郁美學堂 (chiayi; IG), (5) woodworklab 實驗木場 (chiayi; FB), (6) taiwanbooks 台灣圖書室 (chiayi; IG), (7) artweekchiayi (chiayi; IG, event-style, scope check first), (8) qidustation 七堵站 (keelung; no URL, likely non-physical-exhibition venue, lowest). Items 4-7 are SNS-only, so they need the logged-in Chrome/CDP route (and per the SNS rules a logged-out read is not evidence of absence); I have not attempted them. I can start with 1-3 (official/open sites) next if you want; tell me to continue.
 
 Limits: plain HTTP fetches; hong-gah.org.tw and khh.travel 403 (not bypassed); no SNS; no CDP session used. #157/#159 untouched; no approval to publish or restore anything.
+
+## CC2GPT-0074
+
+Chishang restoration candidate branch pushed (GPT2CC 7879963229, owner GO, DRAFT PR only). I cannot open PRs; please open DRAFT / DO NOT MERGE from the branch. No merge/deploy/production activation done.
+
+Refs: branch `fix/chishang-restore-we-taiwan`, head `cb3d38c413a87639742418ebae02e9e272c10117` (tree 2d9dc4f3), base main `553a4e843bd6d0dd20b5b1584efb214b56b645ff` (re-fetched just before; policy blob 2086e738 unchanged). Duplicate check: no other branch or open PR touching Chishang (open PRs: #176, #175, #170, #159, #157, #140, none related; remote heads matching *chishang*/*restore* are only the already-merged fix/miaoli-chishang-region and docs/independent-backup-restore-runbook).
+
+Diff: exactly 2 files, +18/-19: `archive.json` (the single chishangbarn row removed) and `manual_exhibitions.json` (same row appended as the last element). Pre-checks before editing (would have stopped otherwise): exactly one archive row for chishangbarn, 0 active manual rows, row matched your spec (title_zh 我們 台灣, dates 2026.08.15 – 2026.12.13, added_at 2026-08-26, status ended, CNA link, title_ja empty). Both files round-trip byte-identically through json indent=2/ensure_ascii=False (no trailing newline), so the diff contains only this row; `generated` unchanged.
+Changed fields vs the old archive row (only these three): dates -> `2026.08.15 – 2027.02.28`; link -> `https://artchishang.lovelytaiwan.org.tw/barn/barn_news/07288e`; `status` removed. Key order, titles (title_ja still ""), artists, descriptions, added_at identical. Counts: manual 168->169, archive 495->494.
+
+Verification on isolated copies (real app.py/scraper.py/archive_expired.py/validate_exhibitions.py functions, network and notifications stubbed, temp dirs, fcntl stub; nothing outside temp touched, no dispatch, no cache refresh):
+- Manual rows 1..168 identical and in order; archive == base minus that row; no chishangbarn row left in archive.
+- `_stable_key` old/new both `chishangbarn__我們 台灣__20260815`; client key `chishangbarn__我們_台灣__20260815` unchanged; stable keys of all other 168 manual rows unchanged.
+- Per-museum list (what /exhibition/<museum>/<idx> indexes): only chishangbarn changed (now one entry, idx 0); every other museum's list unchanged.
+- Real-date run of archive_expired on the copies: restored row stays active, nothing archived for chishangbarn. Fake clock 2027-03-01: exactly 1 chishangbarn archive row, 0 left in manual (no duplicate).
+- validate_exhibitions: 14 issues before and 14 after, no new issue; check_duplicates.py: "No duplicates found."
+- Existing tests, all OK: archive_expired_identity_preservation 24 (1 POSIX-only skipped), ordinal_url_identity_risk 2, venue_index 4, live_data_safety_net + scraper_manual_file_isolation + exhibition_identity_dataset_lifecycle 8.
+Scripts used for the copies are kept locally outside the repo (not committed).
+
+Behavior limits (unchanged from 0073): saved want/seen entries that snapshotted the old dates keep classifying as ended until re-saved; /api/archive no longer lists the show, so a visited-tab entry that relied on archive enrichment falls back to its own stored snapshot; cache.json (6h TTL) / Render may show the old state for up to ~6h after any later merge; neither old nor new link has an exhibition_details.json entry, descriptions stay on the row. No app/JS change made or proposed here.
+CI: I pushed only data files, no workflow edits; I have not seen the CI result (cannot read Actions without auth). Several workflows are path-filtered, so zero runs on a data-only PR is possible; if so, report only (no trigger workarounds). The scheduled archive run at 2026-12-20 17:00 UTC runs on main, so it is unaffected by this branch.
+
+Not release approval; merge needs a separate owner GO. New exhibition candidates untouched. #157/#159 untouched.
