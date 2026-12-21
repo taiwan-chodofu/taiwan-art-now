@@ -30,6 +30,11 @@
       "ja": "台中",
       "zh": "台中"
     },
+    "changhua": {
+      "en": "Changhua",
+      "ja": "彰化",
+      "zh": "彰化"
+    },
     "nantou": {
       "en": "Nantou",
       "ja": "南投",
@@ -6021,6 +6026,117 @@
       "lat": 25.1501305,
       "lng": 121.7753758,
       "hours_uncertain": true
+    },
+    {
+      "id": "keyuan",
+      "category": "commercial",
+      "region": "taichung",
+      "name": {
+        "en": "Ke Yuan Gallery",
+        "ja": "科元藝術",
+        "zh": "科元藝術 Ke Yuan Gallery"
+      },
+      "address": {
+        "en": "3-4F, No. 126-8, Zhongshan Rd., Qingshui Dist., Taichung City",
+        "ja": "台中市清水區中山路126-8號3・4樓",
+        "zh": "436 台中市清水區中山路126-8號3・4樓"
+      },
+      "url": "https://www.keyuan.com.tw",
+      "hours": {
+        "en": "Tue–Sat 11:00–18:00 | Closed Sun & Mon",
+        "ja": "火〜土 11:00–18:00｜日月休",
+        "zh": "週二至週六 11:00–18:00｜週日、週一休"
+      },
+      "closed_day": 6,
+      "lat": 24.2685864,
+      "lng": 120.575492,
+      "closed_days": [
+        6,
+        0
+      ]
+    },
+    {
+      "id": "halfroom",
+      "category": "commercial",
+      "region": "changhua",
+      "name": {
+        "en": "1/2 Room – Daily Goods & Art",
+        "ja": "1/2 Room – Daily Goods & Art",
+        "zh": "1/2 Room - Daily Goods ＆ ART"
+      },
+      "address": {
+        "en": "No. 377, Sec. 1, Nanguo Rd., Changhua City, Changhua County",
+        "ja": "彰化縣彰化市南郭路一段377號",
+        "zh": "500 彰化縣彰化市南郭路一段377號"
+      },
+      "url": "",
+      "hours": {
+        "en": "Mon, Thu, Fri 13:00–18:00, Sat–Sun 11:00–18:00 | Closed Tue & Wed",
+        "ja": "月・木・金 13:00–18:00、土日 11:00–18:00｜火水休",
+        "zh": "週一、四、五 13:00–18:00，週六、日 11:00–18:00｜週二、三休"
+      },
+      "closed_day": 1,
+      "lat": 24.0735002,
+      "lng": 120.5558637,
+      "closed_days": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "cloudgallery",
+      "category": "commercial",
+      "region": "taipei",
+      "name": {
+        "en": "Cloud Gallery",
+        "ja": "青雲畫廊",
+        "zh": "青雲畫廊"
+      },
+      "address": {
+        "en": "1F, Nos. 469 & 471, Mingshui Rd., Zhongshan Dist., Taipei City",
+        "ja": "台北市中山區明水路469、471號1樓",
+        "zh": "104 臺北市中山區明水路469、471號1樓"
+      },
+      "url": "",
+      "hours": {
+        "en": "Tue–Sat 10:00–18:30 | Closed Sun & Mon",
+        "ja": "火〜土 10:00–18:30｜日月休",
+        "zh": "週二至週六 10:00–18:30｜週日、週一休"
+      },
+      "closed_day": 6,
+      "lat": 25.0777732,
+      "lng": 121.5512474,
+      "closed_days": [
+        6,
+        0
+      ]
+    },
+    {
+      "id": "bopiliao",
+      "category": "public",
+      "region": "taipei",
+      "name": {
+        "en": "Bopiliao Historic Block",
+        "ja": "剝皮寮歷史街區",
+        "zh": "剝皮寮歷史街區"
+      },
+      "address": {
+        "en": "Lane 173, Kangding Rd., Wanhua Dist., Taipei City",
+        "ja": "台北市萬華區康定路173巷",
+        "zh": "台北市萬華區康定路173巷"
+      },
+      "url": "",
+      "hours": {
+        "en": "Tue–Sun 09:00–18:00 | Closed Mon",
+        "ja": "火〜日 9:00–18:00｜月休",
+        "zh": "週二至週日 09:00–18:00｜週一休"
+      },
+      "closed_day": 0,
+      "lat": 25.036838,
+      "lng": 121.5021648,
+      "closed_days": [
+        0
+      ]
     }
   ]
 }

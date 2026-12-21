@@ -405,7 +405,7 @@ MUSEUM_ORDER = ["honggah", "moca", "tfam", "clab", "thecube", "kdmofa", "ntcart"
 # 地域の表示順序（北→南→東）
 REGION_ORDER = [
     "taipei", "new_taipei", "taoyuan", "hsinchu", "miaoli", "yilan", "keelung",
-    "taichung", "nantou", "chiayi", "tainan", "kaohsiung", "pingtung",
+    "taichung", "changhua", "nantou", "chiayi", "tainan", "kaohsiung", "pingtung",
     "hualien", "taitung", "penghu",
 ]
 
@@ -2268,6 +2268,7 @@ CWA_COUNTY_TO_REGION = {
     "宜蘭縣": "yilan",
     "基隆市": "keelung",
     "臺中市": "taichung", "台中市": "taichung",
+    "彰化縣": "changhua",
     "南投縣": "nantou",
     "嘉義市": "chiayi", "嘉義縣": "chiayi",
     "臺南市": "tainan", "台南市": "tainan",
