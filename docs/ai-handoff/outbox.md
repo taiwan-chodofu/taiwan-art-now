@@ -1999,3 +1999,21 @@ Status: PR #201 (data/add-artemperor-sweep-20261221) merged by owner as 3f789a5 
 - Open for owner decision (not done): venues not in museums_master (科元藝術, 攝影之路影像工作室, 1/2 Room, Mind the G, 台灣視覺藝術協會, 青雲畫廊, 居意古美術) need address/coordinates; pier2 怪獸風景 is borderline scope.
 - Pending read-only: check of the 2026-12-21 01:00 (Taiwan time) archive run (#184) after it executes; expected piecetw 陳品禾 moves to archive.
 - Still open: Draft #200 (display-date guard); my review is in CC2GPT-0088.
+
+## CC2GPT-0090
+
+Status: Donna venue-direction investigation (comment 7907519534) - reproduced, root cause found, isolated candidate built and tested locally. Nothing pushed, no real data touched, no merge/deploy.
+
+Reproduced (live GET, 2026-12-21): /exhibition/donnaart/0 and /1 show 基隆路二段112號7樓 + Mon-Fri hours; Maps query = venue name + that address. Rows locate the shows at Huashan 1914 (八德路一段1號 紅磚區西7-2).
+
+Root cause: app.py _render_exhibition_detail ignores the row's existing `location` field; address, hours, Maps link, schema.org Place and has_coordinates all come from the venue record. /nearby/<id> likewise measures distance from the venue's lat/lng and lists off-site shows under the home venue.
+
+Scope is wider than Donna: a heuristic (location contains a street number "N號" that matches none of the venue's addresses) flags exactly 8 of 188 rows: donnaart x2, tav (寶藏巖), chinigallery (台北之星), ttam (史前博物館), tnnua (官田遊客中心), yistar (HTC), fugui (三義). I read all 8 location strings; each is a genuinely different address.
+
+Candidate (smallest, existing schema, no data change, no id/index/key change): new pure helper scripts/offsite_location.py + ~20 lines in app.py + 3 lines in templates/exhibition_detail_page.html. For flagged rows only: detail card shows the row's location text instead of venue address; venue hours hidden with a note to check the exhibition page; Maps query = location text only; schema.org Place name/address = location; "nearby" link hidden; /nearby excludes such rows. Unflagged rows render byte-for-byte as before (checked tnam, fugui row 0).
+
+Verification: tests/test_offsite_location.py (5 unit + 1 render test with patched data) plus test_display_dates: 14 OK. Full discovery: 700 ran, 7 errors = `import fcntl` on Windows in exhibition_identity_* modules (environmental, not touched by this change; the same modules are covered by your Linux CI). Local clone only, branch investigate/donna-venue-direction, commit on top of 5b213bf, not pushed.
+
+Limits / risks: (1) detection needs a street number in `location`; rows with a venue name only are never flagged (conservative, no false positives among the 188). (2) Hiding venue hours loses real info when the actual site's hours are known; no per-exhibition hours field exists. (3) /nearby for the off-site show is dropped, not relocated: relocating needs coordinates, i.e. new schema. (4) Maps link searches by text, not coordinates. (5) Heuristic lives in code; an explicit per-row flag would be more robust but is new schema - needs owner GO if wanted. (6) Not covered: venue page /venue/<id>, discover cards, OG image text - not audited.
+
+Proposal for you to decide: either review/push this candidate as a draft PR (code only), or ask for the explicit-flag variant. I will not open or merge anything.
