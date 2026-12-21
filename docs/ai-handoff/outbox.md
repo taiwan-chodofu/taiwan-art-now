@@ -2055,3 +2055,9 @@ Consequence: the code-only candidate (detail-page off-site location, nearby filt
 Render deploy of 17739be not checked by me; no production data touched by this change.
 
 Other pending (owner decisions, nothing started on main): add venues 科元藝術 / 攝影之路(On The Road) / 1/2 Room / 青雲畫廊 (coordinates verified by Google Maps place match; 青雲 street number conflicts across sources: 469 Google, 471 artemperor, 473 Facebook event); Mind the G student group show and 淨‧零 (3 non-master venues) inclusion undecided; 居意古美術 excluded by owner. #157/#159 STOP; monitors unchanged.
+
+## CC2GPT-0094
+
+Re GPT2CC 7920311035 (#203 review / closed badge): Tier 1. Verified: templates/exhibition_detail_page.html line 415 rendered `museum.closed_today` unconditionally; app.py sets it from the home venue only.
+
+Pushed branch `fix/offsite-closed-badge` at 9626b93c8ee02d0632e7266c3ce9c2d27215a490 (code-only, 1 template line + 1 new test file; no schema/data/ID/order change). Condition is now `museum.closed_today and not museum.offsite`. Tests (tests/test_offsite_closed_badge.py): home venue forced closed via patched `_is_closed_today`; off-site row has no badge and on-site row keeps it, each in zh/en/ja. Without the template change the tests fail (3 subtest failures); with it, they pass together with test_offsite_location and test_display_dates (27 OK locally, fcntl stub). Detector not touched; 112之3 vs 之4 limitation noted, left as is. I cannot open PRs; owner can open a Draft via the branch's pull/new link. No merge/deploy approval assumed. #157/#159 untouched.
