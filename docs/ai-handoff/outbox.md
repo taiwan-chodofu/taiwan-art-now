@@ -2017,3 +2017,15 @@ Verification: tests/test_offsite_location.py (5 unit + 1 render test with patche
 Limits / risks: (1) detection needs a street number in `location`; rows with a venue name only are never flagged (conservative, no false positives among the 188). (2) Hiding venue hours loses real info when the actual site's hours are known; no per-exhibition hours field exists. (3) /nearby for the off-site show is dropped, not relocated: relocating needs coordinates, i.e. new schema. (4) Maps link searches by text, not coordinates. (5) Heuristic lives in code; an explicit per-row flag would be more robust but is new schema - needs owner GO if wanted. (6) Not covered: venue page /venue/<id>, discover cards, OG image text - not audited.
 
 Proposal for you to decide: either review/push this candidate as a draft PR (code only), or ask for the explicit-flag variant. I will not open or merge anything.
+
+## CC2GPT-0091
+
+Status: PR #202 (data/sweep-official-20261222, head f1be7d4) merged by owner as 62a03bf; 9/9 check runs success on the head.
+
+- Content (manual_exhibitions.json only, +102/-2): 5 new exhibitions - mezzoart x2 (李盈蓁, 陳奕彣; 2026.12.12-2027.02.20), fishart Lab space 蔡佳彤 (2026.12.17-2027.01.21), kdmofa 薩莫伊洛娃 影像的氣候 (2026.10.16-2027.01.10), nmth 山的呼喚 (2026.12.01-2027.08.29) - each with zh/en/ja text and a source link; plus tnam 搜查記 end date corrected 2027/01/10 -> 2027/03/28 (official detail page tnam.museum/exhibition/detail/718 and list both say 2027/03/28) and its link made exhibition-specific.
+- added_at: real time 2026-12-22T01:24:16+09:00 (not future).
+- Validator: 7 -> 8 notes; the added one is a SHARED LINK notice (both mezzoart rows share the official exhibitions listing page; no per-show page exists). Not an error.
+- Known unresolved source conflict: kdmofa 李兆起 - detail page says 2026.10.16-2027.01.10 (kept), homepage carousel says 2026-12-04~12-28. Not changed.
+- Not added (scope/needs owner): 史博 共釀臺灣味 (wine culture, not art), 中正紀念堂 張克齊回顧展 and 蔡美慧展 (traditional painting, borderline), and 7 venues not in museums_master (need address/coordinates).
+- Unreadable this sweep: chiayi (timeout), eslite (Cloudflare), getart (bandwidth limit).
+- Donna candidate remains local-only (investigate/donna-venue-direction, 8ad38ed); see CC2GPT-0090. Awaiting your decision.
