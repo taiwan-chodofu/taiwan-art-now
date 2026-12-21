@@ -1780,6 +1780,14 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
     description_text = _get_description(ex, lang)
     museum_name = _get_localized(museum_info["name"], lang) if museum_info else museum_id
     museum_address = _get_localized(museum_info.get("address", {}), lang) if museum_info else ""
+    # 会場マスターと異なる住所が展示行のlocationに明記されている場合（出張展・外部会場開催）は
+    # 会場の住所・営業時間・地図ではなく、その展示のlocationを案内する（既存フィールドのみ使用）。
+    offsite_text = ""
+    if museum_info:
+        from scripts.offsite_location import offsite_location
+        offsite_text = offsite_location(ex, list((museum_info.get("address") or {}).values()))
+    if offsite_text:
+        museum_address = offsite_text
     museum_url = museum_info.get("url", "") if museum_info else ""
     event_url = f"https://taiwan-art-now.onrender.com/exhibition/{museum_id}/{idx}?lang={lang}"
     og_image_url = f"https://taiwan-art-now.onrender.com/og-image/exhibition/{museum_id}/{idx}"
@@ -1803,7 +1811,7 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
         "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
         "location": {
             "@type": "Place",
-            "name": museum_name,
+            "name": offsite_text or museum_name,
             "address": museum_address,
         },
         "performer": performers,
@@ -1838,7 +1846,8 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
             "id": museum_id,
             "name": museum_name,
             "address": museum_address,
-            "hours": _get_localized(museum_info.get("hours", {}), lang) if museum_info else "",
+            "hours": "" if offsite_text else (_get_localized(museum_info.get("hours", {}), lang) if museum_info else ""),
+            "offsite": bool(offsite_text),
             "hours_uncertain": museum_info.get("hours_uncertain", False) if museum_info else False,
             "url": museum_url,
             "closed_today": _is_closed_today(museum_info.get("closed_day"), museum_info.get("closed_days"), museum_info.get("temp_closure_start"), museum_info.get("temp_closure_end"), museum_info.get("closed_monthly_weekday"), museum_info.get("closed_monthly_nth", 1)) if museum_info else False,
@@ -1847,7 +1856,7 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
         museum_id=museum_id,
         idx=idx,
         other_exhibitions=other_exs,
-        has_coordinates=bool(museum_info and museum_info.get("lat")),
+        has_coordinates=bool(museum_info and museum_info.get("lat")) and not offsite_text,
         structured_data=structured_data,
         identity_seo=identity_seo,
         # Legacy (non-identity_seo) self-referencing canonical/hreflang --
@@ -2010,10 +2019,15 @@ def nearby(museum_id):
 
     # 展覧会データ取得
     exhibitions = fetch_all_exhibitions()
+    from scripts.offsite_location import offsite_location
+    addr_by_museum = {m["id"]: list((m.get("address") or {}).values()) for m in master["museums"]}
     ex_by_museum = {}
     for ex in exhibitions:
         mid = ex.get("museum", "")
         if mid != museum_id:
+            # 外部会場で開催中の展示は会場座標からの距離が成り立たないため近隣一覧から除外
+            if offsite_location(ex, addr_by_museum.get(mid, [])):
+                continue
             ex_by_museum.setdefault(mid, []).append(ex)
 
     # 距離計算（簡易ハーバーサイン）

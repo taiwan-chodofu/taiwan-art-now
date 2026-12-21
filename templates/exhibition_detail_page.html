@@ -416,13 +416,14 @@
       <div class="venue-info">
         {% if museum.hours %}{{ museum.hours }}<br>{% endif %}
         {% if museum.address %}{{ museum.address }}{% endif %}
-        {% if museum.hours_uncertain %}
+        {% if museum.offsite %}<div style="color:var(--text-sub);margin-top:4px;">{% if current_lang == 'zh' %}本展於上述地點展出，營業時間請以展覽官方頁面為準{% elif current_lang == 'ja' %}本展は上記の会場で開催されます。開館時間は展覧会の公式ページをご確認ください{% else %}This exhibition is held at the location above; please check the exhibition page for opening hours{% endif %}</div>{% endif %}
+        {% if museum.hours_uncertain and not museum.offsite %}
         <div style="color:var(--red);margin-top:4px;">⚠️ {% if current_lang == 'zh' %}營業時間未確認，請於出發前查詢官方頁面{% elif current_lang == 'ja' %}営業時間は未確認です。訪問前に公式ページをご確認ください{% else %}Hours unconfirmed — please check the official page before visiting{% endif %}</div>
         {% endif %}
       </div>
       <div class="venue-links">
         {% if museum.address %}
-        <a class="venue-link" href="https://www.google.com/maps/search/?api=1&query={{ museum.name|urlencode }}+{{ museum.address|urlencode }}" target="_blank" rel="noopener" onclick="gtag('event','click_google_maps',{event_category:'outbound',museum:{{ museum.name|tojson }}})">
+        <a class="venue-link" href="https://www.google.com/maps/search/?api=1&query={% if not museum.offsite %}{{ museum.name|urlencode }}+{% endif %}{{ museum.address|urlencode }}" target="_blank" rel="noopener" onclick="gtag('event','click_google_maps',{event_category:'outbound',museum:{{ museum.name|tojson }}})">
           📍 Google Maps
         </a>
         {% endif %}
