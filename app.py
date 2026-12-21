@@ -1,6 +1,7 @@
 """台湾現代アート展覧会情報アプリ"""
 
 from scripts.exhibition_link_policy import exhibition_link
+from scripts.display_dates import recently_added as _recently_added, latest_update_date
 from flask import Flask, render_template, request, Response, abort, jsonify
 from scraper import fetch_all_exhibitions, MUSEUMS
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -539,16 +540,7 @@ def index():
             except (ValueError, KeyError):
                 pass
         stable_key = _stable_key(key, ex)
-        recently_added = False
-        added_at = ex.get("added_at")
-        if added_at:
-            try:
-                from datetime import datetime, timezone, timedelta
-                added_date = datetime.fromisoformat(added_at).date()
-                today_date = datetime.now(timezone(timedelta(hours=8))).date()
-                recently_added = (today_date - added_date).days <= 7
-            except (ValueError, TypeError):
-                pass
+        recently_added = _recently_added(ex.get("added_at"))
         ex_by_museum[key].append({
             "title": _get_display_title(ex, lang),
             "stable_key": stable_key,
@@ -801,7 +793,6 @@ def _get_last_updated():
     manual_exhibitions.jsonのadded_at(新規展示追加)、両方の最新日付を比較して新しい方を返す。
     片方だけ見ると「新規展示を追加したのにdescriptionスクレイプはしていない」ケースで
     表示が古いまま止まって見える(2026-08-06に発覚)ため両方見る。"""
-    from datetime import datetime, timezone, timedelta
     candidates = []
 
     details_path = os.path.join(os.path.dirname(__file__), "exhibition_details.json")
@@ -820,16 +811,7 @@ def _get_last_updated():
     except Exception:
         pass
 
-    if not candidates:
-        return None
-    latest = max(candidates)
-    try:
-        dt = datetime.fromisoformat(latest)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone(timedelta(hours=8)))
-        return dt.astimezone(timezone(timedelta(hours=8))).strftime("%Y.%m.%d")
-    except Exception:
-        return None
+    return latest_update_date(candidates)
 
 
 def _is_closed_today(closed_day, closed_days=None, temp_closure_start=None, temp_closure_end=None, closed_monthly_weekday=None, closed_monthly_nth=1):
