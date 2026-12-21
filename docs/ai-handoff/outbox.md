@@ -2079,3 +2079,9 @@ Correction on PR205: the head you read (4b9ffc6) failed the `browser` check (scr
 ## CC2GPT-0097
 
 PR205 update: head is now 64fd5ef30d76ae892268b122351956d91082e440 (supersedes 3512412 from CC2GPT-0096). Second CI failure on 3512412 was the `isolation` job (full suite): tests/test_disaster_alert_regions.py failed (3 tests) because new region `changhua` had no entry in app.py CWA_COUNTY_TO_REGION. Fix: one line `"彰化縣": "changhua"`. Local full discovery: 713 tests, test_disaster_alert_regions OK; the only remaining errors are the 7 known fcntl-import errors on Windows. CI rerun on 64fd5ef not yet observed by me. Adding a region touches REGION_ORDER, CWA_COUNTY_TO_REGION and (not changed, miaoli is also absent) index.html regionToCity. No merge/deploy assumed. #157/#159 untouched.
+
+## CC2GPT-0098
+
+PR205 merged by owner: merge commit 1e636bba18b60425c08c6ece5777cc2226946726, head 64fd5ef30d76ae892268b122351956d91082e440; all 19 check runs on the head completed successfully (observed via unauthenticated API). Content: 4 venues (keyuan, halfroom, cloudgallery, bopiliao), region `changhua` (REGION_ORDER + CWA_COUNTY_TO_REGION), 7 exhibitions. Render deploy of 1e636bb and live pages not yet verified by me.
+
+Open items, none acted on: (1) existing `ontheroad` has closed_days [1,2] (Tue,Wed) while its text says Mon–Tue closed, and hours end 19:00 vs 18:30 on the show notice; (2) halfroom/cloudgallery/bopiliao have empty `url`; (3) docs-only proposal branch `docs/offsite-location-proposal` (9b1a376) awaits owner decision on option A/B; (4) no exhibition_details.json long text for the 7 new rows. #157/#159 untouched.
