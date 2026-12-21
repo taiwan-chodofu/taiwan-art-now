@@ -58,9 +58,9 @@
       "title_zh": "搜查記：警察異能館",
       "title_en": "Investigation Chronicles: The Police Expo",
       "title_ja": "",
-      "dates": "2026/06/30 - 2027/01/10",
+      "dates": "2026/06/30 - 2027/03/28",
       "location": "臺南市美術館 1館1樓展覽室A",
-      "link": "https://www.tnam.museum/exhibition/current",
+      "link": "https://www.tnam.museum/exhibition/detail/718",
       "description": "當昔日警察署轉化為今日的美術館，透過「TAM+偵探事務所 怪奇事件調查委員會」邀請不同領域的調查委員展開跨領域學科的歷史考究。",
       "artists": [],
       "status": "upcoming",
@@ -4515,6 +4515,106 @@
         "藍郁棠"
       ],
       "added_at": "2026-12-20T23:56:55+09:00"
+    },
+    {
+      "museum": "mezzoart",
+      "title_zh": "從畫面而生的，—李盈蓁個展",
+      "title_en": "Born from the Picture Plane, — Li Yingzhen Solo Exhibition",
+      "title_ja": "画面から生まれるもの、――李盈蓁個展",
+      "dates": "2026.12.12 – 2027.02.20",
+      "location": "藝非凡美術館 二樓展間（台南市東區長榮路二段80號）",
+      "link": "https://www.mezzoart.net/展覽-exhibitions",
+      "description": "藝非凡美術館二樓展間的李盈蓁個展，與三樓陳奕彣個展「滑行」同期舉行。展覽策劃為林小溪，獲國藝會創作補助。2027年1月17日另有施絜晴、李盈蓁、陳奕彣參與的藝術家座談。",
+      "description_en": "A solo exhibition by Li Yingzhen in the second-floor gallery of Mezzo Art, running alongside Chen Yiwen's solo show \"Gliding\" on the third floor. Curated by Lin Xiaoxi, with a creation grant from the National Culture and Arts Foundation. An artist talk with Shi Jieqing, Li Yingzhen and Chen Yiwen is held on 17 January 2027.",
+      "description_ja": "藝非凡美術館2階の展示室で開かれる李盈蓁の個展で、3階の陳奕彣個展「滑行」と同時開催。キュレーションは林小溪、国家文化芸術基金会の創作助成を受けている。2027年1月17日には施絜晴、李盈蓁、陳奕彣によるアーティストトークがある。",
+      "artists": [
+        "李盈蓁"
+      ],
+      "events": [
+        {
+          "type": "talk",
+          "date": "2027/01/17",
+          "time": "14:30",
+          "title_zh": "藝術家座談",
+          "title_en": "Artist Talk",
+          "title_ja": "アーティストトーク",
+          "source_url": "https://www.mezzoart.net/展覽-exhibitions"
+        }
+      ],
+      "added_at": "2026-12-22T01:24:16+09:00"
+    },
+    {
+      "museum": "mezzoart",
+      "title_zh": "滑行—陳奕彣個展",
+      "title_en": "Gliding — Chen Yiwen Solo Exhibition",
+      "title_ja": "滑行――陳奕彣個展",
+      "dates": "2026.12.12 – 2027.02.20",
+      "location": "藝非凡美術館 三樓展間（台南市東區長榮路二段80號）",
+      "link": "https://www.mezzoart.net/展覽-exhibitions",
+      "description": "藝非凡美術館三樓展間的陳奕彣個展，與二樓李盈蓁個展「從畫面而生的，」同期舉行。展覽策劃為林小溪，獲國藝會創作補助。2027年1月17日另有施絜晴、李盈蓁、陳奕彣參與的藝術家座談。",
+      "description_en": "A solo exhibition by Chen Yiwen in the third-floor gallery of Mezzo Art, running alongside Li Yingzhen's solo show on the second floor. Curated by Lin Xiaoxi, with a creation grant from the National Culture and Arts Foundation. An artist talk with Shi Jieqing, Li Yingzhen and Chen Yiwen is held on 17 January 2027.",
+      "description_ja": "藝非凡美術館3階の展示室で開かれる陳奕彣の個展で、2階の李盈蓁個展「從畫面而生的，」と同時開催。キュレーションは林小溪、国家文化芸術基金会の創作助成を受けている。2027年1月17日には施絜晴、李盈蓁、陳奕彣によるアーティストトークがある。",
+      "artists": [
+        "陳奕彣"
+      ],
+      "events": [
+        {
+          "type": "talk",
+          "date": "2027/01/17",
+          "time": "14:30",
+          "title_zh": "藝術家座談",
+          "title_en": "Artist Talk",
+          "title_ja": "アーティストトーク",
+          "source_url": "https://www.mezzoart.net/展覽-exhibitions"
+        }
+      ],
+      "added_at": "2026-12-22T01:24:16+09:00"
+    },
+    {
+      "museum": "fishart",
+      "title_zh": "當生活是一首詩｜聲吶計畫—蔡佳彤微型個展",
+      "title_en": "When Life Is a Poem | Sonar Project — Cai Jiatong (Tasi Chia Tung) Solo Exhibition",
+      "title_ja": "生活が一篇の詩であるとき｜ソナー・プロジェクト――蔡佳彤ミニ個展",
+      "dates": "2026.12.17 – 2027.01.21",
+      "location": "秋刀魚藝術中心 Lab space（台北市中山區基湖路137號一樓）",
+      "link": "http://www.fishart.com.tw/lab-space-current/when-life-is-a-poem",
+      "description": "以家中一角、牆面磁磚、地毯紋理、光線停留之處等日常經驗為起點，透過木頭、枝條與繪畫，重新觀看熟悉卻容易被忽略的存在。不給出特定答案，保留觀看、感受與想像的餘地。",
+      "description_en": "Starting from everyday experiences — a corner of the home, wall tiles, the texture of a rug, where light lingers — the exhibition re-examines familiar yet easily overlooked presences through wood, branches and painting. It offers no definitive answer and leaves room for observation, sensation and imagination.",
+      "description_ja": "家の一角、壁のタイル、カーペットの質感、光が留まる場所といった日常の経験を出発点に、木、枝、絵画を通して、見慣れているのに見過ごされがちな存在を捉え直す。特定の答えは示さず、見ること・感じること・想像することの余地を残している。",
+      "artists": [
+        "蔡佳彤 TASI CHIA TUNG"
+      ],
+      "added_at": "2026-12-22T01:24:16+09:00"
+    },
+    {
+      "museum": "kdmofa",
+      "title_zh": "安娜史塔希亞·薩莫伊洛娃：影像的氣候",
+      "title_en": "Anastasia Samoylova: Image Climates",
+      "title_ja": "アナスタシア・サモイロワ：イメージの気候",
+      "dates": "2026.10.16 – 2027.01.10",
+      "location": "關渡美術館102展廳",
+      "link": "https://kdmofa.tnua.edu.tw/mod/exhibition/index.php?REQUEST_ID=e1626ae68798853bcff9a390f902a9dffcd09a2eb12f27a3c321426dfdb18a7d",
+      "description": "美國攝影家安娜史塔希亞·薩莫伊洛娃（Anastasia Samoylova）刻意避開災難攝影的震撼視覺慣例，以低強度而持續的不安，呈現「天氣」與「氣候」的差異。展出〈佛羅里達〉、〈洪水區〉、〈崇高的風景〉與核心作品〈圖像城市〉等系列，從海平面上升、投機性開發到影像本身的誘惑，思考生態危機中的未來想像。",
+      "description_en": "The photographer Anastasia Samoylova deliberately avoids the shock conventions of disaster photography, using a low-intensity but persistent unease to bring out the difference between weather and climate. The exhibition presents series including Floridas, FloodZone, Landscape Sublime and the central work Image Cities, considering sea-level rise, speculative development and the seductiveness of images themselves as a way of imagining the future amid ecological crisis.",
+      "description_ja": "写真家アナスタシア・サモイロワ（Anastasia Samoylova）は、災害写真に見られる衝撃的な視覚の慣習をあえて避け、低強度で持続する不安によって「天気」と「気候」の違いを浮かび上がらせる。《Floridas》《FloodZone》《Landscape Sublime》や中心作品《Image Cities》などのシリーズを通して、海面上昇や投機的開発、そして画像そのものがもつ誘惑を手がかりに、生態系の危機のなかでの未来の想像を考える。",
+      "artists": [
+        "安娜史塔希亞·薩莫伊洛娃 Anastasia Samoylova"
+      ],
+      "added_at": "2026-12-22T01:24:16+09:00"
+    },
+    {
+      "museum": "nmth",
+      "title_zh": "山的呼喚：臺灣登山百年軌跡特展",
+      "title_en": "The Call of the Mountains: A Century of Mountaineering in Taiwan",
+      "title_ja": "山の呼び声：台湾登山百年の軌跡特別展",
+      "dates": "2026.12.01 – 2027.08.29",
+      "location": "展示教育大樓4樓第2特展室",
+      "link": "https://www.nmth.gov.tw/News_Content2.aspx?n=4105&s=265750",
+      "description": "臺灣是一座多山的島嶼，但過往一般人與山的關係並不親近，山常被視為「界外」，直到百年前日本人引進西方登山運動，才開始有人以休閒與興趣走進山林。本特展以山為主體，回顧不同時代的人因為山的呼喚走進山林的理由，以及各自如何定義「山」。",
+      "description_en": "Taiwan is a mountainous island, yet ordinary people were long distant from its mountains, which were often seen as the world beyond the boundary, until the Japanese introduced Western mountaineering a century ago and people began to enter the mountains for leisure. Centred on the mountain itself, the exhibition looks at why people of different eras answered the call of the mountains and how each defined what a mountain is.",
+      "description_ja": "台湾は山の多い島だが、かつて人々と山との関係は遠く、山はしばしば「界外」とみなされていた。百年前に日本人が西洋の登山を持ち込んで初めて、人々は余暇や趣味として山に入るようになった。本特別展は山を主役に、時代ごとに人々が山に呼ばれて入った理由と、それぞれが「山」をどう定義してきたかをたどる。",
+      "artists": [],
+      "added_at": "2026-12-22T01:24:16+09:00"
     }
   ]
 }
