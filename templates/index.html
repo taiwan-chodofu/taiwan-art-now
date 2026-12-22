@@ -1098,6 +1098,7 @@
               {% if ex.type == 'performance' %}<span class="status-tag tag-performance">🎭 {% if current_lang == 'zh' %}表演{% elif current_lang == 'ja' %}パフォーマンス{% else %}Performance{% endif %}</span> {% endif %}{% if ex.days_until_start is not none and ex.days_until_start <= 7 %}<span class="status-tag tag-thisweek">NEW</span> {% elif ex.status == 'upcoming' %}<span class="status-tag tag-upcoming">{{ labels.upcoming }}</span> {% endif %}{{ ex.title }}{% if ex.recently_added %}<span class="badge-added">📌 {% if current_lang == 'zh' %}追加{% elif current_lang == 'ja' %}追加{% else %}Added{% endif %}</span>{% endif %}
               <span class="ex-fav-btn" data-fav-key="{{ ex.stable_key }}" onclick="toggleExFav(event, this)">☆</span>
             </div>
+            {% if ex.offsite_label %}<div class="ex-dates" style="color:var(--text-sub);">📍 {{ ex.offsite_label }}</div>{% endif %}
             {% if ex.dates %}
             <div class="ex-dates">
               {{ ex.dates }}
@@ -1238,7 +1239,7 @@
   // Museum coordinates data with exhibitions
   var museumCoords = {
     {% for region in regions %}{% for museum in region.museums %}{% if museum.exhibitions %}
-    {{ museum.id|tojson }}: { name: {{ museum.name|tojson }}, lat: {{ museum.lat|default(0) }}, lng: {{ museum.lng|default(0) }}, closed: {{ 'true' if museum.closed_today else 'false' }}, hours: {{ museum.hours|default('')|tojson }}, exhibitions: [{% for ex in museum.exhibitions %}{ title: {{ ex.title|tojson }}, daysLeft: {{ ex.days_left if ex.days_left is not none else 'null' }}, detailUrl: {{ ex.detail_url|tojson }}, stableKey: {{ ex.stable_key|tojson }} }{% if not loop.last %},{% endif %}{% endfor %}] },
+    {{ museum.id|tojson }}: { name: {{ museum.name|tojson }}, lat: {{ museum.lat|default(0) }}, lng: {{ museum.lng|default(0) }}, closed: {{ 'true' if museum.closed_today else 'false' }}, hours: {{ museum.hours|default('')|tojson }}, exhibitions: [{% for ex in museum.exhibitions|rejectattr('offsite_label')|list %}{ title: {{ ex.title|tojson }}, daysLeft: {{ ex.days_left if ex.days_left is not none else 'null' }}, detailUrl: {{ ex.detail_url|tojson }}, stableKey: {{ ex.stable_key|tojson }} }{% if not loop.last %},{% endif %}{% endfor %}] },
     {% endif %}{% endfor %}{% endfor %}
   };
 

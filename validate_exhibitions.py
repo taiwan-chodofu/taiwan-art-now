@@ -126,6 +126,34 @@ def validate_exhibitions():
                 f"[MIXED LANGUAGE IN ZH] {museum}: '{title[:30]}' description field contains Japanese kana"
             )
 
+    # Check 7: venue_override（展示ごとの任意の会場上書き）の整合性。
+    # 不明な項目は空欄のままにする設計なので、「書かれているが無効な値」だけを指摘する。
+    master_path = os.path.join(os.path.dirname(__file__), 'museums_master.json')
+    try:
+        with open(master_path, 'r', encoding='utf-8') as f:
+            _master = json.load(f)
+    except Exception:
+        _master = {}
+    _regions = _master.get('regions', {})
+    for ex in exhibitions:
+        if not isinstance(ex, dict) or 'venue_override' not in ex:
+            continue
+        ov = ex.get('venue_override')
+        label = f"{ex.get('museum', '?')}: '{(ex.get('title_zh') or '')[:30]}'"
+        if not isinstance(ov, dict) or not ov:
+            issues.append(f"[BAD VENUE OVERRIDE] {label} venue_override must be a non-empty object")
+            continue
+        if ov.get('region') not in (None, '') and ov.get('region') not in _regions:
+            issues.append(f"[BAD VENUE OVERRIDE] {label} unknown region {ov.get('region')!r}")
+        lat, lng = ov.get('lat'), ov.get('lng')
+        if (lat is None) != (lng is None):
+            issues.append(f"[BAD VENUE OVERRIDE] {label} lat and lng must be given together")
+        elif lat is not None:
+            ok = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (lat, lng)) \
+                and 21.5 <= lat <= 26.5 and 118.0 <= lng <= 123.0
+            if not ok:
+                issues.append(f"[BAD VENUE OVERRIDE] {label} lat/lng outside Taiwan bounds or not numbers")
+
     # Write log
     if issues:
         tw_now = datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M')

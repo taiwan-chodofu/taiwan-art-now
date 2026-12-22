@@ -458,7 +458,22 @@
           "note_ja": "邊境52號2階にて開催",
           "source_url": "https://www.artistvillage.org/event-detail.php?p=5102"
         }
-      ]
+      ],
+      "venue_override": {
+        "name": {
+          "zh": "台北寶藏巖國際藝術村",
+          "en": "Treasure Hill Artist Village",
+          "ja": "台北・宝蔵巌国際芸術村"
+        },
+        "address": {
+          "zh": "臺北市中正區汀州路三段230巷14弄2號",
+          "en": "No. 2, Alley 14, Lane 230, Sec. 3, Tingzhou Rd., Zhongzheng Dist., Taipei",
+          "ja": "台北市中正區汀州路三段230巷14弄2號"
+        },
+        "region": "taipei",
+        "lat": 25.0107236,
+        "lng": 121.5322601
+      }
     },
     {
       "museum": "jut",
@@ -1405,7 +1420,22 @@
           "note_ja": "",
           "source_url": ""
         }
-      ]
+      ],
+      "venue_override": {
+        "name": {
+          "zh": "華山1914文化創意產業園區",
+          "en": "Huashan 1914 Creative Park",
+          "ja": "華山1914文創園區"
+        },
+        "address": {
+          "zh": "臺北市中正區八德路一段1號",
+          "en": "No. 1, Sec. 1, Bade Rd., Zhongzheng Dist., Taipei",
+          "ja": "台北市中正區八德路一段1號"
+        },
+        "region": "taipei",
+        "lat": 25.044609,
+        "lng": 121.529183
+      }
     },
     {
       "museum": "mingshan",
@@ -2069,7 +2099,20 @@
           "note_ja": "会場：台北之星 Diamond Towers",
           "source_url": ""
         }
-      ]
+      ],
+      "venue_override": {
+        "name": {
+          "zh": "台北之星 Diamond Towers",
+          "en": "Diamond Towers, Taipei",
+          "ja": "台北之星 Diamond Towers"
+        },
+        "address": {
+          "zh": "臺北市大安區忠孝東路三段252號",
+          "en": "No. 252, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei",
+          "ja": "台北市大安區忠孝東路三段252號"
+        },
+        "region": "taipei"
+      }
     },
     {
       "museum": "soulangh",
@@ -2517,7 +2560,22 @@
           "note_ja": "太平洋各地の国際学者、キュレーター、藝術家による島を越えた対話",
           "source_url": "https://culture.taitung.gov.tw"
         }
-      ]
+      ],
+      "venue_override": {
+        "name": {
+          "zh": "國立臺灣史前文化博物館",
+          "en": "National Museum of Prehistory",
+          "ja": "国立台湾先史文化博物館"
+        },
+        "address": {
+          "zh": "臺東縣臺東市豐田里博物館路1號",
+          "en": "No. 1, Bowuguan Rd., Taitung City, Taitung County",
+          "ja": "台東縣台東市豐田里博物館路1號"
+        },
+        "region": "taitung",
+        "lat": 22.760712,
+        "lng": 121.091361
+      }
     },
     {
       "museum": "ttam",
@@ -2667,7 +2725,20 @@
       "description_en": "Organized by the Department of Materials Science and Arts at Tainan National University of the Arts, this exhibition looks back on 20 years of the department's history and accumulated practice. It presents the ongoing path of faculty and students' daily contact, dialogue and accumulated craft with materials, both on campus and within the local context, guiding viewers through the evolving face of material-based creation across generations.",
       "description_ja": "国立台南藝術大学材質創作與設計系（マテリアル・アート学科）による展覧会で、同学科が歩んできた20年の歴史と積み重ねを振り返る。南藝大キャンパスと地域の文脈の中で、教員と学生が日々素材と触れ合い、対話し、技を積み重ねてきた創作の軌跡を提示し、世代ごとのマテリアル創作の様相を観客とともに振り返る。",
       "artists": [],
-      "added_at": "2026-11-18T15:42:41.125115+09:00"
+      "added_at": "2026-11-18T15:42:41.125115+09:00",
+      "venue_override": {
+        "name": {
+          "zh": "西拉雅國家風景區官田遊客中心",
+          "en": "Siraya National Scenic Area Guantian Visitor Center",
+          "ja": "西拉雅国家風景区 官田ビジターセンター"
+        },
+        "address": {
+          "zh": "臺南市官田區蔗廍里官田路36號",
+          "en": "No. 36, Guantian Rd., Guantian Dist., Tainan",
+          "ja": "台南市官田區蔗廍里官田路36號"
+        },
+        "region": "tainan"
+      }
     },
     {
       "museum": "harvestart",
@@ -2789,7 +2860,22 @@
       "description": "風景，不僅是眼睛所見的景色，更是內心感受、生命記憶與時間流動的映照。以「觀看」與「感受」為創作交會的起點，透過陳佑朋與蘇頤涵不同的藝術視角，探索人與自然、記憶與環境之間的細膩關係。「浮光」象徵流動的時間與稍縱即逝的生命感受；「拾景」則是從日常、自然與記憶之中，拾取那些值得珍藏的片刻。蘇頤涵將情緒起伏、生命經驗與記憶片段，轉化為綿延的山巒、蜿蜒的河流與繁茂的樹林，建構出一系列充滿個人情感的「心象風景」；陳佑朋則從外在世界的觀察出發，將創作視為分享觀看經驗的媒介，保存特定時刻的景色與感受。展覽於HTC宏達電總部大樓展出，須於入口右方櫃檯換領訪客證。",
       "description_en": "A landscape is not only what the eye sees, but a reflection of inner feeling, the memory of a life, and the flow of time. Taking \"looking\" and \"feeling\" as the point where their practices meet, Chen Yu-Peng and Su Yi-Han explore, through two distinct artistic perspectives, the delicate relationships between people and nature, memory and environment. \"Fleeting light\" symbolizes the flow of time and the ephemeral sense of life; \"gathering scenes\" means picking out, from daily life, nature, and memory, the moments worth treasuring. Su Yi-Han transforms emotional swells, lived experience, and fragments of memory into rolling mountains, winding rivers, and dense forests, building a series of deeply personal \"mindscapes.\" Chen Yu-Peng instead works outward from observation of the external world, treating his practice as a medium for sharing the experience of looking, preserving the scenery and feeling of a particular moment. The exhibition is held at HTC's headquarters building; visitors must exchange for a visitor pass at the reception desk to the right of the entrance.",
       "description_ja": "風景とは目に映る景色だけでなく、内なる感情や生の記憶、時間の流れの映し出しでもある。「見ること」と「感じること」が交わる地点を出発点に、陳佑朋と蘇頤涵それぞれ異なる視点から、人と自然、記憶と環境の間の繊細な関係を探る。「浮光」は流れゆく時間とはかない生の感覚を、「拾景」は日常・自然・記憶の中から大切にしたい瞬間を拾い集めることを意味する。蘇頤涵は感情の起伏や生の経験、記憶の断片を連なる山々や曲がりくねった川、茂る森へと転化させ、個人的な感情に満ちた「心象風景」のシリーズを構築する。陳佑朋は外界の観察から出発し、創作を観る経験を共有する媒体として捉え、特定の瞬間の情景と感覚を保存する。本展はHTC本社ビルで開催、入館には受付でビジターパスの交換が必要。",
-      "added_at": "2026-12-04T19:06:29.560789+09:00"
+      "added_at": "2026-12-04T19:06:29.560789+09:00",
+      "venue_override": {
+        "name": {
+          "zh": "HTC宏達電總部大樓",
+          "en": "HTC Corporation Headquarters",
+          "ja": "HTC本社ビル"
+        },
+        "address": {
+          "zh": "新北市新店區中興路三段88號",
+          "en": "No. 88, Sec. 3, Zhongxing Rd., Xindian Dist., New Taipei",
+          "ja": "新北市新店區中興路三段88號"
+        },
+        "region": "new_taipei",
+        "lat": 24.9785805,
+        "lng": 121.544664
+      }
     },
     {
       "museum": "guangdianart",
@@ -2850,7 +2936,22 @@
       "description": "富貴三義美術館邀請14位長期合作代理藝術家共同參與聯展「豐蘊」，展出作品涵蓋陶瓷、纖維、石雕、玻璃、金工、雕塑及平面創作等多元媒材。「豐」寓意豐盛、充盈；「蘊」則是時間與經驗逐漸累積而成的涵養與底蘊。展覽呈現的不僅是形式與媒材的豐富，更是藝術家在長期耕耘中，透過對材質的理解、技藝的累積以及不斷深化的自我探索，逐漸發展出的鮮明個人風格。",
       "description_en": "Fugui Sanyi Museum of Art invites fourteen long-time represented artists to participate in the group exhibition \"Layers of Abundance,\" featuring works across ceramics, fiber, stone carving, glass, metalwork, sculpture, and flat media. \"Abundance\" (豐) suggests richness and fullness; \"layers\" (蘊) evokes the depth accumulated through time and experience. The exhibition presents not only a richness of form and material, but the distinctive personal styles each artist has gradually developed through long cultivation — an understanding of materials, accumulated craft, and ever-deepening self-exploration.",
       "description_ja": "富貴三義美術館は、長年専属契約を結ぶ14名の作家を招き、グループ展「豐蘊 Layers of Abundance」を開催する。出展作品は陶磁器、繊維、石彫、ガラス、金工、彫刻、平面作品など多様な素材にわたる。「豐」は豊かさと充溢を、「蘊」は時間と経験の積み重ねによって育まれた涵養と底力を意味する。本展が示すのは形式と素材の豊かさだけでなく、各作家が長年の研鑽の中で素材への理解、技術の蓄積、深化し続ける自己探求を通じて築いてきた鮮明な個人様式である。",
-      "added_at": "2026-12-04T19:06:29.560789+09:00"
+      "added_at": "2026-12-04T19:06:29.560789+09:00",
+      "venue_override": {
+        "name": {
+          "zh": "富貴三義美術館",
+          "en": "FUGUEI Art Museum Sanyi Branch",
+          "ja": "富貴三義美術館"
+        },
+        "address": {
+          "zh": "苗栗縣三義鄉八股路館前三巷1-10號",
+          "en": "Lane 3, Guanqian, Bagu Rd., No. 1-10, Sanyi Township, Miaoli County",
+          "ja": "苗栗縣三義鄉八股路館前三巷1-10號"
+        },
+        "region": "miaoli",
+        "lat": 24.404531,
+        "lng": 120.7620561
+      }
     },
     {
       "museum": "miaobeiac",
@@ -4411,7 +4512,22 @@
           "source_url": "https://artemperor.tw/tidbits/20756"
         }
       ],
-      "added_at": "2026-12-20T23:56:55+09:00"
+      "added_at": "2026-12-20T23:56:55+09:00",
+      "venue_override": {
+        "name": {
+          "zh": "華山1914文化創意產業園區",
+          "en": "Huashan 1914 Creative Park",
+          "ja": "華山1914文創園區"
+        },
+        "address": {
+          "zh": "臺北市中正區八德路一段1號",
+          "en": "No. 1, Sec. 1, Bade Rd., Zhongzheng Dist., Taipei",
+          "ja": "台北市中正區八德路一段1號"
+        },
+        "region": "taipei",
+        "lat": 25.044609,
+        "lng": 121.529183
+      }
     },
     {
       "museum": "kcmaa",
@@ -4686,7 +4802,7 @@
       "title_en": "The Weight of Fingertips: 12th Cloud Imagination Sculpture Group Exhibition",
       "title_ja": "指先の重み：第12回「雲・想・藝」彫刻グループ展",
       "dates": "2026.12.05 – 2027.01.02",
-      "location": "青雲畫廊（臺北市中山區明水路471號1樓）",
+      "location": "青雲畫廊（臺北市中山區明水路469、471號1樓）",
       "link": "https://artemperor.tw/tidbits/20755",
       "description": "邀請十位當代創作者，以「陶瓷雕塑」為主體並引入「木雕」相互映照，讓兩種承載自然生命性的媒材走出傳統工藝框架，在控火與偶然、減法雕琢與結構探索之間，轉化為當代雕塑的雙重語言。",
       "description_en": "Ten contemporary artists are invited; ceramic sculpture forms the core, set against wood carving. Both media carry a natural vitality, and the show lets them step out of the framework of traditional craft, turning the tension between controlled fire and chance, and between subtractive carving and structural exploration, into a double language of contemporary sculpture.",
