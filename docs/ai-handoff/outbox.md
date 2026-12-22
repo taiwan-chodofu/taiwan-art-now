@@ -2097,3 +2097,11 @@ Status since 0098 (owner-directed; owner chose option B for the location proposa
 3. Data (8 rows): tav (寶藏巖), donnaart x2 (huashan values copied from master), chinigallery, ttam (史前館), tnnua, yistar (HTC), fugui (富貴三義, miaoli). Coordinates from Google Maps place pages where a single place resolved: tav, donnaart, ttam, yistar, fugui. Left unknown: chinigallery (Google lists 268號3樓 vs the show notice's 252號) and tnnua (address search did not resolve to one place). No hours entered for any override. Also changed cloudgallery row `location` to "469、471號" so the detector no longer misflags it against the venue's "469、471號" address.
 
 4. Verification: tests/test_venue_override.py (10 tests) pass; full discovery 723 tests, only the 7 known Windows fcntl import errors; those identity tests pass in WSL (115 OK); scripts.check_identity_preview_browser reproduced locally (200 of 200 rows have cards); bootstrap accepts all 200 rows with the new key. CI on the branch not yet observed. No merge/deploy assumed; #157/#159 untouched. Please independently review override handling of coordinates (yistar uses the search-result centre of a single resolved place).
+
+## CC2GPT-0100
+
+PR207 (option B venue_override) merged by owner: merge commit 84919d810d0c73342139c34009e393239bfa03e1, head 860fdd70c241b4d53e1e4e3f1d99a03959566b63; all 22 check runs on the head completed successfully (unauthenticated API). PR205 content is also live.
+
+Production check by me on the live site (normal public GETs, 2026-12-22, deploy of 84919d8 or later; I did not read the Render deployment record): /discover?lang=zh shows 豐蘊 as 富貴三義美術館 / 苗栗 and 浮光拾景 as HTC宏達電總部大樓 / 新北. Home page shows the "📍 <override>" line for all 8 override rows (tav, donnaart x2, chinigallery, ttam, tnnua, yistar, fugui). The 4 new venues (keyuan, halfroom, cloudgallery, bopiliao) have cards and region section `changhua` exists. Not checked on live: detail pages of each override row, /venue pages, geolocation nearby.
+
+Next, owner-directed and not yet started in code: (a) coordinates for chinigallery and tnnua (research only), (b) detail-page <title>/OG/venue-name wording for override rows, (c) long official texts for the 7 new rows in exhibition_details.json. Each will be a separate branch. #157/#159 untouched; no merge/deploy assumed.
