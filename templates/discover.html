@@ -140,6 +140,24 @@
     .actions .undo-btn {
       flex: 0 0 40px; border-radius: 999px; font-size: 1rem; padding: 11px 0;
     }
+    .mode-bar { display: flex; align-items: flex-start; gap: 8px; max-width: 36rem; margin: 8px auto 0; padding: 0 16px; width: 100%; }
+    #discoverModePicker { flex: 1 1 auto; min-width: 0; }
+    #discoverModePicker [role="group"] { display: flex; flex-wrap: wrap; gap: 6px; }
+    #discoverModePicker button {
+      border: 1px solid var(--border); background: transparent; color: var(--text-sub);
+      border-radius: 999px; padding: 6px 14px; font-size: 0.82rem; min-height: 36px; cursor: pointer; font-family: inherit;
+    }
+    #discoverModePicker button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+    #discoverModePicker p { display: none; flex-basis: 100%; margin: 2px 0 0; font-size: 0.78rem; color: var(--text-sub); line-height: 1.6; }
+    .mode-bar.help-open #discoverModePicker p { display: block; }
+    #modeHelpBtn {
+      flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+      background: transparent; color: var(--text-sub); font-size: 0.9rem; cursor: pointer; font-family: inherit;
+    }
+    .swipe-guide {
+      flex: 0 0 auto; display: flex; justify-content: space-between; max-width: 440px; width: min(92vw, 440px);
+      margin: 0 auto; padding: 0 6px; font-size: 0.74rem; color: var(--text-light);
+    }
     .empty-state {
       text-align: center; padding: 40px 24px; max-width: 340px;
     }
@@ -248,15 +266,19 @@
     <button class="got-it-btn" id="tutorialGotIt">{{ labels.tutorial_got_it }}</button>
   </div>
 
-  <div id="discoverModePicker" style="max-width:36rem;margin:8px auto;padding:0 16px;"></div>
+  <div class="mode-bar" id="modeBar">
+    <div id="discoverModePicker"></div>
+    <button type="button" id="modeHelpBtn" aria-expanded="false">?</button>
+  </div>
   <div class="stage" id="stage">
     <div class="empty-state" id="emptyState" style="display:none;">
-      <p>{{ labels.empty }}</p>
+      <p id="emptyMsg">{{ labels.empty }}</p>
       <p>{{ labels.empty_sub }}</p>
       <button id="restartBtn">{{ labels.restart }}</button>
     </div>
   </div>
 
+  <div class="swipe-guide" id="swipeGuide" style="display:none;" aria-hidden="true"><span>← ✕ {{ labels.skip }}</span><span>{{ labels.like }} ♡ →</span></div>
   <div class="actions" id="actionsBar" style="display:none;">
     <button class="undo-btn" id="undoBtn" title="{{ labels.undo }}">↺</button>
     <button class="skip-btn" id="skipBtn">✕ {{ labels.skip }}</button>
@@ -330,6 +352,23 @@
     }
 
     var visitedKeys = _getVisited();
+    // スキップは14日間記憶する（収藏とは別の保存先。期限切れは読み込み時に破棄）。
+    var SKIP_KEY = 'taiwan_art_discover_skipped';
+    var SKIP_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+    function _loadSkipped() {
+      try {
+        var m = JSON.parse(localStorage.getItem(SKIP_KEY) || '{}');
+        var now = Date.now(), out = {}, changed = false;
+        Object.keys(m).forEach(function(k) {
+          if (typeof m[k] === 'number' && m[k] > now) out[k] = m[k]; else changed = true;
+        });
+        if (changed) localStorage.setItem(SKIP_KEY, JSON.stringify(out));
+        return out;
+      } catch (e) { return {}; }
+    }
+    function _saveSkipped(m) { try { localStorage.setItem(SKIP_KEY, JSON.stringify(m)); } catch (e) {} }
+    var skippedMap = _loadSkipped();
+    function _isSkipped(c) { return !!skippedMap[_normalizeKey(c.stable_key)]; }
     var DECK_ORDER_KEY = 'taiwan_art_discover_deck';
     var SOURCE_ORDER_KEY = 'taiwan_art_discover_source_order';
 
@@ -377,6 +416,7 @@
           .filter(function(card) { return card && !visitedKeys[_normalizeKey(card.stable_key)]; });
       }
     } catch (e) {}
+    deck = deck.filter(function(c) { return !_isSkipped(c); });
     saveDeckOrder();
 
     var actionHistory = []; // {card, action} for undo
@@ -392,9 +432,13 @@
       progressLabel.textContent = deck.length + ' ' + (LABELS.count_left || '');
     }
 
+    function swipeCount() { try { return parseInt(localStorage.getItem('taiwan_art_discover_swipes') || '0', 10) || 0; } catch (e) { return 0; } }
     function renderCard() {
       if (currentCardEl) { currentCardEl.remove(); currentCardEl = null; }
       if (deck.length === 0) {
+        var skippedCount = Object.keys(skippedMap).length;
+        document.getElementById('emptyMsg').textContent = skippedCount > 0 && LABELS.empty_skipped
+          ? LABELS.empty_skipped.replace('{n}', skippedCount) : LABELS.empty;
         emptyState.style.display = 'block';
         actionsBar.style.display = 'none';
         updateProgress();
@@ -402,6 +446,7 @@
       }
       emptyState.style.display = 'none';
       actionsBar.style.display = 'flex';
+      document.getElementById('swipeGuide').style.display = swipeCount() < 5 ? 'flex' : 'none';
       currentCard = deck[0];
       updateProgress();
 
@@ -789,6 +834,14 @@
           showRestoreReviewPrompt(swipedCard, action);
         } else if (result.status !== 'written_under_cooperative_lock' && result.status !== 'skipped' &&
             result.status !== 'committed_ui_failed') failDiscover(result);
+        if (action === 'skip' && result.status === 'skipped') {
+          skippedMap[_normalizeKey(swipedCard.stable_key)] = Date.now() + SKIP_TTL_MS;
+          _saveSkipped(skippedMap);
+        }
+        if (result.status === 'skipped' || result.status === 'written_under_cooperative_lock') {
+          try { localStorage.setItem('taiwan_art_discover_swipes', String(swipeCount() + 1)); } catch (e) {}
+          if (swipeCount() >= 5) document.getElementById('swipeGuide').style.display = 'none';
+        }
       } catch (e) {
         failDiscover({status:'unexpected_error'});
       } finally {
@@ -803,6 +856,11 @@
         var result = await discoverFlow.undo();
         if (result.status !== 'written_under_cooperative_lock' && result.status !== 'skipped' &&
             result.status !== 'nothing_to_undo') failDiscover(result);
+        // 取り消したスキップはカードが先頭に戻るので、記憶からも外す。
+        if (deck.length && skippedMap[_normalizeKey(deck[0].stable_key)]) {
+          delete skippedMap[_normalizeKey(deck[0].stable_key)];
+          _saveSkipped(skippedMap);
+        }
       } catch (e) {
         failDiscover({status:'unexpected_error'});
       } finally {
@@ -818,6 +876,7 @@
       if (discoverBusy || discoverAnimating) return;
       if (discoverFlow.clearHistory().status !== 'cleared') return;
       clearDiscoverError();
+      skippedMap = {}; _saveSkipped(skippedMap);
       var restartMode = typeof discoverMode === 'string' ? discoverMode : 'browse';
       var restarted = TanDraftDiscoverSelection.select({
         cards: ALL_CARDS,
@@ -864,7 +923,7 @@
         var cardsByKey = {};
         ALL_CARDS.forEach(function(card) { cardsByKey[_normalizeKey(card.stable_key)] = card; });
         discoverSourceOrder = storedSourceOrder.map(function(key) { return cardsByKey[key]; })
-          .filter(Boolean);
+          .filter(Boolean).filter(function(c) { return !_isSkipped(c); });
       }
     } catch (e) {}
     function saveDiscoverSourceOrder() {
@@ -899,6 +958,11 @@
         reconcileWithServerBookmarks(nextMode);
         return true;
       }
+    });
+    document.getElementById('modeHelpBtn').addEventListener('click', function() {
+      var bar = document.getElementById('modeBar');
+      var open = bar.classList.toggle('help-open');
+      this.setAttribute('aria-expanded', String(open));
     });
     // Restore the selected view after navigating away and back. Preserve
     // session deck order while applying the active bookmark filter.

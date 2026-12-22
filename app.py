@@ -943,6 +943,7 @@ DISCOVER_LABELS = {
         "empty": "You've seen every exhibition currently listed.",
         "empty_sub": "Come back after new exhibitions are added.",
         "restart": "Start over",
+        "empty_skipped": "You've gone through everything else. {n} skipped exhibitions are hidden for 14 days; \"Start over\" shows them again.",
         "days_left": "days left",
         "today_last": "last day",
         "view_details": "Tap for full details →",
@@ -966,6 +967,7 @@ DISCOVER_LABELS = {
         "empty": "現在掲載中の展覧会はすべて見終わりました。",
         "empty_sub": "新しい展覧会が追加されたら、また見に来てください。",
         "restart": "最初から見る",
+        "empty_skipped": "ほかはすべて見終わりました。スキップした{n}件は14日間非表示です。「最初から見る」で再表示します。",
         "days_left": "日で終了",
         "today_last": "本日最終日",
         "view_details": "タップで詳細を見る →",
@@ -989,6 +991,7 @@ DISCOVER_LABELS = {
         "empty": "目前刊載的展覽都看過了。",
         "empty_sub": "有新展覽上架時再回來看看吧。",
         "restart": "重新開始",
+        "empty_skipped": "其他展覽都看過了。略過的 {n} 檔展覽會隱藏 14 天，按「重新開始」可再次顯示。",
         "days_left": "天結束",
         "today_last": "今天最後一天",
         "view_details": "點擊查看詳情 →",
@@ -1001,6 +1004,24 @@ DISCOVER_LABELS = {
         "scroll_more": "下滑閱讀更多",
     },
 }
+
+
+def _mix_ending_soon(cards, rng=None, window=8, limit=3, days=7):
+    """シャッフル済みの cards の先頭付近に、終了間近(残り days 日以内)の展示を
+    最大 limit 件だけ混ぜる。それ以外の並びは変えない（セレンディピティ原則を保つ）。"""
+    import random as _random
+    rng = rng or _random
+    soon = [c for c in cards if c.get("days_left") is not None and c["days_left"] <= days][:limit]
+    if not soon:
+        return cards
+    ids = {id(c) for c in soon}
+    rest = [c for c in cards if id(c) not in ids]
+    head = rest[: max(window - len(soon), 0)]
+    tail = rest[len(head):]
+    for c in soon:
+        head.insert(rng.randint(0, len(head)), c)
+    cards[:] = head + tail
+    return cards
 
 
 @app.route("/discover")
@@ -1061,6 +1082,7 @@ def discover():
 
     import random
     random.shuffle(cards)
+    _mix_ending_soon(cards)
 
     return render_template(
         "discover.html",
