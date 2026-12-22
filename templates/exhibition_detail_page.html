@@ -13,9 +13,9 @@
   } else { function gtag(){} }
   {% endif %}
   </script>
-  <title>{{ exhibition.title }} — {{ museum.name }} — Taiwan Art Now</title>
+  <title>{{ exhibition.title }} — {{ museum.display_name or museum.name }} — Taiwan Art Now</title>
   {%- set summary = exhibition.description|default('', true)|striptags|trim|truncate(120, true, '…') %}
-  {%- set venue = museum.name %}
+  {%- set venue = museum.display_name or museum.name %}
   {%- if current_lang == 'zh' %}
   {%- set seo_description = exhibition.title ~ '｜展覽地點：' ~ venue ~ ('｜展期：' ~ exhibition.dates if exhibition.dates else '') ~ ('。' ~ summary if summary else ('。藝術家：' ~ exhibition.artists[:3]|join('、') if exhibition.artists else '')) %}
   {%- elif current_lang == 'ja' %}
@@ -24,7 +24,7 @@
   {%- set seo_description = exhibition.title ~ ' at ' ~ venue ~ ('. Dates: ' ~ exhibition.dates if exhibition.dates else '') ~ ('. ' ~ summary if summary else ('. Artists: ' ~ exhibition.artists[:3]|join(', ') if exhibition.artists else '')) %}
   {%- endif %}
   <meta name="description" content="{{ seo_description }}">
-  <meta property="og:title" content="{{ exhibition.title }} — {{ museum.name }}">
+  <meta property="og:title" content="{{ exhibition.title }} — {{ museum.display_name or museum.name }}">
   <meta property="og:description" content="{% if exhibition.artists %}{{ exhibition.artists[:3]|join(', ') }} · {% endif %}{{ exhibition.dates }}">
   {% if identity_seo and identity_seo.og_image_url %}<meta property="og:image" content="{{ identity_seo.og_image_url }}">{% elif not identity_seo %}<meta property="og:image" content="https://taiwan-art-now.onrender.com/og-image/exhibition/{{ museum_id }}/{{ idx }}">{% endif %}
   <meta property="og:type" content="article">
@@ -45,7 +45,7 @@
   <meta property="og:site_name" content="Taiwan Art Now">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="{{ exhibition.title }}">
-  <meta name="twitter:description" content="{{ museum.name }} · {{ exhibition.dates }}">
+  <meta name="twitter:description" content="{{ museum.display_name or museum.name }} · {{ exhibition.dates }}">
   <script type="application/ld+json">
   {{ structured_data | tojson }}
   </script>
@@ -412,7 +412,7 @@
       {% if current_lang == 'zh' %}展覽地點{% elif current_lang == 'ja' %}会場{% else %}Venue{% endif %}
     </div>
     <div class="venue-card">
-      <div class="venue-name"><a href="/venue/{{ museum_id }}?lang={{ current_lang }}" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">{{ museum.name }}</a>{% if museum.closed_today and not museum.offsite %} <span style="color:var(--red);font-size:0.75rem;font-weight:600;">CLOSED TODAY</span>{% endif %}</div>
+      <div class="venue-name">{% if museum.override_name %}{{ museum.display_name or museum.name }}{% else %}<a href="/venue/{{ museum_id }}?lang={{ current_lang }}" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">{{ museum.name }}</a>{% endif %}{% if museum.closed_today and not museum.offsite %} <span style="color:var(--red);font-size:0.75rem;font-weight:600;">CLOSED TODAY</span>{% endif %}</div>
       <div class="venue-info">
         {% if museum.hours %}{{ museum.hours }}<br>{% endif %}
         {% if museum.address %}{{ museum.address }}{% endif %}

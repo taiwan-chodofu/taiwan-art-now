@@ -108,6 +108,25 @@ class VenueOverrideRender(unittest.TestCase):
         html = self.c.get("/venue/home?lang=zh").get_data(as_text=True)
         self.assertIn("📍 苗栗外館", html)
 
+    def test_detail_title_og_and_card_name_use_override(self):
+        for lang in ("zh", "en", "ja"):
+            with self.subTest(lang=lang):
+                html = self.c.get(f"/exhibition/home/1?lang={lang}").get_data(as_text=True)
+                name = {"zh": "苗栗外館", "en": "Miaoli Annex", "ja": "苗栗別館"}[lang]
+                title = re.search(r"<title>(.*?)</title>", html).group(1)
+                self.assertIn(name, title)
+                self.assertNotIn("home", title.lower().replace("taiwan art now", ""))
+                og = re.search(r'og:title" content="(.*?)"', html).group(1)
+                self.assertIn(name, og)
+                tw = re.search(r'twitter:description" content="(.*?)"', html).group(1)
+                self.assertIn(name, tw)
+                self.assertNotIn('class="venue-name"><a href="/venue/home', html)
+
+    def test_onsite_row_keeps_home_name_and_venue_link(self):
+        html = self.c.get("/exhibition/home/0?lang=zh").get_data(as_text=True)
+        self.assertIn("home館", re.search(r"<title>(.*?)</title>", html).group(1))
+        self.assertIn('class="venue-name"><a href="/venue/home', html)
+
     def test_rows_without_override_unchanged(self):
         html = self.c.get("/exhibition/home/0?lang=zh").get_data(as_text=True)
         self.assertIn("基隆路二段112號", html)

@@ -1799,7 +1799,7 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
     if museum_info:
         from scripts.offsite_location import offsite_location
         offsite_text = offsite_location(ex, list((museum_info.get("address") or {}).values()))
-    from scripts.venue_override import venue_override, override_text
+    from scripts.venue_override import venue_override, override_text, override_name
     _ov = venue_override(ex, master.get("regions"))
     if _ov:
         offsite_text = override_text(_ov, lang) or offsite_text
@@ -1862,6 +1862,8 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
         museum={
             "id": museum_id,
             "name": museum_name,
+            "display_name": (override_name(_ov, lang) if _ov else "") or museum_name,
+            "override_name": bool(_ov and override_name(_ov, lang)),
             "address": museum_address,
             "hours": "" if offsite_text else (_get_localized(museum_info.get("hours", {}), lang) if museum_info else ""),
             "offsite": bool(offsite_text),
