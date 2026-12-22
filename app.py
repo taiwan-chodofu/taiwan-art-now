@@ -501,6 +501,12 @@ def _hreflang_links():
     return links
 
 
+def _offsite_label(ex, master, lang):
+    """Explicit per-exhibition venue override text for list surfaces ('' when none)."""
+    from scripts.venue_override import venue_override, override_text
+    return override_text(venue_override(ex, master.get("regions")), lang)
+
+
 @app.route("/")
 def index():
     """メインページ: 地域・カテゴリでグループ化して展覧会一覧を表示する。"""
@@ -550,6 +556,7 @@ def index():
             "status": ex.get("status", "unknown"),
             "type": ex.get("type", ""),
             "location": ex.get("location", ""),
+            "offsite_label": _offsite_label(ex, master, lang),
             "link": ex.get("link", ""),
             "detail_url": exhibition_link(ex, lang, legacy_index=museum_ex_idx),
             "artists": ex.get("artists", []),
@@ -1027,8 +1034,13 @@ def discover():
 
         _, _, end_dt = _normalize_dates(ex.get("dates", ""))
         m = museum_by_id.get(mid, {})
+        from scripts.venue_override import venue_override, override_name
+        _ov = venue_override(ex, master["regions"])
         region_id = m.get("region", "other")
-        region_name = _get_localized(master["regions"].get(region_id, {}), lang) or region_id
+        if _ov:
+            # explicit override: never show the owning venue's region for a show held elsewhere
+            region_id = _ov["region"] or ""
+        region_name = (_get_localized(master["regions"].get(region_id, {}), lang) or region_id) if region_id else ""
 
         artists = ex.get("artists", [])
         artists_label = "、".join(artists[:3]) if lang == "zh" else ", ".join(artists[:3])
@@ -1037,7 +1049,7 @@ def discover():
 
         cards.append({
             "title": _get_display_title(ex, lang),
-            "museum": _get_localized(m.get("name", {}), lang) or mid,
+            "museum": (override_name(_ov, lang) if _ov else "") or _get_localized(m.get("name", {}), lang) or mid,
             "region": region_name,
             "dates": _normalize_dates(ex.get("dates", ""))[0],
             "days_left": _calc_days_left(end_dt),
@@ -1478,6 +1490,7 @@ def venue_index(museum_id):
             "title": _get_display_title(ex, lang),
             "dates": ex.get("dates", ""),
             "detail_url": f"/exhibition/{museum_id}/{idx}?lang={lang}",
+            "offsite_label": _offsite_label(ex, master, lang),
         })
     return render_template("venue_index.html", current_lang=lang,
         venue_name=_get_localized(venue["name"], lang),
@@ -1786,6 +1799,10 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
     if museum_info:
         from scripts.offsite_location import offsite_location
         offsite_text = offsite_location(ex, list((museum_info.get("address") or {}).values()))
+    from scripts.venue_override import venue_override, override_text
+    _ov = venue_override(ex, master.get("regions"))
+    if _ov:
+        offsite_text = override_text(_ov, lang) or offsite_text
     if offsite_text:
         museum_address = offsite_text
     museum_url = museum_info.get("url", "") if museum_info else ""
