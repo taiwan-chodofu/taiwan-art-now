@@ -77,18 +77,21 @@
     }
     .card .meta-top .days-left { color: var(--like); font-weight: 600; }
     .card h2 {
-      font-size: 1.5rem; font-weight: 700; line-height: 1.45;
+      font-size: 1.2rem; font-weight: 700; line-height: 1.45;
       margin-bottom: 10px; word-break: break-word;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+      line-clamp: 2; overflow: hidden; flex: 0 0 auto;
     }
     .card .artists {
-      font-size: 0.92rem; color: var(--text-sub); margin-bottom: 18px; line-height: 1.6;
+      flex: 0 0 auto; font-size: 0.92rem; color: var(--text-sub); margin-bottom: 18px; line-height: 1.6;
     }
     .card .excerpt-wrap {
-      position: relative; flex: 1 1 auto; min-height: 0;
+      position: relative; flex: 0 1 auto; min-height: 0;
+      display: flex; flex-direction: column;
     }
     .card .excerpt {
       font-size: 1.05rem; line-height: 1.95; color: var(--text);
-      overflow-y: auto; height: 100%; padding-right: 10px;
+      overflow-y: auto; flex: 0 1 auto; min-height: 0; padding-right: 10px;
       max-width: 30em; white-space: pre-wrap;
       scrollbar-width: thin; scrollbar-color: var(--text-light) transparent;
       touch-action: pan-y; cursor: auto;
