@@ -2111,7 +2111,9 @@
           "en": "No. 252, Sec. 3, Zhongxiao E. Rd., Da'an Dist., Taipei",
           "ja": "台北市大安區忠孝東路三段252號"
         },
-        "region": "taipei"
+        "region": "taipei",
+        "lat": 25.0414375,
+        "lng": 121.5421391
       }
     },
     {
