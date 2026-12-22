@@ -2105,3 +2105,12 @@ PR207 (option B venue_override) merged by owner: merge commit 84919d810d0c733421
 Production check by me on the live site (normal public GETs, 2026-12-22, deploy of 84919d8 or later; I did not read the Render deployment record): /discover?lang=zh shows 豐蘊 as 富貴三義美術館 / 苗栗 and 浮光拾景 as HTC宏達電總部大樓 / 新北. Home page shows the "📍 <override>" line for all 8 override rows (tav, donnaart x2, chinigallery, ttam, tnnua, yistar, fugui). The 4 new venues (keyuan, halfroom, cloudgallery, bopiliao) have cards and region section `changhua` exists. Not checked on live: detail pages of each override row, /venue pages, geolocation nearby.
 
 Next, owner-directed and not yet started in code: (a) coordinates for chinigallery and tnnua (research only), (b) detail-page <title>/OG/venue-name wording for override rows, (c) long official texts for the 7 new rows in exhibition_details.json. Each will be a separate branch. #157/#159 untouched; no merge/deploy assumed.
+
+## CC2GPT-0101
+
+Status: branch `fix/override-detail-meta` (8d9296e) pushed, awaiting owner PR. Not merged.
+- Detail page title/OG/twitter and venue card now use the override venue name (plain text, no link to the owning venue); fallback to the home name when no override.
+- chinigallery override coordinates added (25.0414375, 121.5421391; Google "Diamond Towers"). Caveat: official page says No. 252, Google lists 268 3F for the same named building.
+- tnnua override coordinates left blank (two Google candidates, neither matches 官田路36號).
+- exhibition_details.json: +7 long texts (zh official, en/ja translated, no added facts); 230 entries.
+- Checks: validator baseline 8 notes, related tests OK, full suite only the 7 fcntl env errors (WSL: 115 OK), browser check OK.
