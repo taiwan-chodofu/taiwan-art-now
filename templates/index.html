@@ -49,7 +49,7 @@
       --cat-public: #2d3436; --cat-alt: #6c5ce7;
       --cat-commercial: #00b894; --cat-private: #e17055;
       --chip-active-bg: #000; --chip-active-text: #fff;
-      --bn-h: 80px; /* floating bottom-nav dock height + margin, used to keep FABs/toasts clear of it */
+      --bn-h: 76px; /* bottom-nav bar height, used to keep FABs/toasts clear of it */
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -2535,32 +2535,41 @@
        reachable while the list scrolls without reading as generic app chrome. -->
   <style>
     .bottom-nav {
-      position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-      transform: translateX(-50%); z-index: 800;
-      width: min(400px, calc(100% - 32px));
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 800;
+      height: calc(64px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
       display: flex; background: var(--bg);
-      border: 1px solid var(--border); border-radius: 26px;
-      box-shadow: 0 10px 28px rgba(0,0,0,0.16), 0 2px 8px rgba(0,0,0,0.06);
-      overflow: hidden;
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
     }
     @media (prefers-color-scheme: dark) {
-      .bottom-nav { box-shadow: 0 10px 28px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.3); }
+      .bottom-nav { box-shadow: 0 -2px 12px rgba(0,0,0,0.4); }
     }
     .bottom-nav-item {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 2px; padding: 9px 0 8px;
-      color: var(--text-light); text-decoration: none; background: none; border: none;
+      gap: 4px; min-height: 44px; padding: 0;
+      color: var(--text-sub, #767676); text-decoration: none; background: none; border: none;
       font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
     }
     .bottom-nav-item.active { color: var(--text); }
-    .bottom-nav-item.active .bn-icon {
-      background: var(--tag-bg); border-radius: 999px;
-      width: 30px; height: 22px; display: flex; align-items: center; justify-content: center;
-      margin-bottom: 1px;
-    }
+    .bottom-nav-item.active .bn-label { font-weight: 700; }
     .bottom-nav-item:active { opacity: 0.6; }
-    .bn-icon { font-size: 1.05rem; line-height: 1; position: relative; }
-    .bn-label { font-size: 0.58rem; line-height: 1; }
+    .bn-icon { display: block; width: 24px; height: 24px; line-height: 0; position: relative; }
+    .bn-icon svg { width: 24px; height: 24px; display: block; }
+    .bn-label { font-size: 11px; line-height: 1; font-weight: 500; }
+    /* Discover is the main call to action: a raised round button in the centre. */
+    .bottom-nav-item.bn-primary { color: var(--text); }
+    .bottom-nav-item.bn-primary .bn-icon {
+      width: 46px; height: 46px; margin-top: -26px; box-sizing: content-box;
+      display: flex; align-items: center; justify-content: center;
+      background: #2e7d32; color: #fff; border-radius: 50%;
+      border: 4px solid var(--bg); box-shadow: 0 4px 12px rgba(46,125,50,0.45);
+    }
+    .bottom-nav-item.bn-primary .bn-icon svg { width: 24px; height: 24px; }
+    .bottom-nav-item.bn-primary .bn-label { font-weight: 700; margin-top: -2px; }
+    @media (prefers-color-scheme: dark) {
+      .bottom-nav-item.bn-primary .bn-icon { background: #43a047; box-shadow: 0 4px 12px rgba(67,160,71,0.4); }
+    }
     .bn-badge {
       position: absolute; top: -6px; right: -11px;
       background: var(--red); color: #fff; font-size: 0.55rem; font-weight: 700;
@@ -2616,19 +2625,19 @@
 
   <nav class="bottom-nav" aria-label="Primary navigation">
     <a href="/?lang={{ current_lang }}" class="bottom-nav-item active">
-      <span class="bn-icon">🏠</span>
+      <span class="bn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5.5h4V20"/></svg></span>
       <span class="bn-label">{% if current_lang == 'zh' %}首頁{% elif current_lang == 'ja' %}ホーム{% else %}Home{% endif %}</span>
     </a>
-    <a data-feature-entry="discover" data-feature-placement="bottom_nav" href="/discover?lang={{ current_lang }}" class="bottom-nav-item">
-      <span class="bn-icon">✨</span>
+    <a data-feature-entry="discover" data-feature-placement="bottom_nav" href="/discover?lang={{ current_lang }}" class="bottom-nav-item bn-primary">
+      <span class="bn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5z"/></svg></span>
       <span class="bn-label">{% if current_lang == 'zh' %}發現{% elif current_lang == 'ja' %}発見{% else %}Discover{% endif %}</span>
     </a>
     <button type="button" class="bottom-nav-item" id="mylistNavBtn" data-feature-entry="mylist" data-feature-placement="bottom_nav" onclick="toggleMylistHeader(event)">
-      <span class="bn-icon" id="mylistNavIcon">📋</span>
+      <span class="bn-icon" id="mylistNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg></span>
       <span class="bn-label">{% if current_lang == 'zh' %}收藏{% elif current_lang == 'ja' %}お気に入り{% else %}Saved{% endif %}</span>
     </button>
     <button type="button" class="bottom-nav-item" id="moreNavBtn" onclick="toggleMoreMenu(event)" aria-expanded="false" aria-controls="moreSheet">
-      <span class="bn-icon">⋯</span>
+      <span class="bn-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></span>
       <span class="bn-label">{% if current_lang == 'zh' %}更多{% elif current_lang == 'ja' %}もっと{% else %}More{% endif %}</span>
     </button>
   </nav>
