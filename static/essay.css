@@ -42,3 +42,23 @@ nav[aria-label="目錄"] li{margin:0}
 
 /* One essay, two editions; the current edition is the primary reading path. */
 .essay-card h2{font-size:clamp(24px,5vw,36px);line-height:1.4;margin:12px 0;line-break:strict}.essay-card .edition-link{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;padding:14px 0;border-top:1px solid #bcbab3;text-decoration:none;line-height:1.6}.essay-card .edition-link small{display:block;font-size:.85rem;color:#595750}.essay-card .edition-primary{font-size:1.125rem;font-weight:600}.essay-card .edition-link:hover{text-decoration:underline}
+
+/* Desktop reading comfort (>=1024px): larger type, calmer rhythm, chapter navigation beside the text. */
+@media(min-width:1024px){
+ .prose{font-size:21px;line-height:2.05;letter-spacing:.015em;padding-top:36px}
+ .prose p{margin-bottom:1.75em}
+ .prose section h2{font-size:clamp(26px,2.4vw,32px);margin:2.8em 0 1.1em}
+ .prose section:first-child h2{margin-top:1.2em}
+ .section{font-size:17px}
+}
+@media(min-width:1200px){
+ main:has(nav[aria-label="目錄"]){max-width:1040px}
+ article:has(nav[aria-label="目錄"]){display:grid;grid-template-columns:230px minmax(0,700px);column-gap:56px;justify-content:center}
+ article:has(nav[aria-label="目錄"])>*{grid-column:2}
+ article:has(nav[aria-label="目錄"])>.prose{grid-row:3}
+ article:has(nav[aria-label="目錄"])>nav[aria-label="目錄"]{grid-column:1;grid-row:3;position:sticky;top:24px;align-self:start;border-top:0;padding:36px 0 0;max-height:calc(100vh - 48px);overflow:auto;font-size:14px;line-height:1.5}
+ nav[aria-label="目錄"] h2{font-size:12px;letter-spacing:.14em;color:#595750;margin:0 0 10px;font-weight:600}
+ nav[aria-label="目錄"] a{min-height:36px;text-decoration:none;padding:4px 0;color:#444}
+ nav[aria-label="目錄"] a:hover,nav[aria-label="目錄"] a:focus-visible{color:#171717;text-decoration:underline}
+ nav[aria-label="目錄"] a.is-current{color:#171717;font-weight:600}
+}

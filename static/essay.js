@@ -43,3 +43,9 @@ addEventListener('pagehide',flush);
 document.querySelectorAll('nav[aria-label="目錄"] a').forEach(a=>a.addEventListener('click',()=>event('essay_toc_click',{chapter_id:a.hash.slice(1)})));
 sample();
 document.querySelectorAll('#share .actions a').forEach(a=>a.addEventListener('click',()=>event('essay_share_click',{method:a.textContent.trim().startsWith('LINE')?'line':'facebook'})));document.querySelectorAll('#share button').forEach(b=>b.addEventListener('click',()=>event('essay_share_click',{method:b.id==='copy-link'?'copy':'native'})));document.querySelectorAll('details a').forEach(a=>a.addEventListener('click',()=>event('essay_reference_click')));document.querySelectorAll('.explore a').forEach(a=>a.addEventListener('click',()=>event('essay_explore_click',{destination:new URL(a.href).pathname})));})();
+
+// Desktop: mark the chapter currently being read in the side table of contents (no analytics, purely visual).
+(()=>{const links=Array.from(document.querySelectorAll('nav[aria-label="目錄"] a[href^="#"]'));if(!links.length||!('IntersectionObserver'in window))return;
+const map=new Map();links.forEach(a=>{const h=document.getElementById(a.getAttribute('href').slice(1));if(h)map.set(h,a);});
+const io=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.remove('is-current'));map.get(e.target).classList.add('is-current');}});},{rootMargin:'0px 0px -70% 0px'});
+map.forEach((a,h)=>io.observe(h));})();
