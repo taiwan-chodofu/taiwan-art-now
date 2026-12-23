@@ -1435,6 +1435,16 @@
     var id = f.museum || '';
     return (typeof museumCoords !== 'undefined' && museumCoords[id] && museumCoords[id].name) || id;
   }
+  var _regionAlias = {{ region_alias_json | safe }};
+  // Region may be saved as an id (home page) or a localized name (Discover); normalise to an id.
+  function _mlRegionId(f) {
+    var r = (f && f.region) || '';
+    if (r && _regionNames[r]) return r;
+    if (r && _regionAlias[r]) return _regionAlias[r];
+    var el = f && f.museum ? document.getElementById('museum-' + f.museum) : null;
+    var id = el && el.getAttribute('data-region');
+    return id || 'other';
+  }
   function _mlState(f) { return MylistDates.classify(f.dates, MylistDates.taiwanDay()); }
   function _mlPill(st) {
     if (st.status === 'ongoing') {
@@ -1457,7 +1467,7 @@
     h += f.url ? '<a href="' + _mlEsc(f.url) + '" style="font-weight:700;font-size:1rem;line-height:1.4;color:var(--text);text-decoration:none;display:block;">' + title + '</a>'
                : '<div style="font-weight:700;font-size:1rem;line-height:1.4;color:var(--text);">' + title + '</div>';
     h += '<div style="font-size:0.78rem;color:var(--text-light);margin-top:4px;line-height:1.5;">';
-    if (o.region) h += _mlRegionBadge(f.region || 'other');
+    if (o.region) h += _mlRegionBadge(_mlRegionId(f));
     h += _mlEsc(_mlVenue(f));
     if (f.dates) h += ' ・ ' + _mlEsc(f.dates);
     h += '</div></div>' + _mlPill(st) + '</div>';
@@ -1515,7 +1525,7 @@
       }
       var regionCounts = {}, byRegion = {};
       groups.active.forEach(function(it) {
-        var r = (it.data && it.data.region) || 'other';
+        var r = _mlRegionId(it.data);
         regionCounts[r] = (regionCounts[r] || 0) + 1;
         (byRegion[r] = byRegion[r] || []).push({item: it, end: _mlEnd(it)});
       });
@@ -1534,7 +1544,7 @@
       var soon = [];
       groups.active.forEach(function(it) {
         var st = _mlState(it.data || {});
-        if (st.status === 'ongoing' && st.daysLeft <= _ML_SOON_DAYS && (_mylistRegion === 'all' || ((it.data && it.data.region) || 'other') === _mylistRegion)) soon.push({item: it, end: st.end});
+        if (st.status === 'ongoing' && st.daysLeft <= _ML_SOON_DAYS && (_mylistRegion === 'all' || _mlRegionId(it.data) === _mylistRegion)) soon.push({item: it, end: st.end});
       });
       soon.sort(function(a, b) { return a.end - b.end; });
       var html = '';
