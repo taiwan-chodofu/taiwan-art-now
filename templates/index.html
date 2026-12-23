@@ -1535,13 +1535,13 @@
       var soon = [];
       groups.active.forEach(function(it) {
         var st = _mlState(it.data || {});
-        if (st.status === 'ongoing' && st.daysLeft <= _ML_SOON_DAYS) soon.push({item: it, end: st.end});
+        if (st.status === 'ongoing' && st.daysLeft <= _ML_SOON_DAYS && (_mylistRegion === 'all' || ((it.data && it.data.region) || 'other') === _mylistRegion)) soon.push({item: it, end: st.end});
       });
       soon.sort(function(a, b) { return a.end - b.end; });
       var html = '';
       if (soon.length) {
         html += '<div style="margin:4px 0 12px;border:1px solid var(--ml-warn-border,#f5c6c2);background:rgba(198,40,40,0.08);border-radius:14px;padding:6px 14px 2px;">';
-        html += '<div style="font-size:0.85rem;font-weight:700;color:var(--red,#c62828);padding:8px 0 0;">⏰ ' + _mlEsc(_MLT.soon) + '</div>';
+        html += '<div style="font-size:0.85rem;font-weight:700;color:var(--red,#c62828);padding:8px 0 0;">⏰ ' + _mlEsc(_mylistRegion === 'all' ? _MLT.soon : _MLT.soon.replace(/\s*[（(][^）)]*[）)]\s*$/, '')) + '</div>';
         soon.forEach(function(x) { html += _mlRow(x.item, 'wantgo', {region: true, actions: false}); });
         html += '</div>';
       }
