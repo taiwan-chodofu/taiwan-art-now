@@ -11121,6 +11121,23 @@
       ],
       "added_at": "2026-12-20T18:25:47.321205+09:00",
       "status": "ended"
+    },
+    {
+      "museum": "nccu-art",
+      "title_zh": "【遲滯】倪灝個展",
+      "title_en": "Hysteresis: Ni Hao Solo Exhibition",
+      "title_ja": "遅滞－倪灝個展",
+      "dates": "2026.09.23 – 2026.12.23",
+      "location": "政大藝文中心五樓 藝態空間",
+      "link": "https://artist.nccu.edu.tw",
+      "description": "作品以透過線上戀物市集取得的曾被穿著衣物為材料，經硬化、塑形後組入由家具、工業零件等現成物構成的結構。曾於2025台北雙年展展出的六件襪子作品，本次以重新構思的承載結構與空間配置呈現，觀眾可透過QR碼閱讀每件作品背後的私人對話紀錄。",
+      "description_en": "Ni Hao's works use previously worn clothing sourced through online fetish markets, hardened and set into structures built from furniture, industrial parts and other found objects. Six sock sculptures previously shown at the 2025 Taipei Biennial are presented here with newly conceived supports; QR codes let viewers read the private exchanges behind each piece.",
+      "description_ja": "オンラインのフェティッシュマーケットで入手した着用済みの衣類を素材に、硬化・造形して家具や工業部品などの既製品による構造に組み込む。2025年台北ビエンナーレで展示された靴下の彫刻6点を、新たに考案された支持構造と空間配置で再構成。QRコードから各作品の背景にある個人間の対話を読むことができる。",
+      "artists": [
+        "倪灝"
+      ],
+      "added_at": "2026-10-20T12:13:20.648278+09:00",
+      "status": "ended"
     }
   ]
 }
