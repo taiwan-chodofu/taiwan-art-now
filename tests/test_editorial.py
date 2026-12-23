@@ -40,10 +40,16 @@ class EditorialTests(unittest.TestCase):
             template = (Path(app.root_path) / "templates" / (path + ".html")).read_text(encoding="utf-8")
             self.assertIn('href="/essays"', template)
             app.jinja_env.get_template(path + ".html")
-        for path in ("index", "artist_detail", "exhibition_detail_page"):
+        for path in ("artist_detail", "exhibition_detail_page"):
             template = (Path(app.root_path) / "templates" / (path + ".html")).read_text(encoding="utf-8")
             self.assertIn("include 'editorial_card.html'", template)
             app.jinja_env.get_template(path + ".html")
+
+    def test_home_links_essays_from_menu_only(self):
+        template = (Path(app.root_path) / "templates" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn("include 'editorial_card.html'", template)
+        self.assertIn('href="/essays"', template)
+
 
     def test_og(self):
         response = self.client.get("/og-image/essays/001")
