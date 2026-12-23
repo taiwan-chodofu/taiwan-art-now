@@ -1225,14 +1225,14 @@
   </div>
 
   <!-- FAVORITES MODAL -->
-  <div id="favsModal" style="display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,0.5);">
-    <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--bg); border-radius:12px; padding:20px; max-width:90vw; width:400px; max-height:80vh; overflow-y:auto; box-shadow:0 8px 30px rgba(0,0,0,0.2);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 style="font-size:0.9rem; font-weight:700;">★ {% if current_lang == 'zh' %}收藏展覽{% elif current_lang == 'ja' %}お気に入り{% else %}Saved Exhibitions{% endif %}</h3>
-        <button onclick="document.getElementById('favsModal').style.display='none'" style="border:none; background:none; font-size:1.2rem; cursor:pointer; color:var(--text-light);">✕</button>
+  <div id="favsModal" style="display:none; position:fixed; inset:0; z-index:1000; background:var(--bg); overflow-y:auto; -webkit-overflow-scrolling:touch;" role="dialog" aria-label="{% if current_lang == 'zh' %}收藏展覽{% elif current_lang == 'ja' %}お気に入り{% else %}Saved Exhibitions{% endif %}">
+    <div style="position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--border);">
+      <div style="max-width:640px; margin:0 auto; display:flex; align-items:center; gap:10px; padding:10px 16px;">
+        <button type="button" onclick="document.getElementById('favsModal').style.display='none'" aria-label="{% if current_lang == 'zh' %}返回{% elif current_lang == 'ja' %}戻る{% else %}Back{% endif %}" style="width:44px; height:44px; border-radius:50%; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1.2rem; cursor:pointer;">←</button>
+        <h3 style="flex:1; font-size:1.1rem; font-weight:700;">{% if current_lang == 'zh' %}收藏展覽{% elif current_lang == 'ja' %}お気に入り{% else %}Saved Exhibitions{% endif %}</h3>
       </div>
-      <div id="favsContent" style="font-size:0.8rem; color:var(--text-sub);"></div>
     </div>
+    <div id="favsContent" style="max-width:640px; margin:0 auto; padding:0 16px 120px; font-size:0.9rem; color:var(--text-sub);"></div>
   </div>
 
   <script>
@@ -1411,33 +1411,160 @@
     _renderMylistWith(_getFavs(), _getVisited());
   }
 
+  var _regionNames = {{ region_names_json | safe }};
+
+  var _MLL = '{{ current_lang }}';
+  var _MLT = {
+    zh: {want:'想去', seen:'已看', all:'全部', soon:'即將結束（全地區）', n:function(n){return n+'檔';}, nearest:'最近結束', daysLeft:function(d){return d===0?'最後一天':'剩'+d+'天';}, upcoming:'尚未開始', map:'地圖', del:'刪除', ended:'已結束的展覽', empty:'還沒有想去的展覽', emptySeen:'還沒有觀展紀錄', emptyHint:'到「發現」找找看', loading:'載入中...', notif:'通知設定', seenOn:'觀展日'},
+    ja: {want:'行きたい', seen:'観た', all:'すべて', soon:'もうすぐ終了（全地域）', n:function(n){return n+'件';}, nearest:'最短', daysLeft:function(d){return d===0?'最終日':'残り'+d+'日';}, upcoming:'開幕前', map:'地図', del:'削除', ended:'会期終了した展示', empty:'行きたい展示はまだありません', emptySeen:'観た展示はまだありません', emptyHint:'「発見」で探してみましょう', loading:'読み込み中...', notif:'通知の設定', seenOn:'観覧日'},
+    en: {want:'Want to go', seen:'Seen', all:'All', soon:'Ending soon (all regions)', n:function(n){return n+' shows';}, nearest:'Soonest', daysLeft:function(d){return d===0?'Last day':d+'d left';}, upcoming:'Upcoming', map:'Map', del:'Remove', ended:'Ended exhibitions', empty:'No exhibitions saved yet', emptySeen:'No exhibitions seen yet', emptyHint:'Try Discover to find some', loading:'Loading...', notif:'Notifications', seenOn:'Seen on'}
+  }[_MLL] || null;
+  if (!_MLT) _MLT = {want:'Want to go'};
+  var _ML_SOON_DAYS = 14;
+  var _mylistRegion = 'all';
+  try { _mylistRegion = localStorage.getItem('taiwan_art_mylist_region') || 'all'; } catch (e) {}
+  function _mlEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function _mlSetRegion(r) {
+    _mylistRegion = r;
+    try {
+      localStorage.setItem('taiwan_art_mylist_region', r);
+      if (r !== 'all') localStorage.setItem('taiwan_art_mylist_pref_region', r);
+    } catch (e) {}
+    renderMylist();
+  }
+  function _mlVenue(f) {
+    var id = f.museum || '';
+    return (typeof museumCoords !== 'undefined' && museumCoords[id] && museumCoords[id].name) || id;
+  }
+  function _mlState(f) { return MylistDates.classify(f.dates, MylistDates.taiwanDay()); }
+  function _mlPill(st) {
+    if (st.status === 'ongoing') {
+      var warn = st.daysLeft <= _ML_SOON_DAYS;
+      return '<span style="flex:0 0 auto;font-size:0.78rem;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;background:' + (warn ? 'var(--ml-warn-bg,#fdeceb)' : 'var(--ml-ok-bg,#eef6ee)') + ';color:' + (warn ? 'var(--red,#c62828)' : '#2e7d32') + ';">' + _mlEsc(_MLT.daysLeft(st.daysLeft)) + '</span>';
+    }
+    if (st.status === 'upcoming') return '<span style="flex:0 0 auto;font-size:0.78rem;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;background:var(--tag-bg);color:var(--text-sub);">' + _mlEsc(_MLT.upcoming) + '</span>';
+    return '';
+  }
+  function _mlRegionBadge(r) {
+    var name = _regionNames[r] || r;
+    return '<span style="font-size:0.7rem;font-weight:700;padding:2px 8px;border-radius:6px;margin-right:6px;background:var(--tag-bg);color:var(--text);">' + _mlEsc(name) + '</span>';
+  }
+  function _mlRow(item, tab, o) {
+    var f = item.data || {};
+    var st = tab === 'wantgo' ? _mlState(f) : {status: 'none'};
+    var title = _mlEsc(f.title || item.key);
+    var h = '<div style="padding:12px 0;border-bottom:1px solid var(--border);">';
+    h += '<div style="display:flex;gap:10px;align-items:flex-start;"><div style="flex:1;min-width:0;">';
+    h += f.url ? '<a href="' + _mlEsc(f.url) + '" style="font-weight:700;font-size:1rem;line-height:1.4;color:var(--text);text-decoration:none;display:block;">' + title + '</a>'
+               : '<div style="font-weight:700;font-size:1rem;line-height:1.4;color:var(--text);">' + title + '</div>';
+    h += '<div style="font-size:0.78rem;color:var(--text-light);margin-top:4px;line-height:1.5;">';
+    if (o.region) h += _mlRegionBadge(f.region || 'other');
+    h += _mlEsc(_mlVenue(f));
+    if (f.dates) h += ' ・ ' + _mlEsc(f.dates);
+    h += '</div></div>' + _mlPill(st) + '</div>';
+    if (tab === 'visited' && item.date) {
+      var dd = ''; try { dd = new Date(item.date).toLocaleDateString(); } catch (e) {}
+      if (dd) h += '<div style="font-size:0.72rem;color:var(--text-light);margin-top:4px;">' + _mlEsc(_MLT.seenOn) + ' ' + _mlEsc(dd) + '</div>';
+    }
+    if (f.event && tab === 'wantgo') h += '<div style="font-size:0.72rem;color:#6c5ce7;margin-top:4px;">📅 ' + _mlEsc(f.event) + '</div>';
+    if (o.actions) {
+      var k = String(item.key).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      var btn = 'display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:10px;font-size:0.8rem;font-weight:600;text-decoration:none;';
+      h += '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">';
+      if (tab === 'wantgo') h += '<a href="#" onclick="markVisitedFromMylist(\'' + _mlEsc(k) + '\');return false;" style="' + btn + 'color:#2e7d32;">✓ ' + _mlEsc(_MLT.seen) + '</a>';
+      if (f.museum) h += '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(_mlVenue(f)) + '" target="_blank" rel="noopener" style="' + btn + 'color:var(--text-sub);">📍 ' + _mlEsc(_MLT.map) + '</a>';
+      h += '<a href="#" onclick="removeFromMylist(\'' + _mlEsc(k) + '\',\'' + item.type + '\');return false;" style="' + btn + 'color:var(--red);margin-left:auto;">' + _mlEsc(_MLT.del) + '</a>';
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  function _mlRegionOrder(groups, prefRegion) {
+    // groups: {region: [items...]} each item has .end (day number or Infinity)
+    var keys = Object.keys(groups);
+    keys.sort(function(a, b) {
+      var ea = Math.min.apply(null, groups[a].map(function(i){return i.end;}));
+      var eb = Math.min.apply(null, groups[b].map(function(i){return i.end;}));
+      return ea - eb;
+    });
+    if (prefRegion && keys.indexOf(prefRegion) > 0) { keys.splice(keys.indexOf(prefRegion), 1); keys.unshift(prefRegion); }
+    return keys;
+  }
+  function _mlEnd(item) {
+    var st = _mlState(item.data || {});
+    return st.status === 'ongoing' ? st.end : (st.status === 'upcoming' ? st.end : Infinity);
+  }
+
   function _renderMylistWith(favs, visited) {
     var content = document.getElementById('favsContent');
-
-    var tabs = '<div style="display:flex;gap:0;margin-bottom:12px;border-bottom:1px solid var(--border);">';
-    tabs += '<button onclick="_mylistTab=\'wantgo\';renderMylist()" style="flex:1;padding:8px 4px;border:none;background:none;font-size:0.75rem;cursor:pointer;border-bottom:2px solid ' + (_mylistTab === 'wantgo' ? 'var(--red)' : 'transparent') + ';color:' + (_mylistTab === 'wantgo' ? 'var(--red)' : 'var(--text-sub)') + ';">♡ {% if current_lang == "zh" %}想去{% elif current_lang == "ja" %}行きたい{% else %}Want to go{% endif %}</button>';
-    tabs += '<button onclick="_mylistTab=\'visited\';renderMylist()" style="flex:1;padding:8px 4px;border:none;background:none;font-size:0.75rem;cursor:pointer;border-bottom:2px solid ' + (_mylistTab === 'visited' ? '#4caf50' : 'transparent') + ';color:' + (_mylistTab === 'visited' ? '#2e7d32' : 'var(--text-sub)') + ';">✓ {% if current_lang == "zh" %}已看{% elif current_lang == "ja" %}観た{% else %}Seen{% endif %}</button>';
+    var wantItems = [];
+    Object.keys(favs).forEach(function(key) {
+      if (!visited[key]) wantItems.push({ key: key, data: favs[key], type: 'fav' });
+    });
+    var visitedCount = Object.keys(visited).length;
+    var tabBase = 'flex:1;min-height:48px;padding:8px 4px;border:none;background:none;font-size:0.95rem;cursor:pointer;font-family:inherit;';
+    var tabs = '<div style="display:flex;margin-bottom:4px;border-bottom:1px solid var(--border);">';
+    tabs += '<button onclick="_mylistTab=\'wantgo\';renderMylist()" style="' + tabBase + 'border-bottom:3px solid ' + (_mylistTab === 'wantgo' ? 'var(--text)' : 'transparent') + ';color:' + (_mylistTab === 'wantgo' ? 'var(--text)' : 'var(--text-light)') + ';font-weight:' + (_mylistTab === 'wantgo' ? '700' : '500') + ';">♡ ' + _mlEsc(_MLT.want) + ' <b>' + wantItems.length + '</b></button>';
+    tabs += '<button onclick="_mylistTab=\'visited\';renderMylist()" style="' + tabBase + 'border-bottom:3px solid ' + (_mylistTab === 'visited' ? 'var(--text)' : 'transparent') + ';color:' + (_mylistTab === 'visited' ? 'var(--text)' : 'var(--text-light)') + ';font-weight:' + (_mylistTab === 'visited' ? '700' : '500') + ';">✓ ' + _mlEsc(_MLT.seen) + ' <b>' + visitedCount + '</b></button>';
     tabs += '</div>';
+    var tail = '<details style="margin-top:20px;"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:0.85rem;color:var(--text-sub);">🔔 ' + _mlEsc(_MLT.notif) + '</summary>' + _renderPwaCTA() + _renderNotificationSection() + '</details>';
 
     if (_mylistTab === 'wantgo') {
-      var items = [];
-      Object.keys(favs).forEach(function(key) {
-        if (!visited[key]) items.push({ key: key, data: favs[key], type: 'fav' });
-      });
-      var groups = MylistDates.partition(items, MylistDates.taiwanDay());
-      var listHtml = groups.active.length || !groups.ended.length ? _renderMylistItems(groups.active, 'wantgo') : '';
-      if (groups.ended.length) {
-        listHtml += '<details style="margin-top:12px;"><summary style="cursor:pointer;color:var(--text-sub);font-size:0.75rem;">{% if current_lang == "zh" %}已結束的展覽{% elif current_lang == "ja" %}会期終了した展示{% else %}Ended exhibitions{% endif %} (' + groups.ended.length + ')</summary>' + _renderMylistItems(groups.ended, 'wantgo') + '</details>';
+      var groups = MylistDates.partition(wantItems, MylistDates.taiwanDay());
+      if (!groups.active.length && !groups.ended.length) {
+        content.innerHTML = tabs + '<div style="text-align:center;padding:48px 0;color:var(--text-light);"><p style="font-size:1rem;">' + _mlEsc(_MLT.empty) + '</p><p style="margin-top:8px;font-size:0.85rem;">' + _mlEsc(_MLT.emptyHint) + '</p><a href="/discover?lang=' + _MLL + '" style="display:inline-block;margin-top:16px;padding:12px 20px;border-radius:999px;background:#2e7d32;color:#fff;font-weight:700;text-decoration:none;">🧭 ' + _mlEsc(_MLT.emptyHint) + '</a></div>' + tail;
+        return;
       }
-      content.innerHTML = tabs + listHtml + _renderPwaCTA() + _renderNotificationSection();
+      var regionCounts = {}, byRegion = {};
+      groups.active.forEach(function(it) {
+        var r = (it.data && it.data.region) || 'other';
+        regionCounts[r] = (regionCounts[r] || 0) + 1;
+        (byRegion[r] = byRegion[r] || []).push({item: it, end: _mlEnd(it)});
+      });
+      if (_mylistRegion !== 'all' && !byRegion[_mylistRegion]) _mylistRegion = 'all';
+      var pref = ''; try { pref = localStorage.getItem('taiwan_art_mylist_pref_region') || ''; } catch (e) {}
+      var order = _mlRegionOrder(byRegion, pref);
+      // region chips
+      var chipBase = 'white-space:nowrap;min-height:40px;padding:0 14px;border-radius:999px;font-size:0.85rem;font-family:inherit;cursor:pointer;border:1px solid var(--border);';
+      var chips = '<div style="display:flex;gap:8px;overflow-x:auto;padding:12px 0;-webkit-overflow-scrolling:touch;">';
+      chips += '<button onclick="_mlSetRegion(\'all\')" style="' + chipBase + (_mylistRegion === 'all' ? 'background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700;' : 'background:var(--bg);color:var(--text-sub);') + '">' + _mlEsc(_MLT.all) + ' ' + groups.active.length + '</button>';
+      order.forEach(function(r) {
+        chips += '<button onclick="_mlSetRegion(\'' + _mlEsc(r) + '\')" style="' + chipBase + (_mylistRegion === r ? 'background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700;' : 'background:var(--bg);color:var(--text-sub);') + '">' + _mlEsc(_regionNames[r] || r) + ' ' + regionCounts[r] + '</button>';
+      });
+      chips += '</div>';
+      // ending soon across all regions
+      var soon = [];
+      groups.active.forEach(function(it) {
+        var st = _mlState(it.data || {});
+        if (st.status === 'ongoing' && st.daysLeft <= _ML_SOON_DAYS) soon.push({item: it, end: st.end});
+      });
+      soon.sort(function(a, b) { return a.end - b.end; });
+      var html = '';
+      if (soon.length) {
+        html += '<div style="margin:4px 0 12px;border:1px solid var(--ml-warn-border,#f5c6c2);background:rgba(198,40,40,0.08);border-radius:14px;padding:6px 14px 2px;">';
+        html += '<div style="font-size:0.85rem;font-weight:700;color:var(--red,#c62828);padding:8px 0 0;">⏰ ' + _mlEsc(_MLT.soon) + '</div>';
+        soon.forEach(function(x) { html += _mlRow(x.item, 'wantgo', {region: true, actions: false}); });
+        html += '</div>';
+      }
+      var shown = _mylistRegion === 'all' ? order : [_mylistRegion];
+      shown.forEach(function(r) {
+        var list = byRegion[r] || [];
+        var nearest = Math.min.apply(null, list.map(function(i){return i.end;}));
+        var today = MylistDates.taiwanDay();
+        var near = isFinite(nearest) ? '<span style="margin-left:auto;font-size:0.78rem;font-weight:700;color:' + ((nearest - today) <= _ML_SOON_DAYS ? 'var(--red,#c62828)' : 'var(--text-light)') + ';">' + _mlEsc(_MLT.nearest) + ' ' + _mlEsc(_MLT.daysLeft(nearest - today)) + '</span>' : '';
+        html += '<div style="display:flex;align-items:baseline;gap:8px;padding:18px 0 6px;border-bottom:2px solid var(--text);"><b style="font-size:1.1rem;color:var(--text);">' + _mlEsc(_regionNames[r] || r) + '</b><span style="font-size:0.8rem;color:var(--text-light);">' + _mlEsc(_MLT.n(list.length)) + '</span>' + near + '</div>';
+        list.forEach(function(x) { html += _mlRow(x.item, 'wantgo', {region: false, actions: true}); });
+      });
+      if (groups.ended.length) {
+        html += '<details style="margin-top:16px;"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--text-sub);font-size:0.85rem;">' + _mlEsc(_MLT.ended) + ' (' + groups.ended.length + ')</summary>' + _renderMylistItems(groups.ended, 'wantgo') + '</details>';
+      }
+      content.innerHTML = tabs + chips + html + tail;
     } else {
       // Visited tab: include archive exhibitions too
-      content.innerHTML = tabs + '<p style="text-align:center;color:var(--text-light);padding:1rem 0;font-size:0.75rem;">{% if current_lang == "zh" %}載入中...{% elif current_lang == "ja" %}読み込み中...{% else %}Loading...{% endif %}</p>';
+      content.innerHTML = tabs + '<p style="text-align:center;color:var(--text-light);padding:1rem 0;">' + _mlEsc(_MLT.loading) + '</p>';
       _fetchArchive(function(archiveData) {
         var items = [];
         var visitedKeys = Object.keys(visited);
         var seenKeys = new Set();
-        // First: visited items from favs/current data
         visitedKeys.forEach(function(key) {
           var vEntry = visited[key];
           var vDate = (typeof vEntry === 'string') ? vEntry : (vEntry && vEntry.date ? vEntry.date : '');
@@ -1445,7 +1572,6 @@
           items.push({ key: key, data: data, type: 'visited', date: vDate });
           seenKeys.add(key);
         });
-        // Then: archive items that match visited keys (enrich with archive data)
         archiveData.forEach(function(arch) {
           var archKey = (arch.key || '').replace(/[^a-zA-Z0-9一-鿿㐀-䶿]/g, '_');
           if (visited[archKey] && !seenKeys.has(archKey)) {
@@ -1454,66 +1580,18 @@
             items.push({ key: archKey, data: { title: arch.title_zh || arch.title_en, museum: arch.museum, dates: arch.dates, region: arch.region || '' }, type: 'visited', date: aDate });
           }
         });
-        // Sort by date visited (newest first)
         items.sort(function(a,b) { return (b.date||'') > (a.date||'') ? 1 : -1; });
-        content.innerHTML = tabs + _renderMylistItems(items, 'visited') + _renderPwaCTA() + _renderNotificationSection();
+        content.innerHTML = tabs + _renderMylistItems(items, 'visited') + tail;
       });
     }
   }
 
-  var _regionNames = {{ region_names_json | safe }};
-
   function _renderMylistItems(items, tab) {
     if (items.length === 0) {
-      var emptyMsg = tab === 'wantgo'
-        ? '{% if current_lang == "zh" %}還沒有想去的展覽{% elif current_lang == "ja" %}行きたい展示はまだありません{% else %}No exhibitions saved yet{% endif %}'
-        : '{% if current_lang == "zh" %}還沒有觀展紀錄{% elif current_lang == "ja" %}観た展示はまだありません{% else %}No exhibitions seen yet{% endif %}';
-      return '<p style="text-align:center;color:var(--text-light);padding:2rem 0;">' + emptyMsg + '</p>';
+      return '<p style="text-align:center;color:var(--text-light);padding:2rem 0;">' + _mlEsc(tab === 'wantgo' ? _MLT.empty : _MLT.emptySeen) + '</p>';
     }
-    // Group by region
-    var byRegion = {};
-    items.forEach(function(item) {
-      var r = (item.data && item.data.region) || 'other';
-      if (!byRegion[r]) byRegion[r] = [];
-      byRegion[r].push(item);
-    });
-
     var html = '';
-    Object.keys(byRegion).forEach(function(region) {
-      var regionLabel = _regionNames[region] || region;
-      html += '<div style="font-size:0.72rem;font-weight:600;color:var(--text-sub);margin-top:12px;margin-bottom:4px;">▸ ' + regionLabel + '</div>';
-      byRegion[region].forEach(function(item) {
-        var f = item.data;
-        var dateStr = item.date ? new Date(item.date).toLocaleDateString() : '';
-        html += '<div style="padding:8px 0;border-bottom:1px solid var(--border);">';
-        // Title as link to detail page
-        if (f.url) {
-          html += '<a href="' + f.url + '" style="font-weight:600;font-size:0.82rem;color:var(--text);text-decoration:none;display:block;">' + (f.title || item.key) + '</a>';
-        } else {
-          html += '<div style="font-weight:600;font-size:0.82rem;">' + (f.title || item.key) + '</div>';
-        }
-        html += '<div style="font-size:0.7rem;color:var(--text-light);margin-top:2px;">';
-        if (f.museum) html += f.museum;
-        if (f.museum && f.dates) html += ' · ';
-        if (f.dates) html += f.dates;
-        // Calculate days left using the Taiwan calendar.
-        if (f.dates && tab === 'wantgo') {
-          var status = MylistDates.classify(f.dates, MylistDates.taiwanDay());
-          if (status.status === 'ongoing' && status.daysLeft <= 14) {
-            var daysLeft = status.daysLeft;
-            html += ' <span style="color:var(--red);font-weight:600;">{% if current_lang == "zh" %}剩' + daysLeft + '天{% elif current_lang == "ja" %}残り' + daysLeft + '日{% else %}' + daysLeft + 'd left{% endif %}</span>';
-          }
-        }
-        html += '</div>';
-        if (dateStr && tab === 'visited') html += '<div style="font-size:0.65rem;color:var(--text-light);margin-top:2px;">{% if current_lang == "zh" %}觀展日{% elif current_lang == "ja" %}観覧日{% else %}Visited{% endif %}: ' + dateStr + '</div>';
-        if (f.event && tab === 'wantgo') html += '<div style="font-size:0.65rem;color:#6c5ce7;margin-top:2px;">📅 ' + f.event + '</div>';
-        html += '<div style="margin-top:4px;display:flex;gap:10px;align-items:center;">';
-        if (tab === 'wantgo') html += '<a href="#" onclick="markVisitedFromMylist(\'' + item.key.replace(/'/g, "\\'") + '\');return false;" style="font-size:0.68rem;color:#2e7d32;text-decoration:none;">✓ {% if current_lang == "zh" %}已看{% elif current_lang == "ja" %}観た{% else %}Seen{% endif %}</a>';
-        if (f.museum) html += '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(f.museum) + '" target="_blank" rel="noopener" style="font-size:0.68rem;color:var(--text-sub);text-decoration:none;">📍 {% if current_lang == "zh" %}地圖{% elif current_lang == "ja" %}地図{% else %}Map{% endif %}</a>';
-        html += '<a href="#" onclick="removeFromMylist(\'' + item.key.replace(/'/g, "\\'") + '\',\'' + item.type + '\');return false;" style="font-size:0.68rem;color:var(--red);text-decoration:none;">{% if current_lang == "zh" %}移除{% elif current_lang == "ja" %}削除{% else %}Remove{% endif %}</a>';
-        html += '</div></div>';
-      });
-    });
+    items.forEach(function(item) { html += _mlRow(item, tab, {region: true, actions: true}); });
     return html;
   }
 
