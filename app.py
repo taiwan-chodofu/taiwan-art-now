@@ -722,6 +722,7 @@ def index():
         todays_events=todays_events,
         current_lang=lang,
         region_names_json=json.dumps(region_names, ensure_ascii=False),
+        region_alias_json=json.dumps({_n: _rid for _rid, _rd in master.get("regions", {}).items() for _n in set(v for v in _rd.values() if isinstance(v, str) and v)}, ensure_ascii=False),
         museum_name_to_id_json=json.dumps(museum_name_to_id, ensure_ascii=False),
         holiday_today=holiday_today,
         last_updated=last_updated,
