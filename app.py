@@ -3230,5 +3230,22 @@ def editorial_exhibition_001():
     return redirect("/search?q=100%E6%AD%B2&lang=zh", code=302)
 
 
+def _warm_exhibition_cache():
+    """Build the exhibition cache right after the process starts, so the first visitor
+    after a deploy/restart does not pay for a synchronous scrape (cache.json is not
+    in git, so every fresh deploy starts without it; on Render's small CPU that first
+    request took several seconds)."""
+    try:
+        fetch_all_exhibitions()
+        _load_master()
+    except Exception as exc:  # warm-up must never break startup
+        print(f"cache warm-up skipped: {exc}")
+
+
+if os.environ.get("RENDER"):  # Render sets RENDER=true; keep tests/local runs unaffected
+    import threading as _threading
+    _threading.Thread(target=_warm_exhibition_cache, daemon=True).start()
+
+
 if __name__ == "__main__":
     app.run(debug=True, port=5050)
