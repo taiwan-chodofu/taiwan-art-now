@@ -1047,8 +1047,7 @@
   </style>
 
   <main>
-{% include 'editorial_card.html' %}
-    <div class="empty-state" id="emptyState">No results matching filters</div>
+<div class="empty-state" id="emptyState">No results matching filters</div>
 
     {% for region in regions %}
     <section class="region-section" id="region-{{ region.id }}" data-region="{{ region.id }}">
