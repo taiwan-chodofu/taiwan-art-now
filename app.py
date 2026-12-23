@@ -2,7 +2,7 @@
 
 from scripts.exhibition_link_policy import exhibition_link
 from scripts.display_dates import recently_added as _recently_added, latest_update_date
-from flask import Flask, render_template, request, Response, abort, jsonify
+from flask import Flask, render_template, request, Response, abort, jsonify, make_response
 from scraper import fetch_all_exhibitions, MUSEUMS
 from werkzeug.middleware.proxy_fix import ProxyFix
 from urllib.parse import urlencode
@@ -1023,6 +1023,80 @@ def _mix_ending_soon(cards, rng=None, window=8, limit=3, days=7):
         head.insert(rng.randint(0, len(head)), c)
     cards[:] = head + tail
     return cards
+
+
+_SHARE_LABELS = {
+    "zh": {"title": "朋友分享的想去展覽", "note": "任何拿到這個網址的人都能看到這份清單。這裡只顯示想去的展覽。",
+           "empty": "找不到這些展覽（可能已下架）", "cta": "看更多展覽", "ended": "已結束",
+           "days_left": lambda d: "最後一天" if d == 0 else "剩%d天" % d},
+    "ja": {"title": "友だちが共有した「行きたい」展示", "note": "このURLを知っている人は誰でもこのリストを見られます。表示するのは「行きたい」展示のみです。",
+           "empty": "該当する展示が見つかりません（掲載が終了した可能性があります）", "cta": "もっと展示を見る", "ended": "会期終了",
+           "days_left": lambda d: "最終日" if d == 0 else "残り%d日" % d},
+    "en": {"title": "Exhibitions a friend wants to see", "note": "Anyone with this URL can view this list. Only 'want to go' exhibitions are shown.",
+           "empty": "These exhibitions could not be found (they may have been removed).", "cta": "Browse more exhibitions", "ended": "Ended",
+           "days_left": lambda d: "Last day" if d == 0 else "%dd left" % d},
+}
+_SHARE_MAX_KEYS = 60
+
+
+def _share_hash(normalized_key):
+    """FNV-1a 32bit over UTF-16 code units, base36. Must match _mlShareHash in index.html."""
+    h = 0x811C9DC5
+    data = normalized_key.encode("utf-16-le")
+    for i in range(0, len(data), 2):
+        h ^= data[i] | (data[i + 1] << 8)
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out = ""
+    while True:
+        out = digits[h % 36] + out
+        h //= 36
+        if h == 0:
+            return out
+
+
+@app.route("/shared-list")
+def shared_list():
+    """Read-only, stateless, noindex view of a shared 'want to go' list.
+    The URL carries only short hashes of public exhibition keys; nothing is stored."""
+    import re as _re
+    lang = request.args.get("lang", "zh")
+    if lang not in _SHARE_LABELS:
+        lang = "zh"
+    wanted = []
+    for tok in (request.args.get("k", "") or "")[:1200].split(","):
+        tok = tok.strip().lower()
+        if _re.fullmatch(r"[0-9a-z]{1,8}", tok) and tok not in wanted:
+            wanted.append(tok)
+        if len(wanted) >= _SHARE_MAX_KEYS:
+            break
+    master = _load_master()
+    museum_by_id = {m["id"]: m for m in master["museums"]}
+    items = []
+    if wanted:
+        wanted_set = set(wanted)
+        idx_by_museum = {}
+        for ex in fetch_all_exhibitions():
+            mid = ex.get("museum", "")
+            idx = idx_by_museum.get(mid, 0)
+            idx_by_museum[mid] = idx + 1
+            norm = _re.sub(r"[^a-zA-Z0-9\u4e00-\u9fff\u3400-\u4dbf]", "_", _stable_key(mid, ex))
+            if _share_hash(norm) not in wanted_set:
+                continue
+            _, _, end_dt = _normalize_dates(ex.get("dates", ""))
+            m = museum_by_id.get(mid, {})
+            items.append({
+                "title": _get_display_title(ex, lang),
+                "museum": _get_localized(m.get("name", {}), lang) or mid,
+                "dates": _normalize_dates(ex.get("dates", ""))[0],
+                "days_left": _calc_days_left(end_dt),
+                "detail_url": exhibition_link(ex, lang, legacy_index=idx),
+            })
+        items.sort(key=lambda i: (i["days_left"] is None or i["days_left"] < 0, i["days_left"] if i["days_left"] is not None else 10**6))
+    resp = make_response(render_template("shared_list.html", labels=_SHARE_LABELS[lang], items=items, current_lang=lang))
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.route("/discover")

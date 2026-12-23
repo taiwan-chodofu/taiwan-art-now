@@ -1229,6 +1229,7 @@
       <div style="max-width:640px; margin:0 auto; display:flex; align-items:center; gap:10px; padding:10px 16px;">
         <button type="button" onclick="document.getElementById('favsModal').style.display='none'" aria-label="{% if current_lang == 'zh' %}返回{% elif current_lang == 'ja' %}戻る{% else %}Back{% endif %}" style="width:44px; height:44px; border-radius:50%; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:1.2rem; cursor:pointer;">←</button>
         <h3 style="flex:1; font-size:1.1rem; font-weight:700;">{% if current_lang == 'zh' %}收藏展覽{% elif current_lang == 'ja' %}お気に入り{% else %}Saved Exhibitions{% endif %}</h3>
+        <button type="button" id="mylistShareBtn" onclick="shareMylist()" aria-label="{% if current_lang == 'zh' %}分享想去清單{% elif current_lang == 'ja' %}「行きたい」を共有{% else %}Share want-to-go list{% endif %}" style="min-height:44px; padding:0 14px; border-radius:999px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:.85rem; font-weight:600; cursor:pointer; font-family:inherit;">↗ {% if current_lang == 'zh' %}分享{% elif current_lang == 'ja' %}共有{% else %}Share{% endif %}</button>
       </div>
     </div>
     <div id="favsContent" style="max-width:640px; margin:0 auto; padding:0 16px 120px; font-size:0.9rem; color:var(--text-sub);"></div>
@@ -1444,6 +1445,29 @@
     var el = f && f.museum ? document.getElementById('museum-' + f.museum) : null;
     var id = el && el.getAttribute('data-region');
     return id || 'other';
+  }
+  function _mlShareHash(s) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(36);
+  }
+  function shareMylist() {
+    var favs = _getFavs(), visited = _getVisited(), today = MylistDates.taiwanDay(), ks = [];
+    Object.keys(favs).forEach(function(key) {
+      if (visited[key]) return;
+      var st = MylistDates.classify(favs[key].dates, today);
+      if (st.status === 'ended') return;
+      ks.push(_mlShareHash(_normalizeKey(key)));
+    });
+    var T = {zh:{none:'沒有可分享的想去展覽', warn:'任何拿到這個網址的人都能看到這份清單（只含想去的展覽）。', copied:'已複製分享網址', title:'我想去的展覽'},
+             ja:{none:'共有できる「行きたい」展示がありません', warn:'このURLを知っている人は誰でもこのリストを見られます（「行きたい」のみ）。', copied:'共有URLをコピーしました', title:'行きたい展示リスト'},
+             en:{none:'Nothing to share yet', warn:'Anyone with this URL can view this list (want-to-go only).', copied:'Share link copied', title:'Exhibitions I want to see'}}[_MLL] || {};
+    if (!ks.length) { alert(T.none); return; }
+    var url = location.origin + '/shared-list?lang=' + _MLL + '&k=' + ks.slice(0, 60).join(',');
+    if (!confirm(T.warn)) return;
+    if (navigator.share) { navigator.share({title: T.title, url: url}).catch(function(){}); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(function(){ alert(T.copied); }); }
+    else { prompt(T.copied, url); }
   }
   function _mlState(f) { return MylistDates.classify(f.dates, MylistDates.taiwanDay()); }
   function _mlPill(st) {
