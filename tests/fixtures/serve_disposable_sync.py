@@ -125,7 +125,7 @@ def serve(cert, key):
         region = {"id": "r1", "name": "Synthetic Region", "museums": [museum]}
         return render_template("index.html", current_lang=request.args.get("lang", "ja"),
             regions=[region], closing_soon=[], todays_events=[], labels={},
-            region_names_json="{}", museum_name_to_id_json="{}",
+            region_names_json="{}", region_alias_json="{}", museum_name_to_id_json="{}",
             holiday_today=None, last_updated="2026-01-01")
 
     @app.get("/actual-discover")
