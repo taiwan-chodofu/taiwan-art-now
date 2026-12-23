@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ labels.title }} | Taiwan Art Now</title>
+  <style>
+    :root { --bg:#fff; --text:#111; --text-sub:#666; --text-light:#999; --border:#e8e8e8; --tag-bg:#f5f5f3; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#161616; --text:#eee; --text-sub:#aaa; --text-light:#888; --border:#333; --tag-bg:#262626; } }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: "Noto Sans TC","Noto Sans JP",-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; font-size:15px; }
+    main { max-width:640px; margin:0 auto; padding:20px 16px 80px; }
+    h1 { font-size:1.2rem; margin-bottom:4px; }
+    .note { font-size:.78rem; color:var(--text-light); margin-bottom:16px; }
+    .row { display:block; padding:14px 0; border-bottom:1px solid var(--border); color:inherit; text-decoration:none; }
+    .row b { display:block; font-size:1rem; line-height:1.4; }
+    .row small { display:block; margin-top:4px; font-size:.78rem; color:var(--text-sub); }
+    .pill { display:inline-block; margin-top:6px; font-size:.75rem; font-weight:700; padding:3px 10px; border-radius:999px; background:var(--tag-bg); }
+    .pill.soon { background:rgba(198,40,40,.12); color:#c62828; }
+    .empty { padding:40px 0; text-align:center; color:var(--text-light); }
+    .cta { display:inline-block; margin-top:24px; padding:12px 20px; border-radius:999px; background:#2e7d32; color:#fff; font-weight:700; text-decoration:none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>♡ {{ labels.title }}</h1>
+  <p class="note">{{ labels.note }}</p>
+  {% for it in items %}
+  <a class="row" href="{{ it.detail_url }}">
+    <b>{{ it.title }}</b>
+    <small>{{ it.museum }}{% if it.dates %} ・ {{ it.dates }}{% endif %}</small>
+    {% if it.days_left is not none and it.days_left >= 0 %}<span class="pill{% if it.days_left <= 14 %} soon{% endif %}">{{ labels.days_left(it.days_left) }}</span>{% elif it.days_left is not none %}<span class="pill">{{ labels.ended }}</span>{% endif %}
+  </a>
+  {% else %}
+  <p class="empty">{{ labels.empty }}</p>
+  {% endfor %}
+  <a class="cta" href="/?lang={{ current_lang }}">{{ labels.cta }}</a>
+</main>
+</body>
+</html>
