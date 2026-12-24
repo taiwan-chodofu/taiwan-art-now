@@ -1986,3 +1986,13 @@
 [SHARED LINK] 2 exhibitions share link: https://www.mezzoart.net/展覽-exhibitions
 [MIXED LANGUAGE IN ZH] yuhsiu: '光をなぞる｜浮現的形' description field contains Japanese kana
 [MIXED LANGUAGE IN ZH] piecetw: '姿態、距離、視角，乃至於天氣：王文伶創作個展' description field contains Japanese kana
+
+--- Validation 2026-12-25 05:43 ---
+[SHARED LINK] 4 exhibitions share link: https://kdmofa.tnua.edu.tw
+[SHARED LINK] 2 exhibitions share link: https://ncpi.ntmofa.gov.tw/
+[SHARED LINK] 2 exhibitions share link: https://artemperor.tw/tidbits
+[SHARED LINK] 2 exhibitions share link: https://event.culture.tw/mocweb/reg/NTM/Detail.init.ctr?actI
+[SHARED LINK] 2 exhibitions share link: https://www.instagram.com/neverland.gallery/p/Dg5Z5dfDS7U/
+[SHARED LINK] 2 exhibitions share link: https://www.mezzoart.net/展覽-exhibitions
+[MIXED LANGUAGE IN ZH] yuhsiu: '光をなぞる｜浮現的形' description field contains Japanese kana
+[MIXED LANGUAGE IN ZH] piecetw: '姿態、距離、視角，乃至於天氣：王文伶創作個展' description field contains Japanese kana

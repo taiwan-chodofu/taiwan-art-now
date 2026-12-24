@@ -2449,48 +2449,6 @@
       ]
     },
     {
-      "museum": "zegallery",
-      "title_zh": "多年以後…2026趙世琛個展",
-      "title_en": "Many Years Later… 2026 Shih-Chen Chao Solo Exhibition",
-      "title_ja": "多年以後…2026趙世琛個展",
-      "dates": "2026.11.30 – 2026.12.24",
-      "location": "清華大學竹師藝術空間",
-      "link": "https://www.instagram.com/nhcue_artspace/",
-      "description": "馬奎斯《百年孤寂》開篇首句「多年以後，當他面對行刑隊伍時，奧利亞諾．布恩迪亞上校會想起他父親帶他見識冰塊的那個遙遠的午後」，以一句話啟動了四個時刻：回憶的起點、面對行刑隊伍的終點、所回想的過去，以及敘事者說出這段話的當下。本展援引並探索這種將時間如麻花繩擰住而後解開的操作。展覽處理的是「物」與「語」兩字拆開理解的問題——乘著時間之箭邁向熵增的「物」（stuff），與回述往昔、以負熵為食的「語」（narrative）。展覽仰賴的不只是文字，而是包含物件、空間、文字、影像與身體行為，在多種媒介的碰撞與互文之下，擰住多條時間線，再將這些時間之箭射出。",
-      "description_en": "The opening line of García Márquez's \"One Hundred Years of Solitude\" — \"Many years later, as he faced the firing squad, Colonel Aureliano Buendía was to remember that distant afternoon when his father took him to see ice\" — sets four moments in motion in a single sentence: the point from which memory is counted, the moment of facing the firing squad, the remembered past, and the moment the narrator speaks. This exhibition draws on and explores this operation of twisting time like a rope and then untwisting it. It treats the problem of \"stuff\" and \"narrative\" as two separate terms — matter riding the arrow of time toward increasing entropy, and narrative, which feeds on negative entropy by recounting the past. The exhibition relies not only on text but on objects, space, text, image and bodily performance, twisting multiple timelines together through the collision and interweaving of media before firing these arrows of time back out.",
-      "description_ja": "ガルシア・マルケス『百年の孤独』の冒頭の一文――「後年、銃殺隊の前に立たされたとき、アウレリャノ・ブエンディア大佐は、父親に連れられて初めて氷を見にいった、あの遠い日の午後を思い出すことになる」――は、一文で四つの時点を動かし始める。記憶の起点、銃殺隊に向き合う終点、そこで思い出される過去、そして語り手がその言葉を語る瞬間である。本展は、こうした時間を縄のように撚り、また解くという操作を援用し、探求する。展覧会が扱うのは、「物」と「語」という二つの文字を分けて理解する問題――時間の矢に乗って熵の増大へ向かう「物（モノ）」と、負のエントロピーを食べて過去を語り直す「語（ナラティブ）」である。本展は文字だけに依らず、物、空間、文字、映像、身体的行為を含み、複数のメディアの衝突と相互テクスト性のもとで、複数の時間線を撚り合わせ、それらの時間の矢を再び放つ。",
-      "artists": [
-        "趙世琛 Shih-Chen Chao"
-      ],
-      "added_at": "2026-11-18T14:48:56.009469+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/12/08",
-          "time": "10:00",
-          "title_zh": "開幕",
-          "title_en": "Opening",
-          "title_ja": "オープニング",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.instagram.com/nhcue_artspace/"
-        },
-        {
-          "type": "performance",
-          "date": "2026/12/08",
-          "time": "14:00",
-          "title_zh": "行為表演",
-          "title_en": "Performance",
-          "title_ja": "パフォーマンス",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.instagram.com/nhcue_artspace/"
-        }
-      ]
-    },
-    {
       "museum": "rung",
       "title_zh": "張淳雅個展《散步路徑 Walking Path》",
       "title_en": "Chang Chun-Ya: Walking Path",
@@ -3142,25 +3100,6 @@
       "description_en": "Nostalgia has a peculiar way of transforming the ordinary. Through six interconnected themes—Innocence, Belonging, Nostalgia, Grief, Acceptance, and Hope—Taiwanese American artist Jess Lin reflects on growing up between cultures and how memories shift and take on new meaning as we grow.",
       "description_ja": "懐かしさには、ありふれた日常を特別なものに変える不思議な力がある。台湾系アメリカ人アーティストのJess Linは「純真」「帰属」「懐かしさ」「喪失」「受容」「希望」という6つのテーマを通じて、異文化のあいだで育った経験と、記憶が成長とともに新たな意味を帯びていく様を描く。",
       "added_at": "2026-12-04T20:30:00.000000+09:00"
-    },
-    {
-      "museum": "dactw",
-      "title_zh": "【意識之間】",
-      "title_en": "(On)Conscious",
-      "title_ja": "【意識のあいだ】(On)Conscious",
-      "dates": "2026.11.30 – 2026.12.24",
-      "location": "台灣數位藝術中心",
-      "link": "https://artemperor.tw/tidbits/20735",
-      "artists": [
-        "葉信萱 Hsin-Hsuan Yeh",
-        "黃偉軒 Wei-Hsuan Huang",
-        "Amit Palgi",
-        "Matunda Groenendijk"
-      ],
-      "description": "《意識之間》集結三組藝術家的XR作品，邀請觀者以雙手手勢、赤腳觸感及目光凝視，重新回到當下。免費入場，採線上預約（平日開放）。",
-      "description_en": "(On)Conscious brings together three XR works by Hsin-Hsuan Yeh, Wei-Hsuan Huang, and Amit Palgi & Matunda Groenendijk, inviting visitors back into the present moment through hand gestures, barefoot touch, and sustained gaze. Free admission by online reservation (weekdays only).",
-      "description_ja": "《意識のあいだ》は、葉信萱、黄偉軒、Amit Palgi & Matunda Groenendijkによる3組のXR作品を集めた展覧会。手の動き、裸足で感じる触覚、まなざしを通じて、観客を「今この瞬間」へと引き戻す。入場無料、要オンライン予約（平日のみ）。",
-      "added_at": "2026-12-04T20:31:00.000000+09:00"
     },
     {
       "museum": "wer",
@@ -4846,25 +4785,6 @@
         "簡莉芸"
       ],
       "added_at": "2026-12-22T01:25:29+08:00"
-    },
-    {
-      "museum": "ocac",
-      "title_zh": "秘密造屋（一些作品分享）",
-      "title_en": "",
-      "title_ja": "",
-      "dates": "2026.12.24",
-      "location": "打開-當代藝術工作站",
-      "link": "https://www.facebook.com/events/1154699900534287/",
-      "description": "陳琬尹與許哲瑜在平安夜放映一件錄像作品，並討論兩處與台灣原子能發展史有關的廢棄設施：一棟被灌入大量水泥、化為巨大石塊的實驗室，以及一座據傳被丟棄於湖底的粒子加速器。活動由沈柏逸主持對談，現場有酒。時間：2026年12月24日（四）19:00–21:00。地點：打開−當代藝術工作站（台北市大同區甘州街25號）。主持人：沈柏逸。",
-      "description_en": "On Christmas Eve, Chen Wan-Yin and Hsu Che-Yu screen a video work and discuss two abandoned facilities tied to the history of Taiwan's atomic energy development: a laboratory filled with so much concrete that it has become a giant block of stone, and a particle accelerator said to have been dumped at the bottom of a lake. Shen Po-Yi hosts the conversation, and drinks are served. Date: Thursday, 24 December 2026, 19:00–21:00. Venue: Open Contemporary Art Center (OCAC), No. 25, Ganzhou St., Datong Dist., Taipei.",
-      "artists": [
-        "陳琬尹",
-        "許哲瑜"
-      ],
-      "description_ja": "クリスマスイブに、陳琬尹（Chen Wan-Yin）と許哲瑜（Hsu Che-Yu）が映像作品を上映し、台湾の原子力開発史に関わる2か所の廃墟施設について語る。大量のコンクリートを流し込まれて巨大な岩塊と化した実験室と、湖底に捨てられたと伝えられる粒子加速器である。進行は沈柏逸（Shen Po-Yi）による対談形式で、会場では酒も提供される。日時：2026年12月24日（木）19:00–21:00。会場：打開-當代藝術工作站（台北市大同區甘州街25號）。",
-      "status": "upcoming",
-      "added_at": "2026-12-23T14:56:24+08:00",
-      "type": "performance"
     }
   ]
 }
