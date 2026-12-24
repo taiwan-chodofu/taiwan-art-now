@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ labels.title }} | Taiwan Art Now</title>
+  <style>
+    :root { --bg:#fff; --text:#111; --text-sub:#666; --text-light:#999; --border:#e8e8e8; --tag-bg:#f5f5f3; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#161616; --text:#eee; --text-sub:#aaa; --text-light:#888; --border:#333; --tag-bg:#262626; } }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: "Noto Sans TC","Noto Sans JP",-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; font-size:15px; }
+    main { max-width:640px; margin:0 auto; padding:20px 16px 80px; }
+    h1 { font-size:1.2rem; margin-bottom:4px; }
+    .lead { font-size:.82rem; color:var(--text-sub); margin-bottom:16px; }
+    form { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px; }
+    label { font-size:.75rem; color:var(--text-sub); display:block; }
+    input, select { width:100%; min-height:44px; padding:8px 10px; font-size:16px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text); }
+    .full { grid-column:1 / -1; }
+    button { grid-column:1 / -1; min-height:46px; border:0; border-radius:999px; background:#2e7d32; color:#fff; font-weight:700; font-size:1rem; }
+    .hint { font-size:.72rem; color:var(--text-light); margin-bottom:18px; }
+    .day { margin-top:22px; }
+    .day summary { cursor:pointer; padding:8px 0; border-bottom:2px solid var(--text); list-style:none; }
+    .day summary::-webkit-details-marker { display:none; }
+    .day h2 { font-size:1rem; }
+    .holiday { display:inline-block; margin-top:6px; font-size:.75rem; padding:2px 10px; border-radius:999px; background:var(--tag-bg); }
+    .venue { padding:12px 0; border-bottom:1px solid var(--border); }
+    .venue b { display:block; font-size:.95rem; }
+    .venue a { display:block; padding:6px 0; color:inherit; text-decoration:none; font-size:.9rem; line-height:1.4; }
+    .venue small { color:var(--text-sub); font-size:.75rem; }
+    .empty, .closed { padding:10px 0; font-size:.8rem; color:var(--text-light); }
+    .cta { display:inline-block; margin-top:28px; padding:12px 20px; border-radius:999px; background:var(--tag-bg); color:var(--text); font-weight:700; text-decoration:none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>🗓 {{ labels.title }}</h1>
+  <p class="lead">{{ labels.lead }}</p>
+  <form method="get" action="/plan">
+    <input type="hidden" name="lang" value="{{ current_lang }}">
+    <div><label for="f">{{ labels.from }}</label><input id="f" type="date" name="from" value="{{ first.isoformat() }}"></div>
+    <div><label for="t">{{ labels.to }}</label><input id="t" type="date" name="to" value="{{ last.isoformat() }}"></div>
+    <div class="full"><label for="r">{{ labels.region }}</label>
+      <select id="r" name="region">
+        <option value="">{{ labels.pick }}</option>
+        {% for rid, rname in regions %}<option value="{{ rid }}"{% if rid == region %} selected{% endif %}>{{ rname }}</option>{% endfor %}
+      </select></div>
+    <button type="submit">{{ labels.go }}</button>
+  </form>
+  <p class="hint">{{ labels.max }}</p>
+  {% if not region %}<p class="empty">{{ labels.pick_note }}</p>{% endif %}
+  {% for d in days %}
+  <details class="day"{% if loop.first %} open{% endif %}>
+    <summary><h2 style="display:inline">{{ d.date.strftime('%m/%d') }}（{{ ['月','火','水','木','金','土','日'][d.date.weekday()] if current_lang == 'ja' else (['一','二','三','四','五','六','日'][d.date.weekday()] if current_lang == 'zh' else ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d.date.weekday()]) }}）</h2> <small>{{ labels.count.format(n=d.venues|length) }}</small></summary>
+    {% if d.holiday %}<span class="holiday">{{ labels.holiday }}</span>{% endif %}
+    {% for v in d.venues %}
+    <div class="venue">
+      <b>{{ names.get(v.museum, v.museum) }}</b>
+      {% for it in v['items'] %}
+      <a href="{{ it.url }}">{{ it.title }}<br><small>{% if it.end %}{{ labels.ends.format(d=it.end.strftime('%m/%d')) }}{% else %}{{ labels.oneday }}{% endif %}</small></a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">{{ labels.none }}</p>
+    {% endfor %}
+    {% if d.closed_venues %}<p class="closed">{{ labels.closed }}{% for m in d.closed_venues %}{{ names.get(m, m) }}{% if not loop.last %}、{% endif %}{% endfor %}</p>{% endif %}
+  </details>
+  {% endfor %}
+  <a class="cta" href="/?lang={{ current_lang }}">{{ labels.back }}</a>
+</main>
+</body>
+</html>

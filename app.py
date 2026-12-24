@@ -1169,6 +1169,72 @@ def discover():
     )
 
 
+_PLAN_LABELS = {
+    "zh": {"pick": "選擇地區", "pick_note": "請先選擇地區，再查看行程。", "count": "{n} 處", "title": "行程規劃", "lead": "選擇日期與地區，列出每天可以看的展覽（已排除休館日與會期外）。",
+           "from": "開始", "to": "結束", "region": "地區", "all": "全部地區", "go": "查看行程",
+           "closed": "休館：", "none": "這天沒有符合的展覽", "holiday": "國定假日（開館時間請再確認）",
+           "ends": "至 {d}", "oneday": "僅此日", "max": "最多 14 天", "back": "回首頁"},
+    "ja": {"pick": "地域を選ぶ", "pick_note": "地域を選ぶと、日ごとのプランが表示されます。", "count": "{n}会場", "title": "旅程プランナー", "lead": "日付と地域を選ぶと、日ごとに観られる展示を並べます（休館日・会期外は除外）。",
+           "from": "開始日", "to": "終了日", "region": "地域", "all": "すべての地域", "go": "プランを見る",
+           "closed": "休館：", "none": "この日に観られる展示はありません", "holiday": "祝日（開館時間は要確認）",
+           "ends": "〜{d}", "oneday": "この日のみ", "max": "最大14日間", "back": "ホームへ"},
+    "en": {"pick": "Choose a region", "pick_note": "Choose a region to see the day-by-day plan.", "count": "{n} venues", "title": "Trip planner", "lead": "Pick dates and a region to see what you can visit each day (closed days and out-of-run shows are left out).",
+           "from": "From", "to": "To", "region": "Region", "all": "All regions", "go": "Show plan",
+           "closed": "Closed: ", "none": "Nothing to see on this day", "holiday": "Public holiday (check opening hours)",
+           "ends": "until {d}", "oneday": "this day only", "max": "up to 14 days", "back": "Home"},
+}
+
+
+@app.route("/plan")
+def trip_plan_page():
+    """旅程プランナー: 期間と地域から、日ごとに観られる展示を並べる（保存なし・GETのみ）。"""
+    from datetime import datetime, timezone, timedelta, date as _date
+    import trip_plan
+    lang = request.args.get("lang", "zh")
+    if lang not in _PLAN_LABELS:
+        lang = "zh"
+    master = _load_master()
+    venues = {m["id"]: m for m in master["museums"]}
+    today = datetime.now(timezone(timedelta(hours=8))).date()
+
+    def _d(name, default):
+        try:
+            return _date.fromisoformat(request.args.get(name, ""))
+        except ValueError:
+            return default
+    first = _d("from", today)
+    last = _d("to", first + timedelta(days=2))
+    if last < first:
+        last = first
+    region = request.args.get("region", "")
+    if region and region not in master.get("regions", {}):
+        region = ""
+
+    items = []
+    idx_by_museum = {}
+    for ex in fetch_all_exhibitions():
+        mid = ex.get("museum", "")
+        idx = idx_by_museum.get(mid, 0)
+        idx_by_museum[mid] = idx + 1
+        m = venues.get(mid)
+        if not m or (region and m.get("region") != region):
+            continue
+        _, s_dt, e_dt = _normalize_dates(ex.get("dates", ""))
+        items.append({
+            "museum": mid,
+            "title": _get_display_title(ex, lang),
+            "start": s_dt.date() if s_dt else None,
+            "end": e_dt.date() if e_dt else None,
+            "url": exhibition_link(ex, lang, legacy_index=idx),
+        })
+    days = trip_plan.build_plan(items, venues, first, last, _holiday_for_date) if region else []
+    names = {mid: (_get_localized(v.get("name", {}), lang) or mid) for mid, v in venues.items()}
+    regions = [(rid, _get_localized(rd, lang) or rid) for rid, rd in master.get("regions", {}).items()]
+    return render_template("plan.html", labels=_PLAN_LABELS[lang], days=days, names=names,
+                           regions=regions, region=region, first=first, last=last,
+                           current_lang=lang, canonical_url=_canonical_url())
+
+
 @app.route("/featured")
 def featured():
     """台新賞受賞アーティストの動向ページ。"""
