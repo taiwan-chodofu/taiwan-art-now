@@ -1452,6 +1452,7 @@
     return h.toString(36);
   }
   function shareMylist() {
+    if (typeof gtag === 'function') gtag('event', 'mylist_share_click', {});
     var favs = _getFavs(), visited = _getVisited(), today = MylistDates.taiwanDay(), ks = [];
     Object.keys(favs).forEach(function(key) {
       if (visited[key]) return;
@@ -2717,6 +2718,13 @@
     .more-sheet-lang-row a.active { font-weight: 700; background: var(--chip-active-bg); color: var(--chip-active-text); }
   </style>
 
+  <script>
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.more-sheet-item');
+    if (!a || typeof gtag !== 'function') return;
+    gtag('event', 'more_menu_click', { item: (a.getAttribute('href') || '').split('?')[0].replace(/^\//, '') || 'home' });
+  }, true);
+  </script>
   <div class="more-sheet-overlay" id="moreSheetOverlay" onclick="closeMoreMenu()"></div>
   <div class="more-sheet" id="moreSheet" role="dialog" aria-label="More">
     <div class="more-sheet-handle"></div>

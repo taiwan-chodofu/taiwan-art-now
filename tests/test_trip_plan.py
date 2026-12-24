@@ -61,6 +61,7 @@ class PageTests(unittest.TestCase):
             r = c.get(f"/plan?lang={lang}&from=2026-12-24&to=2026-12-26")
             self.assertEqual(r.status_code, 200, lang)
             self.assertIn("noindex", r.get_data(as_text=True))
+            self.assertIn('data-ga-page="plan"', r.get_data(as_text=True))
 
     def test_bad_input_falls_back(self):
         r = app_module.app.test_client().get("/plan?from=bad&to=worse&region=nope")
