@@ -3008,6 +3008,25 @@ def health():
     return "ok", 200
 
 
+@app.route("/health/db")
+def health_db():
+    """DB keep-alive: one trivial query so a free-tier database sees activity.
+    Never cached; reports ok/unavailable without exposing details."""
+    connector = app.config.get("TAN_PRIVATE_DB_CONNECT")
+    status, code = "unavailable", 503
+    if callable(connector):
+        try:
+            with connector() as conn, conn.cursor() as cur:
+                cur.execute("select 1")
+                cur.fetchone()
+            status, code = "ok", 200
+        except Exception:
+            app.logger.warning("DB keep-alive failed")
+    resp = make_response(status, code)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 def _update_one_artist_activity():
     """1アーティストのARTouch記事を更新する（ローテーション）。"""
     import urllib.parse
