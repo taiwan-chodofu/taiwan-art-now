@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
+  {% include '_ga.html' %}
   <title>{{ labels.title }} | Taiwan Art Now</title>
   <style>
     :root { --bg:#fff; --text:#111; --text-sub:#666; --text-light:#999; --border:#e8e8e8; --tag-bg:#f5f5f3; }
@@ -21,8 +22,9 @@
     .empty { padding:40px 0; text-align:center; color:var(--text-light); }
     .cta { display:inline-block; margin-top:24px; padding:12px 20px; border-radius:999px; background:#2e7d32; color:#fff; font-weight:700; text-decoration:none; }
   </style>
+<script defer src="{{ url_for('static', filename='js/page-analytics.js') }}"></script>
 </head>
-<body>
+<body data-ga-page="shared_list" data-ga-count="{{ items|length }}">
 <main>
   <h1>♡ {{ labels.title }}</h1>
   <p class="note">{{ labels.note }}</p>
