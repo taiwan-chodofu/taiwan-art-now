@@ -2983,13 +2983,28 @@ def sitemap_xml():
     return Response(xml, mimetype="application/xml")
 
 
+import threading as _artouch_threading
+_artouch_lock = _artouch_threading.Lock()
+_last_artouch_update = None
+_ARTOUCH_MIN_INTERVAL = 3600  # seconds
+
+
 @app.route("/health")
 def health():
     """ヘルスチェック用（cron ping向け軽量エンドポイント）。
     バックグラウンドで1アーティストのARTouch記事を更新する。"""
     import threading
-    t = threading.Thread(target=_update_one_artist_activity, daemon=True)
-    t.start()
+    import time as _time
+    global _last_artouch_update
+    now = _time.monotonic()
+    # Monitors ping every few minutes; the update is a slow outbound scrape
+    # that competes for the small CPU, so run it at most once per interval.
+    with _artouch_lock:
+        due = _last_artouch_update is None or now - _last_artouch_update >= _ARTOUCH_MIN_INTERVAL
+        if due:
+            _last_artouch_update = now
+    if due:
+        threading.Thread(target=_update_one_artist_activity, daemon=True).start()
     return "ok", 200
 
 
