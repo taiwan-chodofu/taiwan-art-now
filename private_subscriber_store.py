@@ -11,7 +11,7 @@ def _connect():
     url = os.environ.get("TAN_DATABASE_URL")
     if not url:
         raise RuntimeError("TAN_DATABASE_URL is required")
-    return psycopg.connect(url, connect_timeout=10)
+    return psycopg.connect(url, connect_timeout=3)
 
 def load_messenger():
     with _connect() as conn, conn.cursor() as cur:
