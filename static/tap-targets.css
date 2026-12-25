@@ -1,0 +1,19 @@
+/* Touch targets: at least 44px tall for the controls people actually tap.
+   Applies to touch devices only so desktop layouts are unchanged. Inline
+   links inside running text are intentionally left alone. */
+@media (pointer: coarse) {
+  .back-link, .maps-link, .ical-btn, .venue-link {
+    min-height: 44px; display: inline-flex; align-items: center;
+  }
+  /* header nav: an invisible padding enlarges the tap area without moving the layout */
+  nav.header-nav a { position: relative; }
+  nav.header-nav a::after { content: ''; position: absolute; inset: -10px -3px; }
+  .filter-chip, .actions button { min-height: 44px; }
+  /* Discover header and mode bar */
+  body > header > a:first-child, #langBtn, #modeHelpBtn, .mode-bar button {
+    min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  /* list rows */
+  .activity-item { padding-block: 12px; }
+  .article-link { padding-block: 13px; }
+}
