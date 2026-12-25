@@ -129,7 +129,7 @@ SNAP_JS="""()=>[...document.querySelectorAll('.ex-item[data-fav-key]')].map(i=>(
 def render_snapshot(browser,origin,favs,visited,mutate_html=None):
     """mutate_html (negative controls only) rewrites the served home-page HTML, e.g. to remove buttons or duplicate a card."""
     ctx=browser.new_context(viewport={"width":390,"height":844},service_workers="block")  # a page service worker would fetch outside the route gate
-    ctx.add_init_script("if(!localStorage.getItem('__seeded')){localStorage.setItem('__seeded','1');localStorage.setItem('taiwan_art_favs',%s);localStorage.setItem('taiwan_art_visited',%s);localStorage.setItem('taiwan_art_visited_before','1');}"%(json.dumps(json.dumps(favs)),json.dumps(json.dumps(visited))))
+    ctx.add_init_script("try{if(!localStorage.getItem('__seeded')){localStorage.setItem('__seeded','1');localStorage.setItem('taiwan_art_favs',%s);localStorage.setItem('taiwan_art_visited',%s);localStorage.setItem('taiwan_art_visited_before','1');}}catch(e){}"%(json.dumps(json.dumps(favs)),json.dumps(json.dumps(visited))))
     blocked=[]
     def gate(route):
         r=route.request

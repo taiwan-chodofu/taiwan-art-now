@@ -507,6 +507,39 @@ def _offsite_label(ex, master, lang):
     return override_text(venue_override(ex, master.get("regions")), lang)
 
 
+def _home_spotlight(exhibitions, master, lang):
+    """トップ用の注目枠: home_spotlight=true かつ fb_embed が有効な、会期が終わっていない展示を1件返す。"""
+    from datetime import datetime, timezone, timedelta
+    today = datetime.now(timezone(timedelta(hours=8))).date()
+    for ex in exhibitions:
+        if not ex.get("home_spotlight"):
+            continue
+        emb = _facebook_embed(ex.get("fb_embed"), compact=True)
+        if not emb:
+            continue
+        normalized, start_dt, end_dt = _normalize_dates(ex.get("dates", ""))
+        if end_dt and end_dt.date() < today:
+            continue
+        museum_id = ex.get("museum", "")
+        museum_exs = [e for e in exhibitions if e.get("museum") == museum_id]
+        try:
+            idx = museum_exs.index(ex)
+        except ValueError:
+            continue
+        museum_info = next((m for m in master.get("museums", []) if m.get("id") == museum_id), None)
+        venue = _get_localized(museum_info.get("name", {}), lang) if museum_info else ""
+        sep = "&" if "?" in exhibition_link(ex, lang, legacy_index=idx) else "?"
+        return {
+            "key": ex.get("title_zh", "") + "|" + museum_id,
+            "title": _get_display_title(ex, lang),
+            "dates": normalized,
+            "venue": venue,
+            "src": emb[0],
+            "detail_url": exhibition_link(ex, lang, legacy_index=idx) + sep + "from=home_spotlight",
+        }
+    return None
+
+
 @app.route("/")
 def index():
     """メインページ: 地域・カテゴリでグループ化して展覧会一覧を表示する。"""
@@ -728,6 +761,7 @@ def index():
         last_updated=last_updated,
         canonical_url=_canonical_url(),
         hreflang_links=_hreflang_links(),
+        spotlight=_home_spotlight(exhibitions, master, lang),
     )
 
 
@@ -1859,7 +1893,7 @@ _FB_EMBED_RE = re.compile(
 )
 
 
-def _facebook_embed(url):
+def _facebook_embed(url, compact=False):
     """Return (iframe_src, open_url, is_video) for a public Facebook reel/video/post URL, else None."""
     url = (url or "").strip().split("?", 1)[0] if "watch" not in (url or "") else (url or "").strip()
     if not url or not _FB_EMBED_RE.match(url):
@@ -1867,7 +1901,10 @@ def _facebook_embed(url):
     from urllib.parse import quote
     is_video = "/reel/" in url or "/videos/" in url or "/watch" in url
     kind = "video" if is_video else "post"
-    src = "https://www.facebook.com/plugins/%s.php?href=%s&show_text=true&width=500" % (kind, quote(url, safe=""))
+    if is_video:
+        src = "https://www.facebook.com/plugins/%s.php?href=%s&show_text=false&width=560&height=314" % (kind, quote(url, safe=""))
+    else:
+        src = "https://www.facebook.com/plugins/%s.php?href=%s&show_text=true&width=500" % (kind, quote(url, safe=""))
     return src, url, is_video
 
 
