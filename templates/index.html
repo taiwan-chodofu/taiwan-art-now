@@ -2297,6 +2297,7 @@
           }
         });
       });
+      if (window._expandAllRegionsIfFiltering) window._expandAllRegionsIfFiltering();
 
       sections.forEach(function(sec) {
         const rid = sec.getAttribute('data-region');
@@ -2422,6 +2423,33 @@
     applyFilters();
     if (activeCat !== 'all') toggleCatFilters();
 
+    // The page lists every region (~90 screens tall). On first load, with no
+    // filter and no #region-* deep link, keep only the first region open; the
+    // others open with a tap, and any active filter opens them all.
+    function _anyFilterActive() {
+      return activeRegion !== 'all' || activeCat !== 'all' || openOnly || hasExOnly || upcomingOnly || addedOnly || favsOnly || !!mylistMode;
+    }
+    function _setCollapsed(section, collapsed) {
+      section.classList.toggle('collapsed', collapsed);
+      var h = section.querySelector('.region-header');
+      if (h) h.setAttribute('aria-expanded', String(!collapsed));
+    }
+    var _autoExpanded = false;
+    window._expandAllRegionsIfFiltering = function() {
+      if (_anyFilterActive()) {
+        document.querySelectorAll('.region-section.collapsed').forEach(function(sec) { _autoExpanded = true; _setCollapsed(sec, false); });
+      } else if (_autoExpanded) {
+        // filters cleared: restore the compact default
+        _autoExpanded = false;
+        document.querySelectorAll('.region-section').forEach(function(sec, i) { if (i > 0) _setCollapsed(sec, true); });
+      }
+    };
+    (function() {
+      var hash = location.hash || '';
+      if (_anyFilterActive() || hash.indexOf('#region-') === 0) return;
+      document.querySelectorAll('.region-section').forEach(function(sec, i) { if (i > 0) _setCollapsed(sec, true); });
+    })();
+
     // Accordion: region header click toggles section
     document.querySelectorAll('.region-header').forEach(function(header) {
       var toggle = function() {
@@ -2437,6 +2465,22 @@
           toggle();
         }
       });
+    });
+  })();
+  </script>
+  <button type="button" id="toTopBtn" aria-label="{% if current_lang == 'zh' %}回到頂端{% elif current_lang == 'ja' %}ページの先頭へ{% else %}Back to top{% endif %}" style="display:none;position:fixed;right:16px;bottom:calc(var(--bn-h) + 16px + env(safe-area-inset-bottom, 0px));z-index:850;width:44px;height:44px;border-radius:50%;border:1px solid var(--border-dark, #ccc);background:var(--bg);color:var(--text);font-size:1.1rem;box-shadow:0 2px 10px rgba(0,0,0,0.18);cursor:pointer;">↑</button>
+  <script>
+  (function () {
+    var b = document.getElementById('toTopBtn'), shown = false, tick = false;
+    function update() {
+      tick = false;
+      var want = window.scrollY > 1200;
+      if (want !== shown) { shown = want; b.style.display = want ? 'block' : 'none'; }
+    }
+    window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
+    b.addEventListener('click', function () {
+      if (typeof gtag === 'function') gtag('event', 'back_to_top_click', {});
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   })();
   </script>
