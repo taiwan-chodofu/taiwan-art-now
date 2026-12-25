@@ -1854,6 +1854,23 @@ ARTIST_LABELS = {
 }
 
 
+_FB_EMBED_RE = re.compile(
+    r"^https://(www\.)?facebook\.com/(reel/\d+|watch/?\?v=\d+|[A-Za-z0-9_.\-]+/(videos|posts)/[A-Za-z0-9_\-]+)/?$"
+)
+
+
+def _facebook_embed(url):
+    """Return (iframe_src, open_url, is_video) for a public Facebook reel/video/post URL, else None."""
+    url = (url or "").strip().split("?", 1)[0] if "watch" not in (url or "") else (url or "").strip()
+    if not url or not _FB_EMBED_RE.match(url):
+        return None
+    from urllib.parse import quote
+    is_video = "/reel/" in url or "/videos/" in url or "/watch" in url
+    kind = "video" if is_video else "post"
+    src = "https://www.facebook.com/plugins/%s.php?href=%s&show_text=true&width=500" % (kind, quote(url, safe=""))
+    return src, url, is_video
+
+
 @app.route("/exhibition/<museum_id>/<int:idx>")
 def exhibition_detail(museum_id, idx):
     """展覧会個別ページ。"""
@@ -2021,6 +2038,7 @@ def _render_exhibition_detail(ex, museum_id, idx, museum_exs, master, lang, iden
             "type": ex.get("type", ""),
             "notices": notices,
             "activities": activities,
+            "fb_embed": _facebook_embed(ex.get("fb_embed")),
         },
         museum={
             "id": museum_id,
