@@ -114,6 +114,45 @@
     </a>
   </header>
 
+  <!-- QUICK ENTRIES: one tap to "today / this weekend / near me" -->
+  <nav class="quick-entries" aria-label="{% if current_lang == 'zh' %}快速入口{% elif current_lang == 'ja' %}クイック入口{% else %}Quick entries{% endif %}">
+    <a id="qeToday" href="/plan?lang={{ current_lang }}" data-qe="today">☀️ {% if current_lang == 'zh' %}今天{% elif current_lang == 'ja' %}今日{% else %}Today{% endif %}</a>
+    <a id="qeWeekend" href="/plan?lang={{ current_lang }}" data-qe="weekend">🗓 {% if current_lang == 'zh' %}本週末{% elif current_lang == 'ja' %}今週末{% else %}This weekend{% endif %}</a>
+    <a id="qeNearby" href="#" data-qe="nearby" onclick="showNearMe(event)">📍 {% if current_lang == 'zh' %}附近{% elif current_lang == 'ja' %}近く{% else %}Nearby{% endif %}</a>
+  </nav>
+  <style>
+    .quick-entries { display: flex; gap: 8px; max-width: 720px; margin: 0 auto; padding: 10px 1rem 4px; }
+    .quick-entries a {
+      flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px;
+      border: 1px solid var(--border); border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+      color: var(--text); text-decoration: none; background: var(--bg); -webkit-tap-highlight-color: transparent;
+    }
+    .quick-entries a:active { opacity: 0.6; }
+  </style>
+  <script>
+  (function () {
+    // Taiwan calendar day (UTC+8) regardless of the device time zone.
+    var tw = new Date(Date.now() + 8 * 3600 * 1000);
+    function iso(d) { return d.toISOString().slice(0, 10); }
+    var dow = tw.getUTCDay();                      // 0 = Sun ... 6 = Sat
+    var sat = new Date(tw.getTime()), sun = new Date(tw.getTime());
+    if (dow === 0) { sat = new Date(tw.getTime()); }              // Sunday: only today is left
+    else if (dow === 6) { sun = new Date(tw.getTime() + 86400000); } // Saturday: today + tomorrow
+    else { sat = new Date(tw.getTime() + (6 - dow) * 86400000); sun = new Date(tw.getTime() + (7 - dow) * 86400000); }
+    var pref = ''; try { pref = localStorage.getItem('taiwan_art_mylist_pref_region') || ''; } catch (e) {}
+    function href(from, to) {
+      return '/plan?lang={{ current_lang }}&from=' + iso(from) + '&to=' + iso(to) + (pref ? '&region=' + encodeURIComponent(pref) : '');
+    }
+    document.getElementById('qeToday').href = href(tw, tw);
+    document.getElementById('qeWeekend').href = href(sat, sun);
+    document.querySelectorAll('.quick-entries a').forEach(function (a) {
+      a.addEventListener('click', function () {
+        if (typeof gtag === 'function') gtag('event', 'quick_entry_click', { entry: a.dataset.qe });
+      });
+    });
+  })();
+  </script>
+
   {% if holiday_today %}
   <!-- HOLIDAY WARNING BANNER -->
   <div style="max-width:720px;margin:0 auto;padding:8px 1rem;background:#fffbeb;border-bottom:1px solid #fcd34d;font-size:0.72rem;color:#92400e;display:flex;align-items:center;gap:6px;">
