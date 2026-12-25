@@ -11220,6 +11220,23 @@
       "status": "ended",
       "added_at": "2026-12-23T14:56:24+08:00",
       "type": "performance"
+    },
+    {
+      "museum": "zegallery",
+      "title_zh": "空間的餘溫",
+      "title_en": "The Warmth of Home – Wu RuoXi Solo Exhibition",
+      "title_ja": "",
+      "dates": "2026.12.14 – 2026.12.25",
+      "location": "",
+      "link": "https://www.instagram.com/nhcue_artspace/p/DgwxbOXS2Rk/",
+      "description": "以居家空間為主題，呈現一系列描繪家中景物的畫作。從家具的擺放、房間的陳設到散置各處的日常物件，畫面不見人的身影，卻仍流露著居住者的生活氣息，邀請觀者回想自己家中的某個角落。展覽時間週一至週五 10:00–17:00。",
+      "description_en": "A series of paintings depicting scenes at home: furniture arrangements, room settings and everyday objects scattered about. No figures appear, yet the traces of the occupants' daily life remain, inviting viewers to recall a corner of their own home. Open Mon–Fri 10:00–17:00.",
+      "description_ja": "家の中の風景を描いた絵画シリーズ。家具の配置、部屋の佇まい、あちこちに置かれた日用品。人の姿はなくても住人の生活の気配が漂い、自分の家のどこかの一角を思い出させる。月〜金 10:00–17:00。",
+      "artists": [
+        "吳若曦 Wu RuoXi"
+      ],
+      "added_at": "2026-12-20T19:27:35.639828+09:00",
+      "status": "ended"
     }
   ]
 }
