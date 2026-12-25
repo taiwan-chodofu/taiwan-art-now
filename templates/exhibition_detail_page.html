@@ -213,7 +213,7 @@
       {% else %}You're in an in-app browser. ♡/☑ saves won't persist.
       {% endif %}
     </span>
-    <button id="inAppBrowserActionBtn" onclick="tryOpenInBrowser()" style="border:1px solid #822727;background:none;border-radius:12px;font-size:0.68rem;font-weight:600;cursor:pointer;padding:4px 10px;color:#822727;flex-shrink:0;white-space:nowrap;">
+    <button id="inAppBrowserActionBtn" onclick="tryOpenInBrowser()" style="border:1px solid #822727;background:none;border-radius:12px;font-size:0.72rem;font-weight:600;cursor:pointer;padding:4px 10px;color:#822727;flex-shrink:0;white-space:nowrap;">
       {% if current_lang == 'zh' %}複製網址{% elif current_lang == 'ja' %}URLをコピー{% else %}Copy Link{% endif %}
     </button>
     <button onclick="document.getElementById('inAppBrowserBanner').style.display='none'" style="border:none;background:none;font-size:1rem;cursor:pointer;padding:0 4px;color:#822727;flex-shrink:0;">✕</button>
@@ -463,7 +463,7 @@
       {% for other in other_exhibitions %}
       <a href="{{ other.detail_url }}" style="display:block;padding:8px 0;border-bottom:1px solid var(--border);text-decoration:none;color:var(--text);">
         <div style="font-size:0.8rem;font-weight:500;">{{ other.title }}</div>
-        <div style="font-size:0.68rem;color:var(--text-light);">{{ other.dates }}{% if other.days_left is not none and other.days_left <= 14 %} · <span style="color:var(--red);">{% if other.days_left == 0 %}{% if current_lang == 'zh' %}今天最後{% elif current_lang == 'ja' %}今日まで{% else %}Last day{% endif %}{% elif current_lang == 'zh' %}剩{{ other.days_left }}天{% elif current_lang == 'ja' %}残り{{ other.days_left }}日{% else %}{{ other.days_left }}d left{% endif %}</span>{% endif %}</div>
+        <div style="font-size:0.72rem;color:var(--text-light);">{{ other.dates }}{% if other.days_left is not none and other.days_left <= 14 %} · <span style="color:var(--red);">{% if other.days_left == 0 %}{% if current_lang == 'zh' %}今天最後{% elif current_lang == 'ja' %}今日まで{% else %}Last day{% endif %}{% elif current_lang == 'zh' %}剩{{ other.days_left }}天{% elif current_lang == 'ja' %}残り{{ other.days_left }}日{% else %}{{ other.days_left }}d left{% endif %}</span>{% endif %}</div>
       </a>
       {% endfor %}
     </div>
