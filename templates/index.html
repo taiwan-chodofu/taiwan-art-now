@@ -982,6 +982,7 @@
       display: inline-block; background: #dbeafe; color: #1d4ed8;
       font-size: 0.65rem; font-weight: 600;
       padding: 2px 6px; border-radius: 3px; margin-left: 4px;
+      flex-shrink: 0; white-space: nowrap; align-self: flex-start;
     }
     @media (prefers-color-scheme: dark) {
       .badge-added { background: #1e3a5f; color: #93c5fd; }
@@ -2438,73 +2439,8 @@
     });
   })();
   </script>
-  <!-- FLOATING NEAR-ME BUTTON -->
-  <!-- The old circular 🔔 Messenger FAB was removed in favor of the
-       messengerBanner below — it duplicated entry points already in the
-       mylist panel and other banners, and stacking two unlabeled circular
-       icons here made both harder to understand at a glance. -->
-  <style>
-    .fab-labeled {
-      position: fixed; bottom: calc(var(--bn-h) + 24px + env(safe-area-inset-bottom, 0px)); right: 20px; z-index: 900;
-      height: 44px; border-radius: 24px; padding: 0 16px 0 14px;
-      background: #1a1a1a; color: #fff;
-      border: none; font-size: 0.78rem; font-weight: 600;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
-      cursor: pointer; display: flex; align-items: center; gap: 6px;
-      -webkit-tap-highlight-color: transparent;
-      text-decoration: none; white-space: nowrap;
-    }
-    .fab-labeled:active { transform: scale(0.96); }
-    .fab-labeled .fab-icon { font-size: 1.1rem; }
-    .fab-tooltip {
-      display: none; position: fixed; bottom: calc(var(--bn-h) + 76px + env(safe-area-inset-bottom, 0px)); right: 16px; z-index: 901;
-      background: var(--text); color: var(--bg);
-      font-size: 0.75rem; padding: 8px 14px; border-radius: 8px;
-      max-width: 220px; line-height: 1.4;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-      animation: fadeInUp 0.3s ease;
-    }
-    .fab-tooltip::after {
-      content: ''; position: absolute; bottom: -6px; right: 24px;
-      border-left: 6px solid transparent; border-right: 6px solid transparent;
-      border-top: 6px solid var(--text);
-    }
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-  </style>
-
-  <a class="fab-labeled" id="nearYouFab" onclick="showNearMe(event)" href="#">
-    <span class="fab-icon">📍</span><span>{% if current_lang == 'zh' %}附近展覽{% elif current_lang == 'ja' %}近くの展示{% else %}Nearby{% endif %}</span>
-  </a>
-  <div class="fab-tooltip" id="fabTooltip">
-    {% if current_lang == 'zh' %}還能幫你規劃附近展覽的路線
-    {% elif current_lang == 'ja' %}近くの展示を巡るルートも提案します
-    {% else %}Also suggests a walking route between nearby exhibitions{% endif %}
-  </div>
-
-  <script>
-  (function() {
-    var fab = document.getElementById('nearYouFab');
-    var tooltip = document.getElementById('fabTooltip');
-    var todayKey = 'fab_tooltip_' + new Date().toISOString().slice(0,10);
-
-    // 1日1回だけツールチップを表示（3秒後に出て、5秒間表示）— ボタン自体の
-    // ラベルは常時表示なので、このツールチップはルート提案機能の補足のみ。
-    if (!sessionStorage.getItem(todayKey)) {
-      setTimeout(function() {
-        tooltip.style.display = 'block';
-        setTimeout(function() { tooltip.style.display = 'none'; }, 5000);
-      }, 3000);
-      sessionStorage.setItem(todayKey, '1');
-    }
-
-    fab.addEventListener('click', function() {
-      tooltip.style.display = 'none';
-    });
-  })();
-  </script>
+  <!-- The floating near-me button was removed: the quick entries under the
+       header (today / this weekend / nearby) now open the same modal. -->
 
   <script>
   // PWA Welcome (after install)
