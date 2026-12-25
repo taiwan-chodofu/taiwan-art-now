@@ -6,7 +6,7 @@
   <script>
   if (!localStorage.getItem('taiwan_art_ga_exclude')) {
     var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-ZHBVKMZCWG';document.head.appendChild(s);
-    window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-ZHBVKMZCWG');
+    window['ga-disable-G-ZHBVKMZCWG']=!/^(www\.)?taiwan-art-now\.onrender\.com$/.test(location.hostname);window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-ZHBVKMZCWG');
   } else {
     function gtag(){}
   }
