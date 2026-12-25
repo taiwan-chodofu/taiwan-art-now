@@ -48,8 +48,8 @@
     }
     .item:hover { border-left-color: var(--accent); background: var(--hover-bg); }
     .item-title { font-size: 0.82rem; font-weight: 500; }
-    .item-meta { font-size: 0.68rem; color: var(--text-sub); margin-top: 1px; }
-    .item-artists { font-size: 0.65rem; color: var(--text-light); margin-top: 1px; font-style: italic; }
+    .item-meta { font-size: 0.72rem; color: var(--text-sub); margin-top: 1px; }
+    .item-artists { font-size: 0.72rem; color: var(--text-light); margin-top: 1px; font-style: italic; }
     .empty-msg {
       text-align: center; padding: 3rem 1rem;
       color: var(--text-light); font-size: 0.85rem;
@@ -59,10 +59,10 @@
 </head>
 <body>
   <header class="site-header">
-    <div class="site-title">
+    <h1 class="site-title" style="margin:0">
       Archive
       <small>{{ labels.subtitle }}</small>
-    </div>
+    </h1>
     <nav class="header-nav"><a href="/essays" style="display:inline-flex;align-items:center;min-height:44px;white-space:nowrap">{% if current_lang == 'ja' %}記事{% elif current_lang == 'en' %}Essays{% else %}文章{% endif %}</a>
       <a href="/?lang={{ current_lang }}">← {{ labels.back }}</a>
     </nav>

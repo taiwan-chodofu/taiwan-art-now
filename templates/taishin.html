@@ -75,7 +75,7 @@
     .award-item:hover { border-left-color: var(--gold); background: var(--hover-bg); }
     .award-item.winner { border-left-color: var(--gold); }
     .award-category {
-      font-size: 0.65rem; font-weight: 600; text-transform: uppercase;
+      font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
       color: var(--gold); margin-bottom: 2px;
     }
     .award-category.finalist { color: var(--silver); }
@@ -93,7 +93,7 @@
       background: var(--tag-bg); border-radius: 4px;
     }
     .award-desc {
-      font-size: 0.68rem; color: var(--text-sub); line-height: 1.6;
+      font-size: 0.72rem; color: var(--text-sub); line-height: 1.6;
       margin-top: 4px; padding-left: 0;
       max-height: 4.8em; overflow: hidden;
     }
@@ -129,10 +129,10 @@
 </head>
 <body>
   <header class="site-header">
-    <div class="site-title">
+    <h1 class="site-title" style="margin:0">
       Taishin Arts Award
       <small>{{ labels.subtitle }}</small>
-    </div>
+    </h1>
     <nav class="header-nav">
       <a href="/taishin?lang=en" {% if current_lang == 'en' %}class="active"{% endif %}>En</a>
       <a href="/taishin?lang=ja" {% if current_lang == 'ja' %}class="active"{% endif %}>日</a>

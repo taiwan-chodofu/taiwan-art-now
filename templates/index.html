@@ -108,6 +108,7 @@
 <body>
 
   <!-- HEADER -->
+  <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Taiwan Art Now – Taiwan contemporary art exhibitions</h1>
   <header class="site-header">
     <a href="/?lang={{ current_lang }}" class="site-title" style="text-decoration:none;color:inherit;">
       Taiwan Art Now
@@ -178,7 +179,7 @@
       {% else %}Add to Home Screen to get notifications and keep your ♡ list! You're in an in-app browser right now, so nothing saves — open in your browser first.
       {% endif %}
     </span>
-    <button id="inAppBrowserActionBtn" onclick="tryOpenInBrowser()" style="border:1px solid #822727;background:none;border-radius:12px;font-size:0.68rem;font-weight:600;cursor:pointer;padding:4px 10px;color:#822727;flex-shrink:0;white-space:nowrap;">
+    <button id="inAppBrowserActionBtn" onclick="tryOpenInBrowser()" style="border:1px solid #822727;background:none;border-radius:12px;font-size:0.72rem;font-weight:600;cursor:pointer;padding:4px 10px;color:#822727;flex-shrink:0;white-space:nowrap;">
       {% if current_lang == 'zh' %}複製網址{% elif current_lang == 'ja' %}URLをコピー{% else %}Copy Link{% endif %}
     </button>
     <button onclick="document.getElementById('inAppBrowserBanner').style.display='none'" style="border:none;background:none;font-size:1rem;cursor:pointer;padding:0 4px;color:#822727;flex-shrink:0;">✕</button>
@@ -380,7 +381,7 @@
       display: block; font-size: 0.78rem; font-weight: 600; color: var(--text);
     }
     .today-event-venue {
-      display: block; font-size: 0.68rem; color: var(--text-sub); margin-top: 1px;
+      display: block; font-size: 0.72rem; color: var(--text-sub); margin-top: 1px;
     }
     .today-banner-close {
       border: none; background: none; font-size: 1rem;
@@ -747,7 +748,7 @@
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .closing-museum {
-      font-size: 0.68rem; color: var(--text-light); margin-top: 1px;
+      font-size: 0.72rem; color: var(--text-light); margin-top: 1px;
     }
   </style>
   <div class="closing-section" id="closingSection">
@@ -802,7 +803,7 @@
     .region-section.collapsed .museum-card { display: none !important; }
     .region-name { font-size: 0.92rem; font-weight: 800; }
     .region-weather {
-      font-size: 0.68rem; font-weight: 400; color: var(--text-sub);
+      font-size: 0.72rem; font-weight: 400; color: var(--text-sub);
       display: none;
     }
     @media (min-width: 768px) {
@@ -810,7 +811,7 @@
     }
     /* Disaster alert badge: shown on mobile AND desktop (unlike region-weather) */
     .region-alert {
-      font-size: 0.68rem; font-weight: 700; color: #b91c1c;
+      font-size: 0.72rem; font-weight: 700; color: #b91c1c;
       background: #fee2e2; padding: 2px 7px; border-radius: 10px;
     }
     @media (prefers-color-scheme: dark) {
@@ -851,13 +852,13 @@
     .mc-cat[data-cat="private"] { background: #e17055; color: #fff; }
 
     .mc-meta {
-      font-size: 0.65rem; color: var(--text-light);
+      font-size: 0.72rem; color: var(--text-light);
       margin-top: 2px; line-height: 1.4;
     }
 
     .badge-closed {
       display: inline-block; background: var(--red); color: #fff;
-      font-size: 0.68rem; font-weight: 700;
+      font-size: 0.72rem; font-weight: 700;
       padding: 2px 6px; border-radius: 3px; margin-left: 4px;
       vertical-align: middle;
     }
@@ -883,7 +884,7 @@
     .ex-fav-btn.saved { opacity: 1; }
     .ex-actions { display: flex; gap: 6px; margin-top: 6px; }
     .ex-action-btn {
-      font-size: 0.62rem; padding: 2px 7px; border: 1px solid var(--border);
+      font-size: 0.72rem; padding: 2px 7px; border: 1px solid var(--border);
       border-radius: 10px; background: var(--bg); cursor: pointer;
       display: flex; align-items: center; gap: 2px; user-select: none;
       -webkit-tap-highlight-color: transparent; transition: all 0.15s;
@@ -915,7 +916,7 @@
       margin-top: 4px; line-height: 1.4;
     }
     .ex-curator {
-      font-size: 0.68rem; color: var(--text-light);
+      font-size: 0.72rem; color: var(--text-light);
       margin-top: 2px;
     }
     .venue-event {
@@ -929,7 +930,7 @@
       background: #f0f9ff; border-top: 1px dashed #7dd3fc;
     }
     .venue-event-note {
-      font-size: 0.65rem; color: var(--text-light); margin-top: 2px;
+      font-size: 0.72rem; color: var(--text-light); margin-top: 2px;
       font-weight: 400;
     }
     @media (prefers-color-scheme: dark) {
@@ -937,7 +938,7 @@
       .venue-event-soon { background: #0c2a3e; border-color: #0369a1; }
     }
     .ex-event {
-      font-size: 0.68rem; color: #7c3aed; margin-top: 4px;
+      font-size: 0.72rem; color: #7c3aed; margin-top: 4px;
       font-weight: 500;
       display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
     }
@@ -947,7 +948,7 @@
     }
     .event-badge {
       display: inline-block; background: #7c3aed; color: #fff;
-      font-size: 0.68rem; font-weight: 700; padding: 2px 7px;
+      font-size: 0.72rem; font-weight: 700; padding: 2px 7px;
       border-radius: 3px; margin-left: 4px;
     }
     .ical-btn {
@@ -967,7 +968,7 @@
       border: 1px solid #fde68a;
     }
     .ex-notice-note {
-      font-size: 0.65rem; color: #92400e; margin-top: 2px;
+      font-size: 0.72rem; color: #92400e; margin-top: 2px;
       font-weight: 400; opacity: 0.9;
     }
     @media (prefers-color-scheme: dark) {
@@ -981,7 +982,7 @@
     }
     .badge-added {
       display: inline-block; background: #dbeafe; color: #1d4ed8;
-      font-size: 0.65rem; font-weight: 600;
+      font-size: 0.72rem; font-weight: 600;
       padding: 2px 6px; border-radius: 3px; margin-left: 4px;
       flex-shrink: 0; white-space: nowrap; align-self: flex-start;
     }
@@ -1343,18 +1344,18 @@
       if (route.length >= 2) {
         html += '<div style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:10px 12px; margin-bottom:12px;">';
         html += '<div style="font-size:0.7rem; font-weight:700; color:#166534; margin-bottom:6px;">🚶 Today\'s Art Route (' + route.length + ' stops)</div>';
-        html += '<div style="font-size:0.65rem; color:#166534;">';
+        html += '<div style="font-size:0.72rem; color:#166534;">';
         route.forEach(function(r, idx) {
           html += (idx > 0 ? ' → ' : '') + r.name;
         });
         html += '</div>';
-        html += '<a href="' + routeUrl + '" target="_blank" style="display:inline-block; margin-top:8px; font-size:0.65rem; background:#166534; color:#fff; padding:4px 12px; border-radius:4px; text-decoration:none;">🗺 Open Route in Google Maps</a>';
+        html += '<a href="' + routeUrl + '" target="_blank" style="display:inline-block; margin-top:8px; font-size:0.72rem; background:#166534; color:#fff; padding:4px 12px; border-radius:4px; text-decoration:none;">🗺 Open Route in Google Maps</a>';
         html += '</div>';
       }
 
       var visited = _getVisited();
       var favs = _getFavs();
-      html += '<div style="margin-bottom:8px;font-size:0.65rem;color:var(--text-light);">' + radiusUsed + 'km {% if current_lang == "zh" %}以內開館中{% elif current_lang == "ja" %}以内の開館施設{% else %}Open within{% endif %}:</div>';
+      html += '<div style="margin-bottom:8px;font-size:0.72rem;color:var(--text-light);">' + radiusUsed + 'km {% if current_lang == "zh" %}以內開館中{% elif current_lang == "ja" %}以内の開館施設{% else %}Open within{% endif %}:</div>';
       results.slice(0, 8).forEach(function(r) {
         var mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(r.name) + '&travelmode=transit';
         html += '<div style="padding:10px 0; border-bottom:1px solid var(--border);">';
@@ -1362,7 +1363,7 @@
         html += '<span style="font-weight:600;font-size:0.8rem;">' + r.name + '</span>';
         html += '<span style="font-size:0.6rem; color:#3498db; background:#ecf3fb; padding:2px 6px; border-radius:8px;">' + r.dist.toFixed(1) + 'km</span>';
         html += '</div>';
-        if (r.hours) html += '<div style="font-size:0.62rem;color:var(--text-light);margin-top:2px;">' + r.hours + '</div>';
+        if (r.hours) html += '<div style="font-size:0.72rem;color:var(--text-light);margin-top:2px;">' + r.hours + '</div>';
         // Exhibition list
         if (r.exhibitions) {
           r.exhibitions.forEach(function(ex) {
@@ -1381,7 +1382,7 @@
           });
         }
         html += '<div style="margin-top:6px;">';
-        html += '<a href="' + mapsUrl + '" target="_blank" style="font-size:0.65rem; color:#3498db; text-decoration:none;">📍 {% if current_lang == "zh" %}路線{% elif current_lang == "ja" %}ルート{% else %}Route{% endif %}</a>';
+        html += '<a href="' + mapsUrl + '" target="_blank" style="font-size:0.72rem; color:#3498db; text-decoration:none;">📍 {% if current_lang == "zh" %}路線{% elif current_lang == "ja" %}ルート{% else %}Route{% endif %}</a>';
         html += '</div></div>';
       });
       content.innerHTML = html;
@@ -1738,7 +1739,7 @@
     if (!connected) {
       messengerBlock = '<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">'
         + '<div style="font-size:0.75rem;color:var(--text-sub);margin-bottom:2px;">💬 {% if current_lang == "zh" %}用Messenger接收通知{% elif current_lang == "ja" %}Messengerで通知を受け取る{% else %}Get notified via Messenger{% endif %}</div>'
-        + '<div style="font-size:0.65rem;color:var(--text-light);margin-bottom:8px;">{% if current_lang == "zh" %}免安裝，透過FB/IG訊息通知你{% elif current_lang == "ja" %}アプリ不要。FB/IGのメッセージで届きます{% else %}No app needed — arrives as an FB/IG message{% endif %}</div>'
+        + '<div style="font-size:0.72rem;color:var(--text-light);margin-bottom:8px;">{% if current_lang == "zh" %}免安裝，透過FB/IG訊息通知你{% elif current_lang == "ja" %}アプリ不要。FB/IGのメッセージで届きます{% else %}No app needed — arrives as an FB/IG message{% endif %}</div>'
         + '<a href="https://m.me/61591281572640?ref=' + ref + '" target="_blank" rel="noopener" onclick="localStorage.setItem(\'taiwan_art_messenger_connected\',\'1\');if(typeof gtag===\'function\')gtag(\'event\',\'messenger_connect_mylist\',{})" style="display:block;padding:10px 14px;background:#0084FF;color:#fff;border-radius:8px;text-decoration:none;font-size:0.8rem;text-align:center;">'
         + '💬 {% if current_lang == "zh" %}傳送訊息即可訂閱展覽通知{% elif current_lang == "ja" %}メッセージを送るだけで通知登録{% else %}Send a message to subscribe{% endif %}'
         + '</a></div>';
@@ -1748,7 +1749,7 @@
         + '<div style="font-size:0.75rem;color:var(--text);padding:4px 0;">✓ Messenger {% if current_lang == "zh" %}已連結{% elif current_lang == "ja" %}連携中{% else %}connected{% endif %}</div>'
         + '<div style="font-size:0.7rem;color:var(--text-light);padding:2px 0;">{% if current_lang == "zh" %}每週三收到終了間近通知{% elif current_lang == "ja" %}毎週水曜に終了間近通知{% else %}Weekly ending-soon digest every Wednesday{% endif %}</div>'
         + '<div style="font-size:0.7rem;color:var(--text-light);padding:2px 0;">{% if current_lang == "zh" %}♡展覽結束前3天提醒{% elif current_lang == "ja" %}♡展示の終了3日前にリマインド{% else %}♡ exhibition reminder 3 days before closing{% endif %}</div>'
-        + '<a href="#" onclick="_disconnectMessenger();return false;" style="font-size:0.65rem;color:var(--text-light);margin-top:6px;display:inline-block;">{% if current_lang == "zh" %}取消訂閱{% elif current_lang == "ja" %}登録解除{% else %}Unsubscribe{% endif %}</a>'
+        + '<a href="#" onclick="_disconnectMessenger();return false;" style="font-size:0.72rem;color:var(--text-light);margin-top:6px;display:inline-block;">{% if current_lang == "zh" %}取消訂閱{% elif current_lang == "ja" %}登録解除{% else %}Unsubscribe{% endif %}</a>'
         + '</div>';
     }
     return messengerBlock + _renderWebPushBlock();
@@ -1759,7 +1760,7 @@
     var confirmed = false;
     try { confirmed = !!JSON.parse(localStorage.getItem('taiwan_art_banner_v1_push') || '{}').subscribed; } catch (e) {}
     var label = '📱 {% if current_lang == "zh" %}手機通知（直接推送到此裝置）{% elif current_lang == "ja" %}スマホ通知（この端末に直接届く）{% else %}Device notifications (sent directly to this device){% endif %}';
-    var sub = '<div style="font-size:0.65rem;color:var(--text-light);margin-bottom:6px;">{% if current_lang == "zh" %}像手機原生通知一樣顯示，不用開訊息{% elif current_lang == "ja" %}メッセージを開かなくても、スマホの通知として届きます{% else %}Shows up like a native phone notification — no need to open a chat{% endif %}</div>';
+    var sub = '<div style="font-size:0.72rem;color:var(--text-light);margin-bottom:6px;">{% if current_lang == "zh" %}像手機原生通知一樣顯示，不用開訊息{% elif current_lang == "ja" %}メッセージを開かなくても、スマホの通知として届きます{% else %}Shows up like a native phone notification — no need to open a chat{% endif %}</div>';
     var body;
     // NOTE: Notification.permission === 'granted' only means the OS-level
     // prompt was accepted — it does NOT mean pushManager.subscribe() ever
@@ -1768,8 +1769,8 @@
     // confirmed round-trip to /api/push/subscribe, to show "Enabled".
     if (confirmed) {
       body = '<div style="font-size:0.75rem;color:var(--text);padding:4px 0;">✓ {% if current_lang == "zh" %}已開啟{% elif current_lang == "ja" %}有効になっています{% else %}Enabled{% endif %}</div>'
-        + '<div style="font-size:0.65rem;color:var(--text-light);">{% if current_lang == "zh" %}僅適用於此瀏覽器/裝置{% elif current_lang == "ja" %}このブラウザ・端末のみ有効です{% else %}Applies only to this browser/device{% endif %}</div>'
-        + '<div id="webPushToggleWrap"><a href="#" onclick="_toggleWebPush();return false;" style="font-size:0.65rem;color:var(--text-light);margin-top:2px;display:inline-block;">{% if current_lang == "zh" %}重新註冊{% elif current_lang == "ja" %}再登録{% else %}Re-register{% endif %}</a></div>';
+        + '<div style="font-size:0.72rem;color:var(--text-light);">{% if current_lang == "zh" %}僅適用於此瀏覽器/裝置{% elif current_lang == "ja" %}このブラウザ・端末のみ有効です{% else %}Applies only to this browser/device{% endif %}</div>'
+        + '<div id="webPushToggleWrap"><a href="#" onclick="_toggleWebPush();return false;" style="font-size:0.72rem;color:var(--text-light);margin-top:2px;display:inline-block;">{% if current_lang == "zh" %}重新註冊{% elif current_lang == "ja" %}再登録{% else %}Re-register{% endif %}</a></div>';
     } else if (status === 'denied') {
       body = sub + '<div style="font-size:0.7rem;color:var(--text-light);padding:4px 0;">{% if current_lang == "zh" %}已被封鎖，請在系統設定中開啟通知權限{% elif current_lang == "ja" %}ブロックされています。設定アプリの通知権限を確認してください{% else %}Blocked — enable notifications in device Settings{% endif %}</div>';
     } else if (status === 'unsupported') {

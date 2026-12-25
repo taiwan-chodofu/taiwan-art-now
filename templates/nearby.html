@@ -127,12 +127,12 @@
     }
     .badge-ending {
       display: inline-block; background: #fee2e2; color: #b91c1c;
-      font-size: 0.62rem; font-weight: 700;
+      font-size: 0.72rem; font-weight: 700;
       padding: 2px 6px; border-radius: 3px;
     }
     .badge-opening {
       display: inline-block; background: #dbeafe; color: #1d4ed8;
-      font-size: 0.62rem; font-weight: 700;
+      font-size: 0.72rem; font-weight: 700;
       padding: 2px 6px; border-radius: 3px;
     }
     .fav-btn {
@@ -165,7 +165,7 @@
       {% else %}You're in an in-app browser. ♡/☑ saves won't persist.
       {% endif %}
     </span>
-    <button id="inAppBrowserActionBtn" onclick="tryOpenInBrowser()" style="border:1px solid #822727;background:none;border-radius:12px;font-size:0.68rem;font-weight:600;cursor:pointer;padding:4px 10px;color:#822727;flex-shrink:0;white-space:nowrap;">
+    <button id="inAppBrowserActionBtn" onclick="tryOpenInBrowser()" style="border:1px solid #822727;background:none;border-radius:12px;font-size:0.72rem;font-weight:600;cursor:pointer;padding:4px 10px;color:#822727;flex-shrink:0;white-space:nowrap;">
       {% if current_lang == 'zh' %}複製網址{% elif current_lang == 'ja' %}URLをコピー{% else %}Copy Link{% endif %}
     </button>
     <button onclick="document.getElementById('inAppBrowserBanner').style.display='none'" style="border:none;background:none;font-size:1rem;cursor:pointer;padding:0 4px;color:#822727;flex-shrink:0;">✕</button>
@@ -281,11 +281,11 @@
     {% for venue in nearby %}
     <div class="nearby-card">
       <div class="nearby-header">
-        <span class="nearby-name">{{ venue.name }}{% if venue.closed_today %} <span style="font-size:0.65rem;color:var(--red);font-weight:600;">CLOSED</span>{% endif %}</span>
+        <span class="nearby-name">{{ venue.name }}{% if venue.closed_today %} <span style="font-size:0.72rem;color:var(--red);font-weight:600;">CLOSED</span>{% endif %}</span>
         <span class="nearby-dist">{{ venue.distance_km }} km</span>
       </div>
       {% if venue.hours %}
-      <div style="font-size:0.68rem;color:var(--text-light);margin-bottom:6px;">{{ venue.hours }}</div>
+      <div style="font-size:0.72rem;color:var(--text-light);margin-bottom:6px;">{{ venue.hours }}</div>
       {% endif %}
       {% for ex in venue.exhibitions %}
       <div class="nearby-ex" data-fav-key="{{ ex.fav_key }}">
