@@ -1,0 +1,22 @@
+# Test-only dependencies. NOT installed by production (requirements.txt is the
+# production dependency set and does not include this file).
+#
+# cryptography is used only by the owner-approval prototype's test suite
+# (scripts/owner_approval_prototype.py, tests/test_owner_approval_prototype.py,
+# tests/test_owner_approval_nonce_ledger.py) — design-only scratch code, not
+# wired into any real minting/production path. Pinned to the version already
+# verified working against this prototype (2026-12-08): 12/12 prototype tests
+# + nonce-ledger tests pass under this exact pin, Windows and WSL/Linux.
+cryptography==50.0.1
+
+# pytest is required to COLLECT these two test files at all. Unlike every
+# other test file in this repo's tests/ dir, these two are bare pytest-style
+# `def test_...` functions with no unittest.TestCase class -- confirmed by
+# direct inspection (0 TestCase classes, 18 bare test functions across both
+# files). `python -m unittest discover`, which every existing workflow in
+# .github/workflows/ uses, silently collects ZERO tests from these two files
+# (verified directly on real Linux/WSL: "Ran 0 tests in 0.000s, NO TESTS RAN",
+# exit 0 -- a false pass, not an error). The proposed CI workflow in
+# docs/proposals/owner-approval-prototype-ci.yml therefore uses `pytest`
+# directly for this job instead of copying the unittest-discover convention.
+pytest==9.2.0
