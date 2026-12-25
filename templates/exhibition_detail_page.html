@@ -487,6 +487,9 @@
     })();
     </script>
 
+    <a class="ig-follow" href="https://www.instagram.com/taiwanartnow/" target="_blank" rel="noopener" onclick="if(typeof gtag==='function')gtag('event','instagram_click',{placement:'exhibition_detail'})" style="display:block;margin-top:20px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:0.85rem;color:inherit;text-decoration:none;">
+      📷 {% if current_lang == 'zh' %}在 Instagram 追蹤 @taiwanartnow，不錯過台灣的當代藝術展覽{% elif current_lang == 'ja' %}Instagram @taiwanartnow で台湾の現代アート展をチェック{% else %}Follow @taiwanartnow on Instagram for Taiwan contemporary art shows{% endif %} ↗
+    </a>
     {% if not identity_seo %}<a class="report-link" href="#" onclick="openReport(event)" style="display:block;font-size:0.75rem;color:var(--text-light);margin-top:16px;padding-top:12px;border-top:1px solid var(--border);text-decoration:none;">
       ⚠️ {% if current_lang == 'zh' %}資訊有誤？點此回報{% elif current_lang == 'ja' %}情報に間違いがありますか？{% else %}Report incorrect information{% endif %}
     </a>
