@@ -2011,9 +2011,9 @@
         "zh": "采泥藝術"
       },
       "address": {
-        "en": "1F, No. 48, Ln. 128, Jingye 1st Rd., Dazhi, Taipei",
-        "ja": "台北市大直敬業一路128巷48號1樓",
-        "zh": "台北市大直敬業一路128巷48號1樓"
+        "en": "1F, No. 48, Ln. 128, Jingye 1st Rd., Zhongshan Dist., Taipei",
+        "ja": "台北市中山區敬業一路128巷48號1樓",
+        "zh": "台北市中山區敬業一路128巷48號1樓"
       },
       "url": "https://www.chinigallery.com",
       "hours": {
@@ -2023,8 +2023,8 @@
       },
       "closed_day": 0,
       "scraper": "generic",
-      "lat": 25.082843,
-      "lng": 121.552274,
+      "lat": 25.083225,
+      "lng": 121.5538519,
       "exhibition_url": "https://www.chinigallery.com/load_page/get_exhibition_current",
       "closed_days": [
         0
@@ -3075,7 +3075,9 @@
         "zh": "全時段開放（採自然光）"
       },
       "closed_days": [],
-      "hours_uncertain": true
+      "hours_uncertain": true,
+      "lat": 23.1859633,
+      "lng": 120.3743025
     },
     {
       "id": "grassland",
