@@ -414,11 +414,18 @@
       {% if current_lang == 'zh' %}主辦方的貼文{% elif current_lang == 'ja' %}主催者の投稿{% else %}From the venue{% endif %}
     </div>
     <div id="fbEmbedBox" style="margin:8px 0 4px;">
-      <iframe src="{{ exhibition.fb_embed[0] }}" width="100%" height="{% if exhibition.fb_embed[2] %}520{% else %}560{% endif %}" style="border:none;overflow:hidden;max-width:500px;display:block" scrolling="no" loading="lazy" allowfullscreen="true" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="Facebook"></iframe>
+      <iframe src="{{ exhibition.fb_embed[0] }}" width="100%" {% if exhibition.fb_embed[2] %}style="border:none;overflow:hidden;max-width:560px;display:block;width:100%;aspect-ratio:560/314;height:auto"{% else %}height="560" style="border:none;overflow:hidden;max-width:500px;display:block"{% endif %} scrolling="no" loading="lazy" allowfullscreen="true" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" title="Facebook"></iframe>
     </div>
     <a href="{{ exhibition.fb_embed[1] }}" target="_blank" rel="noopener" onclick="if(typeof gtag==='function')gtag('event','fb_embed_click',{exhibition_key:'{{ exhibition.stable_key }}'})" style="display:inline-flex;align-items:center;min-height:44px;font-size:0.78rem;color:var(--text-light);">
       {% if current_lang == 'zh' %}在 Facebook 開啟{% elif current_lang == 'ja' %}Facebook で開く{% else %}Open on Facebook{% endif %} →
     </a>
+    <script>
+    (function () {
+      if (new URLSearchParams(location.search).get('from') === 'home_spotlight' && typeof gtag === 'function') {
+        gtag('event', 'spotlight_arrival', { exhibition_key: '{{ exhibition.stable_key }}' });
+      }
+    })();
+    </script>
     {% endif %}
 
     <div class="section-label">
