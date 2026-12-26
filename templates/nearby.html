@@ -349,6 +349,8 @@
 
   {% if not isolated_sync %}
   <script src="/static/js/subscriber-bridge.js"></script>
+  <script src="/static/mylist-dates.js"></script>
+  <script src="/static/action-toast.js"></script>
   <script>
   function _normalizeKey(raw) { return (raw || '').replace(/[^a-zA-Z0-9一-鿿㐀-䶿]/g, '_'); }
   function _getVisited() { try { return JSON.parse(localStorage.getItem('taiwan_art_visited') || '{}'); } catch(e) { return {}; } }
@@ -381,6 +383,7 @@
       }
       localStorage.setItem('taiwan_art_visited', JSON.stringify(visited));
       _syncSubscriberData();
+      if (visited[key] && window.TanActionToast) TanActionToast.show('visited', '', {{ current_lang|tojson }});
     } else if (action === 'fav') {
       var favs = _getFavs();
       if (favs[key]) {
@@ -395,6 +398,7 @@
       }
       localStorage.setItem('taiwan_art_favs', JSON.stringify(favs));
       _syncSubscriberData();
+      if (favs[key] && window.TanActionToast) TanActionToast.show('fav', favs[key].dates, {{ current_lang|tojson }});
     }
     renderAll();
     if (typeof _maybeWarnInAppSave === 'function') _maybeWarnInAppSave();

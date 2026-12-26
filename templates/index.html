@@ -368,7 +368,7 @@
     if (!modal) return;
     modal.style.display = 'block';
     if (typeof renderMylist === 'function') renderMylist();
-    if (typeof gtag === 'function') gtag('event', 'mylist_open', { event_category: 'engagement', source: 'push_link' });
+    if (typeof gtag === 'function') gtag('event', 'mylist_open', { event_category: 'engagement', source: params.get('from') === 'toast' ? 'toast' : 'push_link' });
   });
   </script>
 
