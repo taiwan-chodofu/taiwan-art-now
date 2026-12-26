@@ -2003,6 +2003,7 @@
         _saveVisited(visited);
         if (typeof gtag === 'function') gtag('event', 'mark_visited', { exhibition_key: key });
         _promptMessengerOnce('visited');
+        _showActionToast('visited', dates);
       }
     } else if (action === 'fav') {
       var favs = _getFavs();
@@ -2023,6 +2024,7 @@
         _saveFavs(favs);
         if (typeof gtag === 'function') gtag('event', 'add_to_favorites', { exhibition_key: key });
         _promptMessengerOnce('fav');
+        _showActionToast('fav', dates);
       }
     }
     _renderActions();
@@ -2087,6 +2089,48 @@
         : '{{ "每週收到展覽情報？用 Messenger 訂閱 →" if current_lang == "zh" else ("毎週の展示情報を受け取る？Messengerで登録 →" if current_lang == "ja" else "Get weekly exhibition updates via Messenger →") }}';
       _showMessengerPrompt(msg);
     }, 1500);
+  }
+
+  // Immediate payoff right after a heart/check tap: remaining days for fav, running count for visited.
+  function _showActionToast(kind, dates) {
+    try {
+      var L = '{{ current_lang }}';
+      var T = {
+        zh: {fav:'已加入想去', visited:'已記錄觀展', left:function(d){return d===0?'今天是最後一天':'還剩 '+d+' 天';}, soon:'，建議盡早安排', upcoming:'尚未開幕', n:function(n){return '今年第 '+n+' 檔';}, list:'我的清單 →'},
+        ja: {fav:'行きたいに追加', visited:'観た展示を記録', left:function(d){return d===0?'今日が最終日':'あと'+d+'日';}, soon:'。早めの予定がおすすめ', upcoming:'開幕前です', n:function(n){return '今年'+n+'件目';}, list:'マイリスト →'},
+        en: {fav:'Saved', visited:'Marked as seen', left:function(d){return d===0?'Last day today':d+' days left';}, soon:' — plan it soon', upcoming:'Not open yet', n:function(n){return 'No. '+n+' this year';}, list:'My list →'}
+      }[L] || null;
+      if (!T) return;
+      var detail = '';
+      if (kind === 'fav') {
+        var st = (typeof MylistDates !== 'undefined') ? MylistDates.classify(dates, MylistDates.taiwanDay()) : {status:'unknown'};
+        if (st.status === 'ongoing') detail = T.left(st.daysLeft) + (st.daysLeft <= _ML_SOON_DAYS ? T.soon : '');
+        else if (st.status === 'upcoming') detail = T.upcoming;
+      } else {
+        var v = _getVisited(), yr = String(new Date().getFullYear()), n = 0;
+        Object.keys(v).forEach(function(k){ if (v[k] && String(v[k].date || '').indexOf(yr) === 0) n++; });
+        if (n > 0) detail = T.n(n);
+      }
+      var el = document.getElementById('actionToast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'actionToast';
+        el.setAttribute('role', 'status');
+        el.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(var(--bn-h) + 16px);max-width:360px;margin:0 auto;background:#333;color:#fff;border-radius:12px;padding:10px 14px;z-index:9998;display:flex;align-items:center;gap:10px;font-size:0.82rem;box-shadow:0 4px 16px rgba(0,0,0,0.25);';
+        document.body.appendChild(el);
+      }
+      el.innerHTML = '<span style="flex:1;">' + (kind === 'fav' ? '♥ ' : '✓ ') + T[kind] + (detail ? '｜' + detail : '') + '</span>'
+        + '<a href="#" id="actionToastList" style="flex-shrink:0;color:#fff;font-weight:700;text-decoration:underline;padding:8px 4px;">' + T.list + '</a>';
+      el.style.display = 'flex';
+      document.getElementById('actionToastList').onclick = function(e) {
+        el.style.display = 'none';
+        if (typeof gtag === 'function') gtag('event', 'action_toast_click', { kind: kind });
+        toggleMylistHeader(e);
+      };
+      if (typeof gtag === 'function') gtag('event', 'action_toast_shown', { kind: kind });
+      clearTimeout(window._actionToastTimer);
+      window._actionToastTimer = setTimeout(function(){ el.style.display = 'none'; }, 4500);
+    } catch (e) {}
   }
 
   function _showMessengerPrompt(msg) {
