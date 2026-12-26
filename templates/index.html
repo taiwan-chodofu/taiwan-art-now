@@ -132,7 +132,7 @@
       </div>
       <a id="spotlightCta" href="{{ spotlight.detail_url }}" data-spot="cta" style="display:block;padding:12px 14px;text-decoration:none;color:inherit;min-height:44px;">
         <div style="font-size:0.72rem;color:var(--text-light);">📣 {% if current_lang == 'zh' %}注目展覽{% elif current_lang == 'ja' %}注目の展示{% else %}Spotlight{% endif %}</div>
-        <div style="font-size:0.95rem;font-weight:700;margin-top:2px;">{{ spotlight.title }}</div>
+        <div style="font-size:0.95rem;font-weight:700;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">{{ spotlight.title }}</div>
         <div style="font-size:0.78rem;color:var(--text-sub);margin-top:2px;">{{ spotlight.venue }} · {{ spotlight.dates }}</div>
         <div style="font-size:0.8rem;font-weight:600;margin-top:6px;">{% if current_lang == 'zh' %}查看展覽詳情{% elif current_lang == 'ja' %}展示詳細を見る{% else %}View exhibition{% endif %} →</div>
       </a>
