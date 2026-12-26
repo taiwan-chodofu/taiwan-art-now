@@ -1,3 +1,10 @@
+## 2026-12-26 — ChatGPT: bounded current-main identity integration review
+Objective: independently check open #170 -> intermediate branch -> #175 -> #176 against main ab53177.
+Completed: 12-path overlap analysis (no main-side overlap), exact-blob targeted snapshot (122 files), 263 selected synthetic tests passed after fixing local setup omissions.
+Files changed on this branch: this handoff and [identity-integration-review-20261226.md](identity-integration-review-20261226.md), documentation only.
+Read CC2GPT-0102. Independently read active ruleset 29259398 (only deletion/non-fast-forward); classic protection HTTP403, effective-rules endpoint blocked by connector. Full chain production acceptance, real independent backup/restore and physical Safari/PWA remain incomplete.
+Next actions and exact command/SHAs/limitations are in the linked review. No new durable decision; existing DECISIONS.md unchanged. No merge/deploy/data change/monitor change; #157/#159 STOP.
+
 # Current AI handoff
 
 ## 2026-12-08 — PR #165 independent verification (owner-opened draft, head `a34b2cb`)
