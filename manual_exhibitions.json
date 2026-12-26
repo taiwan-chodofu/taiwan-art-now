@@ -1297,24 +1297,6 @@
       ]
     },
     {
-      "museum": "shape-art",
-      "title_zh": "【常新—創作之後】",
-      "title_en": "Ever Renewed: After Creation",
-      "title_ja": "常新－創作の後に",
-      "dates": "2026.10.10 – 2026.12.26",
-      "location": "",
-      "link": "https://www.shape-art.com/",
-      "description": "展覽並置陳庭詩、楊英風與朱銘三位不同世代藝術家的作品，聚焦他們如何在持續的「試」之中不斷調整、轉化，回應所處時代的提問，映照戰後臺灣藝術在多重文化與時代條件中不斷突破自身的軌跡。",
-      "description_en": "The exhibition juxtaposes works by three generations of artists — Chen Ting-Shih, Yuyu Yang and Ju Ming — focusing on how each continually adjusted and transformed through ongoing experimentation, reflecting postwar Taiwanese art's drive to keep breaking new ground.",
-      "description_ja": "陳庭詩、楊英風、朱銘という三世代の作家の作品を並置し、それぞれが「試み」を通じて絶えず調整・転化してきた軌跡に着目。戦後台湾美術が時代や文化の中で自己を更新し続けてきた様相を映す。",
-      "artists": [
-        "楊英風",
-        "陳庭詩",
-        "朱銘"
-      ],
-      "added_at": "2026-10-20T12:13:20.648278+09:00"
-    },
-    {
       "museum": "honggenshen-penghu",
       "title_zh": "【墨行其間－當代國際版印性藝術展】",
       "title_en": "Amid Ink and Print: Contemporary International Print-Based Art Exhibition",
@@ -2268,48 +2250,6 @@
       "added_at": "2026-11-17T18:18:11.490540+09:00"
     },
     {
-      "museum": "moon",
-      "title_zh": "森境中的精靈絮語——林秀娘個展",
-      "title_en": "Whispers of Spirits in the Forest Realm: Lin Hsiu-Niang Solo Exhibition",
-      "title_ja": "森の境における精霊の囁き——林秀娘個展",
-      "dates": "2026.11.14 – 2026.12.26",
-      "location": "月臨畫廊一、二館（台中市西區英才路589巷6號1F）",
-      "link": "https://www.moongallery.com.tw/gallery_detail.asp?st=2",
-      "description": "策展人廖仁義策劃。林秀娘的陶瓷藝術作品，彷彿從現實世界走進非現實世界，又從中發現不為人知的秘境，她想方設法把秘境帶回現實世界，將原本不屬於或不完全屬於視覺領域的景物放進我們的視覺領域之中。策展文章透過藝術史式的造型分析，將藝術家的創作區分為數個時期：秀娘在人生不同的時間段，從外至內地追索不同造型語彙，每段時間作品的表現與造型雖不同，但都未曾拋卻對身體的關懷，並恆定在她的創作當中。本展為藝術家從心所欲之年的集大成創作個展。",
-      "description_en": "Curated by Liao Jen-I. Lin Hsiu-Niang's ceramic works seem to walk from the real world into the unreal, discovering hidden realms within it and finding ways to bring those realms back into reality, placing scenes that do not entirely belong to the visual field into our field of vision. The curatorial essay, through an art-historical analysis of form, divides the artist's practice into several periods: across different stages of her life, Lin has pursued different formal vocabularies from the outside inward, and although the expression and form of her works differ from period to period, a constant concern for the body has never been abandoned. This exhibition is a culminating solo show from the artist's mature years.",
-      "description_ja": "キュレーター：廖仁義。林秀娘の陶芸作品は、現実の世界から非現実の世界へ歩み入るかのようで、その中からまだ知られていない秘境を発見し、その秘境を現実の世界へ持ち帰ろうと試み、本来視覚の領域に完全には属さない風景を私たちの視覚の中へ置き入れる。キュレーションの文章では、美術史的な造形分析を通じて、作家の創作を複数の時期に区分している。秀娘は人生の異なる時期において、外から内へと異なる造形言語を追求してきたが、各時期の表現と造形は異なるものの、身体への関心を一度も手放すことなく、その創作の中に一貫して存在している。本展は、思うがままに生きる境地に至った年齢における作家の集大成となる個展である。",
-      "artists": [
-        "林秀娘"
-      ],
-      "added_at": "2026-11-17T18:19:56.694590+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/11/14",
-          "time": "15:00",
-          "title_zh": "開幕茶會",
-          "title_en": "Opening Reception",
-          "title_ja": "オープニングレセプション",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.moongallery.com.tw/gallery_detail.asp?st=2"
-        },
-        {
-          "type": "talk",
-          "date": "2026/11/14",
-          "time": "16:00",
-          "title_zh": "展覽對談",
-          "title_en": "Exhibition Dialogue",
-          "title_ja": "展覧会対談",
-          "note_zh": "廖仁義 × 林秀娘",
-          "note_en": "Liao Jen-I × Lin Hsiu-Niang",
-          "note_ja": "廖仁義 × 林秀娘",
-          "source_url": "https://www.moongallery.com.tw/gallery_detail.asp?st=2"
-        }
-      ]
-    },
-    {
       "museum": "huashan",
       "title_zh": "看不見的刻度",
       "title_en": "The Invisible Measure",
@@ -2520,20 +2460,6 @@
         "lat": 22.760712,
         "lng": 121.091361
       }
-    },
-    {
-      "museum": "ttam",
-      "title_zh": "臺東夜間美術館：《齊心傳唱和諧天籟》",
-      "title_en": "Taitung Night Art Museum: Singing Together in Harmony",
-      "title_ja": "台東夜間美術館：《心を合わせて歌う調和の天籟》",
-      "dates": "2026.10.27 – 2026.12.26",
-      "location": "臺東美術館",
-      "link": "https://tm.ccl.ttct.edu.tw",
-      "description": "臺東美術館夜間開放特別企劃《齊心傳唱和諧天籟》，以音樂與聲音為主題的展演活動。",
-      "description_en": "A special nighttime program at Taitung Art Museum, \"Singing Together in Harmony,\" a presentation themed around music and sound.",
-      "description_ja": "臺東美術館の夜間開館特別企画《心を合わせて歌う調和の天籟》。音楽と音をテーマとした展示・上演企画。",
-      "artists": [],
-      "added_at": "2026-11-18T15:13:26.246724+09:00"
     },
     {
       "museum": "hcfam",
@@ -2772,22 +2698,6 @@
         "古東玄"
       ],
       "added_at": "2026-11-18T16:48:31.443963+09:00"
-    },
-    {
-      "museum": "mumugallery",
-      "title_zh": "《走走》謝福源個展",
-      "title_en": "Strolling Green: Solo Exhibition by Hsieh Fuyuan",
-      "title_ja": "《散歩》謝福源個展",
-      "dates": "2026.11.21 – 2026.12.26",
-      "location": "MUMU GALLERY 木木藝術（台南市）",
-      "link": "https://www.mumugallery.com/exhibition54",
-      "description": "「走走」這個系列，對我來說比較像是一場漫無目標的漫步，也是給自己的提醒。\n\n「走走」系列源自謝福源對日常生活的觀察。面對快速變動的生活節奏，希望透過漫步與停留，重新留意周遭細微的事物。生活中的各種經驗與情緒，逐漸累積成為謝福源觀察日常與進行創作的基礎。\n\n植物是系列發展中重要的描繪對象。隨著生長環境的不同，植物會呈現各種形態與姿態，即使在有限的空間與養分條件下，仍能持續生長，發展出不同的樣貌。謝福源從植物適應環境的過程出發，觀察其生長方式與形態變化，並將這些觀察延伸至對自身生活經驗的思考。\n\n在繪畫形式上，謝福源延續長期使用的工筆技法，透過細密的線條、反覆勾勒與層層洗染，處理景物與背景之間的關係。密集的筆觸逐步累積出畫面的質地與層次，細節的反覆堆疊，使創作過程留下清晰的時間痕跡。隨著線條與色彩不斷累積，畫面逐漸形成完整的結構，透過整體調整，使繁複的細節回歸相對平靜的狀態。對藝術家而言，繪畫不僅是畫面形式的建立，也是整理個人觀察與生活經驗的過程。",
-      "description_en": "For Hsieh Fuyuan, the Walking Around series is a form of aimless wandering and a reminder to slow down and notice the small things around him. In a fast-changing world, he sees all emotions, whether joy or sadness, as part of being alive and present.\n\nPlants fascinate him with their ability to adapt and grow in response to their surroundings. Even seemingly fragile forms of life can find nourishment and develop in unexpected ways, offering him a perspective on his own experiences.\n\nWorking primarily in gongbi painting, Hsieh builds up layers of dense brushstrokes to shape the relationship between subjects and backgrounds. Through this repetitive, focused process, textures emerge with a sense of lingering humidity—heavy yet rich in detail. Over time, these accumulated marks gradually settle into a quieter state, reflecting not only the completion of a painting but also his own process of engaging with himself and his work.",
-      "description_ja": "「走走（ソウソウ）」というシリーズは、謝福源にとって目的のない散歩のようなものであり、自分自身への戒めでもある。\n\nこのシリーズは謝福源の日常生活への観察から生まれた。変化の速い生活のリズムの中で、歩くことと立ち止まることを通じて、身の回りの細やかな事物へ改めて目を向けることを目指している。日々の様々な経験や感情が積み重なり、謝福源が日常を観察し創作を行う基盤となっている。\n\n植物はこのシリーズにおいて重要な描写対象である。生育環境の違いによって様々な姿を見せる植物は、限られた空間や養分の中でも成長を続け、異なる様相を発展させていく。謝福源は植物が環境に適応していく過程に着目し、その成長の仕方や形態の変化を観察し、そこから自身の生活経験への考察へと広げている。\n\n絵画の形式においては、謝福源は長年用いてきた工筆（細密描写）の技法を継続し、緻密な線描と重ね塗りによる洗染によって、景物と背景の関係を処理している。密集した筆致が画面の質感と層を積み上げ、細部の反復的な積層が創作過程に明確な時間の痕跡を残す。線と色彩が積み重なるにつれ、画面は徐々に完全な構造を形成し、全体の調整を通じて、複雑な細部が比較的静かな状態へと収まっていく。作家にとって、絵を描くことは画面の形式を作り上げることだけでなく、自身の観察と生活経験を整理する過程でもある。",
-      "artists": [
-        "謝福源"
-      ],
-      "added_at": "2026-12-04T13:38:54.830942+09:00"
     },
     {
       "museum": "yistar",
@@ -3195,22 +3105,6 @@
       "added_at": "2026-12-04T22:50:00+09:00"
     },
     {
-      "museum": "99dac",
-      "title_zh": "2026王忠龍創作個展",
-      "title_en": "2026 王忠龍 Solo Exhibition",
-      "title_ja": "2026王忠龍個展",
-      "dates": "2026.11.07 – 2026.12.26",
-      "location": "九十九度藝術中心",
-      "link": "https://99dac.com/exhibition-detail.php?id=259",
-      "description": "《2026王忠龍創作個展》為藝術家王忠龍之個人創作展，於99°藝術中心展出，開幕日為11月7日15:00。",
-      "description_en": "2026 王忠龍 Solo Exhibition is a solo exhibition by the artist 王忠龍 at 99° Art Center, opening November 7 at 15:00.",
-      "description_ja": "《2026王忠龍創作個展》は、作家・王忠龍による個展である。99°藝術中心で開催される。",
-      "artists": [
-        "王忠龍"
-      ],
-      "added_at": "2026-12-07T11:25:17+09:00"
-    },
-    {
       "museum": "redgold",
       "title_zh": "一鯨落萬物生：蕭珮宜個展",
       "title_en": "A Whale Falls, And All Things Thrive: Solo Exhibition of Hsiao Pei-i",
@@ -3223,22 +3117,6 @@
       "description_ja": "蕭珮宜の絵画は版画を基底とし、金箔・銀箔・洋金箔を手描きの彩色とともに印刷された図像の上に重ねる技法による。浮世絵の影響を受けた作品や環境破壊の情景から出発し、近年は海洋をテーマとする連作へと展開している。《一鯨落萬物生》は、鯨の死骸が深海の生態を育む「鯨骨生物群集」のイメージを借り、海洋を終着点ではなく生命が更新される場として描く。作家自身の言葉：「絵画が、異なる生命の尺度が共存できる空間になればと願う。」",
       "artists": [
         "蕭珮宜"
-      ],
-      "added_at": "2026-12-07T11:25:17+09:00"
-    },
-    {
-      "museum": "artemin",
-      "title_zh": "觀看的見證",
-      "title_en": "Witness of Seeing",
-      "title_ja": "見ることの証言—伏流物件",
-      "dates": "2026.11.28 – 2026.12.26",
-      "location": "Artemin Gallery",
-      "link": "https://www.artemingallery.com/portfolio-item/the-undercurrent-object-witness-of-seeing/",
-      "description": "臻品藝廊年度藝術家具展，由「伏流物件」（1987年生於台中，現居台南）帶來燈具、家具與生活物件之創作，模糊功能與美學之界線。官方頁面寫道：「這些作品以製作代替書寫，把日常的觀看轉化為可以觸摸、可以使用的形體。」「伏流」意指潛藏於地表之下流動的水，呼應創作者長期靜觀日常之創作方法；展名亦指「觀看」不僅是製作者之觀看，亦包含觀者此刻之在場。",
-      "description_en": "Artemin Gallery's annual art-furniture exhibition presents lighting and furniture by The Undercurrent Object (伏流物件, born 1987 in Taichung, now based in Tainan), work that blurs the line between function and aesthetics. The venue's own page states: \"these works use making in place of writing, turning everyday acts of looking into objects that can be touched, used, and lived with.\" The name 伏流 (\"undercurrent\") refers to water flowing unseen beneath the surface, echoing a practice built on long, quiet observation of daily life; the exhibition's title also points to the viewer's own presence in the moment of looking, not only the maker's.",
-      "description_ja": "臻品藝廊（Artemin Gallery）の年次アート家具展。「伏流物件（The Undercurrent Object）」（1987年台中生まれ、現在台南在住）による照明・家具作品を展示し、機能と美の境界をあいまいにする。公式サイトにはこう記されている：「これらの作品は、書くことの代わりに作ることによって、日常の『見る』という行為を、触れて使える形へと転化する」。「伏流」とは地表下を見えずに流れる水を指し、日常を静かに観察し続ける制作態度と響き合う。展覧会のタイトルはまた、作り手の視線だけでなく、観る者自身がその場に在ることも意味している。",
-      "artists": [
-        "伏流物件"
       ],
       "added_at": "2026-12-07T11:25:17+09:00"
     },
@@ -3670,22 +3548,6 @@
       "added_at": "2026-12-07T16:30:00+09:00"
     },
     {
-      "museum": "galeriepierre",
-      "title_zh": "《極境．向光》吳春山極地攝影愛心義賣展",
-      "title_en": "",
-      "title_ja": "",
-      "dates": "2026.12.05 – 2026.12.26",
-      "location": "臻品藝術中心",
-      "link": "https://www.instagram.com/gp_group1990/",
-      "description": "吳春山極地攝影愛心義賣展，由麗明營造主辦、臻品藝術中心執行，策展人章羽承。從吳春山一千多張攝影作品中精選 38 幅，以「光的接力」為策展概念，依色彩與畫面特色規劃展場，涵蓋《冰海藍調》《峽灣協奏曲》《霞光變奏》《曜黑小調》與《極地動物交響曲》等南北極風貌。全數義賣所得捐贈予社團法人台灣身心障礙藝術發展協會（光之藝廊）。展期 12/5–12/26，週二至週六 9:30–18:30。",
-      "description_en": "A charity-sale exhibition of polar photography by Wu Chun-Shan, organised by Li Ming Construction and run by Galerie Pierre, curated by Chang Yu-Cheng. Thirty-eight works are selected from more than a thousand photographs under the curatorial concept of 'a relay of light', arranged by colour and imagery, from 'Ice Sea Blues' and 'Fjord Concerto' to 'Glow Variations', 'Obsidian Minor' and 'Polar Animal Symphony', portraying the Arctic and Antarctic. All proceeds go to the Taiwan Association for Developing Art of the Physically and Mentally Disabled (Light Gallery). Dec 5–26, Tue–Sat 9:30–18:30.",
-      "description_ja": "麗明営造が主催し、臻品藝術中心（ギャレリー・ピエール）が実施する、呉春山の極地写真チャリティ販売展。キュレーターは章羽承。1000枚以上の作品から38点を厳選し、「光のリレー」を構想に、色彩と画面の特徴に沿って構成する。《氷海ブルース》《フィヨルド協奏曲》《夕映え変奏》《漆黒の小調》《極地動物交響曲》など、南極・北極の姿を紹介。売上は全額、台湾身心障礙藝術發展協會（光之藝廊）に寄付される。12/5〜12/26、火〜土 9:30–18:30。",
-      "artists": [
-        "吳春山"
-      ],
-      "added_at": "2026-12-08T04:17:13+09:00"
-    },
-    {
       "museum": "xinbangallery",
       "title_zh": "凝視日常— 王慶成、簡川特雙個展",
       "title_en": "Gazing at the Everyday Life — Dual solo exhibition",
@@ -3699,22 +3561,6 @@
       "artists": [
         "王慶成",
         "簡川特"
-      ],
-      "added_at": "2026-12-08T04:17:13+09:00"
-    },
-    {
-      "museum": "onestation",
-      "title_zh": "風動有時－周伸芳個展",
-      "title_en": "",
-      "title_ja": "",
-      "dates": "2026.11.29 – 2026.12.26",
-      "location": "藝站 One Station",
-      "link": "https://www.facebook.com/onewetland",
-      "description": "展名《風動有時》源自《六祖壇經》的禪宗公案「不是風動，不是幡動，仁者心動」，並透過語序變化衍生出「有時風動」「動時有風」等不同意義。周伸芳以攝影截取現實局部，經攝影蒙太奇重新配置，在黑白、明暗、清晰與模糊的對比中，探索景物、時間與感知之間的關係。開幕座談會 11/29 14:00–16:00。",
-      "description_en": "The title 'Wind, Moving in Time' comes from the Zen koan in the Platform Sutra of the Sixth Patriarch, 'It is not the wind that moves, nor the banner, but your mind', and shifts in word order yield other meanings such as 'sometimes the wind moves'. Chou Shen-Fang takes fragments of reality through photography and rearranges them by photographic montage, using contrasts of black and white, light and dark, sharp and blurred to explore the relationship between scenery, time and perception. Opening talk Nov 29, 14:00–16:00.",
-      "description_ja": "展覧会名《風動有時》は『六祖壇経』の禅の公案「風が動くのでも幡が動くのでもない、仁者の心が動くのだ」に由来し、語順の入れ替えから「ときに風が動く」「動くとき風がある」など別の意味が生まれる。周伸芳は写真で現実の断片を切り取り、フォトモンタージュで再構成し、白と黒、明と暗、鮮明とぼかしの対比のなかで、風景・時間・知覚の関係を探る。オープニングトーク 11/29 14:00–16:00。",
-      "artists": [
-        "周伸芳"
       ],
       "added_at": "2026-12-08T04:17:13+09:00"
     },
