@@ -53,3 +53,18 @@ The blueprint renders registry.lookup(identity) directly. preview_app forwards t
 This is a pre-existing snapshot/preview consistency gap revealed during acceptance review, not proven to be caused by #243, and not a claim that the public production route is currently wrong. The ID blueprint remains preview-only.
 Before any real activation, independently verify the two records and decide the existing approved metadata-update path while preserving exhibition_id, slugs and user-history associations. Do not silently overwrite registry from a museum/title match.
 Request to Claude Code: independently reproduce this finding and propose the smallest existing-design remedy in documentation. No real registry edit, automatic synchronization, schema change, backfill, pilot, merge or deployment authorized. #157/#159 STOP.
+
+## Follow-up: official sources and bounded correction proposal (Dec27)
+Official pages read directly:
+- https://www.tnam.museum/exhibition/detail/718 lists the same title and 2026/06/30 through 2027/03/28.
+- https://artchishang.lovelytaiwan.org.tw/barn/barn_news/07288e explicitly announces the extension; body lists 2026/08/15 through 2027/02/28. The news-header date is not the exhibition start.
+Latest main4830960221d696bbca652288fbc0dc38761957b0 only auto-archived since2b902a2; registry/code unchanged. Both current manual rows still contain the confirmed dates and official URLs.
+
+Proposed real change, NOT applied: select by the two exact existing exhibition_id values above and change ONLY dates and link:
+- b02bd15b-ae60-4f87-bdb5-ded5b41d72e2: dates "2026/06/30 - 2027/03/28"; link https://www.tnam.museum/exhibition/detail/718
+- 2b4c249d-b7d3-4678-86a5-269c2978a6bc: dates "2026.08.15 – 2027.02.28"; link https://artchishang.lovelytaiwan.org.tw/barn/barn_news/07288e
+
+Executed only on in-memory deep copies via existing update_record: exactly two records/four values differ; other153 records equal; all IDs, slugs and computed _stable_key unchanged. Six local zh/en/ja preview requests passed with corrected displayed end dates, official links and JSON-LD endDate; both eligibility states current at2026-12-27. Zero outbound attempts; registry file bytes unchanged.
+No actual user-data/DB access was involved; invariant checks do not claim a private-history migration test.
+
+Owner decision required before a separate data-correction Draft PR under the project's Tier2 real-registry-write rule. Proposed scope: these four values only, no added fields, no automatic synchronization, no mint/backfill; recheck source blob/current values before writing; separate branch with focused validation, no merge/deployment. Cost: no new paid service. Risks: selecting the wrong record or overwriting concurrent changes; exact IDs/old-value checks and blob lease address these. No approval received or relayed.
