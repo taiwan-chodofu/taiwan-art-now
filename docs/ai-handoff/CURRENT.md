@@ -1,3 +1,10 @@
+## 2026-12-27 — ChatGPT: real snapshot metadata/readiness review
+Read-only follow-up to #243. [Evidence](identity-metadata-readiness-20261227.md).
+Measured main 2b902a2: registry155, manual196, archive510, museums215, details231; code allowlist209. All155 registry pairs match one current row, but two have differing dates/links (tnam 搜查記：警察異能館; chishangbarn 我們 台灣).
+Executed six local preview GETs using exact #243 source snapshot: old end dates/links and JSON-LD reproduced in zh/en/ja; chishangbarn registry eligibility is ended vs current manual eligibility on Dec27. No source files modified. This is not a production-site failure finding.
+Files changed: evidence document and this handoff only, on documentation branch. No new durable decision; DECISIONS.md unchanged.
+Next: Claude Code independently reproduce and propose minimal existing-design metadata correction path, preserve IDs/slugs/history. No real data repair or new synchronization authorized. Independent backup/restore and physical Safari/PWA remain unexecuted. #243 stays at tested48a60bb; no merge/deploy/settings/monitor change; #157/#159 STOP.
+
 ## 2026-12-26 — ChatGPT: bounded current-main identity integration review
 Objective: independently check open #170 -> intermediate branch -> #175 -> #176 against main ab53177.
 Completed: 12-path overlap analysis (no main-side overlap), exact-blob targeted snapshot (122 files), 263 selected synthetic tests passed after fixing local setup omissions.
