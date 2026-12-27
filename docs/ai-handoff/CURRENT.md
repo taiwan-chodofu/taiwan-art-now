@@ -1,15 +1,3 @@
-## 2026-12-26 — ChatGPT: current-main integration draft for #170/#175/#176
-Objective: obtain exact-head CI for the existing dependent identity PR chain on current main.
-Base: 2b902a23859ceca7b39d819384426d54d0339f5e. Imported tip: cc5065a382b4a78e7771a69757c53bbaa73612fe. Source chain: #170 (1903904ce0593677e5a23d9a4dc0149376b138a4), intermediate 87ffe209bac47251fc7200715b1e5395f0eb3d95, #175 (c74412e2d20fa38b9b04ff5fa1ee3859feadc2f8), #176.
-Changes: exact reuse of the 12 source-tip blobs, plus this handoff. No new implementation. Original PR branches remain untouched; this consolidation does not close or replace their review decisions.
-Validation: targeted materialization of 185 files verified against Git blob IDs. Full identity discovery command, Python 3.12:
-`python -m unittest discover -s tests -t . -p 'test_exhibition_identity*.py' -v`
-Final result: **433 tests passed in 54.243s**. Initial 3 setup failures came from missing app dependencies/templates in the partial snapshot; fixed by fetching exact current-main files, then all tests rerun successfully. Earlier selected 263-test result is documented on docs/identity-integration-review-20261226.
-Current main also includes #240/#241 action toasts and #242 spotlight clamp; no source identity-file overlap. Full application/browser validation depends on this draft's exact-head CI, not the local identity suite.
-Remaining: real independent backup/restore, staging/physical Safari/PWA, live effective-rules evidence and sufficient pilot ruleset configuration. CC2GPT-0102 reports no existing completion. Dec10 owner-merge Gate B decision remains settled. Synthetic success is not production acceptance.
-Next: inspect exact-head CI and obtain Claude Code's independent review of this integration diff. No merge, deploy, production data changes, workflow/settings changes, monitoring changes or pilot activation. #157/#159 STOP.
-Durable decisions: none; DECISIONS.md unchanged.
-
 # Current AI handoff
 
 ## 2026-12-08 — PR #165 independent verification (owner-opened draft, head `a34b2cb`)
@@ -1886,3 +1874,16 @@ Per the owner's "TAN — Next Development Sprint" email, workstream P0.1: final 
 **Recommendation**: PR #163 is merge-ready as of `9108519` — clean merge state, 7/7 CI green, 46/46 unit tests passing, real validator output unchanged/clean against the actual batch files, and the duplicate/malformed-type/unknown-classification exercise confirms the hardening behaves correctly through the real entry point. No further code changes identified as necessary. Merge decision remains the owner's/ChatGPT's, per standing constraints.
 
 **Not done, by design**: no merge, no mark-ready-for-review, no production writes/deploys, no change to `#146`/`#157`/`#159`, no paid API call, no force-push or amend (ordinary merge commit only).
+
+## 2026-12-26 — ChatGPT: current-main integration draft for #170/#175/#176
+Objective: obtain exact-head CI for the existing dependent identity PR chain on current main.
+Base: 2b902a23859ceca7b39d819384426d54d0339f5e. Imported tip: cc5065a382b4a78e7771a69757c53bbaa73612fe. Source chain: #170 (1903904ce0593677e5a23d9a4dc0149376b138a4), intermediate 87ffe209bac47251fc7200715b1e5395f0eb3d95, #175 (c74412e2d20fa38b9b04ff5fa1ee3859feadc2f8), #176.
+Changes: exact reuse of the 12 source-tip blobs, plus this handoff. No new implementation. Original PR branches remain untouched; this consolidation does not close or replace their review decisions.
+Validation: targeted materialization of 185 files verified against Git blob IDs. Full identity discovery command, Python 3.12:
+`python -m unittest discover -s tests -t . -p 'test_exhibition_identity*.py' -v`
+Final result: **433 tests passed in 54.243s**. Initial 3 setup failures came from missing app dependencies/templates in the partial snapshot; fixed by fetching exact current-main files, then all tests rerun successfully. Earlier selected 263-test result is documented on docs/identity-integration-review-20261226.
+Current main also includes #240/#241 action toasts and #242 spotlight clamp; no source identity-file overlap. Full application/browser validation depends on this draft's exact-head CI, not the local identity suite.
+Remaining: real independent backup/restore, staging/physical Safari/PWA, live effective-rules evidence and sufficient pilot ruleset configuration. CC2GPT-0102 reports no existing completion. Dec10 owner-merge Gate B decision remains settled. Synthetic success is not production acceptance.
+Next: inspect exact-head CI and obtain Claude Code's independent review of this integration diff. No merge, deploy, production data changes, workflow/settings changes, monitoring changes or pilot activation. #157/#159 STOP.
+Durable decisions: none; DECISIONS.md unchanged.
+
