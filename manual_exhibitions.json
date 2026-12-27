@@ -1113,21 +1113,6 @@
       "added_at": "2026-10-06T09:58:45.950318+09:00"
     },
     {
-      "museum": "xinhuaarthall",
-      "title_zh": "好塑花生：日常廢材的藝術轉生",
-      "title_en": "\"Good Plastic, Great Things Happen\": The Artistic Rebirth of Everyday Waste",
-      "title_ja": "好塑花生：日常廃材のアート再生",
-      "dates": "2026.10.04 – 2026.12.27",
-      "location": "",
-      "link": "https://xinhua.tmcc.gov.tw",
-      "artists": [],
-      "description": "展覽名稱翻玩諧音梗，「好塑花生」即「好好塑造，讓美好的事情發生」之意。本展將生活中隨處可見的廢棄塑料、包裝與布料，透過藝術家的巧思重新拆解並賦予美學新生命，展現資源循環與環境永續的理念。展覽突破傳統展場框架，直接將作品融入新化演藝廳的大廳、樓梯及公共動線中：大廳區域「未來海洋」運用寶特瓶、塑膠袋等廢棄物拼湊出色彩繽紛的海洋意象，魚群細看全是生活中隨手丟棄的塑料，藉此引導觀眾反思留給下一代的環境模樣；樓梯與二樓劇場入口「未來花園」則以廢布、塑膠袋與寶特瓶化作一朵朵在空間中綻放的藝術花朵。",
-      "description_en": "The exhibition's title plays on a Mandarin homophone — \"Hau-Soh Hua-Seng\" sounds like \"Good Shaping, Beautiful Things Happen.\" It takes everyday discarded plastics, packaging, and fabric and, through artists' ingenuity, disassembles and reimagines them as new aesthetic objects, embodying the ideals of material circulation and environmental sustainability. Breaking from the conventional exhibition-hall format, the works are integrated directly into the lobby, stairwell, and public circulation paths of the Xinhua Performance Hall: the lobby's \"Future Ocean\" assembles plastic bottles and bags into a vividly colored ocean scene — the shoal of fish, on closer look, made entirely of everyday discarded plastic — prompting viewers to reflect on what environment we leave for the next generation; the stairwell and second-floor theater entrance's \"Future Garden\" transforms waste fabric, plastic bags, and bottles into artistic flowers blooming throughout the space.",
-      "description_ja": "展覧会名は中国語の語呂合わせで、「好塑花生（ハオスー・ホアション）」は「うまく形作れば、美しいことが起こる」という意味を含んでいる。本展は日常のどこにでもある廃棄プラスチック・包装材・布地を、アーティストの工夫によって解体し、新たな美的生命を与え、資源循環と環境持続性の理念を体現する。従来の展示会場の枠を超え、作品は新化演藝廳のロビー・階段・公共通路に直接組み込まれている。ロビー区域の「未来の海」はペットボトルやビニール袋などの廃棄物で色鮮やかな海のイメージを組み立て、よく見ると魚たちはすべて日常で捨てられたプラスチックでできており、観客に次世代へ残す環境について考えさせる。階段と2階劇場入口の「未来の花園」は廃布・ビニール袋・ペットボトルを、空間に咲き誇る一輪一輪の花へと変える。",
-      "status": "current",
-      "added_at": "2026-10-06T11:02:52.768662+09:00"
-    },
-    {
       "museum": "kdmofa",
       "title_zh": "【共同的註腳－二二八事件教育工作坊成果展】",
       "title_en": "Shared Footnotes: 228 Incident Education Workshop Exhibition",
@@ -1263,40 +1248,6 @@
       ]
     },
     {
-      "museum": "kcmaa",
-      "title_zh": "【《柔軟棲居》】——溫柔視角中的城市過渡與繁衍",
-      "title_en": "Soft Dwelling: Urban Transition and Proliferation in a Tender Gaze",
-      "title_ja": "柔らかな棲まい：優しい視点で見る都市の過渡と繁殖",
-      "dates": "2026.11.06 – 2026.12.27",
-      "location": "高雄市現代畫學會基地",
-      "link": "https://www.facebook.com/maak1987/",
-      "description": "策展人張裴舫邀集何佳真、張裴舫、莊彩琴、鄭雅芬、陳艷淑五位藝術家，以溫柔而細膩的觀看視角，關注城市、自然與人之間交織共存的關係，探討當代都市中多層次的棲居樣貌。展覽呈現高速移動視野中的都市建築景觀、城市邊界與自然環境之間的滲透交會，以及日常生活中細微而真實的感知經驗。",
-      "description_en": "Curator Chang Pei-Fang brings together five artists to look tenderly at the interwoven coexistence of city, nature and people, exploring the layered ways we dwell in the contemporary metropolis — from fast-moving urban landscapes to the quiet, porous meeting points between urban edges and the natural environment.",
-      "description_ja": "キュレーター張裴舫が5人の作家を集め、優しく繊細な視点から都市・自然・人が織り合う共存関係に目を向け、現代都市における多層的な「棲まい」の姿を探る展覧会。高速で移動する視野の中の都市建築景観や、都市の境界と自然環境が浸透し合う様子、日常の微細で確かな感知経験を提示する。",
-      "artists": [
-        "何佳真",
-        "張裴舫",
-        "莊彩琴",
-        "鄭雅芬",
-        "陳艷淑"
-      ],
-      "added_at": "2026-10-13T15:14:03.957351+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/11/07",
-          "time": "14:30",
-          "title_zh": "開幕座談會",
-          "title_en": "Opening Panel Talk",
-          "title_ja": "オープニング・トークセッション",
-          "note_zh": "與談人：蔡佩桂（國立高雄師範大學跨領域藝術研究所副教授、策展人）、張金玉（藝術家、策展人）。",
-          "note_en": "Panelists: Tsai Pei-Kuei (Associate Professor, Graduate Institute of Interdisciplinary Arts, NKNU) and Chang Chin-Yu (artist, curator).",
-          "note_ja": "対談者：蔡佩桂（国立高雄師範大学 異分野芸術研究所准教授、キュレーター）、張金玉（アーティスト、キュレーター）。",
-          "source_url": "https://www.facebook.com/maak1987/"
-        }
-      ]
-    },
-    {
       "museum": "honggenshen-penghu",
       "title_zh": "【墨行其間－當代國際版印性藝術展】",
       "title_en": "Amid Ink and Print: Contemporary International Print-Based Art Exhibition",
@@ -1352,84 +1303,6 @@
           "note_en": "Malaysian artist Lee Teck Kuan on contemporary print-based art practice.",
           "note_ja": "マレーシアの作家、李迪權による当代版印藝術の実践についての講演。",
           "source_url": "https://artemperor.tw/tidbits/20550"
-        }
-      ]
-    },
-    {
-      "museum": "donnaart",
-      "title_zh": "【風景正在發生-台灣藝術家五人聯展】",
-      "title_en": "Landscape in the Making: Group Exhibition of Taiwanese Artists",
-      "title_ja": "風景は今起きている－台湾作家五人展",
-      "dates": "2026.10.21 – 2026.12.27",
-      "location": "華山1914文化創意產業園區 紅磚區西7-2（台北市中正區八德路一段1號）",
-      "link": "https://artemperor.tw/tidbits/20525",
-      "description": "多納藝術於華山1914文創園區推出的聯展，集結周政緯、傅浩軒、王挺宇與堉泉四位藝術家作品，涵蓋城市地景、人物與日常情境、花卉及植物意象，呈現藝術家如何從熟悉的生活環境出發，重新觀看並描繪正在形成中的風景。※展場位於華山1914文創園區，非多納藝術本址。",
-      "description_en": "A group show by Donna Art held at Huashan 1914 Creative Park, bringing together Chou Cheng-Wei, Fu Hao-Hsuan, Wang Ting-Yu and Yu Chuan, spanning cityscapes, figures and everyday scenes, and floral imagery. Note: held at Huashan 1914, not the gallery's main address.",
-      "description_ja": "多納藝術が華山1914文創園区で開催するグループ展。周政緯、傅浩軒、王挺宇、堉泉の4作家による都市風景、人物と日常、花や植物のイメージを通じ、形成されつつある風景を描く。※会場は華山1914文創園区内で、画廊の本拠地ではない。",
-      "artists": [
-        "周政緯",
-        "傅浩軒",
-        "王挺宇",
-        "堉泉"
-      ],
-      "added_at": "2026-10-20T12:13:20.648278+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/10/24",
-          "time": "15:30",
-          "title_zh": "開幕",
-          "title_en": "Opening",
-          "title_ja": "オープニング",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": ""
-        }
-      ],
-      "venue_override": {
-        "name": {
-          "zh": "華山1914文化創意產業園區",
-          "en": "Huashan 1914 Creative Park",
-          "ja": "華山1914文創園區"
-        },
-        "address": {
-          "zh": "臺北市中正區八德路一段1號",
-          "en": "No. 1, Sec. 1, Bade Rd., Zhongzheng Dist., Taipei",
-          "ja": "台北市中正區八德路一段1號"
-        },
-        "region": "taipei",
-        "lat": 25.044609,
-        "lng": 121.529183
-      }
-    },
-    {
-      "museum": "mingshan",
-      "title_zh": "【名山藝術】萌獸呢喃：翁明哲2026創作展",
-      "title_en": "Whispers of the Cute Beasts: Weng Ming-Che 2026 Exhibition",
-      "title_ja": "萌獣のささやき－翁明哲2026創作展",
-      "dates": "2026.11.21 – 2026.12.27",
-      "location": "名山藝術台北館",
-      "link": "https://artemperor.tw/tidbits/20659",
-      "description": "翁明哲以強烈的身體性創作，肢體動勢帶領顏料飛揚，揮灑、甩動與拋擲間色彩於畫布上凝聚成純真、俏皮的動物面容。「萌獸呢喃」呈現其「微笑的獸」系列作品，近觀是抽象色彩與線條的層層交錯，隨欣賞距離拉遠，動物的輪廓與神情逐漸浮現。",
-      "description_en": "Weng Ming-Che paints with intense physicality, letting the momentum of his body fling pigment across the canvas — flicking, swinging and throwing color that coalesces into innocent, playful animal faces. \"Whispers of the Cute Beasts\" presents his \"Smiling Beasts\" series: up close, abstract color and line interweave; as one steps back, the contours and expressions of the animals gradually emerge.",
-      "description_ja": "翁明哲は強い身体性を伴う制作を行い、身体の動きに導かれて顔料を画面に飛ばし、振り、投げることで、純粋で愛らしい動物の表情を画布に結晶させる。「萌獣のささやき」は彼の「微笑む獣」シリーズを展示し、近くで見ると抽象的な色と線が層をなして交錯し、距離を置くと動物の輪郭と表情が徐々に浮かび上がる。",
-      "artists": [
-        "翁明哲"
-      ],
-      "added_at": "2026-11-17T16:38:12.423950+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/11/21",
-          "time": "15:00",
-          "title_zh": "開幕茶會",
-          "title_en": "Opening Tea Reception",
-          "title_ja": "オープニング茶会",
-          "note_zh": "藝術家將親臨現場。",
-          "note_en": "The artist will be present.",
-          "note_ja": "作家本人が来場予定。",
-          "source_url": "https://artemperor.tw/tidbits/20659"
         }
       ]
     },
@@ -1814,49 +1687,6 @@
           "note_en": "Instructor: Huang Ching-yen; Venue: Hengshan Calligraphy Art Center, Building B, 1F",
           "note_ja": "講師：黃靖諺、場所：橫山書法藝術館B棟1階",
           "source_url": "https://tmofa.tycg.gov.tw/ch/exhibitions/upcoming-exhibitions/161"
-        }
-      ]
-    },
-    {
-      "museum": "absolute",
-      "title_zh": "臺南藝術雙年展－迴圈．超展開 #移動迴圈：拉赫瑪德．阿凡迪 X 卓俞翔｜絕對空間",
-      "title_en": "Unfolding Circuits: 1st Tainan Art Biennale — Mobile Circuit: Rachmad Afandi X Tok Yu-Xiang",
-      "title_ja": "台南アートビエンナーレ－迴圈．超展開 #移動迴圈：ラフマド・アファンディ X 卓俞翔｜絶対空間",
-      "dates": "2026.10.31 – 2026.12.27",
-      "location": "絕對空間",
-      "link": "https://absoluteart.space/14656077",
-      "description": "第1屆臺南藝術雙年展「迴圈．超展開」子題「移動迴圈」展出之一，策展人柯宜芸。策展論述以圓環為城市運轉的樞紐，將「移動」視為推動城市的動能，人們往返、停留、再出發，走出各自的路徑，反覆經過的道路串連分散的空間，形成城市的節奏。拉赫瑪德・阿凡迪探討藝術、伊斯蘭傳統與歷史的交會，關注後殖民語境下的歷史、民間傳說與神話，媒材涵蓋繪畫、絹印、木刻、裝置、錄像與行為藝術；卓俞翔為陶瓷創作者，作品兼具粗獷與優雅，探究物件本質，並反思商業、原料與新自由主義等議題。",
-      "description_en": "Part of \"Mobile Circuit,\" a sub-theme of the 1st Tainan Art Biennale \"Unfolding Circuits,\" curated by Ko Yi-yun. The curatorial premise treats the roundabout as the hub of urban circulation, with movement as the energy that drives a city — people come and go, pause and set off again, and their repeated paths link scattered spaces into the city's rhythm. Rachmad Afandi explores the intersection of art, Islamic tradition and history, focusing on postcolonial history, folklore and myth across painting, screen printing, woodcut, installation, video and performance. Tok Yu-Xiang works in ceramics, balancing roughness and elegance while probing the essence of objects and reflecting on commerce, raw materials and neoliberalism.",
-      "description_ja": "第1回台南アートビエンナーレ「迴圈．超展開」のサブテーマ「移動迴圈」の展示の一つ。キュレーター：柯宜芸。円環を都市循環の要とし、「移動」を都市を動かすエネルギーと見立てる。人々は行き来し、留まり、再び出発し、繰り返し通る道が分散した空間をつなぎ、都市のリズムを形作る。ラフマド・アファンディは芸術とイスラムの伝統、歴史の交差を探り、ポストコロニアルな文脈における歴史・民間伝承・神話に注目し、絵画、シルクスクリーン、木版、インスタレーション、映像、パフォーマンスを手がける。卓俞翔は陶芸作家で、粗さと優雅さを併せ持つ作品を通してモノの本質を探り、商業・原材料・新自由主義といった問題を考察する。",
-      "artists": [
-        "拉赫瑪德．阿凡迪 Rachmad Afandi",
-        "卓俞翔 Tok Yu-Xiang"
-      ],
-      "added_at": "2026-11-17T17:37:17.684741+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/10/31",
-          "time": "15:00",
-          "title_zh": "開幕茶會",
-          "title_en": "Opening Reception",
-          "title_ja": "オープニングレセプション",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://absoluteart.space/14656077"
-        },
-        {
-          "type": "talk",
-          "date": "2026/10/31",
-          "time": "15:30",
-          "title_zh": "開幕座談",
-          "title_en": "Opening Talk",
-          "title_ja": "オープニングトーク",
-          "note_zh": "與談人：柯宜芸",
-          "note_en": "Speaker: Ko Yi-yun",
-          "note_ja": "対談者：柯宜芸",
-          "source_url": "https://absoluteart.space/14656077"
         }
       ]
     },
@@ -2389,36 +2219,6 @@
       ]
     },
     {
-      "museum": "rung",
-      "title_zh": "張淳雅個展《散步路徑 Walking Path》",
-      "title_en": "Chang Chun-Ya: Walking Path",
-      "title_ja": "張淳雅個展《散歩の道 Walking Path》",
-      "dates": "2026.11.07 – 2026.12.27",
-      "location": "RUNG 戎器（桃園市中壢區中山東路二段233號）",
-      "link": "https://www.instagram.com/rung.ceramics/",
-      "description": "張淳雅2021年創立electricdoggie，以刺青、掛毯與羊毛氈為創作媒材。靈感多來自愛犬與生活日常，將相處過程中的觀察與情感，轉化為充滿童趣與幽默的圖像。作品延續刺青俐落的輪廓，結合纖維柔軟的質地，呈現生動而親密的生活片段。開幕當日限定推出KODOMO Coffee Pop-up，邀請觀眾前來觀展、喝杯咖啡，一同沿著作品輕鬆漫步。",
-      "description_en": "Chang Chun-Ya founded electricdoggie in 2021, working across tattoo, tapestry and felted wool. Drawing inspiration from her beloved dog and everyday life, she transforms observations and feelings from their time together into playful, humorous imagery. The work carries over the crisp outlines of tattoo art while combining them with the soft texture of fiber, presenting lively, intimate glimpses of daily life. A one-day-only KODOMO Coffee Pop-up on the opening day invited visitors to view the exhibition and stroll leisurely alongside the works over a cup of coffee.",
-      "description_ja": "張淳雅は2021年にelectricdoggieを設立し、タトゥー、タペストリー、フェルトを創作素材とする。愛犬との生活や日常からインスピレーションを得て、ともに過ごす中での観察や感情を、子供らしくユーモアに満ちたイメージへと変換する。作品はタトゥーの明快な輪郭を継承しつつ、繊維の柔らかな質感と組み合わせ、生き生きとした親密な生活の断片を提示する。開幕当日限定でKODOMO Coffee Pop-upを開催し、観客を展示鑑賞とコーヒーを片手に作品に沿って散歩するひとときへと誘った。",
-      "artists": [
-        "張淳雅"
-      ],
-      "added_at": "2026-11-18T14:52:54.255869+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/11/07",
-          "time": "14:00-19:00",
-          "title_zh": "KODOMO Coffee Pop-up",
-          "title_en": "KODOMO Coffee Pop-up",
-          "title_ja": "KODOMO Coffee Pop-up",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.instagram.com/rung.ceramics/"
-        }
-      ]
-    },
-    {
       "museum": "ttam",
       "title_zh": "2026泛太平洋國際駐村交流展－Moana：從海而來，向島而歸",
       "title_en": "2026 Pan-Pacific Arts Residency Exchange: Moana — Across the Ocean, From the Sea We Come, To the Islands We Return",
@@ -2582,33 +2382,6 @@
         "梅原真"
       ],
       "added_at": "2026-11-18T15:28:30.531256+09:00"
-    },
-    {
-      "museum": "tnnua",
-      "title_zh": "2026「日日」材質藝術祭－材創20文件展",
-      "title_en": "2026 \"Day by Day\" Material Arts Festival: 20 Years of Materials and Creation Documentary Exhibition",
-      "title_ja": "2026「日日」マテリアル藝術祭－材創20年記録展",
-      "dates": "2026.09.25 – 2026.12.27",
-      "location": "西拉雅國家風景區官田遊客中心（臺南市官田區蔗廍里官田路36號）",
-      "link": "https://materialarts.tnnua.edu.tw",
-      "description": "國立臺南藝術大學材質創作與設計系舉辦，回顧該系走過20年的歷程與累積。展覽呈現在南藝大校園與在地脈絡中，師生「日」復一日與材質接觸、對話與技藝累積的創作軌跡，帶領觀者回看每一代材質創作的樣貌。",
-      "description_en": "Organized by the Department of Materials Science and Arts at Tainan National University of the Arts, this exhibition looks back on 20 years of the department's history and accumulated practice. It presents the ongoing path of faculty and students' daily contact, dialogue and accumulated craft with materials, both on campus and within the local context, guiding viewers through the evolving face of material-based creation across generations.",
-      "description_ja": "国立台南藝術大学材質創作與設計系（マテリアル・アート学科）による展覧会で、同学科が歩んできた20年の歴史と積み重ねを振り返る。南藝大キャンパスと地域の文脈の中で、教員と学生が日々素材と触れ合い、対話し、技を積み重ねてきた創作の軌跡を提示し、世代ごとのマテリアル創作の様相を観客とともに振り返る。",
-      "artists": [],
-      "added_at": "2026-11-18T15:42:41.125115+09:00",
-      "venue_override": {
-        "name": {
-          "zh": "西拉雅國家風景區官田遊客中心",
-          "en": "Siraya National Scenic Area Guantian Visitor Center",
-          "ja": "西拉雅国家風景区 官田ビジターセンター"
-        },
-        "address": {
-          "zh": "臺南市官田區蔗廍里官田路36號",
-          "en": "No. 36, Guantian Rd., Guantian Dist., Tainan",
-          "ja": "台南市官田區蔗廍里官田路36號"
-        },
-        "region": "tainan"
-      }
     },
     {
       "museum": "harvestart",
@@ -2826,22 +2599,6 @@
       "added_at": "2026-12-04T19:06:29.560789+09:00"
     },
     {
-      "museum": "nhclac",
-      "title_zh": "【（住）在山裡看山】林瑋詩個展",
-      "title_en": "(Dwelling) Looking at the Mountain from Within the Mountain — Lin Wei-Shih Solo Exhibition",
-      "title_ja": "「（住）山の中で山を見る」林瑋詩 個展",
-      "dates": "2026.12.02 – 2026.12.27",
-      "location": "國立新竹生活美學館 藝海閣",
-      "link": "https://artemperor.tw/tidbits/20704",
-      "artists": [
-        "林瑋詩 Lin Wei-Shih"
-      ],
-      "description": "「（住）在山裡看山」是林瑋詩近年在繪畫創作上探討的主題，源於她中年返鄉後，對家鄉卓蘭山景的重新觀看。她以「住」作為觀看的出發點，思考一個生活、勞動於山裡的人，如何觀看自己所居住的山。《練山河》系列將卓蘭山景微縮於盆器之中；《嘓嘓》系列以蟾蜍結合家鄉風景的超現實形象承載鄉愁；《觀山》系列將重心轉向觀看山的行為本身；《顯山》系列則是她對家鄉觀察的寫生紀錄。",
-      "description_en": "\"(Dwelling) Looking at the Mountain from Within the Mountain\" is a recent painting series by Lin Wei-Shih, born from her renewed view of her hometown Zhuolan's mountain landscape after returning in midlife. Taking \"dwelling\" as her point of view, she considers how a person who lives and labors in the mountains sees the mountain she inhabits. The \"Practicing Mountains and Rivers\" series miniaturizes the Zhuolan landscape within potted containers; \"Croak\" uses surreal toad-and-landscape imagery to carry homesickness; \"Watching the Mountain\" shifts focus to the act of viewing itself; \"Revealing the Mountain\" is a series of plein-air sketches of her hometown.",
-      "description_ja": "「（住）山の中で山を見る」は、林瑋詩が中年期に帰郷した後、故郷・卓蘭の山景を新たに見つめ直す中で展開してきた絵画シリーズ。「住む」ことを見ることの出発点とし、山で生活し働く人が自らの住む山をどう見るかを考察する。《練山河》は卓蘭の山景を鉢の中に縮小し、《嘓嘓》は蟾蜍と故郷の風景を組み合わせた超現実的なイメージで郷愁を描き、《觀山》は山を見る行為そのものへと焦点を移し、《顯山》は故郷の写生記録となっている。",
-      "added_at": "2026-12-04T19:06:29.560789+09:00"
-    },
-    {
       "museum": "studiotang",
       "title_zh": "【大約在冬季—蘇保在・廖禮光・周金團】藝術聯展",
       "title_en": "Roughly Winter — Group Exhibition by Su Bao-Zai, Liao Li-Guang & Chou Chin-Tuan",
@@ -2875,27 +2632,6 @@
       "description": "百年器物，煮一壺歲月；方寸之間，收藏東瀛工藝之美。藤藝廊推出「日本京都百年堂號鐵壺展」，精選日本知名百年堂號經典作品，包括龍文堂、金壽堂、金龍堂等，邀請藏家與藝術愛好者，一同鑑賞日本鐵壺跨越百年的工藝底蘊。從龍文堂的傳統鑄造技法，到金壽堂、金龍堂各具特色的器形、肌理與金工裝飾，每一把鐵壺都凝聚著不同時代工匠的美學思維。",
       "description_en": "A century of craftsmanship simmered into every pot of tea — a miniature collection of the beauty of Japanese artisanship. Vine The Art Gallery presents the \"Kyoto Century-Old Workshops Iron Kettle Exhibition,\" featuring classic works from renowned century-old Japanese workshops including Ryubundo, Kinjudo, and Kinryudo, inviting collectors and art lovers to appreciate the craftsmanship of Japanese iron kettles spanning a hundred years. From Ryubundo's traditional casting techniques to the distinctive forms, textures, and metalwork of Kinjudo and Kinryudo, each kettle embodies the aesthetic thinking of craftsmen across different eras.",
       "description_ja": "百年の器が、歳月を一壺の湯に煮出す。掌の中に、東洋工藝の美を収める。藤藝廊はこのたび「日本京都百年堂号・鉄瓶展」を開催し、龍文堂・金壽堂・金龍堂など日本の名高い百年堂号の名作を厳選し、コレクターや芸術愛好家とともに、百年の時を超えた日本鉄瓶の工藝の奥深さを鑑賞する。龍文堂の伝統的な鋳造技法から、金壽堂・金龍堂それぞれ特色のある器形・肌理・金工装飾まで、一つひとつの鉄瓶には異なる時代の職人の美意識が凝縮されている。",
-      "added_at": "2026-12-04T19:06:29.560789+09:00"
-    },
-    {
-      "museum": "sinpink",
-      "title_zh": "【潮間湧動 2026 Free Open Day徵件展】海灣中的承浪與造浪",
-      "title_en": "Intertidal Surge 2026 Free Open Day Open-Call Exhibition: Riding and Making Waves in the Bay",
-      "title_ja": "「潮間湧動 2026 Free Open Day 公募展」湾における波を受けること・波を起こすこと",
-      "dates": "2026.12.04 – 2026.12.27",
-      "location": "新浜碼頭藝術空間",
-      "link": "https://artemperor.tw/tidbits/20716",
-      "artists": [
-        "林育嫻",
-        "林飛",
-        "怪人地下合作社",
-        "梁登豪",
-        "劉佳宜",
-        "張艾倫"
-      ],
-      "description": "潮汐來去之間，海灣始終處於流動與變化之中。「潮間湧動」以海灣作為隱喻，思考藝術創作與個人、地方及社會環境之間的關係。2026 Free Open Day 徵件展以「海灣中的承浪與造浪」為題，邀請不同領域的創作者與團隊，從自身經驗出發，透過多元媒材、跨域實踐與創作形式，回應當代生活、地方文化與社會議題。",
-      "description_en": "Between the ebb and flow of tides, the bay is always in flux. \"Intertidal Surge\" uses the bay as a metaphor to reflect on the relationship between artistic creation and the individual, place, and social environment. The 2026 Free Open Day open-call exhibition, themed \"Riding and Making Waves in the Bay,\" invites creators and teams from different fields to respond to contemporary life, local culture, and social issues through diverse media and cross-disciplinary practice.",
-      "description_ja": "潮の満ち引きの間、湾は常に流動し変化し続けている。「潮間湧動」は湾を隠喩として、芸術創作と個人・地域・社会環境との関係を考える。2026 Free Open Day 公募展は「湾における波を受けること・波を起こすこと」をテーマに、異なる分野の創作者やチームを招き、多様なメディアと分野横断的な実践を通じて、現代の生活・地域文化・社会的課題に応答する。",
       "added_at": "2026-12-04T19:06:29.560789+09:00"
     },
     {
@@ -3073,22 +2809,6 @@
       "added_at": "2026-12-04T20:33:00.000000+09:00"
     },
     {
-      "museum": "artjulia",
-      "title_zh": "【留美旅法畫家 李萬全個展】畫隨心走",
-      "title_en": "Painting Follows the Heart — Li Wan-Chuan Solo Exhibition",
-      "title_ja": "絵は心に従う ― 李萬全個展（アメリカ・フランス留学画家）",
-      "dates": "2026.12.12 – 2026.12.27",
-      "location": "千活藝術中心",
-      "link": "https://artemperor.tw/tidbits/20700",
-      "artists": [
-        "李萬全"
-      ],
-      "description": "畫家李萬全透過寫生與觀察，讓心靈與自然對話，於台灣與歐洲文化之間展現對景物的深刻情感與追求畫面詩意的創作歷程。",
-      "description_en": "Painter Li Wan-Chuan lets the mind converse with nature through sketching and observation, drawing on decades spent moving between Taiwanese and European landscapes to capture deep feeling and poetic atmosphere on canvas.",
-      "description_ja": "画家・李萬全は、写生と観察を通じて心と自然を対話させ、台湾とヨーロッパの風景のあいだを往来してきた長年の経験から、深い情感と詩情を画面に捉える。",
-      "added_at": "2026-12-04T20:34:00.000000+09:00"
-    },
-    {
       "museum": "ponding",
       "title_zh": "煩惱？萬歲！：紅林個展",
       "title_en": "Worries? Long Live!: Hori b. Goode Solo Exhibition",
@@ -3103,22 +2823,6 @@
         "紅林 Hori b. Goode"
       ],
       "added_at": "2026-12-04T22:50:00+09:00"
-    },
-    {
-      "museum": "redgold",
-      "title_zh": "一鯨落萬物生：蕭珮宜個展",
-      "title_en": "A Whale Falls, And All Things Thrive: Solo Exhibition of Hsiao Pei-i",
-      "title_ja": "鯨、落ちて、すべてが生きる：蕭珮宜個展",
-      "dates": "2026.11.14 – 2026.12.27",
-      "location": "赤粒藝術 Red Gold Fine Art",
-      "link": "https://www.redgoldfineart.com/exhibit_info/20660",
-      "description": "蕭珮宜的繪畫創作以版畫為基底，透過金箔、銀箔、洋金箔等箔材與手繪上色，疊加於印製底圖之上。創作脈絡由浮世繪風格、環境廢墟場景，發展至近期以海洋為主題之系列。《一鯨落萬物生》以鯨落（鯨魚死亡後軀體滋養深海生態）為意象，呈現其「海洋不僅是終點，更是生命更新之所」的觀點。藝術家自述：「我希望繪畫能成為讓不同生命尺度並存的空間。」",
-      "description_en": "Hsiao Pei-i's painting practice is built on a printmaking base — silkscreen and gold, silver, and metal foils, with hand-applied color layered over the printed image. Her work has moved from ukiyo-e-inspired pieces and scenes of environmental ruin to a recent series centered on the ocean. A Whale Falls, And All Things Thrive takes the image of a whale fall — a dead whale's body sustaining deep-sea life — to present the ocean not as an endpoint but as a place where life renews. In the artist's own words: \"I hope painting can become a space where different scales of life can coexist.\"",
-      "description_ja": "蕭珮宜の絵画は版画を基底とし、金箔・銀箔・洋金箔を手描きの彩色とともに印刷された図像の上に重ねる技法による。浮世絵の影響を受けた作品や環境破壊の情景から出発し、近年は海洋をテーマとする連作へと展開している。《一鯨落萬物生》は、鯨の死骸が深海の生態を育む「鯨骨生物群集」のイメージを借り、海洋を終着点ではなく生命が更新される場として描く。作家自身の言葉：「絵画が、異なる生命の尺度が共存できる空間になればと願う。」",
-      "artists": [
-        "蕭珮宜"
-      ],
-      "added_at": "2026-12-07T11:25:17+09:00"
     },
     {
       "museum": "thecube",
@@ -3546,23 +3250,6 @@
         "陳漢聲"
       ],
       "added_at": "2026-12-07T16:30:00+09:00"
-    },
-    {
-      "museum": "xinbangallery",
-      "title_zh": "凝視日常— 王慶成、簡川特雙個展",
-      "title_en": "Gazing at the Everyday Life — Dual solo exhibition",
-      "title_ja": "日常を見つめる―王慶成・簡川特 二人展",
-      "dates": "2026.11.27 – 2026.12.27",
-      "location": "新板藝廊",
-      "link": "https://www.facebook.com/newtaipei.gallery/",
-      "description": "王慶成與簡川特的雙個展，兩位藝術家以不同的繪畫語彙，重新觀看熟悉而易被忽略的生活片段。王慶成以《勞動風景》為題，用輕快的水彩速寫走訪臺灣各地，描繪市場職人、巷弄理髮店、算命問事與挽面修眉等庶民風景；簡川特於《飲食日常／日常飲食》中凝視傳統市場與現代超市，細察食材的色彩、紋理與光影。休館日為12/7、12/25。",
-      "description_en": "A dual solo exhibition by Wang Ching-Cheng and Chien Chuan-Te, who use different painterly languages to look anew at familiar, easily overlooked fragments of daily life. Under the title Labor Landscapes, Wang travels across Taiwan with light watercolor sketches, depicting market craftspeople, alley barbershops, fortune-telling and face-threading; in Daily Eating / Eating Daily, Chien gazes at traditional markets and modern supermarkets, studying the colors, textures and light of ingredients. Closed on Dec 7 and Dec 25.",
-      "description_ja": "王慶成と簡川特の二人展。二人は異なる絵画言語で、身近なのに見過ごされがちな生活の断片をあらためて見つめる。王慶成は「労働風景」と題し、軽やかな水彩スケッチで台湾各地を巡り、市場の職人、路地の理髪店、占い、顔の産毛取り・眉整えといった庶民の風景を描く。簡川特は「飲食日常／日常飲食」で伝統市場と現代のスーパーを見つめ、食材の色・質感・光と影を細かく観察する。休館日は12/7と12/25。",
-      "artists": [
-        "王慶成",
-        "簡川特"
-      ],
-      "added_at": "2026-12-08T04:17:13+09:00"
     },
     {
       "museum": "absence",
@@ -4043,22 +3730,6 @@
       ]
     },
     {
-      "museum": "weimingming",
-      "title_zh": "為了該來到的按摩",
-      "title_en": "For the Massage That Should Come",
-      "title_ja": "",
-      "dates": "2026.12.12 – 2026.12.27",
-      "location": "",
-      "link": "https://www.facebook.com/weimingmingwmm/posts/pfbid02bhydxKCXeVMzvx8CWwrGf4Enq4ai4n3DXHfhFBY4uAW7cgSiLMjS1cU7UzPMaG9El",
-      "description": "一台把 DJ 控制器接進按摩椅的裝置。現場沒有音樂，按摩椅也不再是為了讓人放鬆或舒服；當好不好聽、舒不舒服這些干擾判斷的條件都被拿掉，我們能不能更純粹地感受到「DJ」本身？展期週五、六、日 15:00–19:00。",
-      "description_en": "An installation that wires a DJ controller into a massage chair. There is no music, and the chair is no longer meant to relax you; with judgments like 'does it sound good' or 'is it comfortable' removed, can we feel 'DJ' itself more purely? Open Fri–Sun 15:00–19:00.",
-      "description_ja": "DJコントローラーをマッサージチェアに接続した装置。会場に音楽はなく、マッサージチェアもリラックスのためのものではない。「良い音か」「心地よいか」という判断を取り除いたとき、「DJ」そのものをより純粋に感じられるか。金・土・日 15:00–19:00。",
-      "artists": [
-        "未命名 Wei Ming Ming"
-      ],
-      "added_at": "2026-12-20T19:27:35.639828+09:00"
-    },
-    {
       "museum": "yipingbookroom",
       "title_zh": "浪潮之間。時間之外：高雄海岸線攝影計畫（旗津）",
       "title_en": "Between the Tides, Beyond Time: Kaohsiung Coastline Photography Project (Cijin)",
@@ -4534,22 +4205,6 @@
       "description_ja": "アーティストの墨菲娜（彭妍瑄）は複合メディアの絵画で、心の動きを色彩に変え、まなざしと光の痕のあいだに内面世界を描く。オープニングティー：12月19日（土）14:30。開館時間は水〜金13:30–18:30、土日11:30–18:30、月火休館。",
       "artists": [
         "墨菲娜"
-      ],
-      "added_at": "2026-12-22T01:25:29+08:00"
-    },
-    {
-      "museum": "halfroom",
-      "title_zh": "靜默的回歸：葉家綺創作個展",
-      "title_en": "Silent Return: Yeh Chia-Chi Solo Exhibition",
-      "title_ja": "静かなる回帰：葉家綺個展",
-      "dates": "2026.12.10 – 2026.12.27",
-      "location": "彰化縣彰化市南郭路一段377號",
-      "link": "https://artemperor.tw/tidbits/20773",
-      "description": "以拾得物為創作媒材，透過收集、整理、拆解與形構，並運用編織、縫合等手法，讓失去原有功能、被視為剩餘物的物件，在留有使用痕跡與時間印記的狀態下重新回到視野。",
-      "description_en": "Using found objects as material, the artist collects, sorts, dismantles and reassembles them, applying weaving and sewing, so that objects whose functions have ended and which are treated as leftovers return to view with their traces of use and the marks of time intact.",
-      "description_ja": "拾得物を素材に、収集・整理・解体・再構成を行い、編む・縫うといった手法を用いて、機能を失い余りものとして扱われてきた物を、使用の痕跡と時間の刻印を残したまま再び視界へ戻す。",
-      "artists": [
-        "葉家綺"
       ],
       "added_at": "2026-12-22T01:25:29+08:00"
     },
