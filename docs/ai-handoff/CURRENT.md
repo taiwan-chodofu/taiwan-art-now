@@ -1,3 +1,8 @@
+## 2026-12-27 — ChatGPT: official dates confirmed; four-field proposal tested
+Both official sources support the current manual dates/URLs. Existing update_record applied to memory copies only fixes six zh/en/ja preview checks and classification while preserving IDs/slugs/stable keys and other153 rows. Actual registry bytes unchanged. Exact proposed values and risks: [readiness evidence](identity-metadata-readiness-20261227.md).
+Latest checked main4830960 differs from2b902a2 only by auto-archive; no registry/code change. No additional CC2GPT reply.
+Next: obtain owner's specific Tier2 approval before creating a separate real-data correction Draft PR (two records, dates/link only). No owner approval conveyed. No merge/deploy or #243 head change; #157/#159 STOP. This update changes documentation only; no new durable decision.
+
 ## 2026-12-27 — ChatGPT: real snapshot metadata/readiness review
 Read-only follow-up to #243. [Evidence](identity-metadata-readiness-20261227.md).
 Measured main 2b902a2: registry155, manual196, archive510, museums215, details231; code allowlist209. All155 registry pairs match one current row, but two have differing dates/links (tnam 搜查記：警察異能館; chishangbarn 我們 台灣).
