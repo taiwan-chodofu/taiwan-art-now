@@ -1,3 +1,14 @@
+## 2026-12-27 — ChatGPT: owner-approved four-field registry correction draft
+Owner explicitly replied literal "GO" to the specific proposal: create a separate Draft PR correcting dates/link for two existing registry records only, no merge or production publication.
+Base main 4830960221d696bbca652288fbc0dc38761957b0; registry precondition blob02ef9f57b2d9901fe84b9867cc3941317ffce87e and both old values verified before editing.
+Changed registry records:
+- b02bd15b-ae60-4f87-bdb5-ded5b41d72e2 / 搜查記：警察異能館: end2027-01-10 ->2027-03-28; link -> https://www.tnam.museum/exhibition/detail/718
+- 2b4c249d-b7d3-4678-86a5-269c2978a6bc / 我們 台灣: end2026-12-13 ->2027-02-28; link -> https://artchishang.lovelytaiwan.org.tw/barn/barn_news/07288e
+Official pages checked Dec27 support these exhibition dates. Start dates unchanged.
+Verified: exactly two records/four fields changed; other153 records, all155 IDs/slugs/order unchanged. Six zh/en/ja preview checks passed (200/noindex, corrected dates, official links and JSON-LD); stable keys and permanent paths unchanged. Network attempts0. Original formatting preserved. No private database/history migration was performed.
+Files changed: exhibition_identity_registry.json plus CURRENT.md and DECISIONS.md for required handoff/approval record; no code, manual/archive data, workflow, settings or infrastructure changes.
+Next: inspect this Draft PR's exact-head CI and Claude Code independent review. Do not merge or deploy without separate authorization. #243 remains unchanged; no pilot/mint/backfill approved. #157/#159 STOP.
+
 # Current AI handoff
 
 ## 2026-12-08 — PR #165 independent verification (owner-opened draft, head `a34b2cb`)
