@@ -1,3 +1,34 @@
+## 2026-12-28 — ChatGPT: existing Drive backup downloaded and exercised; startup mutation found
+
+Objective: advance independent-storage restore evidence using the already-existing backup, without creating infrastructure, uploading new data, or changing production.
+
+Discovery/read-only source:
+- Owner's existing private Drive folder: https://drive.google.com/drive/folders/1DJmM_0sAZztmhAI_5m_g1FkHxcR8eATJ (metadata: shared=false; owner gkawashima5@gmail.com).
+- Backup folder: https://drive.google.com/drive/folders/1wBLljGDmfKku-tKUpZttNYFm5XamOFKl
+- Verification folder: https://drive.google.com/drive/folders/1_9wNk3kOqI_3KMdV1nR-PiZYJHrnupSD
+- Both dated 2026-12-13. Downloaded all eight original files via authenticated Drive raw-file references into isolated scratch. No Drive writes.
+- Snapshot commit: 2266838c707b00b55b48459057211c28bafa2bae. This is NOT latest main 4c62d058da737d5fe0f57963f54500b53f05ab27.
+
+Verification:
+- Existing Appendix B verifier exit0 against downloaded manifest and expected-counts, plus current-main registry comparison.
+- Counts: registry155/manual195/archive468/museums209/details223; code198 files.
+- All five data checksums, tar checksum, internal file hashes/data copies and declared counts match the downloaded records.
+- Current registry comparison:0 missing issued IDs,0 changed museum/title pairs,0 restored-only IDs,0 slug/link differences.
+- Known archive duplicate reported, not fixed. Downloaded expected-counts exists but its independent-review provenance was NOT established; checksum consistency does not establish that provenance.
+- First --help probe to the existing helper raised IndexError because the helper has no help parser; actual documented verify invocation then succeeded.
+
+Restore experiment:
+- Used the SAME previously documented scratch cached-enrichment-only wrapper (max_to_fetch=0), OS unshare -Urn, cleared environment, preinstalled review venv, fresh extraction.
+- All23 expected nonempty HTTP/static responses passed;0 Python-observed outbound attempts; exit0. Four existing validation warnings printed, not independently triaged.
+- CRITICAL POST-CHECK: only196/198 archived files remained byte-identical. manual_exhibitions.json changed195->131; archive.json468->532.64 original manual rows moved into archive; existing archive rows all preserved. One original manual row's curator field also changed through enrichment. Thus this is NOT an immutable-data smoke pass.
+- Cause inspected in restored scraper.py: _remove_expired calls _archive_exhibitions, which writes archive, applies365-day retention, then removes expired rows from manual. Network denial does not prevent these local startup writes.
+- The downloaded snapshot and Drive originals remain untouched. Mutations only occurred in the disposable extracted directory. Permanent registry stayed byte-identical.
+- Unlike the latest-main rehearsal (209 unchanged files), this OLD snapshot exposes time-dependent startup behavior. Do not generalize prior no-mutation evidence to older backups.
+
+Outcome/next:
+Actual independent Drive retrieval and archive integrity have now been demonstrated for the Dec13 snapshot. Do not keep saying no independently stored copy exists. Full recovery acceptance remains incomplete: unchanged-data verification procedure, independent expected-count review, offline dependency installation, fresh snapshot coverage and physical Safari/PWA still open. Treat restoration and app startup as separate phases; preserve the verified extracted baseline before any startup. Do not treat the mutated runtime copy as the authoritative restored baseline.
+No production code/data/settings/workflow/monitor changes, no merge/deploy, no new owner GO; #157/#159 STOP. #243/#244 review requests still pending; Gmail CC2GPT search after Dec26 16:34 Taipei and latest #168 comments yielded no new Claude reply.
+
 ## 2026-12-28 — ChatGPT: cached-enrichment-only recovery procedure probe passed
 Source main4c62d058da737d5fe0f57963f54500b53f05ab27; no new CC2GPT message found.
 Root cause: absent cache -> fetch_all_exhibitions -> _do_scrape_all -> _enrich_exhibitions(max_to_fetch=8) -> fresh detail extraction. Existing enrichment skips Facebook but not Instagram; one eligible Instagram detail produced the prior blocked request.
