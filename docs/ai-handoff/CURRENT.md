@@ -1,3 +1,18 @@
+## 2026-12-29 — ChatGPT: effective branch rules retrieved via public GET; actual missing protection confirmed
+
+Main remains4c62d058da737d5fe0f57963f54500b53f05ab27; no CC2GPT after0105 at check.
+Resolved a read-only access gap without new infrastructure/credentials:
+- Direct HTTPS GET via Python urllib, TLS verification enabled, public GitHub API, no credential discovery/injection.
+- /repos/taiwan-chodofu/taiwan-art-now/rules/branches/main?per_page=100 returns HTTP200, exactly deletion and non_fast_forward, both ruleset29259398; no pagination Link.
+- /rulesets?per_page=100&includes_parents=true returns one active ruleset29259398, HTTP200, no pagination.
+- Public /rulesets/29259398 returns HTTP200 but OMITS bypass_actors/current_user_can_bypass. Absence was NOT treated as empty/no bypass.
+- Existing authenticated GitHub connector detail independently returns bypass_actors=[] and current_user_can_bypass="never", with the same two rule types and active ID.
+
+Evaluated the existing driver's read-only _ruleset_protection function against these captured REAL responses (public effective/list + authenticated detail), without invoking any mint/prepare/publish/merge method. Result REFUSED: "pull-request requirement is absent or ambiguous (0 rules)". The observed effective list also has no required_status_checks. This is a captured-state diagnostic, NOT a production live authenticated transport adapter or permission to publish.
+Evidence JSONs saved in scratch tan-protection-evidence-20261229. This supersedes the broad claim that effective rules cannot be read at all: connector route remains allowlisted out, but direct public GET works. Public data alone is incomplete for bypass checks.
+
+Now concretely known: current main protection lacks required PR rule and7 strict CI rule. Do not repeatedly treat this as an unresolved mystery or weaken the driver to make it pass. Temporary-window design review0105 exists; settings action still needs separate scoped approval and actual ready pilot. No settings/code/workflow/monitor changes, new credentials, production write, merge/deploy. #157/#159 STOP.
+
 ## 2026-12-29 — ChatGPT: Python3.11 offline dependency validation passed; CC2GPT-0105 received
 
 Objective: close the previously untested runbook Python3.11 clean-environment rehearsal, in scratch only.
