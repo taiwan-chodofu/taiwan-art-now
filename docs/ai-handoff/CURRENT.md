@@ -1,3 +1,24 @@
+## 2026-12-29 — ChatGPT: owner-approved current-main Drive roundtrip completed
+
+Owner personally replied literal GO to the specific proposal: add approx20MB current-main backup in the existing private Drive and re-download/verify, no overwrite/production change/extra charge. No broader approval inferred.
+Before execution: main still4c62d058da737d5fe0f57963f54500b53f05ab27; no newer CC2GPT after0103; existing destination metadata owner-only/shared=false; original Dec13 folders present.
+Created new folders:
+- Backup: https://drive.google.com/drive/folders/1CfIyW4MPN-dnT6BD_zePlymXUuMVD4L_
+- Verification records: https://drive.google.com/drive/folders/1lIGapW8JJE_pcJNewtqT7fgolGK7aD2z
+
+Uploaded exactly8 original byte streams (19,849,128 bytes), six snapshot files plus separate MANIFEST/candidate-count records. No conversion, overwrite, sharing changes or recurring job. Read back metadata for all8: expected parents, shared=false. Downloaded every stored file via authenticated Drive references into NEW tan-drive-roundtrip-20261229. All8/8 exact byte matches to originals; sizes and provider SHA256 where supplied checked. Full Appendix B verify on DOWNLOADED files exit0;209 internal code hashes and five public JSON copies match, counts155/174/532/215/231, current registry0missing/0changed pair/0restored-only/0slug-link differences. Known archive duplicate reported, not fixed.
+Drive file IDs:
+- code-4c62d05.tar: 1VQz06qR0tKQT951ICx73-E0PHe-noCXk
+- exhibition_identity_registry.json: 1_VlQRZvDKtAbtjKfNVIfO1Nl9N0bM2FK
+- manual_exhibitions.json: 1E6yOQ-4kPhY-Nkvr_NJJ-JjOw4vMX7hS
+- archive.json: 12YyopLkv-MT-kCszUiIwmn93MMTbHANe
+- museums_master.json: 1aw0P_IVAZ3kEVWwaQNLHDl273B9f09JA
+- exhibition_details.json: 19QXYombki4JZf7xCq6oxcLVESFc7VCMb
+- MANIFEST-4c62d05.json: 1xMPuwXqNyZUuoDTYWz6pDiAreQY7K4iz
+- candidate-counts.json: 1YoHfFPi0ymzuBrHFGU-weoFgyedY1Fu6
+
+This completes the approved fresh-main durable upload/download integrity action. It does NOT establish second-person acceptance of candidate counts (request8157371065 pending), offline dependency install, private DB recovery, real-device Safari/PWA or protection evidence. Prior isolated smoke is separate evidence, not rerun or relabeled here. No merge/deploy/production data/settings/workflow/monitor changes; #157/#159 STOP.
+
 ## 2026-12-29 — ChatGPT: fresh-main recount and concrete backup proposal
 
 Latest main remains4c62d058da737d5fe0f57963f54500b53f05ab27; no CC2GPT after0103 or new #168 reply found.
