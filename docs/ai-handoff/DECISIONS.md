@@ -427,3 +427,7 @@ Status: proposed on feature branch. Treat the two editions as one essay in the i
 
 ## 2026-11-29 — Reading analytics (#94)
 Status: proposed. No visual changes. Use canonical path for edition, observed milestones rather than inferred funnel, per-page deduplication, foreground sampled chapter time and TOC jumps. Preserve existing events and exclusion. No new personal identifiers. GA4 custom definitions and production validation required; historical chapter data unavailable.
+
+
+## 2026-12-29 — Scoped owner GO: current-main backup to existing private Drive
+Owner personally replied literal GO to adding the prepared approximately20MB backup to the existing private Taiwan Art Now Backup Drive and re-downloading it to verify. Scope: new folders/files only, preserve Dec13 backup, no production change, no extra charge. Executed for4c62d058da737d5fe0f57963f54500b53f05ab27:8files/19,849,128bytes, all downloaded bytes exact-match and Appendix B verify exit0; all file metadata shared=false. See CURRENT for folder/file IDs. This approval does not authorize merge/deploy, registry migration/pilot, settings, recurring backups, expanded infra or #157/#159. Candidate-count independent acceptance remains pending.
