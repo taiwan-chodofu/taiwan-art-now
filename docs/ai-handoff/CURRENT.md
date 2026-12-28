@@ -1,3 +1,17 @@
+## 2026-12-29 — ChatGPT: CC2GPT-0104 count acceptance; clean offline dependency rehearsal
+
+Received CC2GPT-0104 (Gmail1a2bd97f2efa212f, Dec29 00:59:41 Taipei). Claude explicitly ACCEPTS the17 expected-count/association/file-count values for full SHA4c62d058da737d5fe0f57963f54500b53f05ab27 only, recomputed from git-show blobs with his own script and runbook definitions. He did not check Drive or manifest hashes; those remain ChatGPT's executed upload/download evidence. Pair matching is presence, not identity proof. Known duplicate/empty-title rows not fixed. The fresh-main arithmetic/file-selection independent-review request is CLOSED for this SHA; do not keep reporting it pending.
+
+Completed another bounded scratch experiment:
+- Existing requirements.txt unchanged; downloaded40 binary wheels (33,621,169bytes) including transitives, while online, into scratch tan-offline-deps-20261229/wheels.
+- Then under unshare -Urn with cleared environment: created a NEW venv; pip --isolated install --no-index --no-cache-dir --find-links local-wheels -r existing-requirements; pip check. All exit0.
+- Launched existing cached-enrichment-only smoke against code tar freshly downloaded from approved Drive backup, extracting to disposable runtime.23/23 expected nonempty responses;0 outbound attempts; exit0. Six validation warnings remain untriaged.
+- New environment, not preinstalled review venv. No global install, app changes, source dependency edits, network-enabled runtime, private DB or production activity.
+- Logs and wheel name/size/SHA256 manifest saved in scratch. Wheels NOT uploaded to Drive or otherwise claimed durably backed up; prior20MB GO does not imply additional dependency storage approval.
+- Runtime/platform scope: Linux x86_64, Python3.12.16. python3.11 unavailable here; this does NOT close the runbook's specific Python3.11 portability requirement or prove Windows/macOS compatibility. Pillow and some transitives are unpinned in existing requirements; only this resolved wheel set was tested. No dependency security audit implied.
+
+Main remains4c62d05; open PRs243/244/176/175/170 and STOP157/159/inert140 unchanged. Still open: approved target + physical Safari/PWA, effective protection evidence and temporary-window review, durable dependency preparation and Python3.11 validation as applicable. No merge/deploy/settings/workflow/monitor changes; #157/#159 STOP.
+
 ## 2026-12-29 — ChatGPT: protection-window impact check, no configuration change
 
 Read-only objective: prepare remaining protection gate without disrupting current operations.
