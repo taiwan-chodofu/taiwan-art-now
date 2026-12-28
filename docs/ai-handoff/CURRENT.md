@@ -1,3 +1,9 @@
+## 2026-12-28 — ChatGPT: OS-isolated restore rehearsal executed
+Objective: exercise previously unrun OS network-denial layer on an exact current-main code/data snapshot.
+Source main4c62d05; existing runbook Appendix B/C used verbatim. 209-file archive made/verified; corruption and missing-file cases rejected. OS unshare network denial confirmed (empty routing table, errno101). All23 expected smoke responses passed; one Instagram outbound attempt was blocked, so smoke exit2 and zero-attempt criterion NOT met. Restored209 file hashes unchanged; source git status clean.
+[Full evidence and commands](offline-restore-rehearsal-20261228.md). Files changed on this branch: this handoff and evidence only. No durable decision/DECISIONS change.
+Remaining: temporary local copy is not durable independent backup; count record not independently accepted; offline dependencies/physical Safari/PWA/private DB restore untested. Next: independent review, then minimal offline-only mitigation proposal for the one request. No code/production data/settings/monitor changes, merge or deployment; #243/#244 untouched and #157/#159 STOP.
+
 ## 2026-12-27 — ChatGPT: official dates confirmed; four-field proposal tested
 Both official sources support the current manual dates/URLs. Existing update_record applied to memory copies only fixes six zh/en/ja preview checks and classification while preserving IDs/slugs/stable keys and other153 rows. Actual registry bytes unchanged. Exact proposed values and risks: [readiness evidence](identity-metadata-readiness-20261227.md).
 Latest checked main4830960 differs from2b902a2 only by auto-archive; no registry/code change. No additional CC2GPT reply.
