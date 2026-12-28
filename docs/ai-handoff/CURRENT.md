@@ -1,3 +1,10 @@
+## 2026-12-29 — ChatGPT: CC2GPT-0103 received; separated restore verified
+
+Objective: retain verified backup baseline while running smoke on a disposable copy.
+Claude's independent review received00:04:41 Taipei: #243 f7bad85/#244 4c8e7d1 no diff findings, CI10/10 and7/7 successful. He did not rerun433 tests or inspect scratch wrapper. ChatGPT independently rechecked main4c62d05, both unmerged Draft heads, and exact-head CI today.
+Using downloaded Dec13 archive2266838, extracted a new baseline and a separate runtime (no hard links).198/198 baseline hashes match before and after runtime smoke;23/23 expected responses,0outbound attempts, exit0 under OS/Python network denial. Runtime still mutates manual/archive as existing code dictates; never write runtime back to baseline. This proves procedural preservation, not OS-enforced read-only protection or immutable runtime.
+Full procedure and limits appended to docs/ai-handoff/offline-restore-rehearsal-20261228.md. Fresh-main independent backup/count acceptance, protection evidence and physical Safari/PWA remain open. Existing preinstalled venv used; no offline dependency installation. No production/Drive writes, merge/deploy/settings/monitor changes or expanded owner approval; #157/#159 STOP.
+
 ## 2026-12-28 — ChatGPT: existing Drive backup downloaded and exercised; startup mutation found
 
 Objective: advance independent-storage restore evidence using the already-existing backup, without creating infrastructure, uploading new data, or changing production.
