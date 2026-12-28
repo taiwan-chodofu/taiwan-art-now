@@ -1,3 +1,21 @@
+## 2026-12-29 — ChatGPT: protection-window impact check, no configuration change
+
+Read-only objective: prepare remaining protection gate without disrupting current operations.
+Latest main4c62d05; no CC2GPT after0103/new #168 replies at this check. Fresh-backup count acceptance remains requested, not received.
+
+Confirmed .github/workflows/archive-expired.yml is ACTIVE (workflow305034058), schedule0 17 * * * UTC =01:00 Asia/Taipei, also workflow_dispatch. It stages manual_exhibitions.json/archive.json/validation_log.txt and uses git push directly after commit. Current ruleset29259398 provides deletion/non_fast_forward only. Consequently permanent PR-only enforcement with no bypass conflicts with this existing direct-write path. Do not propose permanent enforcement as a harmless toggle or add a bot bypass (driver requires no bypass).
+The reviewed driver in #243/#176 explicitly requires merge-commit-only PR + seven strict GitHubActions-bound checks during the MINT WINDOW, not a blanket instruction to alter ordinary operation. Effective-rule endpoint remains unreadable through connector; ruleset detail alone does not satisfy it.
+
+Bounded procedure proposal for later independent review, NOT approved/executed:
+1. Do not enable the window until a separately owner-approved1–3-new-exhibition batch is ready and all other release gates are met. Backup GO grants no settings/pilot permission.
+2. Before any separately approved settings action, capture exact current rules and check running/queued archive jobs and other writes; don't start during the documented00:45–01:30 Taipei avoidance interval. A quiet schedule is not proof that no workflow_dispatch/queued job can run. Leave workflows unchanged; if writer quiescence cannot be established, stop.
+3. Prepare only the driver-required temporary PR/strict-check conditions, preserving deletion/non_fast_forward/no bypass. Required checks exactly audit,browser,seo,venue-python,holiday-tests,venue-browser (chromium),venue-browser (webkit), integration_id15368. Never require path-filtered identity-full-suite.
+4. Fail closed unless live effective-rule evidence is readable and satisfies the driver. Do not infer approval from green CI, detail metadata, browser appearance or fixtures.
+5. Close the temporary window after completion or abort using separately approved restoration of the captured pre-window config; first verify no concurrent settings edit would be overwritten. Restoration must be confirmed by readback. If uncertain, leave the pilot stopped and report; do not invent a rollback success.
+6. Verify normal archive workflow remains active and report actual subsequent run status; do not trigger, disable, rewrite or grant bypass without separate scope.
+
+Outstanding: Claude confirm this matches existing window design, accept/reject fresh-backup counts; effective-rule readable access; physical Safari/PWA against an identified approved test target. Public production browsing must not be mislabeled as testing the unmerged writer. No settings/code/workflow/monitor/data changes, no merge/deploy or new GO; #157/#159 STOP.
+
 ## 2026-12-29 — ChatGPT: owner-approved current-main Drive roundtrip completed
 
 Owner personally replied literal GO to the specific proposal: add approx20MB current-main backup in the existing private Drive and re-download/verify, no overwrite/production change/extra charge. No broader approval inferred.
