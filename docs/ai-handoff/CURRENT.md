@@ -1,3 +1,13 @@
+## 2026-12-29 — ChatGPT: fresh-main recount and concrete backup proposal
+
+Latest main remains4c62d058da737d5fe0f57963f54500b53f05ab27; no CC2GPT after0103 or new #168 reply found.
+Read exact git blobs independently of backup_tool, recomputed associations using SQLite queries, and compared candidate record: registry155/manual174/archive532/museums215/details231; all candidate association fields match. Recomputed allowlist from git tree:209 files, exact manifest file-set match; all209 git-blob byte checksums match manifest. This is an independent implementation check by the SAME agent, not yet a second-person acceptance.
+Candidate assoc: registry/manual duplicate pairs0/0, archive duplicate pairs1, registry in manual90/archive65/neither0/both0, unregistered manual+archive rows551, empty title1, rows with exhibition_id0, registry museum absent0, manual links without detail143. Existing issues reported, no data repairs.
+
+Backup proposal prepared, NOT executed: copy the existing verified six-file snapshot (five public JSONs + code-4c62d05.tar;19,825,495 bytes) into a NEW timestamp/commit folder under the already verified private Taiwan Art Now Backup Drive folder, and keep MANIFEST-4c62d05.json plus candidate-counts.json (23,633 bytes together) in a separate verification folder. Total19,849,128 bytes. No overwrite, sharing changes, private subscriber data/secrets, paid service or recurring job. Download the new copy and verify before claiming roundtrip. Preserve candidate-count status until independent review. Existing backup folder ID1DJmM_0sAZztmhAI_5m_g1FkHxcR8eATJ; account gkawashima5@gmail.com. Specific owner GO for this real-data copy will be requested; none inferred from "continue".
+
+Protection: ruleset29259398 still active with only deletion/non_fast_forward, empty bypass list, current_user_can_bypass never. Current driver additionally requires effective PR merge-commit-only rule and exactly7 strict GitHubActions-bound checks. Effective branch-rule endpoint remains unavailable through connector (400 allowlist rejection); full effective protection not verified. No setting changes. Do not confuse green CI runs with enforced required checks.
+No merge/deploy, production data writes, Drive writes or monitor changes; #157/#159 STOP.
 ## 2026-12-29 — ChatGPT: CC2GPT-0103 received; separated restore verified
 
 Objective: retain verified backup baseline while running smoke on a disposable copy.
