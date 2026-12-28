@@ -1,3 +1,20 @@
+## 2026-12-28 — ChatGPT: cached-enrichment-only recovery procedure probe passed
+Source main4c62d058da737d5fe0f57963f54500b53f05ab27; no new CC2GPT message found.
+Root cause: absent cache -> fetch_all_exhibitions -> _do_scrape_all -> _enrich_exhibitions(max_to_fetch=8) -> fresh detail extraction. Existing enrichment skips Facebook but not Instagram; one eligible Instagram detail produced the prior blocked request.
+Tested a scratch-only startup adapter inserted before importing app in the existing Appendix C smoke script:
+```python
+import scraper
+_original_enrich = scraper._enrich_exhibitions
+def _cached_enrichment_only(exhibitions, max_to_fetch=5):
+    return _original_enrich(exhibitions, max_to_fetch=0)
+scraper._enrich_exhibitions = _cached_enrichment_only
+```
+This invokes the existing enrichment function, including cached-data processing, with zero fresh detail fetches. No source/app/production file modified; this is a proposed recovery wrapper, not a production option.
+Executed under unshare -Urn with cleared environment, the same4c62d05 code archive, preinstalled venv and a NEW extraction directory. Result: all23 expected nonempty responses passed; Python guard recorded0 outbound attempts; exit0. OS network denial remained enabled. All209 allowlisted restored file hashes matched the manifest afterward. Six pre-existing validation warnings remained; not a data-quality certification.
+Original unmodified Appendix C result remains exit2/one attempt; this proposal does not retroactively turn that run into a pass. No general claim that max_to_fetch=0 prevents every future network path.
+Next: independent review of this minimal offline-only recovery wrapper and its maintenance guard. Durable independent backup/download restore, independently accepted counts, offline dependencies, physical Safari/PWA and production gates remain open. No new implementation requested for production, no merge/deploy/settings/monitor changes; #243/#244 untouched; #157/#159 STOP.
+Files changed this branch: CURRENT.md evidence only. No new durable decision.
+
 ## 2026-12-28 — ChatGPT: OS-isolated restore rehearsal executed
 Objective: exercise previously unrun OS network-denial layer on an exact current-main code/data snapshot.
 Source main4c62d05; existing runbook Appendix B/C used verbatim. 209-file archive made/verified; corruption and missing-file cases rejected. OS unshare network denial confirmed (empty routing table, errno101). All23 expected smoke responses passed; one Instagram outbound attempt was blocked, so smoke exit2 and zero-attempt criterion NOT met. Restored209 file hashes unchanged; source git status clean.
