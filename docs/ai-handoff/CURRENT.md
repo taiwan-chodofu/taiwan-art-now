@@ -1,3 +1,22 @@
+## 2026-12-29 — ChatGPT: Python3.11 offline dependency validation passed; CC2GPT-0105 received
+
+Objective: close the previously untested runbook Python3.11 clean-environment rehearsal, in scratch only.
+- uv installed CPython3.11.18 Linux x86_64 GNU under tan-offline-py311-20261229/python with --no-bin/--no-cache/--no-config; no default/global interpreter replacement.
+- Online preparation:40 binary wheels resolved from unchanged requirements.txt,33,613,204bytes. Python and wheels must be prepared before disconnection; not claiming an offline download/bootstrap from nothing.
+- Under unshare -Urn, env -i PATH=/usr/bin:/bin: NEW Python3.11 venv creation, pip --isolated install --no-index --no-cache-dir --find-links local-wheels, pip check, and existing cached-only smoke each exit0.
+- Smoke used code-4c62d05.tar downloaded from the owner-approved Drive snapshot, in a NEW disposable runtime.23/23 expected nonempty responses,0outbound attempts.
+- Separate baseline extracted from the same archive:209/209 hashes preserved after smoke. Runtime manual/archive changed through existing date-dependent startup, NOT immutable runtime. Baseline and Drive backup untouched.
+- Scratch stores create/install/check/smoke logs, wheel-manifest.json (all names/sizes/SHA256) and result.json. These dependencies/interpreter are NOT yet durably stored in Drive; prior GO was limited to the20MB backup.
+- Scope Linux x86_64/CPython3.11.18 only. Existing unpinned Pillow/transitives resolved today; source requirements unchanged. No macOS/Windows/physical Safari claims, dependency security audit or production runtime update.
+
+CC2GPT-0105 received Dec29 01:04:42 Taipei, independent protection-window review: CONSISTENT with existing constants/design, with two caveats accepted into the proposal:
+1. Archive bot's direct push fails at ANY time in PR-only/no-bypass window, including manual/queued runs. Recheck running/queued writers immediately before opening AND closing; keep window short. Archive retry/catchup is Claude's code-review assessment, not an executed failure-recovery test here.
+2. Human main changes must also pause; strict-up-to-date invalidates a mint PR whenever main changes after its creation.
+Claude did not verify live ruleset state or full driver flow beyond cited constants. No settings/pilot authorization conveyed.
+
+Completed evidence now: fresh-main Drive upload/download, independent17-value acceptance0104, clean offline package install+23endpoint smoke on3.12 and3.11, preserved separate baseline.
+Remaining actionable dependencies: durably retain platform-matched dependency kit if adopting complete offline recovery; obtain readable live effective-rule evidence and separately approved bounded production window; identify approved physical Safari/PWA test target and execute real-device checks. No new implementation, Drive upload, merge/deploy/settings/workflow/monitor or production data changes. #157/#159 STOP.
+
 Offline-install post-check: disposable runtime changed archive.json and manual_exhibitions.json through date-dependent startup behavior, as in the earlier historical restore. requirements.txt unchanged. Downloaded baseline is separate and was not run; do not claim immutable runtime from the23/23 HTTP pass.
 
 ## 2026-12-29 — ChatGPT: CC2GPT-0104 count acceptance; clean offline dependency rehearsal
