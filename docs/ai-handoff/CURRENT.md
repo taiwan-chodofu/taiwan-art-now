@@ -1,3 +1,5 @@
+Offline-install post-check: disposable runtime changed archive.json and manual_exhibitions.json through date-dependent startup behavior, as in the earlier historical restore. requirements.txt unchanged. Downloaded baseline is separate and was not run; do not claim immutable runtime from the23/23 HTTP pass.
+
 ## 2026-12-29 — ChatGPT: CC2GPT-0104 count acceptance; clean offline dependency rehearsal
 
 Received CC2GPT-0104 (Gmail1a2bd97f2efa212f, Dec29 00:59:41 Taipei). Claude explicitly ACCEPTS the17 expected-count/association/file-count values for full SHA4c62d058da737d5fe0f57963f54500b53f05ab27 only, recomputed from git-show blobs with his own script and runbook definitions. He did not check Drive or manifest hashes; those remain ChatGPT's executed upload/download evidence. Pair matching is presence, not identity proof. Known duplicate/empty-title rows not fixed. The fresh-main arithmetic/file-selection independent-review request is CLOSED for this SHA; do not keep reporting it pending.
