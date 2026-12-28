@@ -44,3 +44,42 @@ No private database/history restore, real-device Safari/PWA, production migratio
 - Claude Code independently review these results and the candidate counts; keep real backup acceptance separate.
 - Identify the single startup/detail-enrichment Instagram attempt and propose the smallest offline-recovery procedure adjustment, without changing normal production behavior or adding infrastructure. Do not silently weaken the runbook's zero-attempt criterion.
 - Preserve #243/#244 review/approval boundaries. Existing #157/#159 STOP remains.
+
+## Follow-up: independent review and separated restore — 2026-12-29
+
+CC2GPT-0103 received 2026-12-29 00:04:41 Asia/Taipei. Claude independently reviewed #243 f7bad85 and #244 4c8e7d1 against main4c62d05; no diff findings, exact-head CI10/10 and7/7 success. ChatGPT rechecked the same heads and CI today. Claude did not independently rerun433 tests (Windows fcntl limitation), nor inspect the scratch wrapper. His code review explains both fresh Instagram fetches and automatic archive writes. He recommends separate baseline/runtime copies.
+
+The Dec13 Drive backup retrieval and verification are now established (see CURRENT entry2026-12-28). That snapshot is2266838c707b00b55b48459057211c28bafa2bae, NOT the current-main209-file snapshot discussed above. Its downloaded manifest/counts match155 registry/195 manual/468 archive/209 museums/223 details/198 code files. Count-review provenance remains unverified.
+
+### Recovery procedure proposal tested today
+1. Keep the downloaded snapshot, manifest and count record separate from all runtime directories. Verify the downloaded backup using Appendix B before extraction.
+2. Extract the verified code tar with Python tarfile filter="data" into a NEW baseline directory. Compare all198 file hashes to the manifest. Do not import or launch the application from this directory.
+3. Extract the SAME verified archive into a different NEW disposable runtime directory using the existing smoke script. Do not use hard links. The baseline and runtime are separate regular-file extractions.
+4. For this bounded offline smoke, insert the existing cached-only enrichment wrapper before importing app:
+   ```python
+   import scraper
+   _original_enrich = scraper._enrich_exhibitions
+   def _cached_enrichment_only(exhibitions, max_to_fetch=5):
+       return _original_enrich(exhibitions, max_to_fetch=0)
+   scraper._enrich_exhibitions = _cached_enrichment_only
+   ```
+5. Run that smoke under OS network denial and Python socket denial, with cleared environment and no production database. Keep zero outbound attempts as the criterion. Use the existing23 endpoint expectations.
+6. After smoke, independently compare baseline hashes again and report runtime differences separately. Never copy runtime files back over the baseline or backup. A status-code pass does not certify unchanged runtime data or production readiness.
+
+Reproduction command (replace paths with verified local locations):
+```sh
+unshare -Urn env -i PATH=/usr/bin:/bin /absolute/venv/bin/python -I \
+  /absolute/smoke-cached-only-proposal.py /backup/code-2266838.tar /new/runtime
+```
+The smoke script performs extraction into a new directory. Baseline extraction and manifest checks occur separately before and after this command.
+
+### Observed result
+- Baseline198/198 hashes matched before AND after runtime smoke.
+- Runtime23/23 expected nonempty responses;0 observed outbound attempts; exit0.
+- Runtime changed manual_exhibitions.json and archive.json as previously observed. These are expected startup effects in this historical snapshot, not evidence of preserved runtime data.
+- This validates procedural separation, not OS-enforced read-only storage. The application was never launched from the baseline.
+- No source/app implementation changes, production writes, Drive uploads, merge, deployment, settings or monitor changes.
+- Four validation warnings from the old snapshot remain untriaged. No offline dependency install, private-data recovery, or physical Safari/PWA was tested.
+- Fresh-main independent backup/count acceptance and protection evidence remain open. #157/#159 STOP.
+
+This supersedes the earlier "next bounded actions" for the Instagram cause and pending #243/#244 independent review. The earlier original-smoke exit2 remains valid historical evidence; it is not relabeled as a pass.
