@@ -165,9 +165,11 @@ def verify_exact_append(old_reg, new_reg, old_manual, new_manual, old_archive, n
         row = nm[-1]
         if row.get("exhibition_id") != rec.get("exhibition_id"):
             bad.append("appended manual row does not carry the new record's exhibition_id")
-        for k in ("museum", "title_zh", "dates"):
-            if row.get(k) != rec.get(k):
-                bad.append(f"appended manual row differs from the record on {k}")
+        try:
+            if row != ap.publication_row(rec):
+                bad.append("appended manual row is not exactly the publication projection of the record")
+        except ap.IncompletePublicationPayload as e:
+            bad.append(f"record is not publishable: {e}")
     if new_archive != old_archive:
         bad.append("archive.json changed (it must not)")
     if bad:
@@ -205,8 +207,7 @@ def verify_binding(items, approval, base_reg, new_reg, new_manual_row):
     if actual != expected:
         diff = sorted(k for k in set(actual) | set(expected) if actual.get(k) != expected.get(k))
         raise DiffViolation(f"new record is not the approved batch's payload/stamp (differs on {diff})")
-    row = {k: actual[k] for k in ("museum", "title_zh", "dates") if k in actual}
-    row["exhibition_id"] = actual["exhibition_id"]
+    row = ap.publication_row(actual)
     if new_manual_row != row:
         raise DiffViolation("manual row is not the projection of the approved record")
 

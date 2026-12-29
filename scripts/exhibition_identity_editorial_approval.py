@@ -89,9 +89,7 @@ def project_manual(manual_path, records):
     changed = False
     for rec in records:
         if rec.get("editorial_approval") and rec["exhibition_id"] not in present:
-            row = {k: rec[k] for k in ("museum", "title_zh", "dates") if k in rec}
-            row["exhibition_id"] = rec["exhibition_id"]
-            rows.append(row)
+            rows.append(publication_row(rec))
             changed = True
     if changed:
         atomic_write_json(manual_path, rows)
@@ -314,6 +312,27 @@ def write_like_archive_job(path, data):
         if os.path.exists(tmp):
             os.unlink(tmp)
 
+# PROPOSAL (isolated prototype): ONE shared definition of what an approved record publishes. Every field is
+# copied from the approved payload (bound by batch_sha256); nothing is invented at mint time.
+PUBLICATION_FIELDS = ("museum", "title_zh", "title_en", "title_ja", "dates", "location", "link",
+                      "description", "description_en", "description_ja", "artists", "curator", "added_at")
+REQUIRED_PUBLICATION = ("museum", "title_zh", "dates", "link", "added_at")   # validate_exhibitions.py required + added_at
+RECORD_ONLY_KEYS = frozenset(("exhibition_id", "slugs", "create_request_id", "create_request_fingerprint",
+                              "source", "editorial_approval", "identity_lifecycle"))
+
+class IncompletePublicationPayload(ApprovalRejected):
+    """The approved payload cannot be published as-is (a required field is missing/empty, or it carries a key
+    that is neither published nor record-only). Raised BEFORE anything is written; never auto-filled."""
+
+def publication_row(rec):
+    bad = [k for k in REQUIRED_PUBLICATION if not (isinstance(rec.get(k), str) and rec[k].strip())]
+    extra = sorted(k for k in rec if k not in PUBLICATION_FIELDS and k not in RECORD_ONLY_KEYS)
+    if bad or extra:
+        raise IncompletePublicationPayload(f"required field(s) missing/empty: {bad}; unpublishable key(s): {extra}")
+    row = {k: rec[k] for k in PUBLICATION_FIELDS if k in rec}
+    row["exhibition_id"] = rec["exhibition_id"]
+    return row
+
 def project_manual_real(manual_path, records, archive_path=None):
     """Real-format projection ({"generated", "exhibitions": [...]}), preserving
     every existing row and key order. archive_path=None reproduces revision 2's
@@ -327,9 +346,7 @@ def project_manual_real(manual_path, records, archive_path=None):
     added = False
     for rec in records:
         if rec.get("editorial_approval") and rec["exhibition_id"] not in present:
-            row = {k: rec[k] for k in ("museum", "title_zh", "dates") if k in rec}
-            row["exhibition_id"] = rec["exhibition_id"]
-            doc["exhibitions"].append(row)
+            doc["exhibitions"].append(publication_row(rec))
             added = True
     if added:
         write_like_archive_job(manual_path, doc)

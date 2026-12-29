@@ -277,15 +277,15 @@ class Scratch:
         self.registry, self._run, self.bare, self.work = _new_scratch_repo(self.d)
         self.manual = self.work / "manual_exhibitions.json"
         seeded, rejected = bootstrap([
-            {"museum": "m1", "title_zh": "既存A", "dates": "2026.01.01 - 2026.02.01"},
-            {"museum": "m2", "title_zh": "既存B", "dates": "2026.03.01 - 2026.04.01"},
+            {"museum": "m1", "title_zh": "既存A", "dates": "2026.01.01 - 2026.02.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"},
+            {"museum": "m2", "title_zh": "既存B", "dates": "2026.03.01 - 2026.04.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"},
         ])
         assert not rejected
         save_snapshot(self.registry, seeded)
         atomic_write_json(self.manual, [
-            {"museum": "m1", "title_zh": "既存A", "dates": "2026.01.01 - 2026.02.01"},
-            {"museum": "m2", "title_zh": "既存B", "dates": "2026.03.01 - 2026.04.01"},
-            {"museum": "m3", "title_zh": "未登録の手動行", "dates": "2026.05.01 - 2026.06.01"},
+            {"museum": "m1", "title_zh": "既存A", "dates": "2026.01.01 - 2026.02.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"},
+            {"museum": "m2", "title_zh": "既存B", "dates": "2026.03.01 - 2026.04.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"},
+            {"museum": "m3", "title_zh": "未登録の手動行", "dates": "2026.05.01 - 2026.06.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"},
         ])
         git(self.work, "add", "registry.json", "manual_exhibitions.json")
         git(self.work, *GIT_ID, "commit", "-m", "seed")
@@ -383,8 +383,8 @@ def mint(scratch, clone_path, pr_number, base, head, events, *, run_wrap=None, m
 
 
 SRC = {"kind": "github_issue", "reference": "900"}
-PAYLOAD_X = {"museum": "m9", "title_zh": "新展X", "dates": "2027.01.01 - 2027.02.01"}
-PAYLOAD_Y = {"museum": "m8", "title_zh": "新展Y", "dates": "2027.03.01 - 2027.04.01"}
+PAYLOAD_X = {"museum": "m9", "title_zh": "新展X", "dates": "2027.01.01 - 2027.02.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
+PAYLOAD_Y = {"museum": "m8", "title_zh": "新展Y", "dates": "2027.03.01 - 2027.04.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
 
 
 class _Guard(unittest.TestCase):
@@ -632,7 +632,7 @@ class ConcurrentUpdateTests(_Guard):
     def test_threads_in_one_checkout_serialize_through_flock(self):
         subs = []
         for i in range(6):
-            payload = {"museum": f"t{i}", "title_zh": f"並行{i}", "dates": "2027.05.01 - 2027.06.01"}
+            payload = {"museum": f"t{i}", "title_zh": f"並行{i}", "dates": "2027.05.01 - 2027.06.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
             subs.append(({"submission_id": f"github_pr:{100+i}", "payload": payload,
                           "source": {"kind": "github_issue", "reference": str(700 + i)}},
                          {"event_id": f"e{i}", "actor_login": "owner-login", "commit": "0" * 40,
@@ -891,7 +891,7 @@ def mint_batch(clone, pr, record, *, max_attempts=3):
 
 def items_for(n, tag):
     return [{"key": f"{i:02d}", "payload": {"museum": f"{tag}-m{i}", "title_zh": f"{tag}展{i}",
-                                             "dates": "2027.07.01 - 2027.08.01"}} for i in range(1, n + 1)]
+                                             "dates": "2027.07.01 - 2027.08.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}} for i in range(1, n + 1)]
 
 
 class BatchTests(_Guard):
@@ -941,7 +941,7 @@ class BatchTests(_Guard):
 
     def test_partial_failure_rejects_whole_batch_then_corrected_batch_mints(self):
         items = items_for(5, "b60")
-        items[2]["payload"] = {"museum": "m1", "title_zh": "既存A", "dates": "2026.01.01 - 2026.02.01"}  # dup of seed
+        items[2]["payload"] = {"museum": "m1", "title_zh": "既存A", "dates": "2026.01.01 - 2026.02.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}  # dup of seed
         mc = self.squash_merge_batch(60, items)
         self.assert_zero_identity_action(LikelyDuplicateRequiresReviewError, self.s.clone("a"), 60, merge_record(60, mc))
         # recovery = a NEW reviewed batch (PR 61) without the bad row; batch 60 can never mint
@@ -1003,7 +1003,7 @@ class BatchTests(_Guard):
         self.assert_zero_identity_action(ReplayedApproval, self.s.clone("c"), 71, merge_record(71, mc70))
 
     def test_concurrent_overlapping_batches_from_stale_clones_second_rejected_whole(self):
-        shared = {"museum": "ov-m", "title_zh": "重複展", "dates": "2027.09.01 - 2027.10.01"}
+        shared = {"museum": "ov-m", "title_zh": "重複展", "dates": "2027.09.01 - 2027.10.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
         a_items = items_for(2, "b80") + [{"key": "03", "payload": shared}]
         b_items = items_for(2, "b81") + [{"key": "03", "payload": shared}]
         mc80, mc81 = self.squash_merge_batch(80, a_items), self.squash_merge_batch(81, b_items)
@@ -1037,9 +1037,9 @@ from scripts.exhibition_identity_lifecycle import _detect_likely_duplicate  # no
 ARCHIVE_SCRIPT = REAL_REGISTRY_PATH.parent / "archive_expired.py"
 BOT = ["-c", "user.name=github-actions[bot]", "-c", "user.email=github-actions[bot]@users.noreply.github.com"]
 ROW_UNRELATED = {"museum": "u1", "title_zh": "無関係の現行展", "title_en": "Unrelated", "title_ja": "",
-                 "dates": "2027.01.01 - 2027.03.01", "description": "触れてはいけない行", "status": "current"}
-ROW_ENDING = {"museum": "u2", "title_zh": "期限切れ未登録展", "dates": "2026.10.01 - 2026.11.15", "status": "current"}
-ROW_ARCHIVED = {"museum": "a1", "title_zh": "過去の展示", "dates": "2026.01.01 - 2026.02.01", "status": "ended"}
+                 "dates": "2027.01.01 - 2027.03.01", "description": "触れてはいけない行", "status": "current", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
+ROW_ENDING = {"museum": "u2", "title_zh": "期限切れ未登録展", "dates": "2026.10.01 - 2026.11.15", "status": "current", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
+ROW_ARCHIVED = {"museum": "a1", "title_zh": "過去の展示", "dates": "2026.01.01 - 2026.02.01", "status": "ended", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
 
 
 
@@ -1237,8 +1237,8 @@ class FinalGapCheckTests(_Guard):
 
     # ---------- scenario 2 + 3: an exhibition the archive job ends keeps its ID; archive continuity
     def test_minted_row_archived_by_real_job_keeps_its_id_and_is_not_republished(self):
-        items = [{"key": "01", "payload": {"museum": "n1", "title_zh": "終了済み新展", "dates": "2026.11.01 - 2026.11.30"}},
-                 {"key": "02", "payload": {"museum": "n2", "title_zh": "開催中新展", "dates": "2027.02.01 - 2027.04.01"}}]
+        items = [{"key": "01", "payload": {"museum": "n1", "title_zh": "終了済み新展", "dates": "2026.11.01 - 2026.11.30", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}},
+                 {"key": "02", "payload": {"museum": "n2", "title_zh": "開催中新展", "dates": "2027.02.01 - 2027.04.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}}]
         mc = self.squash_merge_batch(95, items)
         recs, _ = mint_final(self.s.clone("a"), 95, merge_record(95, mc))
         ended_id = next(r["exhibition_id"] for r in recs if r["title_zh"] == "終了済み新展")
@@ -1273,7 +1273,7 @@ class FinalGapCheckTests(_Guard):
 
     # ---------- duplicate detection vs unidentified manual rows and archived rows
     def test_unregistered_manual_or_archived_duplicate_GAP_without_guard(self):
-        mc = self.squash_merge_batch(98, [{"key": "01", "payload": {k: ROW_UNRELATED[k] for k in ("museum", "title_zh", "dates")}}])
+        mc = self.squash_merge_batch(98, [{"key": "01", "payload": dict({k: ROW_UNRELATED[k] for k in ("museum", "title_zh", "dates")}, link="https://example.org/fixture", added_at="2026-12-01T00:00:00+09:00")}])
         mint_final(self.s.clone("a"), 98, merge_record(98, mc), guard=False)
         manual = self.at(self.tip(), "manual_exhibitions.json")
         self.assertEqual(len([r for r in manual if r["title_zh"] == ROW_UNRELATED["title_zh"]]), 2,
@@ -1281,7 +1281,7 @@ class FinalGapCheckTests(_Guard):
 
     def test_unregistered_duplicate_guard_fails_closed_exact_and_fuzzy_on_manual_and_archive(self):
         def key3(row, **over):
-            return dict({k: row[k] for k in ("museum", "title_zh", "dates")}, **over)
+            return dict({k: row[k] for k in ("museum", "title_zh", "dates")}, link="https://example.org/fixture", added_at="2026-12-01T00:00:00+09:00", **over)
         cases = [
             (100, [{"key": "01", "payload": key3(ROW_UNRELATED)}], UnregisteredDuplicateRefused),
             (101, [{"key": "01", "payload": key3(ROW_ARCHIVED)}], UnregisteredDuplicateRefused),
@@ -1301,7 +1301,7 @@ class FinalGapCheckTests(_Guard):
         self.assert_real_invariant_every_commit()
 
     def test_duplicate_guard_is_revalidated_on_retry_against_a_row_published_mid_race(self):
-        item = {"museum": "n3", "title_zh": "競合中に公開された展示", "dates": "2027.05.01 - 2027.06.01"}
+        item = {"museum": "n3", "title_zh": "競合中に公開された展示", "dates": "2027.05.01 - 2027.06.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
         mc = self.squash_merge_batch(106, [{"key": "01", "payload": item}])
 
         def race():  # an A0 PR publishes the same exhibition, without an ID, between commit and push
@@ -1629,7 +1629,7 @@ class DuplicateDiffGuardWiringTests(_Guard):
 
     @staticmethod
     def key3(row, **over):
-        return dict({k: row[k] for k in ("museum", "title_zh", "dates")}, **over)
+        return dict({k: row[k] for k in ("museum", "title_zh", "dates")}, link="https://example.org/fixture", added_at="2026-12-01T00:00:00+09:00", **over)
 
     def test_fuzzy_refusal_carries_field_by_field_diff(self):
         items = items_for(1, "b300") + [{"key": "02", "payload": self.key3(ROW_UNRELATED, title_zh="無関係の現行展。")}]
@@ -1647,7 +1647,7 @@ class DuplicateDiffGuardWiringTests(_Guard):
         self.assertEqual((entry["key"], entry["label"], entry["file"], entry["index"], entry["confirmed"]),
                          ("02", "fuzzy_match_candidate", "manual_exhibitions.json", 0, False))
         self.assertEqual(entry["diff"]["differs"], ["title_zh"])
-        self.assertEqual(entry["diff"]["same"], ["museum", "dates"])
+        self.assertEqual(entry["diff"]["same"], ["museum", "dates", "added_at", "link"])  # fixture rows now carry the required publication fields
         self.assertIn("DIFFERS           title_zh: new='無関係の現行展。' candidate='無関係の現行展'", str(caught["e"]))
 
     def test_exact_refusal_against_archive_shows_identical_diff(self):
@@ -1684,7 +1684,7 @@ class DuplicateDiffGuardWiringTests(_Guard):
 
     def test_dry_run_report_shows_diff_for_confirmed_item_and_is_read_only(self):
         items = [{"key": "01", "payload": self.key3(ROW_UNRELATED, title_zh="無関係の現行展。"), "duplicate_review_confirmed": True},
-                 {"key": "02", "payload": {"museum": "z9", "title_zh": "完全新規", "dates": "2027.05.01 - 2027.06.01"}}]
+                 {"key": "02", "payload": {"museum": "z9", "title_zh": "完全新規", "dates": "2027.05.01 - 2027.06.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}}]
         c = self.s.clone("dry")
         before = {p: (c / p).read_bytes() for p in ("manual_exhibitions.json", "archive.json", "registry.json")}
         report = duplicate_guard_report(items, c / "manual_exhibitions.json", c / "archive.json")

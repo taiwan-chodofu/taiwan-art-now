@@ -430,7 +430,7 @@ class MintTests(_PilotBase):
         self.assertIn("post-push verification", str(cm.exception))
 
     def test_duplicate_published_mid_race_fails_closed(self):
-        payload = {"museum": "n7", "title_zh": "競合中に公開", "dates": "2027.05.01 - 2027.06.01"}
+        payload = {"museum": "n7", "title_zh": "競合中に公開", "dates": "2027.05.01 - 2027.06.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
         clone, bfile, fetch, _ = self.merged(607, [{"key": "01", "payload": payload}])
 
         def race():
@@ -444,7 +444,7 @@ class MintTests(_PilotBase):
             clone, 607, bfile, fetch, run_wrap=proto.before_first_push(race)))
 
     def test_fuzzy_published_mid_race_fails_closed(self):
-        payload = {"museum": "n8", "title_zh": "競合中の類似展", "dates": "2027.05.01 - 2027.06.01"}
+        payload = {"museum": "n8", "title_zh": "競合中の類似展", "dates": "2027.05.01 - 2027.06.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
         clone, bfile, fetch, _ = self.merged(608, [{"key": "01", "payload": payload}])
 
         def race():
@@ -1041,7 +1041,7 @@ class OwnerFollowUpDecisionTests(unittest.TestCase):
 
     def test_decision3_mint_gate_refuses_by_default_but_uses_only_the_compared_rows_own_exhibition_url_when_enabled(self):
         other_row = {"museum": "u2", "title_zh": "別の展示", "dates": "2027.04.01 - 2027.05.01",
-                     "status": "upcoming", "exhibition_url": EX_URL}
+                     "status": "upcoming", "exhibition_url": EX_URL, "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
         item = confirmed(proto.ROW_ENDING, EX_URL)
         with tempfile.TemporaryDirectory() as d:
             mm, manual = Path(d) / "museums_master.json", Path(d) / "manual_exhibitions.json"
@@ -1124,7 +1124,7 @@ class OwnerFollowUpDecisionScratchTests(_PilotBase):
         # meaningful only with the (disabled-by-default) anchor turned on -- otherwise this would
         # pass vacuously for the wrong reason (no candidate anchor fires regardless of which row).
         other = {"museum": "u2", "title_zh": "別の展示", "dates": "2027.04.01 - 2027.05.01", "status": "upcoming",
-                 "exhibition_url": EX_URL}
+                 "exhibition_url": EX_URL, "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}
         self.set_manual([proto.ROW_UNRELATED, proto.ROW_ENDING, other], "another u2 row carries the url")
         with mock.patch.object(pilot, "CANDIDATE_ROW_ANCHORS_ENABLED", True):
             clone, bfile, fetch, _ = self.merged(823, [confirmed(proto.ROW_ENDING, EX_URL)])

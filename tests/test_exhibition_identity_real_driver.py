@@ -223,7 +223,7 @@ class BuildTests(_Base):
         proto.git(w, "push", "-q")
 
     def test_probe_D_museum_absent_from_museums_master_is_refused(self):
-        items = [{"key": "01", "payload": {"museum": "no-such-museum", "title_zh": "迷子の展", "dates": "2027.07.01 - 2027.08.01"}}]
+        items = [{"key": "01", "payload": {"museum": "no-such-museum", "title_zh": "迷子の展", "dates": "2027.07.01 - 2027.08.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}}]
         exc, _ = self.build_raises(drv.DriverRefused, 250, items=items, regex="museum id")
         self.assertEqual(self.bare_branches(), ["main", "pr-250"])
 
@@ -260,7 +260,7 @@ class BuildTests(_Base):
 
     def test_duplicate_of_an_existing_unregistered_manual_row_is_refused(self):
         row = proto.ROW_UNRELATED
-        item = [{"key": "01", "payload": {"museum": row["museum"], "title_zh": row["title_zh"], "dates": row["dates"]}}]
+        item = [{"key": "01", "payload": {"museum": row["museum"], "title_zh": row["title_zh"], "dates": row["dates"], "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}}]
         self.build_raises(ap.UnregisteredDuplicateRefused, 207, items=item)
 
     def test_local_commit_failure_is_a_known_local_failure_nothing_pushed_nothing_reset(self):
@@ -330,11 +330,11 @@ class VerifyExactAppendTests(unittest.TestCase):
         a = "11111111-1111-4111-8111-111111111111"
         self.old_reg = [{"exhibition_id": a, "museum": "m", "title_zh": "a", "dates": "d"}]
         nid = "22222222-2222-4222-8222-222222222222"
-        self.new_reg = self.old_reg + [{"exhibition_id": nid, "museum": "n", "title_zh": "t", "dates": "d2",
+        self.new_reg = self.old_reg + [{"exhibition_id": nid, "museum": "n", "title_zh": "t", "dates": "d2", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00",
                                         "create_request_id": "editorial:github_pr:1/01", "editorial_approval": {"x": 1}}]
         self.old_man = {"generated": "g", "exhibitions": [{"museum": "m", "title_zh": "a", "dates": "d", "exhibition_id": a}]}
         self.new_man = deepcopy(self.old_man)
-        self.new_man["exhibitions"].append({"museum": "n", "title_zh": "t", "dates": "d2", "exhibition_id": nid})
+        self.new_man["exhibitions"].append({"museum": "n", "title_zh": "t", "dates": "d2", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00", "exhibition_id": nid})
         self.arc = {"exhibitions": []}
         self.env = {"schema": 1}
 
@@ -371,8 +371,8 @@ class VerifyExactAppendTests(unittest.TestCase):
 class ReplayPureTests(unittest.TestCase):
     def setUp(self):
         self.approval = {"batch_id": "github_pr:5", "merge_commit": "m", "merged_by": OWNER, "batch_sha256": "s"}
-        self.items = [{"key": "01", "payload": {"museum": "m1", "title_zh": "t", "dates": "d"}}]
-        rec = {"exhibition_id": "11111111-1111-4111-8111-111111111111", "museum": "m1", "title_zh": "t", "dates": "d",
+        self.items = [{"key": "01", "payload": {"museum": "m1", "title_zh": "t", "dates": "d", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"}}]
+        rec = {"exhibition_id": "11111111-1111-4111-8111-111111111111", "museum": "m1", "title_zh": "t", "dates": "d", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00",
                "create_request_id": "editorial:github_pr:5/01",
                "editorial_approval": dict(self.approval, submission_id="github_pr:5/01"),
                "source": ap.item_source("github_pr:5", self.items[0])}
@@ -520,7 +520,7 @@ class PublishTests(_Base):
                 proto.git(w, "pull", "-q")
                 if change == "archive":
                     doc = json.loads((w / "archive.json").read_text(encoding="utf-8"))
-                    doc["exhibitions"].append({"museum": "z9", "title_zh": "昨夜の移動", "dates": "2026.01.01 - 2026.02.01"})
+                    doc["exhibitions"].append({"museum": "z9", "title_zh": "昨夜の移動", "dates": "2026.01.01 - 2026.02.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"})
                     proto.write_like_archive_job(w / "archive.json", doc)
                 else:
                     (w / "other.txt").write_text("another writer\n", encoding="utf-8")
@@ -566,7 +566,7 @@ class PublishTests(_Base):
 
         def extra_row(wd):
             doc = self._load(wd, drv.MANUAL)
-            doc["exhibitions"].append({"museum": "z", "title_zh": "smuggled", "dates": "2027.01.01 - 2027.02.01"})
+            doc["exhibitions"].append({"museum": "z", "title_zh": "smuggled", "dates": "2027.01.01 - 2027.02.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"})
             proto.write_like_archive_job(wd / drv.MANUAL, doc)
 
         def probe_A_consistent_title_tamper(wd):
@@ -780,7 +780,7 @@ class UrlAndWantSeenPreservationTests(_Base):
         self.assertTrue(set(saved) <= keys_after, "no saved want/seen entry is orphaned")
         self.assertEqual([independent_key(r) for r in after + before], [app_stable_key(r["museum"], r) for r in after + before],
                          "independent derivation == the app's own _stable_key")
-        shifted = deepcopy(after); shifted.insert(0, {"museum": before[0]["museum"], "title_zh": "front", "dates": "2027.01.01 - 2027.02.01"})
+        shifted = deepcopy(after); shifted.insert(0, {"museum": before[0]["museum"], "title_zh": "front", "dates": "2027.01.01 - 2027.02.01", "link": "https://example.org/fixture", "added_at": "2026-12-01T00:00:00+09:00"})
         self.assertNotEqual({k: v for k, v in ordinal_urls(shifted).items() if k in u0}, u0)
         removed = deepcopy(after); removed.pop(0)
         self.assertFalse(set(saved) <= {independent_key(r) for r in removed})
