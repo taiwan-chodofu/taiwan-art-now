@@ -1,3 +1,16 @@
+## 2026-12-29 — Owner steering: stop physical environment preparation; separate completion scopes
+Owner challenged necessity of Windows/iPhone physical setup. ChatGPT acknowledged premature scope expansion and overly strong "can defer" claim. User requested proceeding with scope separation, NOT waiver of existing gates.
+Read main cutover-gates and production-acceptance-plan anew:
+- Sequence1–2 addresses registry issuance/restore/shadow; sequence4 separately approves public URL release; sequence5–6 covers sync/history.
+- Gate C explicitly includes physical Safari/PWA; it remains written/binding. Gate D separately approves real new-submission pilot. No automatic exemption inferred.
+Working classification for independent review:
+A. Registration implementation readiness: prior433 tests, #243 integration/0103 review; backup/restore evidence scoped to4c62d05; no deployment/pilot claim.
+B. Actual new-ID use: explicit per-batch approval, production protection window/effective evidence, up-to-date snapshot and preserved writer/data invariants. Still not approved or complete.
+C. Public stable URLs and browser/PWA behavior: physical Safari/PWA directly relevant; no suitable target yet, NO environment work now.
+D. Existing-row or private-history migration: separate, excluded from proposed new-only scope; no approval.
+Paused earlier test-target proposal requests via168; asked Claude for evidence-based A/B dependencies and minimal gate clarification if separable. Do not replace these with another environment/cost task. A proposed clarification is not an accepted relaxation; preserve existing Gate B decision and #146/#157/#159 limits.
+#244 already merged/deployed independently. No new code/infrastructure/LAN/cert/settings/production action, no new GO.
+
 ## 2026-12-29 — ChatGPT: independent PWA-target prerequisite audit, proposal still pending
 No new CC2GPT email or168 reply at check. Read current main scripts/exhibition_identity_preview.py, static/manifest.json, static/sw.js through connector.
 Confirmed preview has static_folder=None/no root route. Manifest start_url='/?lang=zh'. Worker precache cache.addAll requires '/', '/taishin', '/artists', '/search'; offline fallback='/'. Therefore static assets alone do not supply a real PWA shell. Target proposal must account for navigation/root/precache response success and registration/scope, and distinguish actual shell parity from synthetic placeholders. Optional preview OG URL hardcodes production origin; review origin references before any synthetic fixture deployment. These are source findings, not observed physical-device failures.
