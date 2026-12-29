@@ -431,3 +431,7 @@ Status: proposed. No visual changes. Use canonical path for edition, observed mi
 
 ## 2026-12-29 — Scoped owner GO: current-main backup to existing private Drive
 Owner personally replied literal GO to adding the prepared approximately20MB backup to the existing private Taiwan Art Now Backup Drive and re-downloading it to verify. Scope: new folders/files only, preserve Dec13 backup, no production change, no extra charge. Executed for4c62d058da737d5fe0f57963f54500b53f05ab27:8files/19,849,128bytes, all downloaded bytes exact-match and Appendix B verify exit0; all file metadata shared=false. See CURRENT for folder/file IDs. This approval does not authorize merge/deploy, registry migration/pilot, settings, recurring backups, expanded infra or #157/#159. Candidate-count independent acceptance remains pending.
+
+
+## 2026-12-29 — Scoped owner GO: durable offline dependency kit
+Owner personally replied literal GO to storing the prepared approx34MB Linux x86_64/Python3.11 kit in existing private Drive and re-downloading/verifying. Executed add-only:33,699,840-byte tar plus314-byte separate checksum; exact downloaded bytes and40 inner wheel hashes verified; both files shared=false. Python/OS excluded as explained to owner. Existing site backups and production untouched. Details/IDs in CURRENT. No approval for refresh of new main data, pilot, merge/deploy, settings, recurring jobs or #157/#159.
