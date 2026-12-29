@@ -435,3 +435,7 @@ Owner personally replied literal GO to adding the prepared approximately20MB bac
 
 ## 2026-12-29 — Scoped owner GO: durable offline dependency kit
 Owner personally replied literal GO to storing the prepared approx34MB Linux x86_64/Python3.11 kit in existing private Drive and re-downloading/verifying. Executed add-only:33,699,840-byte tar plus314-byte separate checksum; exact downloaded bytes and40 inner wheel hashes verified; both files shared=false. Python/OS excluded as explained to owner. Existing site backups and production untouched. Details/IDs in CURRENT. No approval for refresh of new main data, pilot, merge/deploy, settings, recurring jobs or #157/#159.
+
+
+## 2026-12-29 — Owner GO: merge #244 and associated existing automatic deploy
+Owner personally replied literal GO to the specific Japanese proposal to merge ONLY #244 and include any existing automatic deployment it triggers. Final semantic diff exactly2records/4dates+link fields,7/7 exact-head CI success, clean mergeability. Merged expected head4c8e7d1431dd451d325d3d6dee1834199217976f using merge commit78466cd49bf75de6949dc25b13af6981bf9c9e80. Main values read back correct. Render new_commit deploy dep-dcpjmfuq1p3s73ekpuu0 observed. No manual deployment, other PR merge, ID-route activation, pilot, settings/workflow/monitor change authorized. #157/#159 STOP. See CURRENT for final deploy outcome.
