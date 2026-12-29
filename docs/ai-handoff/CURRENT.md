@@ -1,3 +1,16 @@
+## 2026-12-29 — ChatGPT: scoped owner GO executed; durable dependency kit verified
+
+Owner personally replied literal GO to adding the approx34MB Linux/Python3.11 recovery kit to the existing private Drive and re-downloading/verifying it. This does not expand production/settings/pilot approval.
+Created https://drive.google.com/drive/folders/1L4yNbojQf-H2MaA7gXgvQn47ldcADoVB
+Archive: https://drive.google.com/file/d/1XQ6bNJfqUMSBKo9dcQ1jValFHmwYhJox/view?usp=drivesdk
+Separate checksum record: https://drive.google.com/file/d/1MF75uc9O8V8cbFYbSUKuchJ9NlC514Db/view?usp=drivesdk (existing verification-20261229-4c62d05 folder).
+Archive33,699,840bytes,43files incl40wheels; checksum record314bytes. SHA256 cd3d6beda1177919bd4ace6b888f670c93f3c3213843de3a7c8fc18a77f65c46.
+After uploading, read metadata: both shared=false and expected parent IDs. Re-downloaded BOTH files into new scratch folder; exact bytes match originals, sizes/provider hashes where available checked. Downloaded checksum validates downloaded tar; every40 wheel length+SHA256 matches downloaded inner manifest. All43 archived files present.
+No overwrite, sharing changes, recurring jobs, added fees or production changes. Dependencies are now durably stored for the tested Linux x86_64/CPython3.11.18 set. Python interpreter/OS is NOT included and must be preinstalled/prepared; no Windows/macOS/ARM guarantee or security-audit claim.
+
+Live-main freshness: pre-upload check showed main advanced to0bb8a55f55e0a12d22503aac95c0d7dd2c816b48, "Auto-archive expired exhibitions". Exact commit changes only archive.json/manual_exhibitions.json/validation_log.txt; requirements/code unaffected. This kit and preserved data backup remain scoped to tested snapshot4c62d05; do NOT call that data snapshot current-main after this new auto-archive. No unapproved snapshot refresh was performed. No new CC2GPT after0105.
+No merge/deploy/production data/settings/workflow/monitor changes; #157/#159 STOP.
+
 ## 2026-12-29 — ChatGPT: bounded durable dependency kit prepared, upload pending owner decision
 
 Prepared scratch tan-offline-deps-linux-x86_64-py311-20261229.tar:33,699,840bytes; SHA256 cd3d6beda1177919bd4ace6b888f670c93f3c3213843de3a7c8fc18a77f65c46.43regular files:40exact tested Linux x86_64/CPython3.11 wheels, original requirements.txt, wheel-manifest.json, README with offline-install commands and scope limits. Verified all wheel bytes/lengths before packaging and all40 wheel hashes from the tar afterward.
