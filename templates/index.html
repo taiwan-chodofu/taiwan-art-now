@@ -673,6 +673,12 @@
     .filter-bar.cat-open #catFiltersSection { display: block; }
     #catToggleBtn .cat-toggle-arrow { display: inline-block; transition: transform 0.15s; font-size: 0.6rem; }
     .filter-bar.cat-open #catToggleBtn .cat-toggle-arrow { transform: rotate(180deg); }
+    #mediaFiltersSection { display: none; }
+    .filter-bar.media-open #mediaFiltersSection { display: block; }
+    #mediaToggleBtn .cat-toggle-arrow { display: inline-block; transition: transform 0.15s; font-size: 0.6rem; }
+    .filter-bar.media-open #mediaToggleBtn .cat-toggle-arrow { transform: rotate(180deg); }
+    #mediaNote { display: none; font-size: 0.7rem; color: var(--text-muted, #888); padding: 4px 2px 0; }
+    .filter-bar.media-active #mediaNote { display: block; }
   </style>
 
   <!-- FILTER BAR (sticky) -->
@@ -742,6 +748,7 @@
         <button class="filter-chip" data-filter="region" data-value="{{ region.id }}">{{ region.name }}{% if region.active_count %} <span class="chip-count">{{ region.active_count }}</span>{% endif %}</button>
         {% endfor %}
         <button class="filter-chip" id="catToggleBtn" onclick="toggleCatFilters()" aria-expanded="false" aria-controls="catFilters">{{ labels.cat_toggle }} <span class="cat-toggle-arrow" aria-hidden="true">▾</span></button>
+        {% if media_chips %}<button class="filter-chip" id="mediaToggleBtn" onclick="toggleMediaFilters()" aria-expanded="false" aria-controls="mediaFilters">{{ media_ui.toggle }} <span class="cat-toggle-arrow" aria-hidden="true">▾</span></button>{% endif %}
       </div>
     </div>
     <div class="filter-section" id="catFiltersSection">
@@ -753,6 +760,16 @@
         <button class="filter-chip" data-filter="cat" data-value="private" aria-label="{{ labels.cat_private }}"><span aria-hidden="true">🏠</span> {{ labels.cat_private }}</button>
       </div>
     </div>
+    {% if media_chips %}
+    <div class="filter-section" id="mediaFiltersSection">
+      <div class="filter-row" id="mediaFilters">
+        <button class="filter-chip active" data-filter="media" data-value="all">All</button>
+        {% for mc in media_chips %}<button class="filter-chip" data-filter="media" data-value="{{ mc.id }}">{{ mc.name }} <span class="chip-count">{{ mc.count }}</span></button>
+        {% endfor %}
+      </div>
+      <div id="mediaNote">{{ media_ui.note }}</div>
+    </div>
+    {% endif %}
     <div class="filter-section">
       <div class="filter-row">
         {% if closing_soon %}<button class="filter-chip" id="closingSoonBtn" data-filter="closing" onclick="toggleClosingSection()">⏰ {% if current_lang == 'zh' %}快結束{% elif current_lang == 'ja' %}終了間近{% else %}Ending{% endif %}({{ closing_soon|length }})</button>{% endif %}
@@ -1193,7 +1210,7 @@
         {% if museum.exhibitions or museum.venue_events %}
         <div class="ex-list">
           {% for ex in museum.exhibitions %}
-          <a class="ex-item" href="{{ ex.detail_url }}" data-status="{{ ex.status }}" data-fav-key="{{ ex.stable_key }}"{% if ex.recently_added %} data-recently-added="1"{% endif %}>
+          <a class="ex-item" href="{{ ex.detail_url }}" data-status="{{ ex.status }}" data-fav-key="{{ ex.stable_key }}"{% if ex.recently_added %} data-recently-added="1"{% endif %}{% if ex.media %} data-media="{{ ex.media|join(',') }}"{% endif %}>
             <div class="ex-title">
               {% if ex.type == 'performance' %}<span class="status-tag tag-performance">🎭 {% if current_lang == 'zh' %}表演{% elif current_lang == 'ja' %}パフォーマンス{% else %}Performance{% endif %}</span> {% endif %}{% if ex.days_until_start is not none and ex.days_until_start <= 7 %}<span class="status-tag tag-thisweek">NEW</span> {% elif ex.status == 'upcoming' %}<span class="status-tag tag-upcoming">{{ labels.upcoming }}</span> {% endif %}{{ ex.title }}{% if ex.recently_added %}<span class="badge-added">📌 {% if current_lang == 'zh' %}追加{% elif current_lang == 'ja' %}追加{% else %}Added{% endif %}</span>{% endif %}
               <span class="ex-fav-btn" data-fav-key="{{ ex.stable_key }}" onclick="toggleExFav(event, this)">☆</span>
@@ -1895,6 +1912,14 @@
     if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
+  function toggleMediaFilters() {
+    var bar = document.querySelector('.filter-bar');
+    var btn = document.getElementById('mediaToggleBtn');
+    if (!bar) return;
+    var open = bar.classList.toggle('media-open');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
   function toggleExFav(event, btn) {
     event.preventDefault();
     event.stopPropagation();
@@ -2292,6 +2317,7 @@
     var params = new URLSearchParams(window.location.search);
     let activeRegion = params.get('region') || 'all';
     let activeCat = params.get('cat') || 'all';
+    let activeMedia = params.get('media') || 'all';
     let openOnly = params.get('open') === '1';
     let hasExOnly = params.get('hasex') === '1';
     let upcomingOnly = params.get('upcoming') === '1';
@@ -2311,6 +2337,7 @@
       if (p.get('lang')) p.set('lang', p.get('lang'));
       if (activeRegion === 'all') p.delete('region'); else p.set('region', activeRegion);
       if (activeCat === 'all') p.delete('cat'); else p.set('cat', activeCat);
+      if (activeMedia === 'all') p.delete('media'); else p.set('media', activeMedia);
       if (openOnly) p.set('open', '1'); else p.delete('open');
       if (hasExOnly) p.set('hasex', '1'); else p.delete('hasex');
       if (upcomingOnly) p.set('upcoming', '1'); else p.delete('upcoming');
@@ -2326,6 +2353,9 @@
       });
       document.querySelectorAll('[data-filter="cat"]').forEach(function(c) {
         c.classList.toggle('active', c.getAttribute('data-value') === activeCat);
+      });
+      document.querySelectorAll('[data-filter="media"]').forEach(function(c) {
+        c.classList.toggle('active', c.getAttribute('data-value') === activeMedia);
       });
       var openBtn = document.getElementById('openTodayBtn');
       if (openBtn) openBtn.classList.toggle('active', openOnly);
@@ -2359,6 +2389,9 @@
         const upcomingOk = !upcomingOnly || hasUpcoming;
         const hasAdded = card.querySelector('[data-recently-added="1"]') !== null;
         const addedOk = !addedOnly || hasAdded;
+        const mediaOk = activeMedia === 'all' || Array.prototype.some.call(card.querySelectorAll('.ex-item'), function(it) {
+          return (it.getAttribute('data-media') || '').split(',').indexOf(activeMedia) !== -1;
+        });
 
         let favsOk = true;
         if (favsOnly || mylistMode) {
@@ -2375,7 +2408,7 @@
           favsOk = hasMatch;
         }
 
-        const cardVisible = regionOk && catOk && openOk && hasExOk && upcomingOk && addedOk && favsOk;
+        const cardVisible = regionOk && catOk && openOk && hasExOk && upcomingOk && addedOk && mediaOk && favsOk;
         card.style.display = cardVisible ? '' : 'none';
         if (cardVisible) visibleCount++;
 
@@ -2399,8 +2432,14 @@
           } else {
             it.style.display = '';
           }
+          if (activeMedia !== 'all' && it.style.display !== 'none' &&
+              (it.getAttribute('data-media') || '').split(',').indexOf(activeMedia) === -1) {
+            it.style.display = 'none';
+          }
         });
       });
+      var _bar = document.querySelector('.filter-bar');
+      if (_bar) _bar.classList.toggle('media-active', activeMedia !== 'all');
       if (window._expandAllRegionsIfFiltering) window._expandAllRegionsIfFiltering();
 
       sections.forEach(function(sec) {
@@ -2474,6 +2513,10 @@
 
         if (filterType === 'region') activeRegion = value;
         if (filterType === 'cat') activeCat = value;
+        if (filterType === 'media') {
+          activeMedia = value;
+          if (typeof gtag === 'function') gtag('event', 'media_filter', { medium: value });
+        }
 
         applyFilters();
 
@@ -2526,12 +2569,13 @@
     syncChipsFromState();
     applyFilters();
     if (activeCat !== 'all') toggleCatFilters();
+    if (activeMedia !== 'all') toggleMediaFilters();
 
     // The page lists every region (~90 screens tall). On first load, with no
     // filter and no #region-* deep link, keep only the first region open; the
     // others open with a tap, and any active filter opens them all.
     function _anyFilterActive() {
-      return activeRegion !== 'all' || activeCat !== 'all' || openOnly || hasExOnly || upcomingOnly || addedOnly || favsOnly || !!mylistMode;
+      return activeRegion !== 'all' || activeCat !== 'all' || activeMedia !== 'all' || openOnly || hasExOnly || upcomingOnly || addedOnly || favsOnly || !!mylistMode;
     }
     function _setCollapsed(section, collapsed) {
       section.classList.toggle('collapsed', collapsed);

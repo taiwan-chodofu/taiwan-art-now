@@ -421,6 +421,48 @@ def _load_master():
         return {"regions": {}, "categories": {}, "museums": []}
 
 
+MEDIA_ORDER = ["painting", "print", "photo", "video", "sound", "sculpture",
+               "installation", "design", "architecture", "documents"]
+MEDIA_NAMES = {
+    "zh": {"painting": "繪畫", "print": "版畫", "photo": "攝影", "video": "影像", "sound": "聲音",
+           "sculpture": "雕塑・立體", "installation": "裝置", "design": "設計・工藝",
+           "architecture": "建築", "documents": "文物・史料"},
+    "ja": {"painting": "絵画", "print": "版画", "photo": "写真", "video": "映像", "sound": "サウンド",
+           "sculpture": "立体・彫刻", "installation": "インスタレーション", "design": "デザイン・工芸",
+           "architecture": "建築", "documents": "資料・文物"},
+    "en": {"painting": "Painting", "print": "Print", "photo": "Photography", "video": "Video", "sound": "Sound",
+           "sculpture": "Sculpture", "installation": "Installation", "design": "Design & Craft",
+           "architecture": "Architecture", "documents": "Artifacts & Archives"},
+}
+MEDIA_UI = {
+    "zh": {"toggle": "媒材", "note": "媒材不明的展覽，在篩選時不會顯示。"},
+    "ja": {"toggle": "ジャンル", "note": "ジャンルが不明な展示は、絞り込み中は表示されません。"},
+    "en": {"toggle": "Medium", "note": "Exhibitions with an unknown medium are hidden while filtering."},
+}
+_MEDIA_CACHE = {"mtime": None, "map": {}}
+
+
+def _load_media_map():
+    """exhibition_media.json -> {(museum, title_zh): [media ids]}. Missing/invalid file means no labels."""
+    import os
+    path = os.path.join(os.path.dirname(__file__), "exhibition_media.json")
+    try:
+        mtime = os.path.getmtime(path)
+        if _MEDIA_CACHE["mtime"] == mtime:
+            return _MEDIA_CACHE["map"]
+        with open(path, "r", encoding="utf-8") as f:
+            doc = json.load(f)
+        mapping = {}
+        for it in doc.get("items", []):
+            ids = [m for m in it.get("media", []) if m in MEDIA_ORDER]
+            if ids and it.get("museum") and it.get("title_zh"):
+                mapping[(it["museum"], it["title_zh"])] = ids
+        _MEDIA_CACHE["mtime"], _MEDIA_CACHE["map"] = mtime, mapping
+        return mapping
+    except Exception:
+        return {}
+
+
 def _get_localized(obj, lang):
     """多言語辞書から言語に応じた値を返す（英語フォールバック）。"""
     if isinstance(obj, dict):
@@ -599,6 +641,7 @@ def index():
             "next_event": next_event,
             "next_notice": next_notice,
             "recently_added": recently_added,
+            "media": _load_media_map().get((key, ex.get("title_zh", "")), []),
         })
 
     # 地域ごとにグループ化
@@ -747,9 +790,21 @@ def index():
     holiday_today = _get_holiday_today()
     last_updated = _get_last_updated()
 
+    media_counts = {}
+    for _exs in ex_by_museum.values():
+        for _e in _exs:
+            for _m in _e.get("media", []):
+                media_counts[_m] = media_counts.get(_m, 0) + 1
+    media_chips = [
+        {"id": _m, "name": MEDIA_NAMES[lang][_m], "count": media_counts[_m]}
+        for _m in MEDIA_ORDER if media_counts.get(_m)
+    ]
+
     return render_template(
         "index.html",
         labels=labels,
+        media_chips=media_chips,
+        media_ui=MEDIA_UI[lang],
         regions=regions_data,
         closing_soon=closing_soon,
         todays_events=todays_events,
