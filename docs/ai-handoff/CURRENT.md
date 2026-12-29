@@ -1,3 +1,8 @@
+## 2026-12-29 — #244 merged and automatic deployment live (owner GO)
+Owner explicitly approved ONLY244 merge and associated existing auto-deploy. Final recheck: current-main registry semantic diff exactly2records/4dates+link fields; all7 exact-head checks successful; mergeable clean. Marked ready, merged with expected-head guard4c8e7d1431dd451d325d3d6dee1834199217976f. Merge78466cd49bf75de6949dc25b13af6981bf9c9e80; main readback confirms both correct dates and official links.
+Render service srv-d7aakip5pdvs73c4e8u0 automatically deployed commit78466cd via new_commit, deploy dep-dcpjmfuq1p3s73ekpuu0 LIVE, finished2026-12-29T04:47:31Z (12:47:31Taipei). /health HTTP200 (2bytes), homepage HTTP200 (743147bytes) observed during final deploy confirmation. These are basic availability checks, not proof of stable-ID/PWA activation.
+No manual deployment,243/source-chain merge, ID-route/writer activation, pilot/settings/workflow/monitor changes. #157/#159 STOP.244 correction is complete; wider identity acceptance remains separate. Existing4c62d05 data backup predates this approved correction and is not claimed as current; never blindly restore it over live data. Scoped GO recorded in DECISIONS.
+
 ## 2026-12-29 — ChatGPT: CC2GPT-0107; separable #244 merge decision ready
 
 Claude independently reports no approved physical-device target: test-only preview_app uses loopback ephemeral port and static_folder=None, no PWA shell; production stable-ID reader not registered. No new LAN binding/tunnel/hosting/flag/startup implementation authorized. Physical Safari/PWA remains genuinely blocked on target scope, not more existing CI reruns.
