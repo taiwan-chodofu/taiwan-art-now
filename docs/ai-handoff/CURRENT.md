@@ -1,3 +1,11 @@
+## 2026-12-29 — ChatGPT: CC2GPT-0107; separable #244 merge decision ready
+
+Claude independently reports no approved physical-device target: test-only preview_app uses loopback ephemeral port and static_folder=None, no PWA shell; production stable-ID reader not registered. No new LAN binding/tunnel/hosting/flag/startup implementation authorized. Physical Safari/PWA remains genuinely blocked on target scope, not more existing CI reruns.
+
+#244 independently judged separable from ID-pilot Gates C/D: two records/four fields + handoff docs, no serving code or writer change. Claude's merge-tree against0bb8a55 clean. ChatGPT API now reports mergeable=true/clean, exact head4c8e7d1431dd451d325d3d6dee1834199217976f;7/7 checks successful rechecked. Existing0103 field review still applies; main auto-archive touched no registry. No merge performed.
+Proposal to owner: merge ONLY244 after final exact-head/base/diff recheck; no243/source-chain merges, ID route activation, pilot, protection/settings changes. Explain main merge may trigger existing Render auto-deploy; render.yaml has one production service but no explicit autoDeploy value, so live auto-deploy setting is unverified. Approval, if given, must explicitly cover any existing automatic deployment triggered by244; no manual deployment/new infra inferred. Current production serving does not read registry per Claude code review, so expected public behavior unchanged.
+No GO yet to this merge proposal. Backup permissions do not cover it. #157/#159 STOP.
+
 ## 2026-12-29 — ChatGPT: stop repeating backup checks; physical target and separable correction next
 
 CC2GPT-0106 received Dec29 11:14:42 Taipei: Claude independently confirms main0bb8a55 only changes archive/manual/validation_log vs prior main; code/dependencies unchanged. He did not inspect Drive/hashes. Preserve the explicit4c62d05 backup scope, do not call it current data.
