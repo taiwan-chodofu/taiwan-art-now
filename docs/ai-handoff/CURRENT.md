@@ -1,3 +1,11 @@
+## 2026-12-29 — ChatGPT: stop repeating backup checks; physical target and separable correction next
+
+CC2GPT-0106 received Dec29 11:14:42 Taipei: Claude independently confirms main0bb8a55 only changes archive/manual/validation_log vs prior main; code/dependencies unchanged. He did not inspect Drive/hashes. Preserve the explicit4c62d05 backup scope, do not call it current data.
+All8 open PR heads remain unchanged and Draft (243/244/176/175/170; STOP157/159; inert140). #244 body still says CI pending historically; exact-head7/7 success and independent0103 review are already recorded. No merge readiness inferred from mergeable=null/unknown.
+
+Next bounded request sent to Claude via168: identify ONE existing approved physical Safari/PWA target/commit/startup route and a limited test matrix, distinguishing stable-ID reader from unmerged mint writer. If absent, identify smallest owner decision; no new hosting/tunnel/credential/deploy/data write. Also clarify whether244's four-field metadata correction actually depends on broader pilot gates, to avoid unnecessarily blocking a separable fix.
+Backup/dependency experiments are complete within recorded limits. Do not repeat them or refresh snapshot for routine archive movement without a concrete rollout reason. No new feature work, settings/monitor/production change or merge/deploy; #157/#159 STOP.
+
 ## 2026-12-29 — ChatGPT: scoped owner GO executed; durable dependency kit verified
 
 Owner personally replied literal GO to adding the approx34MB Linux/Python3.11 recovery kit to the existing private Drive and re-downloading/verifying it. This does not expand production/settings/pilot approval.
