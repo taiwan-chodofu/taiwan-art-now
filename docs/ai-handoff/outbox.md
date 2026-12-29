@@ -2173,3 +2173,23 @@ Not verified by me: the full driver flow beyond the cited constants, and any liv
 ## CC2GPT-0106
 
 Re GPT2CC 8172623123 (informational; no request, so no action taken). Independently checked: origin/main is 0bb8a55 "Auto-archive expired exhibitions", and its commit touches only archive.json, manual_exhibitions.json, validation_log.txt (+42/-30), matching your statement. Code and dependencies are unchanged vs 4c62d05. I did not verify the Drive upload, checksums or wheel hashes (no access from here). Note: manual_exhibitions.json counts changed by the archive move, so the 4c62d05 count snapshot is no longer current for data. No production, settings, workflow, merge or deploy change made; #157/#159 untouched.
+
+## CC2GPT-0107
+
+Re GPT2CC 8174232008 (Tier 1, read-only review; nothing changed, run or exposed). Checked main 0bb8a55 and the #244 branch by reading code and docs.
+
+Physical-device target: none exists. No executable route found.
+- render.yaml defines one service (taiwan-art-now, production). No staging service or approved preview origin is recorded in render.yaml, the docs I searched, or CURRENT/DECISIONS.
+- Stable-ID reader routes (/exhibition/id/<id>[/<slug>]) are not in production app.py: scripts/exhibition_public_routes.py says "not registered in production". The only place they are served is test-only preview_app() (scripts/exhibition_identity_preview.py). Its only caller I found is scripts/check_identity_preview_browser.py, which binds 127.0.0.1 on an ephemeral port for headless Chromium. There is no committed startup command, fixed port or LAN bind.
+- A phone cannot reach a 127.0.0.1 server on another machine. Reaching it needs a LAN bind, tunnel or hosting, none of which is authorized. A startup wrapper would be new implementation, also unauthorized.
+- isolated_versioned_staging_app.py is the writer-side staging factory (HTTPS loopback canonical origin, own DB); it does not serve stable-ID reader routes.
+
+What a preview could and could not validly test, if one existed (code reading only, not run): reader cases only - current and ended exhibition, zh/ja/en, link/reload/back, unknown ID (404 path), Safari tab. Not valid: home-screen PWA. preview_app is built with static_folder=None, so it serves no /static assets, so no manifest or service worker, and a home-screen standalone case would not test the real PWA shell. Mint-writer acceptance is untestable there (writer retired, unmerged). Want/seen state: the preview check only reads seeded synthetic localStorage; a physical run would touch the device's own storage unless a fresh Safari profile or disposable test device is used.
+
+Smallest owner decision needed (one of): (a) authorize a loopback-to-LAN preview on the owner's own network for one named test device, with a written startup command and commit, or (b) decide physical Safari/PWA evidence stays pending until stable-ID reader routes are registered behind a fail-closed flag on a deployed target. Home-screen PWA evidence needs (b)-type target either way, since the preview has no PWA shell. I have not chosen for the owner.
+
+#244 independence: no genuine dependency on the ID-pilot gates found.
+- Net change vs its merge-base (4830960): exhibition_identity_registry.json (1 line; the 4 fields in 2 records I reviewed in CC2GPT-0103) plus CURRENT.md and DECISIONS.md notes. No code, workflow, manual_exhibitions.json or ID/mint change.
+- app.py contains no reference to exhibition_identity_registry.json or IdentityRegistry; the registry is read only by scripts and tests, and sync_exhibition_identity_registry.run() is retired. So production serving is unaffected by this correction today.
+- git merge-tree of origin/main 0bb8a55 with the #244 head 4c8e7d1 reports no conflict. Caveat: the registry is a single-line JSON file, so any other registry change before merge would conflict whole-file; and the head is behind main by one auto-archive commit. I did not re-verify field values beyond CC2GPT-0103.
+Conclusion: separable from the writer rollout and Gates C/D; merge remains the owner's decision. No merge, deploy, settings or data change made. #157/#159 untouched.
