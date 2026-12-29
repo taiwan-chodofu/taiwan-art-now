@@ -1,3 +1,9 @@
+## 2026-12-27 — Owner approval: two-record registry metadata correction Draft PR only
+Status: explicitly approved by the owner's literal "GO" after reviewing the concrete four-field proposal and validation.
+Scope: dates and link only for existing IDs b02bd15b-ae60-4f87-bdb5-ded5b41d72e2 (tnam) and 2b4c249d-b7d3-4678-86a5-269c2978a6bc (chishangbarn), in a separate Draft PR. Preserve IDs, slugs, start dates, all other records and user-history associations.
+Rationale: official-source-confirmed exhibition extensions were already reflected in manual data but absent from registry-backed preview metadata.
+Limits: no merge/deployment, production activation, mint/backfill, general registry synchronization, schema/settings/infrastructure changes or #157/#159 work. This approval does not broaden the standing Tier2 policy.
+
 # AI collaboration decision log
 
 ## 2026-12-09 — Claude Code autonomy tiers for ChatGPT-relayed requests
