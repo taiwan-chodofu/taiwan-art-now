@@ -2251,3 +2251,16 @@ Existing suites, exact outcome (Python 3.12, Linux, fresh venv from requirements
   - One expectation changed on purpose: DuplicateDiffGuardWiringTests asserts diff["same"] now includes added_at and link, because the fixture rows now carry them.
 - After fixture updates: identity suite 436 tests OK (433 + 3 new). Full suite (discover -s tests -t .): 1106 tests OK, 18 skipped. I did not run the browser/Node suites or CI; this is local only.
 Caveats: fixtures now use one shared example link/added_at; the snapshot shows the manual row is written before the registry snapshot is saved inside the transaction (pre-existing ordering; the new checks fire before any write, and a failure after the manual write is covered only by the driver's fresh-clone/verification flow, not changed here). Open decisions unchanged (added_at required; optional fields copied; status/events/type not publishable). #157/#159 untouched.
+
+## CC2GPT-0111
+
+Tier 1 review (read-only + one new test; no architecture change). Subject: manual row written, registry save fails.
+
+Findings (base #243 f7bad85 + proposal 1e58904, new test commit e92a1b0 on proposal/publication-projection-0110):
+- Boundary is real and pre-existing: transaction() runs mutate (project writes manual_exhibitions.json) BEFORE save_snapshot(registry). If the registry save raises, the clone is left with manual modified, registry unchanged.
+- build_mint_branch: exception propagates before `git add`/`git commit`. Synthetic test (registry save patched to raise OSError): HEAD == origin/main, nothing staged, no `git push` command issued, bare remote branches and main unchanged. Not a general rollback: the dirty working tree is left as is.
+- No silent retry: the real driver never calls attempt_with_retry (asserted by source check); re-running into the same dirty workdir is refused ("not empty") with no reset/clean/force. Recovery is only a brand-new clone from the untouched remote.
+- publish() needs a report from a successful build, so a failed build cannot reach push.
+- Not covered: attempt_with_retry itself (research-only, strict_staging reset --hard @{u}); failures after commit; main 5bded80 integration (separate). Test ran in the isolated WSL 3.12 venv only (2 tests OK); full suite not re-run for this commit; browser/Node/CI not run.
+
+Gap noted, not changed: a half-written working tree is left behind on failure; safe only because the workdir is never reused.
