@@ -1,3 +1,10 @@
+## 2026-12-29 — ChatGPT: bounded durable dependency kit prepared, upload pending owner decision
+
+Prepared scratch tan-offline-deps-linux-x86_64-py311-20261229.tar:33,699,840bytes; SHA256 cd3d6beda1177919bd4ace6b888f670c93f3c3213843de3a7c8fc18a77f65c46.43regular files:40exact tested Linux x86_64/CPython3.11 wheels, original requirements.txt, wheel-manifest.json, README with offline-install commands and scope limits. Verified all wheel bytes/lengths before packaging and all40 wheel hashes from the tar afterward.
+No Python interpreter or OS bundled; Python3.11+venv/pip must already be available. No site data/private data/credentials, no source dependency changes. This is a reproducible tested set, not a vulnerability audit or production upgrade.
+Concrete next proposal: add this one33.7MB archive under a NEW dependency-kit subfolder of the existing private Taiwan Art Now Backup Drive; retain a separate archive-checksum record in the verification area; download/readback exact bytes. No overwrite/sharing changes/recurring job/paid service. Prior GO covered the20MB site snapshot only; no dependency upload executed or new owner GO inferred.
+Public API effective-rule evidence and Python3.11 rehearsal are already recorded. No new CC2GPT after0105. #157/#159 STOP; no merge/deploy/settings/workflow/monitor changes.
+
 ## 2026-12-29 — ChatGPT: effective branch rules retrieved via public GET; actual missing protection confirmed
 
 Main remains4c62d058da737d5fe0f57963f54500b53f05ab27; no CC2GPT after0105 at check.
