@@ -2,19 +2,6 @@
   "generated": "2026-11-17T16:07:37.908340+09:00",
   "exhibitions": [
     {
-      "museum": "lym",
-      "title_zh": "再現漢本 — 國定Blihun漢本考古遺址主題展",
-      "title_en": "Revisiting Hanben — Blihun Archaeological Site Exhibition",
-      "title_ja": "",
-      "dates": "2026/04/16 - 2026/12/29",
-      "location": "蘭陽博物館",
-      "link": "https://www.lym.gov.tw",
-      "description": "國定Blihun漢本考古遺址遺物標本自2022年起向文化部文化資產局借展至蘭陽博物館展出。本次主題展以回顧方式呈現，讓觀眾再次看見國定Blihun漢本考古遺址出土文物的多元風貌與文化價值。展示內容涵蓋遺址年代與文化內涵、聚落形成、考古發掘歷程，以及以家域為核心的社會組織型態。",
-      "description_en": "Since 2022, artifact specimens from the nationally designated Blihun Hanben Archaeological Site have been on loan from the Bureau of Cultural Heritage, Ministry of Culture, for display at the Lanyang Museum. This thematic exhibition takes a retrospective approach, allowing visitors to once again encounter the diverse character and cultural value of the artifacts unearthed at the site. It covers the site's chronology and cultural context, the formation of its settlement, the history of its archaeological excavation, and the household-centered form of social organization that shaped its community.",
-      "description_ja": "国定Blihun漢本考古遺跡の遺物標本は、2022年より文化部文化資産局から借用され、蘭陽博物館にて展示されている。本テーマ展は回顧形式で構成され、国定Blihun漢本考古遺跡から出土した文物の多様な姿と文化的価値を、観覧者が改めて見つめ直せる内容となっている。展示内容は、遺跡の年代と文化的背景、集落の形成過程、考古発掘の歴史、そして家族単位を核とした社会組織の形態にまで及ぶ。",
-      "added_at": "2026-06-22T22:19:27+09:00"
-    },
-    {
       "museum": "nmtl",
       "title_zh": "文學力─書寫LÁN臺灣 常設展",
       "title_en": "The Power of Literature — Writing Our Taiwan",
