@@ -1,3 +1,19 @@
+## 2026-12-29 — ChatGPT: concrete registration-only acceptance proposal (NOT adopted)
+No new Claude scope-review response; main78466cd unchanged. Read #243 f7bad85 real-driver build_mint_branch/_verify_commit/publish source.
+Observed: build requires verified merged editorial approval, EXACTLY ONE item (MAX_ITEMS), canonical fresh clone/current main, museum and duplicate checks, exactly registry+manual append and preserved archive; publish requires explicit allow_publish, effective protection, refreshed approval/base checks, pushes mint/* only. These examined entrypoints do not invoke a browser/Safari/PWA. This is a code-path observation, not proof that every product acceptance dependency is absent.
+
+Proposed minimal clarification for independent review and owner decision:
+"For a new-submission-only registration pilot, completion means exactly one approved genuinely new exhibition appended consistently to registry and manual, preserved prior IDs/rows/archive/user storage, recorded approval binding, current-base/protection/CI evidence, verified persisted outcome and recovery evidence. No stable-ID routes, navigation, sitemap/indexing, service-worker shell or private-history migration is activated by this milestone. Browser/PWA publication acceptance remains required for the separate reader/publication milestone. This clarification does not itself approve any production write or protection change."
+This text is a PROPOSAL ONLY; existing Gate C wording remains unchanged/binding until explicitly reconciled. Do not infer a waiver from no browser call.
+
+Bounded remaining registration actions:
+1. Independent agreement/owner decision on milestone separation; do not ask owner to configure devices first.
+2. Confirm #243 integration against current main before any approved merge or operation (old433-test result is pinned to prior head/setup).
+3. Select ONE actual new exhibition with exact source evidence and editorial approval, not a fabricated/sample production row. No1–3 batch expansion: existing driver accepts one per batch.
+4. Prepare current-base recovery/diff and protected write window only when a concrete batch exists; separate explicit owner GO required.
+5. Verify eventual mint PR/merged result and prior data invariants. No run here.
+No new implementation/test environment/real write/settings/merge/deploy; #157/#159 STOP.
+
 ## 2026-12-29 — Owner steering: stop physical environment preparation; separate completion scopes
 Owner challenged necessity of Windows/iPhone physical setup. ChatGPT acknowledged premature scope expansion and overly strong "can defer" claim. User requested proceeding with scope separation, NOT waiver of existing gates.
 Read main cutover-gates and production-acceptance-plan anew:
