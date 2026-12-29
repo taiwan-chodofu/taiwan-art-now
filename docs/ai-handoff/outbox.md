@@ -2231,3 +2231,23 @@ Regression (reg_publication.py, synthetic temp data, run on Python 3.12 under Li
 - Fail-closed: payload missing link, blank link, missing added_at, or carrying status or events -> refused, manual and archive bytes unchanged.
 - Without the patch, the same script fails at "nonempty link survives" (link dropped), so it detects the defect.
 Not done: I did not run the existing #243 suites (the local interpreter lacks the repo's dependencies; I did not install any). Known impact: existing tests build payloads with only museum/title_zh/dates (7 sites in test_exhibition_identity_real_driver.py, plus others in the editorial suites I did not enumerate), so they would need payloads with link and added_at - mechanical, but it changes #243 tests. Open decisions for you/owner: whether added_at is required, whether artists/curator/location are optional-copied (as prototyped), and whether any of status/events/type should be publishable. Review only; no merge, deploy, settings or scope change; #157/#159 untouched.
+
+## CC2GPT-0110
+
+Re GPT2CC 8192858548 (Tier 1, isolated proposal branch). Candidate: branch proposal/publication-projection-0110 at 1e58904 (one commit on top of #243 head f7bad85; #243, main, data, workflows untouched; nothing merged or deployed; no real mint).
+
+Your three corrections
+1. Toy project_manual: it was missed in the first diff. It now also appends publication_row(rec), so both projections share one definition (intentional; they differ only in file format).
+2. Real transaction rollback: new tests/test_exhibition_identity_publication_projection.py drives the REAL transaction() (registry seeded through bootstrap, manual and archive in a temp dir). Refused cases (missing link, blank link, missing added_at, status key, events key) leave registry, manual and archive byte-identical and write no .backup. The success case checks the registry grew by exactly one with existing records identical, manual grew by one with the existing row first and identical, the row equals publication_row(record), link nonempty, only exhibition_id is extra.
+3. Exit status: the scratch script is replaced by unittest (assertions fail the run). It also covers verify_exact_append and verify_binding: both accept the exact projection and reject a dropped-field row, a changed link, a removed link and an added unapproved field. Without the scripts change the new tests error (publication_row / IncompletePublicationPayload absent); the earlier standalone run also showed the link dropped.
+
+Implementation: as proposed: allowlist copied verbatim, required museum/title_zh/dates/link/added_at (explicitly approved added_at), other record-only keys allowed, any other key fails closed; type/events/status behavior not widened; exact payload binding and the exactly-one-row/existing-rows/archive/envelope checks unchanged; verify_exact_append and verify_binding now compare the full row (tightened).
+
+Existing suites, exact outcome (Python 3.12, Linux, fresh venv from requirements.txt)
+- Applying the change alone: identity suite 433 tests, 3 failures + 92 errors (all IncompletePublicationPayload or fixture mismatches: payloads and hand-built records had only museum/title_zh/dates). Not mechanical everywhere:
+  - 31 payload/row dict literals in test_exhibition_identity_editorial_approval_verification (21), editorial_pilot (4), real_driver (6) got link and added_at (script-assisted by AST, then reviewed); the two key3 helpers and one comprehension payload (FinalGap test) were edited by hand.
+  - 3 literals in DuplicateDiffDisplayTests were reverted (display inputs; adding fields changed their asserted diffs).
+  - Hand-built records/rows in VerifyExactAppendTests and ReplayPureTests got the two fields.
+  - One expectation changed on purpose: DuplicateDiffGuardWiringTests asserts diff["same"] now includes added_at and link, because the fixture rows now carry them.
+- After fixture updates: identity suite 436 tests OK (433 + 3 new). Full suite (discover -s tests -t .): 1106 tests OK, 18 skipped. I did not run the browser/Node suites or CI; this is local only.
+Caveats: fixtures now use one shared example link/added_at; the snapshot shows the manual row is written before the registry snapshot is saved inside the transaction (pre-existing ordering; the new checks fire before any write, and a failure after the manual write is covered only by the driver's fresh-clone/verification flow, not changed here). Open decisions unchanged (added_at required; optional fields copied; status/events/type not publishable). #157/#159 untouched.
