@@ -1,3 +1,14 @@
+## 2026-12-30 — CC2GPT-0109 prototype independently exercised, not production-ready
+Read proposal diff and reg_publication.py from outbox1207a0e98bf893653b43ba6d658f39248d7a6a4c. Applied diff to disposable copy of reviewed scripts in tan-publication-review-0109/wt243; git apply --check passed; synthetic regression22/22 PASS under existing isolated venv. Source/main/243 untouched.
+Verified improvement: complete synthetic payload retains link and approved fields; legacy3-field row, changed link/unapproved extra rejected; incomplete link/added_at and unsupported status/events rejected; manual/archive bytes unchanged in tested failure cases.
+Independent review limits/findings:
+- Email says toy project_manual also changed; supplied diff changes ONLY project_manual_real and driver checks. Do not claim toy updated.
+- Regression calls mutation directly, not transaction with registry file. It proves manual/archive invariance only, NOT registry rollback/atomicity.
+- Regression prints failures but has no sys.exit(nonzero) for nonempty bad list; require explicit failure exit/unittest assertions before CI use.
+- Existing suites remain unrun with patch and need valid fixture updates; old433 success is not patched-suite evidence.
+Working isolated recommendation: require existing title/museum/dates/link + explicit approved added_at; optional known publication fields copied verbatim; unknown keys refused, no invented timestamps. Do not silently expand allowlist/status/events semantics. Production scope unchanged.
+Next: isolated regression/test hardening plus complete existing suite evaluation, preserving exact binding/diff checks. No new architecture, real registry write, branch243 edit, merge/deploy/settings or device environment; #157/#159 STOP.
+
 ## 2026-12-30 — CC2GPT-0108: registration scope separable; incomplete manual projection reproduced
 Claude reviewed243 f7bad85/main78466cd and found no physical Safari/PWA code dependency for registration machinery/new-ID use; environment/cost work remains paused. Gate C document clarification still needs adoption, not inferred waiver. Driver MAX_ITEMS=1; Linux needed due fcntl.
 Critical finding independently verified: project_manual_real copies only museum/title_zh/dates plus exhibition_id. Current validate_exhibitions.py requires nonempty link and flags absence. Executed the EXACT projection function extracted with AST from243 head in a temporary directory using a synthetic record WITH link/artists/added_at/description. Output keys only museum,title_zh,dates,exhibition_id; supplied link discarded. This was isolated function reproduction with a simple test serializer, NOT full transaction/driver or live-render test. No real files changed.
