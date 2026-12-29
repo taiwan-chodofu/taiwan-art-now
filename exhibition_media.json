@@ -1,0 +1,1117 @@
+{
+ "schema_version": 1,
+ "note": "Medium labels derived from official descriptions (text evidence only). Exhibitions without textual evidence are intentionally absent. Keyed by museum + title_zh.",
+ "items": [
+  {
+   "museum": "lym",
+   "title_zh": "再現漢本 — 國定Blihun漢本考古遺址主題展",
+   "media": [
+    "documents"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "nmtl",
+   "title_zh": "文學力─書寫LÁN臺灣 常設展",
+   "media": [
+    "documents"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "ntnuart",
+   "title_zh": "時光逆旅：文物修護的美學與實踐",
+   "media": [
+    "painting",
+    "documents"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "nhrm",
+   "title_zh": "白色恐怖景美紀念園區 常設展",
+   "media": [
+    "documents"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "ntmofa",
+   "title_zh": "時代印記：國美典藏常設展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "fubon",
+   "title_zh": "富邦典藏展-共鳴：光、愛與色彩的交響",
+   "media": [
+    "painting",
+    "sculpture",
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "alien",
+   "title_zh": "天穹之眼",
+   "media": [
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "alien",
+   "title_zh": "過渡 Crossing",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "tnam",
+   "title_zh": "梅澤捨次郎—檔案中的生命軌跡",
+   "media": [
+    "documents",
+    "architecture"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "tcma",
+   "title_zh": "越南移民花園計畫－無界花園",
+   "media": [
+    "installation",
+    "video"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "kmfa",
+   "title_zh": "2026映所跨域談典藏系列《黑土 Ebony Terra》",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "kmfa",
+   "title_zh": "完美的日常：王大閎自宅家具復刻展",
+   "media": [
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "tnam",
+   "title_zh": "迴圈．超展開：第一屆臺南藝術雙年展",
+   "media": [
+    "installation"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "tav",
+   "title_zh": "蔓生‧衍續：竹圍工作室的根系網絡與文化實踐",
+   "media": [
+    "documents"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "jut",
+   "title_zh": "藤本壯介建築展：原初．未來．森",
+   "media": [
+    "architecture"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "yuhsiu",
+   "title_zh": "想像的質地",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "tfam",
+   "title_zh": "王雅慧：旅行者",
+   "media": [
+    "video",
+    "sculpture",
+    "photo",
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "blueriderart",
+   "title_zh": "《銀河脈輪》",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "blueriderart",
+   "title_zh": "《迪爾克．薩爾茲：無筆之繪》－層疊透靜深",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "michaelku",
+   "title_zh": "埋藏與浮現",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "nmh",
+   "title_zh": "異想物語—館藏動物圖樣的沉浸旅程",
+   "media": [
+    "installation",
+    "video"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "nmh",
+   "title_zh": "隱身到現身──史博典藏的她們",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "taoart",
+   "title_zh": "Liquid Dream：班傑明．斯皮爾斯與曾建穎雙人展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "kmfa",
+   "title_zh": "特展預告｜麥可．克雷格-馬丁：日常．解碼",
+   "media": [
+    "installation",
+    "video"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "ntcart",
+   "title_zh": "動力夢工廠",
+   "media": [
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "ntcart",
+   "title_zh": "新朋友",
+   "media": [
+    "installation"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "ntcart",
+   "title_zh": "大廳計畫｜在變動之中生成：演算法的藝術",
+   "media": [
+    "installation"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "ntcart",
+   "title_zh": "廊道計畫：衍生物",
+   "media": [
+    "sound",
+    "video"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "tfam",
+   "title_zh": "I Spy Love，發現愛",
+   "media": [
+    "photo",
+    "sculpture",
+    "video"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "tfam",
+   "title_zh": "坂本龍一｜觀音．聽時",
+   "media": [
+    "sound",
+    "installation",
+    "video"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "tfam",
+   "title_zh": "北美館開放網絡計畫 TFAM Net.Open｜消失的反動",
+   "media": [
+    "installation"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "tcma",
+   "title_zh": "真鍋大度個展「關係時態」－超越模擬的生命形式",
+   "media": [
+    "installation",
+    "sound"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "juming",
+   "title_zh": "木雕修護101：走進美術館背後的保存科學",
+   "media": [
+    "documents"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "alien",
+   "title_zh": "存在的手勢",
+   "media": [
+    "photo",
+    "design"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "banqiao435",
+   "title_zh": "435藝術聚落年度聯展「在這裡，我們ING｜2026 初始設定」",
+   "media": [
+    "painting",
+    "video",
+    "installation",
+    "design"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "tpac",
+   "title_zh": "「親．建築」計畫：高德亮《晚風》",
+   "media": [
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "kdmofa",
+   "title_zh": "【共同的註腳－二二八事件教育工作坊成果展】",
+   "media": [
+    "print",
+    "documents"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "kdmofa",
+   "title_zh": "【機制校園生活】",
+   "media": [
+    "documents"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "kdmofa",
+   "title_zh": "【《版知道自然與人類的備忘史》】",
+   "media": [
+    "print"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "kdmofa",
+   "title_zh": "【《當代主義狗：李兆起個展》】",
+   "media": [
+    "installation",
+    "painting",
+    "video"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "honggenshen-penghu",
+   "title_zh": "【墨行其間－當代國際版印性藝術展】",
+   "media": [
+    "print",
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "elevenart",
+   "title_zh": "異托邦的風景：十一種共時的空間想像創作聯展",
+   "media": [
+    "painting",
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "space102",
+   "title_zh": "黃郁生版畫個展－彩排，在人生的舞台上！",
+   "media": [
+    "print"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "ssairport",
+   "title_zh": "療癒停靠站",
+   "media": [
+    "sculpture",
+    "painting",
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "wakaoplot",
+   "title_zh": "成為皇民之前－李佳泓個展",
+   "media": [
+    "print",
+    "documents"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "nowcoffee",
+   "title_zh": "What We Had to Lose 我們失去而活著",
+   "media": [
+    "documents"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "ctwm",
+   "title_zh": "「禪心．鄉情」李轂摩、蔡友、林隆達、林榮森四家書畫聯展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "ncpi",
+   "title_zh": "時尚流聲：穿在身上的語言",
+   "media": [
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "ncpi",
+   "title_zh": "時尚流聲：身上的風景",
+   "media": [
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "hengshan",
+   "title_zh": "時．潮 印記",
+   "media": [
+    "design"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "eachmodern",
+   "title_zh": "藍仲軒：Under the Blue Sky",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "montue",
+   "title_zh": "共流：台灣與金澤的工藝交流，與金澤工藝協議會的百年對話",
+   "media": [
+    "design",
+    "installation"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "chinigallery",
+   "title_zh": "台北之星 藝映璀璨——霍剛 × 李光裕",
+   "media": [
+    "sculpture"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "soulangh",
+   "title_zh": "在已然與未然之間",
+   "media": [
+    "design"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "soulangh",
+   "title_zh": "歇 PAUSE（2026 AIR in Tainan 國際藝術進駐計畫）",
+   "media": [
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "soulangh",
+   "title_zh": "沿線定位",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "cksmh",
+   "title_zh": "「有這樣的宿舍，你幾點回家？」新宿舍運動展",
+   "media": [
+    "architecture"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "74artcenter",
+   "title_zh": "《釉現芳華》王秀琴陶藝展",
+   "media": [
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "sangallery",
+   "title_zh": "牧田愛個展「Techgnosis」",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "huashan",
+   "title_zh": "看不見的刻度",
+   "media": [
+    "design"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "songshan",
+   "title_zh": "松山文創園區藝術窗框計畫—海潮如息：水、土地與我們",
+   "media": [
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "asiamoma",
+   "title_zh": "炎之花果：栁美和・三島律惠",
+   "media": [
+    "design"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "middleart",
+   "title_zh": "虛實殘影：林哲志個展",
+   "media": [
+    "video",
+    "installation",
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "hcfam",
+   "title_zh": "靈魂的回聲：慈悲的符號",
+   "media": [
+    "sculpture",
+    "video"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "linlin",
+   "title_zh": "申亮｜回春丹",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "nmth",
+   "title_zh": "萬相天后：臺灣媽祖信仰文化特展",
+   "media": [
+    "documents"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "nmth",
+   "title_zh": "邊界之外‧島嶼之中：當代臺灣非公民的故事特展",
+   "media": [
+    "documents"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "daxiangart",
+   "title_zh": "刻痕與聚光燈——李足新的微觀記憶劇場",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "nwac",
+   "title_zh": "風土有光：台日地方設計展",
+   "media": [
+    "design",
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "harvestart",
+   "title_zh": "【磅礡山水】沈東榮個展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "songshanairportgallery",
+   "title_zh": "療癒停靠站",
+   "media": [
+    "sculpture",
+    "painting",
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "slyartspace",
+   "title_zh": "2026新樂園藝術進駐藝術家聯展：流變地景：消失中的座標",
+   "media": [
+    "painting",
+    "video",
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "winsing",
+   "title_zh": "Matthew Barney 個展",
+   "media": [
+    "painting",
+    "sculpture",
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "guangdianart",
+   "title_zh": "【陶淬奇境】謝嘉亨個展",
+   "media": [
+    "design",
+    "sculpture"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "everharvest",
+   "title_zh": "【愛染·湧泉】許悔之的茶染畫",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "fugui",
+   "title_zh": "【豐蘊 Layers of Abundance】代理藝術家經典創作聯展",
+   "media": [
+    "design",
+    "sculpture",
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "miaobeiac",
+   "title_zh": "【《羊羊得意繪本與玩偶的奇想世界》】2027苗北新春藝廊系列1",
+   "media": [
+    "painting",
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "studiotang",
+   "title_zh": "【大約在冬季—蘇保在・廖禮光・周金團】藝術聯展",
+   "media": [
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "vinegallery",
+   "title_zh": "【日本京都百年堂號・鐵壺展】歲月鑄鐵・茶道傳承｜百年堂號・經典再現",
+   "media": [
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "1839cg",
+   "title_zh": "【在語言之前，身體已然感知】《a priori: 真月洋子 Yoko MAZUKI 攝影展》",
+   "media": [
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "aki",
+   "title_zh": "【Beneath the Human】北川宏人Hiroto KITAGAWA、中澤瑞季Mizuki NAKAZAWA",
+   "media": [
+    "sculpture"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "mindset",
+   "title_zh": "【「NOVAK – Object, Memory and Space」劉致宏】Chihhung LIU: NOVAK – Object, Memory and Space",
+   "media": [
+    "print",
+    "sculpture"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "mindset",
+   "title_zh": "【「繪畫之重」薩維里奧．托諾利】Saverio TONOLI: Painting Matters",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "livinglab",
+   "title_zh": "【百花錦 The Hundred Flower Brocade】葉凱文 KEVIN WOODSON 水彩創作展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "n0gallery",
+   "title_zh": "【框中之森——在森林裡看見生命的呼吸】溫蒂俞陶瓷框｜謝俞萱 創作個展",
+   "media": [
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "tcma",
+   "title_zh": "妹島和世＋西沢立衛／SANAA展「環境與建築」(合作藝術家：沃爾特．尼德邁爾)",
+   "media": [
+    "architecture"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "xinyingculture",
+   "title_zh": "《陶澤心靈Ⅱ》｜江富山陶藝創作展",
+   "media": [
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "xinyingculture",
+   "title_zh": "光線&幾何與故事–周芸毅攝影展",
+   "media": [
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "mengjiao",
+   "title_zh": "丹青磅礡見禪意~2026陳明貴書畫展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "ntm",
+   "title_zh": "方寸福田—謝碧蓮女士捐贈吉祥玉飾",
+   "media": [
+    "documents"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "yuhsiu",
+   "title_zh": "光をなぞる｜浮現的形",
+   "media": [
+    "design"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "ntcart",
+   "title_zh": "畫外拓徑：李梅樹．楊三郎．李石樵",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "chinigallery",
+   "title_zh": "一身丘壑—李光裕創作研究展 I",
+   "media": [
+    "sculpture"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "ntm",
+   "title_zh": "風落之地——天主教來臺四百年特展",
+   "media": [
+    "documents"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "ntm",
+   "title_zh": "眾聲成光——天主教來臺四百年特展",
+   "media": [
+    "documents"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "moolah",
+   "title_zh": "《踅｜PURSUIT》彼得・巴蘭",
+   "media": [
+    "painting",
+    "sculpture",
+    "video"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "asiaart",
+   "title_zh": "沈勤·陳琦",
+   "media": [
+    "painting",
+    "print"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "alien",
+   "title_zh": "在世界之間（劉文瑄、莊昀）",
+   "media": [
+    "painting",
+    "sculpture"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "fubon",
+   "title_zh": "現代藝術百年：莫內到馬諦斯─托雷多美術館珍藏展 II",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "nwac",
+   "title_zh": "《世紀首登：聖母峰1953》VR沉浸大展",
+   "media": [
+    "video",
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "liang",
+   "title_zh": "沿著各自的地平線",
+   "media": [
+    "painting",
+    "photo",
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "absence",
+   "title_zh": "聶手聶腳（DNA）",
+   "media": [
+    "sound"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "chishangbarn",
+   "title_zh": "我們 台灣",
+   "media": [
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "fotoaura",
+   "title_zh": "街拍記—此路不通的施工漫遊｜Street Topologies Art Project Vol.3：PAUSE & PLAY",
+   "media": [
+    "photo"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "soka_taipei",
+   "title_zh": "督田昌巳個展",
+   "media": [
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "piecetw",
+   "title_zh": "姿態、距離、視角，乃至於天氣：王文伶創作個展",
+   "media": [
+    "print"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "apollogallery",
+   "title_zh": "樸覺：洛貞個展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "fugui",
+   "title_zh": "物華迎新 A Blooming New Year 2027",
+   "media": [
+    "sculpture",
+    "design"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "neverland",
+   "title_zh": "COTOH 個展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "ntou_library",
+   "title_zh": "繁星點點・萬物一體的精神圖景 — 張培均個展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "ajian",
+   "title_zh": "「潛熱」丁昶文個展",
+   "media": [
+    "video",
+    "installation"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "daxin",
+   "title_zh": "Pedal as Art 輪跡之間",
+   "media": [
+    "design"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "glitch",
+   "title_zh": "Is This Our Body?",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "yipingbookroom",
+   "title_zh": "浪潮之間。時間之外：高雄海岸線攝影計畫（旗津）",
+   "media": [
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "guanglongxing",
+   "title_zh": "自由與發揮",
+   "media": [
+    "painting",
+    "sculpture"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "sssart",
+   "title_zh": "脆弱筆記",
+   "media": [
+    "painting",
+    "sculpture",
+    "installation"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "tainan_national",
+   "title_zh": "被消逝的臺灣美術與設計",
+   "media": [
+    "painting",
+    "design",
+    "documents"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "tainan_national",
+   "title_zh": "筆態春秋—沈哲哉百週年回顧展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "tinakeng",
+   "title_zh": "集象：你－我－他　龐曾瀛個展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "inriver",
+   "title_zh": "煙雨．半窗．一潭夜 — 堉泉個展",
+   "media": [
+    "painting",
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "donnaart",
+   "title_zh": "好事成群—大石曉規個展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "kcmaa",
+   "title_zh": "從一條線開始—素描的觀看與生成",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "gallerydesol",
+   "title_zh": "墨境無界：楊忠銘個展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "fishart",
+   "title_zh": "當生活是一首詩｜聲吶計畫—蔡佳彤微型個展",
+   "media": [
+    "painting",
+    "sculpture"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "kdmofa",
+   "title_zh": "安娜史塔希亞·薩莫伊洛娃：影像的氣候",
+   "media": [
+    "photo"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "nmth",
+   "title_zh": "山的呼喚：臺灣登山百年軌跡特展",
+   "media": [
+    "documents"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "keyuan",
+   "title_zh": "遠非：陳建榮個展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "keyuan",
+   "title_zh": "展開摺疊的時間：劉芸怡個展",
+   "media": [
+    "painting",
+    "photo",
+    "sculpture"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "ontheroad",
+   "title_zh": "墨菲娜的凝視・萬象生光：彭妍瑄創作展",
+   "media": [
+    "painting"
+   ],
+   "confidence": "中"
+  },
+  {
+   "museum": "cloudgallery",
+   "title_zh": "指尖的重量：第十二屆「雲・想・藝」雕塑聯展",
+   "media": [
+    "sculpture"
+   ],
+   "confidence": "高"
+  },
+  {
+   "museum": "cloudgallery",
+   "title_zh": "無界繁生：賴冠仲、王婕林聯展",
+   "media": [
+    "sculpture",
+    "painting"
+   ],
+   "confidence": "高"
+  }
+ ]
+}
