@@ -11803,6 +11803,40 @@
       "description_ja": "国定Blihun漢本考古遺跡の遺物標本は、2022年より文化部文化資産局から借用され、蘭陽博物館にて展示されている。本テーマ展は回顧形式で構成され、国定Blihun漢本考古遺跡から出土した文物の多様な姿と文化的価値を、観覧者が改めて見つめ直せる内容となっている。展示内容は、遺跡の年代と文化的背景、集落の形成過程、考古発掘の歴史、そして家族単位を核とした社会組織の形態にまで及ぶ。",
       "added_at": "2026-06-22T22:19:27+09:00",
       "status": "ended"
+    },
+    {
+      "museum": "pu-artcenter",
+      "title_zh": "注視之程－李檬個展",
+      "title_en": "The Journey of Gazing: Lee Meng Solo Exhibition",
+      "title_ja": "注視の道程－李檬個展",
+      "dates": "2026.11.06 – 2026.12.30",
+      "location": "",
+      "link": "https://artemperor.tw/tidbits/20583",
+      "description": "《注視之程》以「我站在這裡」、「我停留的片刻」與「我再次抵達的當下」三個段落展開，分別以「位置」、「關係」與「臨身」作為三種觀看狀態的關鍵詞，探討身體在世界中落定站位、與世界之間的距離感知，以及臨身其中成就純然「我在」的觀看歷程。",
+      "description_en": "\"The Journey of Gazing\" unfolds in three sections — Where I Stand, The Interval, and Into Presence — keyed respectively to position, relation and embodiment. It explores how a body settles into a standpoint in the world, perceives the subtle distance between self and world, and ultimately arrives at a pure state of \"being here\" through full bodily presence.",
+      "description_ja": "《注視の道程》は「私はここに立っている」「私が留まる瞬間」「私が再び到達する現在」という三つの段落で展開し、それぞれ「位置」「関係」「臨在」を観看の状態を示すキーワードとする。身体が世界の中で立ち位置を定め、世界との間に生じる距離をどう感知し理解するか、そして全身で臨在することで純然たる「私がいる」という状態に至る過程を探る。",
+      "artists": [
+        "李檬"
+      ],
+      "added_at": "2026-11-17T16:43:54.317807+09:00",
+      "status": "ended"
+    },
+    {
+      "museum": "yipingbookroom",
+      "title_zh": "浪潮之間。時間之外：高雄海岸線攝影計畫（旗津）",
+      "title_en": "Between the Tides, Beyond Time: Kaohsiung Coastline Photography Project (Cijin)",
+      "title_ja": "",
+      "dates": "2026.12.01 – 2026.12.30",
+      "location": "",
+      "link": "https://www.instagram.com/3.3058m2book/p/DgaSeIQn5eu/",
+      "description": "張琳惟沿著高雄海岸線展開的攝影計畫，第一站重返旗津，循著在地居民的口述記憶，尋找地方宗祠、魚市場、食物與曾依海而生的人們所記得的過往，讓過去、現在與未來如浪潮般同時存在於海的記憶裡。24 小時開放，自由參觀。",
+      "description_en": "A photography project by Chang Lin-Wei along the Kaohsiung coastline. The first stop returns to Cijin, following residents' oral memories to find ancestral shrines, fish markets, food and the pasts of people who lived by the sea, letting past, present and future coexist like waves in the sea's memory. Open 24 hours, free to visit.",
+      "description_ja": "張琳惟が高雄の海岸線に沿って続ける写真プロジェクト。第一弾は旗津に戻り、住民の口述の記憶をたどって、祠、魚市場、食べ物、海辺に生きた人々の記憶を探す。過去・現在・未来が波のように海の記憶のなかに同時に存在する。24時間開放、自由に鑑賞可。",
+      "artists": [
+        "張琳惟"
+      ],
+      "added_at": "2026-12-20T19:27:35.639828+09:00",
+      "status": "ended"
     }
   ]
 }
