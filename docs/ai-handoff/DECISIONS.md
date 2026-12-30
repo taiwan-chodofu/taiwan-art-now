@@ -1,3 +1,7 @@
+## 2026-12-30 — Owner GO: tmofa_kids three-address-field Draft PR only
+Owner personally replied literal GO after the exact address correction was proposed. Authorized scope: separate Draft PR changing tmofa_kids.address.zh/ja/en from the incorrectly assigned大仁路100號 to the official兒童美術館 address高鐵南路二段90號 (English editorial romanization included), plus handoff/approval documentation.
+Rationale: official homepage distinguishes this address from橫山書法藝術館; current display and Google Maps search use localized address. Preserve all IDs, exhibition/user data, other venue entries, hours, names and coordinates. No merge/deployment/new-ID action, no coordinate repair, no Gate C/D waiver. #157/#159 STOP.
+
 ## 2026-12-27 — Owner approval: two-record registry metadata correction Draft PR only
 Status: explicitly approved by the owner's literal "GO" after reviewing the concrete four-field proposal and validation.
 Scope: dates and link only for existing IDs b02bd15b-ae60-4f87-bdb5-ded5b41d72e2 (tnam) and 2b4c249d-b7d3-4678-86a5-269c2978a6bc (chishangbarn), in a separate Draft PR. Preserve IDs, slugs, start dates, all other records and user-history associations.
