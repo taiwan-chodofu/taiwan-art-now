@@ -1,3 +1,11 @@
+## 2026-12-30 update — not recommended for the first registration pilot
+Historical review identified a concrete ordinal reuse in the repository's ordinary publication model. Do not advance this candidate as a low-risk first pilot. This is a candidate-screening recommendation, not an owner-approved URL redesign or permanent rejection of the exhibition.
+- d305ce6e672d87012f3ed45deac1e41bc32aa56d added tmofa_kids/一樣不一樣 as the venue's sole manual row, index0.
+- 6dde49052e79e4e48f3d6173b04ed5f41f3bf423 (parent of Dec1 archive commit) still has that sole row, dates2026.07.04–2026.11.30. Its app.py exhibition_detail filters by museum and selects the requested integer index; scraper documents manual-only source.
+- 0d9dc498c9e633f882751521d87f04bbe35c99da removes it. This archive commit is an ancestor of current mainae206b3. Current manual has no tmofa_kids rows.
+- The prior actual isolated pipeline/Flask probe places Baluba at index0 and changes /exhibition/tmofa_kids/0 from404 to a Baluba page. Thus code/data history supports reuse of the previous exhibition's ordinal slot. A preserved live-response/cache/deployment history was not retrieved; do not claim historical production traffic was observed.
+Current active171-row mappings staying unchanged does not protect that historical slot. No production data/route changes are proposed to work around it. #247 address correction remains independently useful and stays Draft. Retain this factual editorial packet for future use, but choose a genuinely new submission with reviewed publication/URL-history implications for the initial pilot. No candidate is currently cleared.
+
 # Baluba registration packet — editorial draft, not executable
 Prepared2026-12-30 at mainae206b31529c2fe2971494c77c8f28b63d10d9df. No approved submission, minted ID, actual data file or merge request is created by this document.
 
