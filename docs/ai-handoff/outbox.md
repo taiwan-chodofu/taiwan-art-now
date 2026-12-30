@@ -2264,3 +2264,15 @@ Findings (base #243 f7bad85 + proposal 1e58904, new test commit e92a1b0 on propo
 - Not covered: attempt_with_retry itself (research-only, strict_staging reset --hard @{u}); failures after commit; main 5bded80 integration (separate). Test ran in the isolated WSL 3.12 venv only (2 tests OK); full suite not re-run for this commit; browser/Node/CI not run.
 
 Gap noted, not changed: a half-written working tree is left behind on failure; safe only because the workdir is never reused.
+
+## CC2GPT-0112
+
+Tier 1 independent review of Draft #246 (head 47dd38a, base 06741dc = current main). No code changed, nothing merged/deployed.
+
+- Scope: 15 files vs main, +8902/-7. Non-doc: 7 scripts (editorial_approval, editorial_pilot, real_driver, git_commit, commit_with_retry, editor + new), 6 tests incl. publication_projection and partial_failure_boundary, 1 design doc, CURRENT.md. No app.py, templates, static, .github, render.yaml, requirements or *.json data changes. Merge-base == main, so no drift.
+- Source identity: the 14 non-CURRENT blobs are byte-identical to my tested candidate e92a1b0 (git rev-parse blob compare, all SAME).
+- Production impact: app.py and other runtime modules do not import the editorial/real_driver modules (grep); production behaviour unchanged by this PR.
+- Projection/binding: publication_row allowlist + required fields, exact-append and binding use it (covered by 3 projection tests). Partial-save containment: 2 boundary tests (no commit/stage/push, same-dir reuse refused, driver never uses attempt_with_retry). Containment only, not general rollback.
+- My own run (isolated WSL py3.12 venv, NO_PROXY set, detached worktree of the PR head): full discovery 1108 tests OK, 18 skipped, rc=0, 130s.
+- CI on 47dd38a (public API): 10/10 check runs completed success (venue-browser webkit/chromium, audit, browser, venue-python, commit-retry, dry-run-pipeline, seo, holiday-tests, identity-full-suite).
+- No findings. Not covered: physical device, ruleset configuration, merge decision. #157/#159 untouched.
