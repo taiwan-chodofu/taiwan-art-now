@@ -1,3 +1,8 @@
+## 2026-12-30 — Concrete registration acceptance amendment prepared for independent review
+Main remains ae206b3; latest CC report remains0112. Read current acceptance plan, cutover gates and merged driver. Added docs/ai-handoff/registration-only-acceptance-proposal-20261230.md at1e2fb0284bdd803a600d0d9730288f391c1379ff: exact proposed Gate C/D paragraphs, evidence matrix and concrete one-item approval-packet requirements. PROPOSAL ONLY; no gate or owner decision changed.
+Fresh authenticated ruleset29259398 read: active, no bypass actors, deletion/non_fast_forward only. Does not satisfy driver's required checks/PR-only/strict-current-base conditions. No settings changed. Current backup evidence still covers4c62d05 only, not current main; no new backup performed or claimed. Candidate remains unselected/unapproved.
+No code changes or tests warranted for this documentation-only task. Next: Claude independent review of the exact scope amendment, followed by preparation of the factual one-item packet; do not request blanket production approval. Physical-device work paused, #157/#159 STOP and #146 constraints maintained.
+
 ## 2026-12-30 — Owner-authorized #246 merged and auto-deployment verified live
 Owner personally replied GO to #246 merge plus the existing automatic deployment, explicitly limited to inert implementation. Approval recorded in DECISIONS.md and PR comment8208930293. Rechecked head47dd38accca5b65a566d4fa339d168eee9f708fa, base/main06741dc and10/10 successful checks; marked ready and merged with expected_head_sha guard.
 Merge: ae206b31529c2fe2971494c77c8f28b63d10d9df. GitHub merge treec5efca1d383ecb6f32e524d808e8d6c6e273bf69 exactly equals reviewed candidate tree.15 expected changed files; no data/UI/workflow changes.
