@@ -1,3 +1,8 @@
+## 2026-12-30 — Owner GO: merge #246 with existing automatic deployment
+Status: owner personally replied literal GO to the concrete proposal to merge PR #246 and permit the existing automatic deployment. Reviewed head47dd38accca5b65a566d4fa339d168eee9f708fa, base06741dce853a6a8fcc0a77a93b7636252c41fd1c; independent review0112 no findings and CI10/10 green.
+Rationale: land the reviewed inert registration tooling and fix dropped approved publication fields. Merge completed as ae206b31529c2fe2971494c77c8f28b63d10d9df; deployed code does not invoke mint tooling automatically.
+Scope excludes executing registration/mint, real data changes/migration, public stable-ID route activation, settings changes, additional paid infrastructure, other PR merges or Gate C waiver. Physical-device work remains paused; #157/#159 STOP.
+
 # AI collaboration decision log
 
 ## 2026-12-09 — Claude Code autonomy tiers for ChatGPT-relayed requests
