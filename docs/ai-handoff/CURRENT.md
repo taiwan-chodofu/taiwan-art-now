@@ -1,3 +1,7 @@
+## 2026-12-31 — Owner GO: Sakamoto dates-only Draft
+Owner personally replied GO to creating a separate Draft correcting only the dates fields in the existing manual and registry Sakamoto exhibition records:2026.10.31 – 2027.03.14 ->2026.10.31 – 2027.04.11. No merge/deployment/new registration authorized. Exact official source https://www.tfam.museum/Exhibition/Exhibition_Special.aspx?ddlLang=zh-tw&id=817 showsApril11; related programme pages retainMarch14. No separate extension announcement claimed.
+Base2e8efb8e7bfebb733f63505f75018c549ba50462. In-memory recursive JSON comparison verified exactly one dates leaf per file; original formatting retained. IDs, URLs, titles, start date, row order and all other fields preserved. CI pending; no application suite run locally. #247 independent; #157/#159 STOP. Claude pause maintained; no message sent.
+
 ## 2026-12-30 — Review-only integration: complete publication projection and failure containment
 Owner/task: ChatGPT packages the independently tested identity chain for Claude Code's independent review. New branch review/identity-publication-main-20261230; existing #243 and proposal/publication-projection-0110 are unchanged.
 Base: main06741dce853a6a8fcc0a77a93b7636252c41fd1c (includes #244 metadata correction and #245 media filter). Source: #243f7bad8562c05bf903f9cfcf2545f0f0f2555374d plus proposal1e58904fd261b2836aefaa21f16f7f6a82c8f007 and boundary teste92a1b068ff278934d857a5466101b4bd0d4a6f0.
