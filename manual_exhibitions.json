@@ -2,45 +2,6 @@
   "generated": "2026-11-17T16:07:37.908340+09:00",
   "exhibitions": [
     {
-      "museum": "nmtl",
-      "title_zh": "文學力─書寫LÁN臺灣 常設展",
-      "title_en": "The Power of Literature — Writing Our Taiwan",
-      "title_ja": "",
-      "dates": "2024/01/01 - 2026/12/31",
-      "location": "國立臺灣文學館",
-      "link": "https://event.culture.tw/mocweb/reg/NMTL/Detail.init.ctr?actId=00060",
-      "description": "本展以「注意，你已被文學包圍了」、「始動，島孕育的‧與海帶來的（〜1895）」、「立志，文明開化的夢與傷（1895〜1945）」、「跨越，窒息年代的游擊戰（1945〜1980）」、「爆炸，每個人都飆出高音（1980〜2000）」、「＿＿＿＿，寫我們一起的未來」六大主題展區，將百年來的台灣文學史化為可親近的常設展。",
-      "description_en": "Organized into six thematic zones spanning from pre-1895 to the present, this permanent exhibition traces a century of Taiwan's literary history — from the island's origins and colonial-era awakening, through the suffocation and guerrilla resistance of martial law, to the explosive plurality of voices since the 1980s — making literary history approachable and alive.",
-      "description_ja": "「注意、あなたはすでに文学に包まれている」から「＿＿＿＿、私たちの未来を書く」まで6つのテーマ展示区で構成される常設展。台湾文学の百年の歴史を、島の誕生から戒国時代の抑圧と抵抗、1980年代以降の多声化まで、親しみやすい形で辿る。",
-      "added_at": "2026-06-23T22:01:05+09:00"
-    },
-    {
-      "museum": "ntnuart",
-      "title_zh": "時光逆旅：文物修護的美學與實踐",
-      "title_en": "Journey Through Time: The Aesthetics and Practice of Art Conservation",
-      "title_ja": "",
-      "dates": "2024/07/01 - 2026/12/31",
-      "location": "師大美術館 展廳4",
-      "link": "https://www.artmuse.ntnu.edu.tw/index.php/elementor-10351/",
-      "description": "文物修護是對歷史的尊重，使文物得以重視其藝術價值和生命意涵。展覽精選修復後之典藏作品展出，並介紹修復程序與器具，展現臺師大在藝術品修復領域的豐碩成果。",
-      "description_en": "Art conservation is an act of respect for history, allowing cultural artifacts to be valued for their artistic significance and enduring meaning. This exhibition presents a selection of restored works from the collection while introducing the conservation process and tools, showcasing the rich achievements of National Taiwan Normal University in the field of art restoration.",
-      "description_ja": "文化財の修復は歴史に対する敬意の表れであり、それによって作品の芸術的価値と生命的な意味が改めて重んじられることになる。本展では修復を終えた所蔵作品を厳選して展示するとともに、修復の工程や使用する器具を紹介し、國立臺灣師範大學（台湾師範大学）における美術品修復分野の豊かな成果を示す。",
-      "added_at": "2026-06-23T22:05:37+09:00"
-    },
-    {
-      "museum": "nhrm",
-      "title_zh": "白色恐怖景美紀念園區 常設展",
-      "title_en": "Jing-Mei White Terror Memorial Park Permanent Exhibition",
-      "title_ja": "",
-      "dates": "2024/01/01 - 2026/12/31",
-      "location": "國家人權博物館 白色恐怖景美紀念園區",
-      "link": "https://www.nhrm.gov.tw/w/nhrm/Exhibitions",
-      "description": "國家人權博物館以白色恐怖景美紀念園區與綠島紀念園區為基地，保存台灣威權統治時期的歷史記憶，透過常設展覽、人權教育與藝術活動，促進轉型正義與人權意識。",
-      "description_en": "Based at the Jing-Mei White Terror Memorial Park and the Green Island Memorial Park, the National Human Rights Museum preserves the historical memory of Taiwan's authoritarian era. Through permanent exhibitions, human rights education, and art programs, it promotes transitional justice and human rights awareness.",
-      "description_ja": "国家人権博物館は、白色恐怖景美紀念園區と緑島紀念園區を拠点とし、台湾の権威主義統治時代の歴史的記憶を保存している。常設展、人権教育、芸術活動を通じて、移行期正義（トランジショナル・ジャスティス）と人権意識の向上を推進している。",
-      "added_at": "2026-06-23T22:37:43+09:00"
-    },
-    {
       "museum": "tnam",
       "title_zh": "搜查記：警察異能館",
       "title_en": "Investigation Chronicles: The Police Expo",
@@ -54,47 +15,6 @@
       "description_en": "As a former police station is transformed into today's art museum, the \"TAM+ Detective Agency: Committee for the Investigation of Strange Incidents\" invites investigators from different fields to conduct cross-disciplinary historical research.",
       "description_ja": "かつての警察署が現在の美術館へと姿を変えたことを背景に、「TAM+探偵事務所 怪奇事件調査委員会」として様々な分野の調査委員を招き、分野横断的な歴史調査を展開する。",
       "added_at": "2026-06-25T17:14:39+09:00"
-    },
-    {
-      "museum": "ntmofa",
-      "title_zh": "時代印記：國美典藏常設展",
-      "title_en": "Arts as Imprints of the Times: Permanent Collection of the NTMoFA",
-      "dates": "2024/01/01 - 2026/12/31",
-      "location": "國立臺灣美術館 301展覽室",
-      "link": "https://event.culture.tw/mocweb/reg/NTMOFA/Detail.init.ctr?actId=60040",
-      "description": "國立臺灣美術館典藏常設展，以五大主題展區呈現臺灣美術史的發展軌跡。精選自館內18世紀以來至今累積的22,070件典藏品。",
-      "artists": [],
-      "description_en": "A permanent exhibition drawn from the National Taiwan Museum of Fine Arts' collection, tracing the development of Taiwanese art history through five thematic sections. Works are selected from the museum's holdings of 22,070 pieces, spanning from the 18th century to the present.",
-      "description_ja": "台湾美術史の発展を5つのテーマで辿る、国立台湾美術館の所蔵作品による常設展。18世紀以降から現代までの収蔵品22,070件の中から作品を選出し、紹介する。",
-      "added_at": "2026-06-26T12:28:30+09:00"
-    },
-    {
-      "museum": "fubon",
-      "title_zh": "富邦典藏展-共鳴：光、愛與色彩的交響",
-      "title_en": "Fubon Collection - Resonance: Symphony of Light, Love & Color",
-      "dates": "2025/12/24 - 2026/12/31",
-      "location": "富邦美術館 3樓日光展廳",
-      "link": "https://www.fubonartmuseum.org/exhibitions#resonance",
-      "artists": [],
-      "description": "「共鳴：光、愛與色彩的交響」以富邦美術館典藏為基礎，探討藝術如何在觀看的瞬間觸動人心。展覽聚焦「光、愛與色彩」，透過樂高積木、蝴蝶、人造鑽石、霓虹燈、黃銅、大漆、大理石、織品與不透明水彩等多元材質，讓光線隨觀者的移動、角度與觀看時間產生流動變化。展出藝術家包括Joël Andrianomearisoa、John Armleder、Georg Baselitz、Shilpa Gupta、Damien Hirst、Robert Indiana、Gerhard Richter、Kirstine Roepstorff、Andreas Eriksson、江賢二、艾未未、紀嘉華與蘇笑柏，其繪畫、雕塑、裝置與複合媒材作品共同構成一場光與色彩的合奏。展覽邀請觀眾在作品之外，感受自己心中被點亮的那道光。",
-      "description_en": "\"Resonance: Symphony of Light, Love & Color\" draws on the Fubon Art Museum's collection to explore how art can move viewers in a fleeting moment of looking. Centered on light, love, and color, the exhibition uses diverse materials — including LEGO bricks, butterflies, synthetic diamonds, neon, brass, lacquer, marble, textiles, and gouache — so that light shifts and flows with the viewer's movement, angle, and duration of viewing. Featured artists include Joël Andrianomearisoa, John Armleder, Georg Baselitz, Shilpa Gupta, Damien Hirst, Robert Indiana, Gerhard Richter, Kirstine Roepstorff, Andreas Eriksson, Chen Chien-Jung, Ai Weiwei, Chi Chia-Hua, and Su Xiaobai, whose paintings, sculptures, and mixed-media installations form an ensemble of light and color. The show invites visitors to notice not only the works on view, but also the light quietly awakening within themselves.",
-      "description_ja": "「共鳴：光、愛と色彩の交響」は富邦美術館のコレクションを起点に、一瞬の眼差しの中で芸術がどのように心を動かすかを探る展覧会である。展示は「光、愛、色彩」をテーマに、レゴブロックや蝶、人工ダイヤモンド、ネオン、真鍮、漆、大理石、織物、ガッシュなど多様な素材を用い、光が観る者の動き・角度・時間とともに揺らぎ変化していく様子を提示する。出展作家にはJoël Andrianomearisoa、John Armleder、Georg Baselitz、Shilpa Gupta、Damien Hirst、Robert Indiana、Gerhard Richter、Kirstine Roepstorff、Andreas Eriksson、江賢二、艾未未（アイ・ウェイウェイ）、紀嘉華、蘇笑柏らが名を連ね、絵画・彫刻・インスタレーションなどが光と色彩の合奏を織り上げる。作品そのものだけでなく、観る者の心の中に灯る光にも気づかせてくれる展覧会である。",
-      "added_at": "2026-06-26T12:58:17+09:00"
-    },
-    {
-      "museum": "fubon",
-      "title_zh": "富邦典藏展-常玉",
-      "title_en": "Fubon Collection - SANYU",
-      "dates": "2025/12/24 - 2026/12/31",
-      "location": "富邦美術館 3樓星光展廳",
-      "link": "https://www.fubonartmuseum.org/exhibitions#sanyu",
-      "artists": [
-        "常玉"
-      ],
-      "description": "「富邦典藏展-常玉」呈現富邦藝術基金會典藏中，二十世紀重要華人藝術家常玉的作品。基金會自1997年成立以來，長期關注二十世紀華人及世界重要藝術家，並由創辦人蔡明興董事長與翁美慧館長特別規劃獨立展間展出其收藏。常玉的創作融合東西方文化養分，以簡約而深邃的筆觸捕捉自然的靜謐，展現跨越文化界限、兼具美感與歷史詩意的獨特精神追求。展覽邀請觀眾沉浸於作品純粹的美感之中，藉此反思自我與生命的價值。",
-      "description_en": "\"Fubon Collection – SANYU\" presents works by Sanyu, a major Chinese artist of the 20th century, drawn from the Fubon Art Foundation's collection. Founded in 1997, the Foundation has long focused on important Chinese and international artists of the 20th century, and founders Tsai Ming-Hsing and Jack Weng dedicated an independent gallery space to showcase this part of the collection. Sanyu's work blends Eastern and Western cultural influences, using spare yet profound brushwork to capture the stillness of nature and a spiritual pursuit that transcends cultural boundaries. Visitors are invited to immerse themselves in the purity of his art as a path toward self-reflection.",
-      "description_ja": "「富邦典藏展-常玉（サンユー）」は、富邦芸術基金会のコレクションより、20世紀を代表する中国人芸術家サンユー（常玉）の作品を紹介する展覧会である。1997年設立の同基金会は長らく20世紀の中華圏および世界の重要な芸術家に注目しており、創設者の蔡明興理事長と翁美慧館長は本作品群のために独立した展示空間を特別に設けた。サンユーの作品は東西の文化的素養を融合し、簡潔かつ深みのある筆致で自然の静謐さを捉え、文化の境界を越える独自の精神性と美意識を示している。観る者は作品の純粋な美しさに身を浸し、自己と生命の価値を見つめ直すよう誘われる。",
-      "added_at": "2026-06-26T12:58:17+09:00"
     },
     {
       "museum": "alien",
@@ -526,102 +446,6 @@
       "added_at": "2026-09-11T17:40:40+09:00"
     },
     {
-      "museum": "blueriderart",
-      "title_zh": "《銀河脈輪》",
-      "title_en": "Cosmos Chakra",
-      "title_ja": "《コスモス・チャクラ》",
-      "dates": "2026.09.11 – 2026.12.31",
-      "location": "Bluerider ART 台北．微風廣場",
-      "link": "https://blueriderart.com/tw/latestnews/cosmos-chakra/",
-      "artists": [
-        "Carol Prusa",
-        "Eberhard Ross",
-        "Jan Kalab",
-        "Peter Krauskopf",
-        "Willi Siber",
-        "Christiane Grimm",
-        "Josep Riera i Arago",
-        "MARCK",
-        "Thierry Feuz",
-        "Wolfgang Flad",
-        "Desire Obtain Cherish"
-      ],
-      "description": "本次群展以美術館級的雙面長卷作品——Carol Prusa的《奇異吸引子》為核心，一面描繪人體脈輪與能量向外流動的軌跡，另一面則以詩句與相對論的方程式框架呼應宇宙擴張的概念。參展的十一位國際藝術家，從Eberhard Ross極簡而細微的筆觸，到Jan Kalab的幾何抽象色彩振動，分別以不同的創作語彙回應「小宇宙與大宇宙，本是同一次呼吸」的展覽主題，探討宇宙秩序與身體能量之間的關聯。",
-      "description_en": "This group exhibition centers on a museum-grade double-sided long scroll by Carol Prusa, \"Strange Attractors\" — one side depicting the body's chakras and the outward flow of energy, the other engaging poetry and relativistic equations in dialogue with the concept of cosmic expansion. The eleven participating international artists, from Eberhard Ross's minimal yet subtle brushwork to Jan Kalab's geometric abstraction and color vibration, each respond in their own visual language to the exhibition's theme that \"the microcosm and macrocosm share the same breath,\" exploring the relationship between cosmic order and bodily energy.",
-      "description_ja": "本群展はCarol Prusaによる美術館級の両面長巻作品《奇妙な引力》を中心に構成される。一面は人体のチャクラとエネルギーの流出の軌跡を描き、もう一面は詩句と相対論的方程式を通じて宇宙膨張の概念と対話する。参加する11名の国際アーティストは、Eberhard Rossのミニマルで微細な筆致からJan Kalabの幾何学的抽象と色彩の振動まで、それぞれ異なる視覚言語で「小宇宙と大宇宙は同じ一つの呼吸である」という展覧会テーマに応答し、宇宙の秩序と身体エネルギーの関係を探求する。",
-      "status": "current",
-      "added_at": "2026-10-05T19:48:53+09:00",
-      "events": [
-        {
-          "type": "press_conference",
-          "date": "2026/09/11",
-          "time": "14:30-17:00",
-          "title_zh": "開幕記者會",
-          "title_en": "Opening Press Conference",
-          "title_ja": "オープニング記者会見",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://blueriderart.com/tw/latestnews/cosmos-chakra/"
-        },
-        {
-          "type": "opening",
-          "date": "2026/09/11",
-          "time": "18:00-20:00",
-          "title_zh": "周五開幕夜",
-          "title_en": "Opening Night",
-          "title_ja": "オープニングナイト",
-          "note_zh": "開幕典禮18:30，開放大眾參加",
-          "note_en": "Ceremony at 18:30, open to the public",
-          "note_ja": "式典18:30開始、一般参加可",
-          "source_url": "https://blueriderart.com/tw/latestnews/cosmos-chakra/"
-        }
-      ]
-    },
-    {
-      "museum": "blueriderart",
-      "title_zh": "《迪爾克．薩爾茲：無筆之繪》－層疊透靜深",
-      "title_en": "Dirk Salz: Painting Without Brush — Layers of Translucence, Silence, Depth",
-      "title_ja": "ディルク・ザルツ：筆を使わない絵画－層・透・静・深",
-      "dates": "2026.10.17 – 2026.12.31",
-      "location": "Bluerider ART 台北．敦化",
-      "link": "https://blueriderart.com/tw/latestnews/painting-without-brush-layers-of-translucence-silence-depth/",
-      "artists": [
-        "Dirk Salz（迪爾克．薩爾茲）"
-      ],
-      "description": "德國藝術家迪爾克．薩爾茲在台灣的首次個展，展出「深潛系列」與「漸隱系列」作品。薩爾茲畢業於德國亞琛工業大學工程學系，創作時不使用畫筆與畫布，而是以油漆滾筒作畫，並借助樹脂潑灑時的重力流動，呈現「層、疊、透、靜、深」五個核心概念。策展文字將其置於羅斯科的色域繪畫、亞伯斯的色彩理論、德國ZERO藝術團體、美國極簡主義與光與空間運動等脈絡的交會處，展現獨特的視覺語言。",
-      "description_en": "This marks German artist Dirk Salz's first solo exhibition in Taiwan, presenting works from his \"Deep Dives\" and \"Fadings\" series. A graduate in engineering from RWTH Aachen, Salz paints without a brush or canvas, instead using paint rollers and resin poured under gravity to realize five core concepts: layering, accumulation, translucence, stillness, and depth. The curatorial text situates him at the intersection of Rothko's color-field painting, Albers' color theory, the German ZERO group, American Minimalism, and the Light and Space movement, highlighting his distinct visual language.",
-      "description_ja": "ドイツの作家ディルク・ザルツの台湾初個展で、「深潜シリーズ」と「漸隠シリーズ」の作品を展示する。ドイツ・アーヘン工科大学で工学を学んだザルツは、筆やキャンバスを使わず、ペイントローラーと重力によって流れる樹脂を用いて制作し、「層・重・透・静・深」という5つの核心概念を表現する。キュレーションテキストは、ロスコの色彩絵画、アルバースの色彩理論、ドイツのZEROグループ、アメリカのミニマリズム、ライト・アンド・スペース運動の交差点に彼を位置づけ、その独自の視覚言語を浮き立たせている。",
-      "status": "current",
-      "added_at": "2026-10-05T19:48:53+09:00",
-      "events": [
-        {
-          "type": "press_conference",
-          "date": "2026/10/16",
-          "time": "14:30-17:00",
-          "title_zh": "媒體記者會",
-          "title_en": "Media Press Conference",
-          "title_ja": "メディア記者会見",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://blueriderart.com/tw/latestnews/painting-without-brush-layers-of-translucence-silence-depth/"
-        },
-        {
-          "type": "opening",
-          "date": "2026/10/17",
-          "time": "15:00-18:00",
-          "title_zh": "開幕茶會",
-          "title_en": "Opening Reception",
-          "title_ja": "オープニング茶会",
-          "note_zh": "開幕典禮15:30，開放大眾參加",
-          "note_en": "Ceremony at 15:30, open to the public",
-          "note_ja": "式典15:30開始、一般参加可",
-          "source_url": "https://blueriderart.com/tw/latestnews/painting-without-brush-layers-of-translucence-silence-depth/"
-        }
-      ]
-    },
-    {
       "museum": "michaelku",
       "title_zh": "埋藏與浮現",
       "title_en": "L'Enfoui et L'Émergé (The Buried and the Emerged)",
@@ -637,123 +461,6 @@
       "description_ja": "《埋藏與浮現（埋もれたものと浮かび上がるもの）》は、張凱鈞（チャン・カイジュン）が谷公館（マイケル・クー・ギャラリー）で初めて開催する個展であり、二つの絵画シリーズを組み合わせたものである。第一のシリーズ「遙遠的光重複著（遠い光は繰り返す）」は2017年に始まり、アクリル絵具を用いた中大型のキャンバスに、消えゆく光の痕跡を描き出す。作家は9年間にわたり、大きな羊毛筆で薄いアクリル層を百層以上重ね塗りし、プリズムを通して屈折する光をとらえてきた。背景の灰色は距離と塵（ちり）を象徴し、時間の経過とともに次第に薄くなっていく。第二のシリーズ「光景」は、その対極にある質感——茶色を探求する。デレク・ジャーマンが「スペクトルの中に茶色の光は存在しない」と述べたように、しかし作家は茶色の豊かさと、すべての色と響き合う力を見出している。彼の制作過程では、古い作品や未完成の絵を研磨し、その磨かれた表面の上に再び絵を描くことで、過去の痕跡と現在の創作を融合させる——それは、彼自身の言葉で言えば「研磨と顔料の積み重ねの間、失うことと創造することの間、埋もれることと浮かび上がることの間」に存在するものである。",
       "status": "upcoming",
       "added_at": "2026-10-05T21:09:49.192406+09:00"
-    },
-    {
-      "museum": "moca",
-      "title_zh": "美術館之後",
-      "title_en": "After the Museum",
-      "title_ja": "美術館のあと",
-      "dates": "2026.09.19 – 2026.12.31",
-      "location": "",
-      "link": "https://www.moca.taipei/tw/ExhibitionAndEvent/Info/美術館之後",
-      "artists": [
-        "王詠翔",
-        "何睦芸",
-        "李奧森",
-        "林南宏",
-        "林盈潔",
-        "徐笠慈",
-        "陳亮璇",
-        "陳亮融",
-        "張欣語",
-        "黃韶瑩",
-        "黎寧駿",
-        "Dawn Parsonage",
-        "Philippe Calia",
-        "SIDE CORE"
-      ],
-      "curator": "林映穎、劉怡均",
-      "description": "本展以「美術館之後」為題，呼應臺北當代藝術館二十五週年之際，館舍即將進入長達三年的修復工程，藉此回望空間、勞動與制度邏輯。展名中的「之後」既指向時間上的過渡，也指向空間意義上的延伸。展覽聚焦美術館工作者的勞動經驗，以及藝術家與勞動者的雙重身分，探討評鑑制度與展覽機制如何形塑觀眾的觀看方式，並將此追問延伸至美術館在城市與公共空間中的角色——建築修復本身被視為一種隱喻，觀眾實際行走展覽路徑，猶如走進美術館結構的「剖面」。美術館的「之後」，並非始於修復工程完工之時，而是始於機構相關者選擇正視並持續調整支撐這些系統的那一刻。",
-      "description_en": "Themed \"After the Museum,\" this exhibition marks the Museum of Contemporary Art Taipei's 25th anniversary as the institution enters a three-year restoration period, prompting a reflection on space, labor, and institutional logic. The \"after\" in the title points both to a temporal transition and a spatial extension. The show focuses on the labor experiences of museum workers and the dual identity of artist-as-worker, examining how evaluation systems and exhibition mechanisms shape the way visitors see — and extending that inquiry to the museum's role within the city and public space. The architectural renovation itself becomes a metaphor: walking the exhibition route mirrors walking through a structural \"cross-section\" of the museum. The museum's \"after\" does not begin when renovation is complete, but the moment its stakeholders choose to recognize and keep adjusting the systems that sustain it.",
-      "description_ja": "本展は「美術館のあと（美術館之後）」をテーマに、台北当代芸術館（MoCA Taipei）の開館25周年を機に、館が3年間に及ぶ修復工事に入ることから、空間・労働・制度の論理を見つめ直す。タイトルの「あと」は時間的な移行を指すと同時に、空間的な広がりも意味している。本展は美術館で働く人々の労働経験と、アーティストでありながら労働者でもあるという二重の身分に焦点を当て、評価制度や展覧会の仕組みがいかに観客の見方を形づくっているかを問う。さらにこの問いを、都市や公共空間における美術館の役割にまで拡張する。建築の修復そのものが一つの比喩となり、観客が実際に展覧会の経路を歩くことは、美術館という構造の「断面」を歩くことに重なる。美術館の「あと」は、修復工事が完成した時点から始まるのではなく、関係者たちがその仕組みを支える制度を見つめ直し、調整を続けることを選んだ瞬間から始まるのだ。",
-      "status": "current",
-      "added_at": "2026-10-05T21:09:49.192406+09:00",
-      "events": [
-        {
-          "type": "activity",
-          "date": "2026/10/09",
-          "time": "14:00",
-          "title_zh": "【藝術家面對面】你怎麼逛美術館？",
-          "title_en": "Artists Face to Face: How Do You Tour a Museum?",
-          "title_ja": "【アーティスト対談】あなたはどう美術館を見る？",
-          "note_zh": "當代館二樓205展間舉行的藝術家對談活動。",
-          "note_en": "Artist dialogue event held in Gallery 205, 2F.",
-          "note_ja": "当代館2階205展示室で行われるアーティスト対談。",
-          "source_url": "https://www.moca.taipei/tw/ExhibitionAndEvent/Events"
-        },
-        {
-          "type": "activity",
-          "date": "2026/11/08",
-          "time": "14:00",
-          "title_zh": "【專家導覽】賴依欣",
-          "title_en": "Expert Tour: Lai Yi-Hsin",
-          "title_ja": "【専門家ガイドツアー】賴依欣",
-          "note_zh": "導覽人：賴依欣／臺中市立美術館館長。",
-          "note_en": "Led by Lai Yi-Hsin, Director of Taichung Museum of Fine Arts.",
-          "note_ja": "ガイド：賴依欣（台中市立美術館館長）。",
-          "source_url": "https://www.moca.taipei/tw/ExhibitionAndEvent/Events"
-        },
-        {
-          "type": "activity",
-          "date": "2026/11/21",
-          "time": "14:00",
-          "title_zh": "【專家導覽】劉依盈",
-          "title_en": "Expert Tour: Liu Yi-Ying",
-          "title_ja": "【専門家ガイドツアー】劉依盈",
-          "note_zh": "獨立策展人劉依盈帶領的展覽導覽。",
-          "note_en": "Guided tour led by independent curator Liu Yi-Ying.",
-          "note_ja": "独立キュレーター劉依盈によるガイドツアー。",
-          "source_url": "https://www.moca.taipei/tw/ExhibitionAndEvent/Events"
-        },
-        {
-          "type": "activity",
-          "date": "2026/12/12",
-          "time": "13:00",
-          "title_zh": "【藝術家面對面】「算不算？怎麼算？」系列一｜怎樣才算一檔好展覽？",
-          "title_en": "Artists Face to Face: What Counts? Series 1 — What Makes a Good Exhibition?",
-          "title_ja": "【アーティスト対談】「カウントするか？」シリーズ1｜良い展覧会とは？",
-          "note_zh": "當代館一樓活動大廳舉行的座談系列第一場。",
-          "note_en": "First talk in a series held in the museum's 1F event hall.",
-          "note_ja": "当代館1階イベントホールで行われるトークシリーズ第1回。",
-          "source_url": "https://www.moca.taipei/tw/ExhibitionAndEvent/Events"
-        },
-        {
-          "type": "activity",
-          "date": "2026/12/12",
-          "time": "15:30",
-          "title_zh": "【藝術家面對面】「算不算？怎麼算？」系列二｜藝術家怎樣才算下班？",
-          "title_en": "Artists Face to Face: What Counts? Series 2 — When Does an Artist's Workday End?",
-          "title_ja": "【アーティスト対談】「カウントするか？」シリーズ2｜アーティストの終業とは？",
-          "note_zh": "座談系列第二場，同日接續第一場舉行。",
-          "note_en": "Second talk in the series, held the same day following the first.",
-          "note_ja": "トークシリーズ第2回。同日第1回に続いて開催。",
-          "source_url": "https://www.moca.taipei/tw/ExhibitionAndEvent/Events"
-        },
-        {
-          "type": "activity",
-          "date": "2026/12/13",
-          "time": "14:00",
-          "title_zh": "【專家導覽】王若璇",
-          "title_en": "Expert Tour: Wang Jo-Hsuan",
-          "title_ja": "【専門家ガイドツアー】王若璇",
-          "note_zh": "王若璇帶領的展覽導覽。",
-          "note_en": "Guided tour led by Wang Jo-Hsuan.",
-          "note_ja": "王若璇によるガイドツアー。",
-          "source_url": "https://www.moca.taipei/tw/ExhibitionAndEvent/Events"
-        },
-        {
-          "type": "activity",
-          "date": "2026/12/26",
-          "time": "14:00",
-          "title_zh": "【藝術家工作坊】畫一座想像中的當代館",
-          "title_en": "Artist Workshop: Drawing an Imagined MoCA",
-          "title_ja": "【アーティストワークショップ】想像の当代館を描く",
-          "note_zh": "於一樓活動大廳及主展區舉行的繪畫工作坊。",
-          "note_en": "A drawing workshop held in the 1F event hall and main gallery.",
-          "note_ja": "1階イベントホールおよびメイン展示室で行われる描画ワークショップ。",
-          "source_url": "https://www.moca.taipei/tw/ExhibitionAndEvent/Events"
-        }
-      ]
     },
     {
       "museum": "nmh",
@@ -993,27 +700,6 @@
       ]
     },
     {
-      "museum": "tfam",
-      "title_zh": "北美館開放網絡計畫 TFAM Net.Open｜消失的反動",
-      "title_en": "TFAM Net.Open: The Vanishing Reaction",
-      "title_ja": "北美館オープンネットワーク計画 TFAM Net.Open｜消失する反動",
-      "dates": "2025.09.19 – 2026.12.31",
-      "location": "",
-      "link": "https://www.tfam.museum/Exhibition/Exhibition_Special.aspx?ddlLang=zh-tw&id=800",
-      "artists": [
-        "費德里科．佩雷斯．維洛羅 Federico Pérez Villoro",
-        "徐容 Jung Hsu",
-        "安娜．里德勒 Anna Ridler",
-        "奧莉亞．黎亞莉娜 Olia Lialina"
-      ],
-      "curator": "多琳．理奧斯 Doreen A. Ríos",
-      "description": "數位時代曾允諾的無限存取、公平透明與去階級化等特質，如今正迅速地在我們眼前消逝。線上展覽《消失的反動》提問：我們能否在由策略性不穩定、崩解與抽離所開啟的灰色地帶中，找到與科技共處的另一種關係？本次展覽邀請四位藝術家：費德里科．佩雷斯．維洛羅、徐容、安娜．里德勒與奧莉亞．黎亞莉娜，分別為本展創作四件網路藝術作品，透過「物質、記憶、幽靈、脆弱性」等四大主軸，共同檢視數位世界中所固有的重量、痕跡、缺席與脆弱性。",
-      "description_en": "The infinite access, fairness, transparency, and de-hierarchization once promised by the digital age are now rapidly vanishing before our eyes. The online exhibition The Vanishing Reaction asks: can we find another way of relating to technology within the gray zone opened up by strategic instability, collapse, and disengagement? The exhibition invites four artists — Federico Pérez Villoro, Jung Hsu, Anna Ridler, and Olia Lialina — each to create a net-art work for the show, exploring, through the four themes of matter, memory, ghost, and fragility, the weight, traces, absence, and vulnerability inherent to the digital world.",
-      "description_ja": "デジタル時代がかつて約束した無限のアクセス、公正さ、透明性、脱階層化といった特質は、今私たちの目の前で急速に消え去りつつある。オンライン展覧会《消失する反動》は、戦略的な不安定さ・崩壊・離脱によって開かれた灰色の領域の中で、テクノロジーとの別の関係を見出せるのかを問いかける。本展はフェデリコ・ペレス・ビジョロ、徐容（ジョン・シュー）、アンナ・リドラー、オリア・リアリナの4名の作家を招き、それぞれにネット・アート作品を制作してもらい、「物質・記憶・幽霊・脆弱性」という4つの軸を通じて、デジタル世界に内在する重さ・痕跡・不在・脆弱性を共に検証する。",
-      "status": "current",
-      "added_at": "2026-10-05T22:51:53.982968+09:00"
-    },
-    {
       "museum": "tcma",
       "title_zh": "真鍋大度個展「關係時態」－超越模擬的生命形式",
       "title_en": "Daito Manabe Solo Exhibition \"Relational Time\" — Life Beyond Simulation",
@@ -1081,23 +767,6 @@
       "description_ja": "435藝術聚落（アートビレッジ）は新たに51組のアーティスト・デザインスタジオを受け入れ、美術・木彫・複合インスタレーション・映像・演劇・サーカス・グラフィックデザイン・工芸デザインなど多様な創作領域をカバーする。3年間（2026-2028年）の入居期間中、展覧会・公演・オープンスタジオなど多様な形式で順次公開していく。2026年は「初期設定」をテーマに、40組のアーティストと7組のデザインスタジオが6波のリレー形式展覧会で登場し、各アーティストの創作の出発点・入居計画・代表作・進行中の作品や資料を紹介し、3年間にわたって生成・変化し続ける創作の軌跡を示す。展覧会は園内4館（光復館・華翠館・大漢館・新海館）で行われ、10～11月には合同パフォーマンス、限定オープンスタジオ、年次マーケットコンサート、アートインスタレーションフェスティバルも予定されている。",
       "status": "current",
       "added_at": "2026-10-06T09:29:06.078453+09:00"
-    },
-    {
-      "museum": "tpac",
-      "title_zh": "「親．建築」計畫：高德亮《晚風》",
-      "title_en": "Close Architecture Project: Kao Te-Liang, \"Evening Breeze\"",
-      "title_ja": "「親・建築」計画：高德亮《晚風（夜風）》",
-      "dates": "2025.07.24 – 2026.12.31",
-      "location": "",
-      "link": "https://tpac.org.taipei",
-      "artists": [
-        "高德亮"
-      ],
-      "description": "臺北表演藝術中心「親．建築」計畫首件大型戶外裝置作品，由藝術家高德亮創作，展出於北藝中心一樓正門廣場。作品以4萬2千條懸垂尼龍線與48組水平雷射光、動力模組構成，覆蓋約27 x 21至22公尺的大型空間量體，能感知現場人流、氣溫與濕度等環境變化。每日晚間20:00至次日凌晨01:00點燈：20:00–23:00交織室內白光與參觀回路的橘燈，呈現豐富視覺層次；23:00–01:00建築大燈關閉，僅留下微弱浪漫的紅色雷射光，化身為陪伴夜歸人的城市夜燈。策展人黃偉倫表示，本作品以幽微的紅色為基調，成為城市夜燈，提供人們放鬆、靠近建築的入口。",
-      "description_en": "The first large-scale outdoor installation in Taipei Performing Arts Center's \"Close Architecture\" project, created by artist Kao Te-Liang and installed in the plaza at the center's main entrance. The work is composed of 42,000 hanging nylon threads together with 48 horizontal laser units and motion modules, spanning a volume of roughly 27 x 21-22 meters, and is able to sense real-time changes in foot traffic, temperature, and humidity. It lights up nightly from 8pm to 1am: from 8-11pm, warm orange light interweaves with white interior light and visitors' circulation patterns to create layered visual effects; from 11pm-1am, the building's main lights go dark, leaving only a faint, romantic red laser glow that becomes a gentle night-light for those returning home late. Curator Huang Wei-Lun describes the piece's subtle red tone as a city night-light that invites people to pause and draw closer to the building's entrance.",
-      "description_ja": "台北パフォーミングアーツセンターの「親・建築（Close Architecture）」プロジェクトの第一作となる大型屋外インスタレーション。アーティスト高德亮（カオ・ダーリャン）が制作し、センター1階正面広場に展示されている。作品は4万2千本の垂れ下がるナイロン糸と48基の水平レーザー光・動力モジュールから構成され、約27×21〜22メートルの大きな空間量を覆い、人の流れ・気温・湿度などの環境変化を感知する機能を持つ。毎晩20:00から翌日1:00まで点灯し、20:00〜23:00は室内の白色光と観客の動きが織り交なるオレンジ色の光で豊かな視覚的層を見せ、23:00〜1:00は建築の大きな照明を消し、わずかでロマンチックな赤いレーザー光だけを残し、夜遅く帰る人々を見守る街の常夜灯となる。キュレーターの黄偉倫は、この作品の淡い赤を基調とした光が街の常夜灯となり、人々が建築の入口に近づき、くつろぐきっかけを与えると語る。",
-      "status": "current",
-      "added_at": "2026-10-06T09:58:45.950318+09:00"
     },
     {
       "museum": "kdmofa",
@@ -1722,22 +1391,6 @@
       ]
     },
     {
-      "museum": "eachmodern",
-      "title_zh": "藍仲軒：Under the Blue Sky",
-      "title_en": "LAN Chung-Hsuan: Under the Blue Sky",
-      "title_ja": "藍仲軒：Under the Blue Sky",
-      "dates": "2026.11.21 – 2026.12.31",
-      "location": "Each Modern 亞紀畫廊",
-      "link": "https://eachmodern.com/exhibitions/94-lan-chung-hsuan-under-the-blue-sky-under-the-blue-sky/overview/",
-      "description": "藝術家藍仲軒以歷史與當代屠殺事件的檔案照片為起點，在死者身體上覆蓋藍天白雲的繪畫，藉此探問觀者面對這些悲劇時的位置與觀看方式。展出的十件作品取材自不同時代與地區的事件，其中部分事件尚未形成穩固的集體記憶。",
-      "description_en": "Taking archival photographs of historical and contemporary massacres as his starting point, artist Lan Chung-Hsuan paints skies of blue and clouds of white over the bodies of the dead, questioning the viewer's position and manner of looking in the face of such tragedies. The ten works on view draw on events from different eras and regions, some of which have yet to settle into a stable collective memory.",
-      "description_ja": "藝術家の藍仲軒は、歴史的・現代的な虐殺事件のアーカイブ写真を出発点に、死者の身体の上に青空と白い雲を描き重ね、こうした悲劇に向き合う観者の立ち位置と見方を問いかける。展示される10点の作品は、異なる時代・地域の事件を取材したものであり、そのうちいくつかはまだ確固とした集合的記憶として定着していない。",
-      "artists": [
-        "藍仲軒 Lan Chung-Hsuan"
-      ],
-      "added_at": "2026-11-17T17:38:11.059264+09:00"
-    },
-    {
       "museum": "montue",
       "title_zh": "共流：台灣與金澤的工藝交流，與金澤工藝協議會的百年對話",
       "title_en": "CONFLUENCE: Craft Exchange between Taiwan and Kanazawa — A Centennial Dialogue with the Kanazawa Craft Council",
@@ -2001,36 +1654,6 @@
           "note_en": "",
           "note_ja": "",
           "source_url": "https://www.74artcenter.com/exhibitions/%E3%80%8A%E9%87%89%E7%8F%BE%E8%8A%B3%E8%8F%AF%E3%80%8B%E7%8E%8B%E7%A7%80%E7%90%B4%E9%99%B6%E8%97%9D%E5%B1%95"
-        }
-      ]
-    },
-    {
-      "museum": "sangallery",
-      "title_zh": "牧田愛個展「Techgnosis」",
-      "title_en": "Ai Makita Solo: Techgnosis",
-      "title_ja": "牧田愛個展「Techgnosis」",
-      "dates": "2026.11.07 – 2026.12.31",
-      "location": "弎畫廊 SAN Gallery, Tainan",
-      "link": "https://www.san-gallery.com.tw/archives/14638",
-      "description": "牧田愛（Ai Makita）台灣首次個展。展題「Techgnosis」結合希臘語techne（技術、技藝）與gnosis（知識、精神性洞見）。藝術家拍攝引擎與工業機械，透過生成式AI重新構成影像，再以油彩一筆一筆繪於畫布上，藉由描繪機械與工業零件的繪畫，思考機械與生命的關係、AI生成的角色，以及繪畫的邊界。藝術家1985年生於日本千葉，現以東京與紐約為創作據點，曾於2025年在洛杉磯Baert Gallery舉辦個展「Metabolizing Machine」，2024年於東京PARCEL舉辦個展。",
-      "description_en": "Ai Makita's first solo exhibition in Taiwan. The title \"Techgnosis\" combines the Greek techne (craft, skill) with gnosis (knowledge, spiritual insight). The artist photographs engines and industrial machinery, reconstructs the images through generative AI, and then paints them stroke by stroke onto canvas in oil, using depictions of machines and industrial parts to consider the relationship between machinery and life, the role of AI-generated imagery, and the boundaries of painting. Born in Chiba, Japan in 1985, the artist is based between Tokyo and New York, and held the solo exhibition \"Metabolizing Machine\" at Baert Gallery in Los Angeles in 2025 and a solo exhibition at PARCEL in Tokyo in 2024.",
-      "description_ja": "牧田愛の台湾初個展。タイトル「Techgnosis」はギリシャ語のtechne（技術・技巧）とgnosis（知識・精神的洞察）を組み合わせたもの。作家はエンジンや工業機械を撮影し、生成AIで再構成した画像を基に、油彩で一筆ずつキャンバスに描いていく。機械や工業部品を描くことを通じて、機械と生命の関係、AI生成の役割、そして絵画の境界について考察する。1985年千葉生まれで、東京とニューヨークを拠点に活動。2025年にロサンゼルスのBaert Galleryで個展「Metabolizing Machine」を、2024年に東京のPARCELで個展を開催している。",
-      "artists": [
-        "牧田愛 Ai Makita"
-      ],
-      "added_at": "2026-11-17T17:53:58.114632+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/11/07",
-          "time": "15:00-17:00",
-          "title_zh": "開幕茶會",
-          "title_en": "Opening Reception",
-          "title_ja": "オープニングレセプション",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.san-gallery.com.tw/archives/14638"
         }
       ]
     },
@@ -2355,22 +1978,6 @@
       "added_at": "2026-11-18T15:28:30.531256+09:00"
     },
     {
-      "museum": "harvestart",
-      "title_zh": "【磅礡山水】沈東榮個展",
-      "title_en": "Grandeur of Landscape: Shen Tung-Jung Solo Exhibition",
-      "title_ja": "【磅礴たる山水】沈東榮個展",
-      "dates": "2026.11.16 – 2026.12.31",
-      "location": "宏藝術 1、2樓（台北市大安區安和路二段197號1、2樓）",
-      "link": "https://www.facebook.com/HarvestTW/",
-      "description": "藝術家沈東榮個展，展出以氣勢磅礡的山水為題的創作。",
-      "description_en": "A solo exhibition by artist Shen Tung-Jung, presenting works centered on sweeping, grandiose landscapes.",
-      "description_ja": "藝術家、沈東榮による個展で、雄大で迫力ある山水を主題とした作品を展示する。",
-      "artists": [
-        "沈東榮"
-      ],
-      "added_at": "2026-11-18T15:47:02.698093+09:00"
-    },
-    {
       "museum": "songshanairportgallery",
       "title_zh": "療癒停靠站",
       "title_en": "Healing Stopover",
@@ -2603,22 +2210,6 @@
       "description": "百年器物，煮一壺歲月；方寸之間，收藏東瀛工藝之美。藤藝廊推出「日本京都百年堂號鐵壺展」，精選日本知名百年堂號經典作品，包括龍文堂、金壽堂、金龍堂等，邀請藏家與藝術愛好者，一同鑑賞日本鐵壺跨越百年的工藝底蘊。從龍文堂的傳統鑄造技法，到金壽堂、金龍堂各具特色的器形、肌理與金工裝飾，每一把鐵壺都凝聚著不同時代工匠的美學思維。",
       "description_en": "A century of craftsmanship simmered into every pot of tea — a miniature collection of the beauty of Japanese artisanship. Vine The Art Gallery presents the \"Kyoto Century-Old Workshops Iron Kettle Exhibition,\" featuring classic works from renowned century-old Japanese workshops including Ryubundo, Kinjudo, and Kinryudo, inviting collectors and art lovers to appreciate the craftsmanship of Japanese iron kettles spanning a hundred years. From Ryubundo's traditional casting techniques to the distinctive forms, textures, and metalwork of Kinjudo and Kinryudo, each kettle embodies the aesthetic thinking of craftsmen across different eras.",
       "description_ja": "百年の器が、歳月を一壺の湯に煮出す。掌の中に、東洋工藝の美を収める。藤藝廊はこのたび「日本京都百年堂号・鉄瓶展」を開催し、龍文堂・金壽堂・金龍堂など日本の名高い百年堂号の名作を厳選し、コレクターや芸術愛好家とともに、百年の時を超えた日本鉄瓶の工藝の奥深さを鑑賞する。龍文堂の伝統的な鋳造技法から、金壽堂・金龍堂それぞれ特色のある器形・肌理・金工装飾まで、一つひとつの鉄瓶には異なる時代の職人の美意識が凝縮されている。",
-      "added_at": "2026-12-04T19:06:29.560789+09:00"
-    },
-    {
-      "museum": "1839cg",
-      "title_zh": "【在語言之前，身體已然感知】《a priori: 真月洋子 Yoko MAZUKI 攝影展》",
-      "title_en": "\"a priori\" — Photographs by Yoko Mazuki",
-      "title_ja": "「言葉になる前に、身体はすでに感じている」《a priori：真月洋子 写真展》",
-      "dates": "2026.11.28 – 2026.12.31",
-      "location": "1839當代藝廊",
-      "link": "https://artemperor.tw/tidbits/20707",
-      "artists": [
-        "真月洋子 Yoko Mazuki"
-      ],
-      "description": "自1839年攝影術誕生以來，近兩世紀的攝影歷史不斷拓展觀看的可能。本展回望攝影原點，以 Collotype Print 與 Lambda Baryta Print 兩種攝影古典技法，呈現真月洋子《a priori》系列作品。真月洋子凝視長壽植物歷經時間形塑的姿態，如同人的身體，承載歲月留下的痕跡與生命內在的訊息。始於1998年的《a priori》，探索那些超越肉眼所見、無聲卻能被感知的存在。",
-      "description_en": "Since the invention of photography in 1839, nearly two centuries of photographic history have continually expanded the possibilities of seeing. Returning to the origins of the medium, this exhibition presents Yoko Mazuki's a priori series through two photographic printing processes: Collotype Print and Lambda Baryta Print. Mazuki observes the time-worn forms of long-lived plants as reflections of the human body, both bearing traces of time and an intrinsic presence within. Begun in 1998, a priori explores what lies beyond the visible: something silent yet perceptible.",
-      "description_ja": "1839年に写真術が誕生して以来、約二世紀にわたる写真の歴史は、見ることの可能性を絶えず拡張してきた。本展は写真の原点に立ち返り、コロタイプ印刷とラムダ・バライタ印刷という二つの古典的な写真技法によって、真月洋子の《a priori》シリーズを展示する。真月洋子は、時間によって形づくられた長寿植物の姿を見つめ、それを人間の身体と同様に、歳月の痕跡と生命の内なる情報を宿すものとして捉える。1998年に始まった《a priori》は、肉眼を超えた、音もなく感知されうる存在を探求する。",
       "added_at": "2026-12-04T19:06:29.560789+09:00"
     },
     {
@@ -2883,36 +2474,6 @@
       "added_at": "2026-12-07T16:30:00+09:00"
     },
     {
-      "museum": "moca",
-      "title_zh": "成為志工的現場",
-      "title_en": "Becoming a Volunteer: The Site",
-      "title_ja": "ボランティアになるという現場",
-      "dates": "2026.11.28 – 2026.12.31",
-      "location": "台北當代藝術館 MoCA Studio",
-      "link": "https://www.moca.taipei",
-      "description": "《成為志工的現場》於台北當代藝術館MoCA Studio（1樓R102–R103）展出，展期11/28–12/31，每日10:00–18:00。",
-      "description_en": "Becoming a Volunteer: The Site runs at MoCA Studio (1F, R102–R103) within the Museum of Contemporary Art Taipei, November 28 – December 31, daily 10:00–18:00.",
-      "description_ja": "《成為志工的現場（ボランティアになるという現場）》は台北當代藝術館（MoCA Taipei）のMoCA Studio（1階R102–R103）で開催、会期は11/28–12/31、毎日10:00–18:00。",
-      "artists": [],
-      "added_at": "2026-12-07T16:30:00+09:00"
-    },
-    {
-      "museum": "xinyingculture",
-      "title_zh": "《陶澤心靈Ⅱ》｜江富山陶藝創作展",
-      "title_en": "Pottery, Blessing the Mind II — 江富山 Ceramic Art Exhibition",
-      "title_ja": "陶、心を潤す II——江富山陶芸展",
-      "dates": "2026.10.01 – 2026.12.31",
-      "location": "弎弌-和茗園「本田三一宅」（新營文化中心分點）",
-      "link": "https://xinying-culture.tainan.gov.tw/",
-      "description": "《陶澤心靈Ⅱ》為陶藝家江富山之創作展，於弎弌-和茗園「本田三一宅」（新營文化中心分點）展出，展期10/1–12/31。",
-      "description_en": "Pottery, Blessing the Mind II is a ceramic art exhibition by 江富山, held at 弎弌-和茗園「本田三一宅」, a satellite venue of the Xinying Cultural Center, running October 1 – December 31.",
-      "description_ja": "《陶澤心靈Ⅱ（陶、心を潤す II）》は陶芸家・江富山による創作展で、新營文化中心の分館である弎弌-和茗園「本田三一宅」にて開催、会期は10/1–12/31。",
-      "artists": [
-        "江富山"
-      ],
-      "added_at": "2026-12-07T16:30:00+09:00"
-    },
-    {
       "museum": "xinyingculture",
       "title_zh": "光線&幾何與故事–周芸毅攝影展",
       "title_en": "Light & Geometry & Story — 周芸毅 Photography Exhibition",
@@ -2925,22 +2486,6 @@
       "description_ja": "《光線&幾何與故事（光と幾何と物語）》は写真家・周芸毅による写真展で、新營文化中心第三画廊にて開催、会期は1/8–1/24。写真は単なる映像の記録ではなく、光と影、そして感情をめぐる芸術的な対話である。作家は光と影を言語とし、幾何学的な線・構図・色彩を組み合わせ、田園風景の中に自然のリズムを探り、人文的な情景の中に生命の温度を捉え、日常の風景を詩情とアートの訴求力に富んだ視覚作品へと転化する。出品作には〈家將座炮〉〈妳的曲線妳的美〉〈雪地奔馬〉〈君不見佛〉が含まれる。",
       "artists": [
         "周芸毅"
-      ],
-      "added_at": "2026-12-07T16:30:00+09:00"
-    },
-    {
-      "museum": "mengjiao",
-      "title_zh": "丹青磅礡見禪意~2026陳明貴書畫展",
-      "title_en": "Vigorous Brush, Zen Spirit — 2026 陳明貴 Calligraphy and Painting Exhibition",
-      "title_ja": "力強い筆致に禅の心を見る——2026 陳明貴 書画展",
-      "dates": "2026.12.16 – 2026.12.31",
-      "location": "孟焦畫坊",
-      "link": "https://www.mengjiaogallery.com/",
-      "description": "《丹青磅礡見禪意》為書畫家陳明貴之2026年展，於孟焦畫坊展出，展期12/16–12/31，12/19 15:00舉辦茶會。",
-      "description_en": "Vigorous Brush, Zen Spirit is 陳明貴's 2026 calligraphy and painting exhibition at Mengjiao Gallery, running December 16–31, with a tea gathering on December 19 at 15:00.",
-      "description_ja": "《丹青磅礡見禪意（力強い筆致に禅の心を見る）》は書画家・陳明貴による2026年の展覧会で、孟焦畫坊にて開催、会期は12/16–12/31、12/19 15:00には茶会が行われる。",
-      "artists": [
-        "陳明貴"
       ],
       "added_at": "2026-12-07T16:30:00+09:00"
     },
@@ -3639,36 +3184,6 @@
         "錢昀竹 Chien Yun-Chu"
       ],
       "added_at": "2026-12-20T19:27:35.639828+09:00"
-    },
-    {
-      "museum": "hcrailway",
-      "title_zh": "漫射樹叢",
-      "title_en": "Diffused Grove – Solo Exhibition by Chiu Te-Cheng",
-      "title_ja": "",
-      "dates": "2026.12.11 – 2026.12.31",
-      "location": "",
-      "link": "https://www.facebook.com/events/1923563832146815/",
-      "description": "都市裡的植物依人的生活需求被修剪、排列與限制生長，如同覆蓋在植物上的一層透明薄膜，也與數位軟體建構自然景象的方式相互呼應。《漫射樹叢》讓物件在數位與現實之間「轉檔」，藉由資訊的保留、重組與材質的錯置，創造比日常稍微溢出的感知。展覽時間 10:00–18:00，週一休館。",
-      "description_en": "Plants in the city are pruned, arranged and restricted according to human needs, like a transparent membrane over nature, echoing how digital software constructs natural scenes. Diffused Grove 'converts' objects between the digital and the real, using the retention and reassembly of information and displaced materials to create perceptions that spill slightly beyond the everyday. Open 10:00–18:00, closed Mondays.",
-      "description_ja": "都市の植物は人の暮らしの都合で剪定・配置され、成長を制限される。それは植物を覆う透明な膜のようで、デジタルソフトが自然の景色を構築する方法とも響き合う。《漫射樹叢》は物をデジタルと現実のあいだで「変換」し、情報の保持と再構成、素材のずれを通して、日常から少しはみ出す知覚をつくる。10:00–18:00、月曜休館。",
-      "artists": [
-        "邱德政"
-      ],
-      "added_at": "2026-12-20T19:27:35.639828+09:00",
-      "events": [
-        {
-          "type": "opening",
-          "date": "2026/12/12",
-          "time": "15:30",
-          "title_zh": "開幕",
-          "title_en": "Opening",
-          "title_ja": "オープニング",
-          "note_zh": "",
-          "note_en": "",
-          "note_ja": "",
-          "source_url": "https://www.facebook.com/events/1923563832146815/"
-        }
-      ]
     },
     {
       "museum": "guanglongxing",
