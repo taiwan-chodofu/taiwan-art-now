@@ -1,3 +1,9 @@
+## 2026-12-30 — Owner-approved Draft: tmofa_kids address only
+Owner personally replied GO to a separate Draft PR correcting only the three localized address strings, with no merge/deployment. Base ae206b31529c2fe2971494c77c8f28b63d10d9df; original master blobead57459558897607154432b2c97c530b7e813ed.
+Official https://tmofa.tycg.gov.tw/ch labels高鐵南路二段90號 as桃園市兒童美術館 and大仁路100號 as橫山書法藝術館. The exhibition announcement https://culture.tycg.gov.tw/News_Content.aspx?n=11103&s=2074441 corroborates the children's museum address. This fixes a wrong venue-address assignment; no relocation history claimed.
+Only tmofa_kids.address.zh/ja/en corrected. Chinese/Japanese use official Chinese-form address; English is editorial romanization, not claimed official English wording. JSON parsed before/after; recursive comparison found exactly3 leaf changes across215 museums, preserving all214 other entries and every other field, order and formatting. IDs/names/hours/coordinates/exhibitions unchanged. Existing nearby-coordinate limitation is not repaired by this patch.
+No new tests added or local application suite run for this metadata-only edit. Next: exact-head CI and Claude independent review; remain Draft and do not merge/deploy without separate owner approval. Baluba registration remains on hold; no mint or Gate C/D change. #157/#159 STOP.
+
 ## 2026-12-30 — Review-only integration: complete publication projection and failure containment
 Owner/task: ChatGPT packages the independently tested identity chain for Claude Code's independent review. New branch review/identity-publication-main-20261230; existing #243 and proposal/publication-projection-0110 are unchanged.
 Base: main06741dce853a6a8fcc0a77a93b7636252c41fd1c (includes #244 metadata correction and #245 media filter). Source: #243f7bad8562c05bf903f9cfcf2545f0f0f2555374d plus proposal1e58904fd261b2836aefaa21f16f7f6a82c8f007 and boundary teste92a1b068ff278934d857a5466101b4bd0d4a6f0.
