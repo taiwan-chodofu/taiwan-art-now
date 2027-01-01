@@ -1,3 +1,7 @@
+## 2026-12-31 — Owner GO: Sakamoto dates-only Draft
+Owner personally replied GO to creating a separate Draft correcting only the dates fields in the existing manual and registry Sakamoto exhibition records:2026.10.31 – 2027.03.14 ->2026.10.31 – 2027.04.11. No merge/deployment/new registration authorized. Exact official source https://www.tfam.museum/Exhibition/Exhibition_Special.aspx?ddlLang=zh-tw&id=817 showsApril11; related programme pages retainMarch14. No separate extension announcement claimed.
+Base2e8efb8e7bfebb733f63505f75018c549ba50462. In-memory recursive JSON comparison verified exactly one dates leaf per file; original formatting retained. IDs, URLs, titles, start date, row order and all other fields preserved. CI pending; no application suite run locally. #247 independent; #157/#159 STOP. Claude pause maintained; no message sent.
+
 ## 2026-12-27 — Owner approval: two-record registry metadata correction Draft PR only
 Status: explicitly approved by the owner's literal "GO" after reviewing the concrete four-field proposal and validation.
 Scope: dates and link only for existing IDs b02bd15b-ae60-4f87-bdb5-ded5b41d72e2 (tnam) and 2b4c249d-b7d3-4678-86a5-269c2978a6bc (chishangbarn), in a separate Draft PR. Preserve IDs, slugs, start dates, all other records and user-history associations.
